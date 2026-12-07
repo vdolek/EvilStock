@@ -1,0 +1,18 @@
+<Solution>
+  <Folder Name="/Api/">
+    <Project Path="Api/EvilStock.Api.Contract/EvilStock.Api.Contract.csproj" />
+    <Project Path="Api/EvilStock.Api/EvilStock.Api.csproj" />
+  </Folder>
+  <Folder Name="/Business/">
+    <Project Path="Business/EvilStock.Business/EvilStock.Business.csproj" />
+    <Project Path="Business/EvilStock.Domain/EvilStock.Domain.csproj" />
+  </Folder>
+  <Project Path="EvilStock.Host/EvilStock.Host.csproj" />
+  <Folder Name="/Data/">
+    <Project Path="Data/EvilStock.Data.Migrations/EvilStock.Data.Migrations.csproj" />
+    <Project Path="Data/EvilStock.Data/EvilStock.Data.csproj" />
+  </Folder>
+  <Folder Name="/Tests/">
+    <Project Path="Tests/EvilStock.Tests/EvilStock.Tests.csproj" />
+  </Folder>
+</Solution>

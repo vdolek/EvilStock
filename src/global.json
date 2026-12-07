@@ -1,0 +1,31 @@
+{
+    "sdk": {
+        "version": "11.0.100",
+        "rollForward": "latestFeature"
+    },
+    "scriptShell": "pwsh",
+    "scripts": {
+        "build": "dotnet build --configuration Release -p:TreatWarningsAsErrors=true",
+        "test": "dotnet test --configuration Release",
+        "format": "dotnet format",
+        "format-check": "dotnet format --verify-no-changes",
+        "check-openapi": "git diff --exit-code -- Api/openapi.json",
+        "check-migrations": "dotnet ef migrations has-pending-model-changes --project Data/EvilStock.Data.Migrations --configuration Release",
+        "ci": "dotnet r format-check && dotnet r build && dotnet r check-openapi && dotnet r check-migrations && dotnet r test",
+
+        "add-migration": "dotnet ef migrations add (Read-Host 'Migration name') --project Data/EvilStock.Data.Migrations --configuration Release",
+        "remove-migration": "dotnet ef migrations remove --force --project Data/EvilStock.Data.Migrations --configuration Release",
+        "generate-sql-script": "dotnet ef migrations script 0 --idempotent --project Data/EvilStock.Data.Migrations --output database.sql --configuration Release",
+
+        "run": "dotnet run --project EvilStock.Host",
+
+        "r": "dotnet r run",
+        "b": "dotnet r build",
+        "t": "dotnet r test",
+        "f": "dotnet r format",
+        "fc": "dotnet r format-check",
+        "am": "dotnet r add-migration",
+        "rm": "dotnet r remove-migration",
+        "gs": "dotnet r generate-sql-script"
+    }
+}
