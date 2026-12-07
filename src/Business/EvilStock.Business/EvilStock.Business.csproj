@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="EvilBrains.EvilStock.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Api\EvilStock.Api.Contract\EvilStock.Api.Contract.csproj" />
+    <ProjectReference Include="..\..\Data\EvilStock.Data\EvilStock.Data.csproj" />
+    <ProjectReference Include="..\EvilStock.Domain\EvilStock.Domain.csproj" />
+  </ItemGroup>
+
+</Project>

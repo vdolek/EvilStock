@@ -1,0 +1,5 @@
+.angular
+pnpm-lock.yaml
+playwright-report
+test-results
+src/app/api/generated

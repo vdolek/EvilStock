@@ -1,0 +1,18 @@
+# SDD — návrhové dokumenty
+
+SDD (software design document) závazně popisuje jednu oblast návrhu EvilStock.
+`../product/vision.md` říká, co se staví; SDD říká jak. Změny SDD řídí
+`.claude/rules/instructions.md`.
+
+## Konvence
+
+- Česky, styl podle `.claude/rules/writing.md`; deklarativně, v přítomném čase.
+- Struktura podle [sdd-000-template.md](sdd-000-template.md).
+- Soubory `sdd-NNN-<slug>.md`, slug bez diakritiky.
+- Příklady jen syntetické — repozitář je veřejný.
+
+## Seznam
+
+| SDD | Téma |
+| --- | --- |
+| [001](sdd-001-architektura.md) | Architektura |

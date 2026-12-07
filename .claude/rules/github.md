@@ -1,0 +1,18 @@
+# GitHub
+
+- Never push to `master`. Work goes through a pull request from a branch.
+- A comment waits for an answer when its author is the owner, `vdolek`. Every other comment does
+  not.
+- Commit every logical unit that stands on its own, `add` and `commit` in one call; push every
+  commit as it is made.
+- A behaviour change in a category `tests.md` names carries a test; docs change in the code's
+  commit.
+- A pull request is one topic, opened ready for review. The body fills
+  `.github/pull_request_template.md`. Title and description match the diff.
+- An issue fills its matching template in `.github/ISSUE_TEMPLATE/`; the front matter is its
+  title and labels.
+- The full gate is CI on GitHub; locally runs `dotnet r ci` or the check of the change.
+- A pull request that changes behaviour goes to the owner only reviewed with `/code-review`.
+  Findings are fixed first; a comment filling `.github/code_review_template.md` records it.
+- Never merge and never resolve a review conversation. The owner does both.
+- The repository is public. No real holdings, amounts, account numbers or personal data anywhere.

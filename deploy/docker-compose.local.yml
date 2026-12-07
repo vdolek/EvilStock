@@ -1,0 +1,36 @@
+name: evilstock-local
+
+# The whole application in Docker with its own PostgreSQL, for development only: constant credentials
+# and no volume, so `down` wipes the data. The deployed stack is docker-compose.yml.
+services:
+  app:
+    build:
+      context: ..
+    ports:
+      - "127.0.0.1:${EVILSTOCK_PORT:-8080}:8080"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      EvilBrains__EvilStock__ConnectionString: Host=postgres;Port=5432;Database=evilstock;Username=postgres;Password=postgres
+      # Kestrel serves plain HTTP here and nothing terminates TLS in front, so the middleware could
+      # not resolve a target port anyway and would only log a warning per request.
+      EvilBrains__EvilStock__Hosting__HttpsRedirection: "false"
+    # The host migrates on startup and does not retry.
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: evilstock
+    # No published port, which would collide with docker-compose.dev.yml on 5433. The data lives in RAM;
+    # mounting over the image's declared volume, which holds PGDATA, leaves no anonymous volume behind.
+    tmpfs:
+      - /var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d evilstock"]
+      interval: 2s
+      timeout: 3s
+      retries: 30

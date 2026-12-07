@@ -1,0 +1,34 @@
+name: evilstock-dev
+
+# Throwaway PostgreSQL for local development, matching src/EvilStock.Host/appsettings.Development.json.
+# The deployed stack is docker-compose.yml.
+services:
+  postgres:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5433:5432"
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: evilstock
+    # The data lives in RAM, so `down` wipes it; mounting over the image's declared volume, which holds
+    # PGDATA, leaves no anonymous volume behind.
+    tmpfs:
+      - /var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d evilstock"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # Local OTLP sink, started only with `--profile telemetry`. UI on http://localhost:18888.
+  aspire-dashboard:
+    image: mcr.microsoft.com/dotnet/aspire-dashboard:13
+    profiles: [telemetry]
+    ports:
+      - "127.0.0.1:18888:18888"
+      - "127.0.0.1:4317:18889"
+      - "127.0.0.1:4318:18890"
+    environment:
+      ASPIRE_DASHBOARD_UNSECURED_ALLOW_ANONYMOUS: "true"

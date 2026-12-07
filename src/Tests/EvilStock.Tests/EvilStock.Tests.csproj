@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Using Include="NUnit.Framework" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="NUnit" />
+    <PackageReference Include="NUnit.Analyzers">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="NUnit3TestAdapter" />
+    <PackageReference Include="Testcontainers.PostgreSql" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Api\EvilStock.Api\EvilStock.Api.csproj" />
+    <ProjectReference Include="..\..\Api\EvilStock.Api.Contract\EvilStock.Api.Contract.csproj" />
+    <ProjectReference Include="..\..\Business\EvilStock.Business\EvilStock.Business.csproj" />
+    <ProjectReference Include="..\..\Business\EvilStock.Domain\EvilStock.Domain.csproj" />
+    <ProjectReference Include="..\..\Data\EvilStock.Data\EvilStock.Data.csproj" />
+    <ProjectReference Include="..\..\Data\EvilStock.Data.Migrations\EvilStock.Data.Migrations.csproj" />
+    <ProjectReference Include="..\..\EvilStock.Host\EvilStock.Host.csproj" />
+  </ItemGroup>
+
+</Project>

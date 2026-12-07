@@ -1,0 +1,6 @@
+{
+  "/api": { "target": "https://localhost:5100", "secure": false },
+  "/health": { "target": "https://localhost:5100", "secure": false },
+  "/openapi": { "target": "https://localhost:5100", "secure": false },
+  "/scalar": { "target": "https://localhost:5100", "secure": false }
+}
