@@ -1,0 +1,28 @@
+name: evilstock
+
+services:
+  app:
+    image: ghcr.io/vdolek/evilstock:${EVILSTOCK_TAG:-latest}
+    restart: unless-stopped
+    ports:
+      # Loopback only: the service trusts the forwarded headers of the proxy in front, so a caller that
+      # reaches it directly would dictate its own address and scheme.
+      - "127.0.0.1:${EVILSTOCK_PORT:-8080}:8080"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      EvilBrains__EvilStock__ConnectionString: ${EVILSTOCK_CONNECTION_STRING:?}
+      # The public host, and the one the container health check calls.
+      AllowedHosts: "${EVILSTOCK_HOST:?};localhost"
+      EvilBrains__EvilStock__Hosting__BehindReverseProxy: "true"
+      # The proxy owns the redirect. Kestrel serves plain HTTP here, so the middleware could not
+      # resolve a target port anyway and would only log a warning per request.
+      EvilBrains__EvilStock__Hosting__HttpsRedirection: "false"
+      # An empty endpoint leaves the OTLP exporter out; the logs still go to the console.
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      OTEL_EXPORTER_OTLP_PROTOCOL: ${OTEL_EXPORTER_OTLP_PROTOCOL:-http/protobuf}
+      OTEL_EXPORTER_OTLP_HEADERS: ${OTEL_EXPORTER_OTLP_HEADERS:-}
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

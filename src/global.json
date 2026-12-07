@@ -21,9 +21,11 @@
 
         "run": "dotnet run --project EvilStock.Host",
         "run-app": "pnpm --dir App/EvilStock.App start",
+        "run-docker": "docker compose -f ../deploy/docker-compose.local.yml up --build",
 
         "r": "dotnet r run",
         "ra": "dotnet r run-app",
+        "rd": "dotnet r run-docker",
         "av": "dotnet r app-verify",
         "b": "dotnet r build",
         "t": "dotnet r test",

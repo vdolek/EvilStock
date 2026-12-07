@@ -10,6 +10,10 @@
 **/node_modules
 src/EvilStock.Host/wwwroot
 src/App/EvilStock.App/src/app/api/generated
+src/App/EvilStock.App/.angular
+src/App/EvilStock.App/playwright-report
+src/App/EvilStock.App/test-results
+src/database.sql
 **/.env*
 **/.vs
 **/.idea

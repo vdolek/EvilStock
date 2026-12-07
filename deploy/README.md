@@ -1,0 +1,119 @@
+# Deployment
+
+The application runs as a single container image published to `ghcr.io/vdolek/evilstock`. All state
+lives in PostgreSQL, which is not part of the image.
+
+## Image
+
+Built from the repository root `Dockerfile`; the build context is the root and the solution lives in `src/`. `.dockerignore` excludes everything outside `src/` except `LICENSE.txt`.
+
+- `node:26-alpine` installs the pnpm version `packageManager` names, generates the API client from `src/Api/openapi.json` and builds the Angular app into `src/EvilStock.Host/wwwroot`. It runs no lint and no tests; CI does.
+- `sdk:11.0` restores and publishes `EvilStock.Host` with `OpenApiGenerateDocuments=false`, taking `wwwroot` from the Node stage.
+- `aspnet:11.0-alpine` runs it as the image's non-root user on port 8080, with ICU and `tzdata` added and globalization not invariant. Entry point `EvilBrains.EvilStock.Host.dll` — `src/Directory.Build.props` renames the assembly.
+- `HEALTHCHECK` calls `/health/live` through busybox `wget`.
+
+The host runs from publish output only: the static asset manifest with the compressed variants is produced by `dotnet publish`.
+
+## Registry tags
+
+`.github/workflows/Docker.yml` calls `CI.yml` as a reusable workflow and only builds if it passes, so nothing is published from a commit that fails lint, build or tests.
+
+| Trigger | Tags |
+| --- | --- |
+| Push to `master` | `edge`, `master-<sha>` |
+| Published release `v1.2.3` | `1.2.3`, `1.2`, `1`, `latest` |
+| Published prerelease | the version only, never `latest` |
+| Manual run from another branch | the branch name |
+
+A manual run from another branch gets its branch name because an empty tag list pushes nothing and leaves the provenance attestation without a digest to sign.
+
+The release tag also becomes the assembly version, through the `VERSION` build argument; `SOURCE_REVISION` carries the commit. Anything else builds as `0.0.0`.
+
+The provenance statement is stored on GitHub, not in the registry. Verify with `gh attestation verify oci://ghcr.io/vdolek/evilstock --repo vdolek/EvilStock`.
+
+## Configuration
+
+Settings come from `appsettings.json`, overridden by environment variables with the prefix `EvilBrains__EvilStock__` (`:` becomes `__`). Secrets come only from the environment.
+
+- `ConnectionString` (no default) — PostgreSQL 18 or later. The role creates the tables on the first start.
+- `Database__MigrateOnStartup` (default `true`) — apply pending migrations before serving.
+- `Hosting__BehindReverseProxy`, `Hosting__KnownProxyNetworks`, `Hosting__HttpsRedirection` — below.
+- `AllowedHosts` (top-level key, default `*`) — the hosts the application answers to; any other gets 400.
+
+## Reverse proxy
+
+Three keys under `EvilBrains:EvilStock:Hosting` adapt the pipeline to what sits in front of it:
+
+- `BehindReverseProxy` (default `false`) calls `UseForwardedHeaders` first, honouring `X-Forwarded-For` and `X-Forwarded-Proto`, with `KnownProxies` cleared, `KnownIPNetworks` set to `KnownProxyNetworks` and `ForwardLimit = 1`. Without `KnownProxyNetworks` the single trusted hop is the whole defence: a deployment that turns it on must not be reachable except through that proxy.
+- `KnownProxyNetworks` (default empty) lists CIDR ranges, such as `10.244.0.0/16`. With `BehindReverseProxy` on, forwarded headers are honoured only from an address in them. As environment variables its entries are `EvilBrains__EvilStock__Hosting__KnownProxyNetworks__0`, `__1` and so on; a single value without an index stops the host at startup, as does a malformed range.
+- `HttpsRedirection` (default `true`) turns `UseHttpsRedirection` off where something in front already redirects. `/health/*` is excluded from redirection either way.
+
+The proxy forwards the original `Host` header; `AllowedHosts` lists it.
+
+## Health endpoints
+
+- `/health/live` checks nothing but the process. It answers only after the startup migrations finish.
+- `/health/ready` checks the database connection.
+
+Both answer `200` when healthy and `503` otherwise, over plain HTTP. A probe sends `Host: localhost` or another host in `AllowedHosts`.
+
+## Several replicas
+
+The host keeps no state of its own, so any number of replicas can run behind one proxy against one database.
+
+- Every replica migrates on startup. EF Core holds a database lock while migrating; replicas starting together wait for each other, and the later ones find nothing to apply.
+- The alternative is `Database__MigrateOnStartup=false` on every replica and a separate rollout step that applies the idempotent `database.sql` CI publishes as an artifact (`dotnet r generate-sql-script` builds the same file locally).
+- Startup and liveness probes call `/health/live`, so the startup probe allows the slowest migration. Readiness calls `/health/ready`.
+
+## Telemetry
+
+Logs go to the console always: JSON outside `Development`. Logs and traces are exported over OTLP only when `OTEL_EXPORTER_OTLP_ENDPOINT` is set; every exporter setting comes from the standard `OTEL_*` variables. Requests to `/health/*` are not traced. The service name is `evilstock`.
+
+For Seq:
+
+```
+OTEL_EXPORTER_OTLP_ENDPOINT=https://<seq>/ingest/otlp
+OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf
+OTEL_EXPORTER_OTLP_HEADERS=X-Seq-ApiKey=<key>
+```
+
+## Compose stack
+
+`docker-compose.yml` runs the application; `.env` next to it (gitignored, `.env.example` documents the keys) holds the variables.
+
+The database is not part of the stack — `EVILSTOCK_CONNECTION_STRING` points at an existing PostgreSQL.
+
+The service is published over plain HTTP for a reverse proxy that terminates TLS, so it sets `BehindReverseProxy=true` and `HttpsRedirection=false`. `EVILSTOCK_HOST` is the public host name; the stack sets `AllowedHosts` to it and `localhost`, which the container health check calls. The port is published on `127.0.0.1` only (`EVILSTOCK_PORT` picks the host port), keeping the service unreachable except through the proxy. The `OTEL_EXPORTER_OTLP_*` variables pass through to the container.
+
+```
+cp .env.example .env   # then fill in the host name and the connection string
+docker compose up -d
+```
+
+## Local application stack
+
+`docker-compose.local.yml` (project name `evilstock-local`) builds the image from the repository and runs its own PostgreSQL next to it. `dotnet r run-docker` from `src/` is the whole command.
+
+```
+docker compose -f deploy/docker-compose.local.yml up --build
+```
+
+The application answers on `http://localhost:8080` (`EVILSTOCK_PORT` picks another host port). It runs as `Development`, which maps Scalar at `/scalar`, over plain HTTP with `HttpsRedirection` off. The database publishes no port and keeps its data directory in a `tmpfs`: constant credentials, and the data dies with the container.
+
+## Local development database
+
+`docker-compose.dev.yml` is a separate stack (project name `evilstock-dev`) that runs PostgreSQL only, on `127.0.0.1:5433` with the credentials `src/EvilStock.Host/appsettings.Development.json` already points at. It is for development and the e2e tests, never for a deployment: the password is a constant and the data directory is a `tmpfs`, so `down` wipes the data.
+
+```
+docker compose -f deploy/docker-compose.dev.yml up -d --wait
+```
+
+`--wait` returns once the health check passes.
+
+The `telemetry` profile adds the Aspire Dashboard as a local OTLP sink, UI on `http://localhost:18888`, OTLP on `127.0.0.1:4317` (gRPC) and `4318` (HTTP):
+
+```
+docker compose -f deploy/docker-compose.dev.yml --profile telemetry up -d --wait
+```
+
+The host exports to it when started with `OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4317`.
