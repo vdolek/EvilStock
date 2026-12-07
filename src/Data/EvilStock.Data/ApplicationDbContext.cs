@@ -14,14 +14,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     {
         base.OnModelCreating(modelBuilder);
 
-        ConfigureCreated(modelBuilder);
-    }
-
-    /// <summary>
-    /// The database stamps <c>Created</c>: a write sends none and reads back what the database wrote.
-    /// </summary>
-    private static void ConfigureCreated(ModelBuilder modelBuilder)
-    {
+        // The database stamps Created: a write sends none and reads back what the database wrote.
         var properties = modelBuilder.Model
             .GetEntityTypes()
             .Select(static entityType => entityType.FindDeclaredProperty(CreatedProperty))

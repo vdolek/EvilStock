@@ -26,17 +26,16 @@ public class GreetingsController : ControllerBase
     {
         var result = await greetings.CreateGreeting(request, token);
 
-        return result switch
+        if (result is GreetingItem created)
+            return this.StatusCode(StatusCodes.Status201Created, created);
+
+        var error = result switch
         {
-            GreetingItem created => this.StatusCode(StatusCodes.Status201Created, created),
-            GreetingCreateFailure.InvalidText => this.InvalidTextProblem(),
+            GreetingCreateFailure.InvalidText => "The Text field must contain a non-whitespace character.",
             _ => throw new UnreachableException(),
         };
-    }
 
-    private ActionResult InvalidTextProblem()
-    {
-        this.ModelState.AddModelError(nameof(GreetingCreate.Text), "The Text field must contain a non-whitespace character.");
+        this.ModelState.AddModelError(nameof(GreetingCreate.Text), error);
 
         return this.ValidationProblem(this.ModelState);
     }
