@@ -24,6 +24,13 @@
   text-decoration: none;
 }
 
+.brand,
+nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-size);
+}
+
 nav a {
   color: var(--color-text-muted);
   text-decoration: none;
