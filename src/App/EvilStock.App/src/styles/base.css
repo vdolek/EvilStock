@@ -38,7 +38,6 @@ a {
 
 input,
 button {
-  min-height: var(--control-size);
   font: inherit;
 }
 

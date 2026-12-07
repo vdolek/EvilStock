@@ -29,12 +29,12 @@ TypeScript and templates. A page lives in `src/app/pages/<name>/`, is loaded laz
 ## Styles
 
 - A component's styles live in the stylesheet beside it; app-wide ones in `src/styles/base.css`.
-- Every colour and size is a variable from `src/styles/tokens.css`; no inline style.
+- Every colour and size is a variable from `src/styles/tokens.css`: no literal value, no inline
+  style.
 
 ## Responsive
 
 - Every screen is fully usable on desktop and on mobile, neither secondary; the e2e tests run both.
-- Every control — button, input, navigation link — is at least `--control-size` (44 px) high.
 - Layout adapts in CSS; never branch layout in TypeScript by viewport.
 - A list never scrolls horizontally: a row wraps onto further lines.
 - Fixed and sticky edges respect `env(safe-area-inset-*)`.
