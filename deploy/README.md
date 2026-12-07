@@ -83,7 +83,7 @@ OTEL_EXPORTER_OTLP_HEADERS=X-Seq-ApiKey=<key>
 
 The database is not part of the stack — `EVILSTOCK_CONNECTION_STRING` points at an existing PostgreSQL.
 
-The service is published over plain HTTP for a reverse proxy that terminates TLS, so it sets `BehindReverseProxy=true` and `HttpsRedirection=false`. `EVILSTOCK_HOST` is the public host name; the stack sets `AllowedHosts` to it and `localhost`, which the container health check calls. The port is published on `127.0.0.1` only (`EVILSTOCK_PORT` picks the host port), keeping the service unreachable except through the proxy. The `OTEL_EXPORTER_OTLP_*` variables pass through to the container.
+The service is published over plain HTTP for a reverse proxy that terminates TLS, so it sets `BehindReverseProxy=true` and `HttpsRedirection=false`. `EVILSTOCK_HOST` is the public host name; the stack sets `AllowedHosts` to it and `localhost`, which the container health check calls. The port is published on `127.0.0.1` only (`EVILSTOCK_PORT` picks the host port), keeping the service unreachable except through the proxy. `EVILSTOCK_PROXY_NETWORK` is the single `KnownProxyNetworks` entry, default `0.0.0.0/0`; narrowing it to the range the proxy connects from, such as the subnet of a Docker network shared with a proxy container, ignores forwarded headers from any other address. A wrong range makes the application see the proxy as the client. The `OTEL_EXPORTER_OTLP_*` variables pass through to the container.
 
 ```
 cp .env.example .env   # then fill in the host name and the connection string

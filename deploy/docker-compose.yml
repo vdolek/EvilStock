@@ -14,6 +14,8 @@ services:
       # The public host, and the one the container health check calls.
       AllowedHosts: "${EVILSTOCK_HOST:?};localhost"
       EvilBrains__EvilStock__Hosting__BehindReverseProxy: "true"
+      # Forwarded headers are honoured only from this CIDR range; the default trusts every IPv4 address.
+      EvilBrains__EvilStock__Hosting__KnownProxyNetworks__0: ${EVILSTOCK_PROXY_NETWORK:-0.0.0.0/0}
       # The proxy owns the redirect. Kestrel serves plain HTTP here, so the middleware could not
       # resolve a target port anyway and would only log a warning per request.
       EvilBrains__EvilStock__Hosting__HttpsRedirection: "false"
