@@ -22,18 +22,18 @@ const evening: GreetingItem = {
 
 let http: HttpTestingController | undefined;
 
-async function setup(initial: GreetingItem[]) {
+async function setup(initial: GreetingItem[], status = 200) {
   await render(Hello, { providers: [provideHttpClient(), provideHttpClientTesting()] });
   const controller = TestBed.inject(HttpTestingController);
   http = controller;
-  await respond(controller, 'GET', initial);
+  await respond(controller, 'GET', initial, status);
   return controller;
 }
 
 async function respond(
   controller: HttpTestingController,
   method: string,
-  body: GreetingItem | GreetingItem[],
+  body: GreetingItem | GreetingItem[] | null,
   status = 200,
 ) {
   const request = await waitFor(() => controller.expectOne({ method, url }));
@@ -42,6 +42,12 @@ async function respond(
 }
 
 const greetingList = () => screen.findByRole('list', { name: 'Seznam' });
+
+async function submit(text: string) {
+  const user = userEvent.setup();
+  await user.type(await screen.findByRole('textbox', { name: 'Nový pozdrav' }), text);
+  await user.click(screen.getByRole('button', { name: 'Přidat' }));
+}
 
 describe('Hello', () => {
   afterEach(() => {
@@ -65,17 +71,15 @@ describe('Hello', () => {
   it('lists the greetings in the order the API returns them', async () => {
     await setup([evening, morning]);
 
-    const items = within(await greetingList()).getAllByRole('listitem');
-    expect(items.map((item) => item.querySelector('.text')?.textContent)).toEqual(['Dobrý večer', 'Dobré ráno']);
+    const texts = within(await greetingList()).getAllByText(/^Dobr/);
+    expect(texts.map((text) => text.textContent)).toEqual(['Dobrý večer', 'Dobré ráno']);
   });
 
   it('saves a greeting and reloads the list', async () => {
     const controller = await setup([morning]);
-    const user = userEvent.setup();
     const input = await screen.findByRole<HTMLInputElement>('textbox', { name: 'Nový pozdrav' });
 
-    await user.type(input, 'Dobrý večer');
-    await user.click(screen.getByRole('button', { name: 'Přidat' }));
+    await submit('Dobrý večer');
 
     const create = await respond(controller, 'POST', evening, 201);
     expect(create.request.body).toEqual({ text: 'Dobrý večer' });
@@ -87,11 +91,41 @@ describe('Hello', () => {
 
   it('shows a validation error and sends nothing for a blank greeting', async () => {
     await setup([]);
-    const user = userEvent.setup();
 
-    await user.type(await screen.findByRole('textbox', { name: 'Nový pozdrav' }), '   ');
-    await user.click(screen.getByRole('button', { name: 'Přidat' }));
+    await submit('   ');
 
     expect(await screen.findByText('Pozdrav nesmí obsahovat jen mezery.')).toBeTruthy();
+  });
+
+  it('shows the server rejection of a greeting at the field', async () => {
+    const controller = await setup([]);
+
+    await submit('Ahoj');
+    await respond(controller, 'POST', null, 400);
+
+    expect(await screen.findByText('Server pozdrav odmítl jako neplatný.')).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('reports a failed save', async () => {
+    const controller = await setup([]);
+
+    await submit('Ahoj');
+    await respond(controller, 'POST', null, 500);
+
+    expect((await screen.findByRole('alert')).textContent).toContain('Pozdrav se nepodařilo uložit.');
+  });
+
+  it('reports a failed load and loads again on retry', async () => {
+    const controller = await setup([], 500);
+    const user = userEvent.setup();
+
+    expect((await screen.findByRole('alert')).textContent).toContain('Pozdravy se nepodařilo načíst.');
+
+    await user.click(screen.getByRole('button', { name: 'Zkusit znovu' }));
+    await respond(controller, 'GET', [morning]);
+
+    expect(await within(await greetingList()).findByText('Dobré ráno')).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 });
