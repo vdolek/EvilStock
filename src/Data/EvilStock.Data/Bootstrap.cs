@@ -1,23 +1,25 @@
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
 
 namespace EvilBrains.EvilStock.Data;
 
 public static class Bootstrap
 {
-    public const string ConnectionStringKey = "EvilBrains:EvilStock:ConnectionString";
-
     public static IServiceCollection AddEvilStockData(this IServiceCollection services)
     {
+        services
+            .AddOptions<DataOptions>()
+            .BindConfiguration(DataOptions.Section)
+            .Validate(static options => !string.IsNullOrWhiteSpace(options.ConnectionString), $"{DataOptions.Section}:{nameof(DataOptions.ConnectionString)} is not set.");
+
         services.AddDbContext<ApplicationDbContext>(
             static (serviceProvider, options) =>
             {
-                var configuration = serviceProvider.GetRequiredService<IConfiguration>();
-                var connectionString = configuration[ConnectionStringKey] ?? throw new InvalidOperationException($"{ConnectionStringKey} is not set.");
+                var data = serviceProvider.GetRequiredService<IOptions<DataOptions>>();
 
-                options.UseNpgsql(connectionString, static npgsql => npgsql.UseEvilStockMigrations());
+                options.UseNpgsql(data.Value.ConnectionString, static npgsql => npgsql.UseEvilStockMigrations());
                 options.UseQueryTrackingBehavior(QueryTrackingBehavior.NoTracking);
 
                 var environment = serviceProvider.GetRequiredService<IHostEnvironment>();
