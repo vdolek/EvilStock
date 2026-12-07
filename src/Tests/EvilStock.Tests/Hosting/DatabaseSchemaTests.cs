@@ -12,9 +12,9 @@ public class DatabaseSchemaTests
     public async Task TheHostKeepsEveryTableInTheConfiguredSchema()
     {
         var connectionString = await TestDatabase.CreateDatabase("schema_configured");
-        await Execute(connectionString, "CREATE SCHEMA evilstock");
+        await Execute(connectionString, "CREATE SCHEMA \"EvilStock\"");
 
-        await using (var host = new EvilStockHost(connectionString, "evilstock"))
+        await using (var host = new EvilStockHost(connectionString, "EvilStock"))
         {
             using var client = host.CreateClient();
             using var created = await client.PostAsJsonAsync(Greetings, new GreetingCreate { Text = "Ahoj" });
@@ -22,7 +22,7 @@ public class DatabaseSchemaTests
         }
 
         // A second start finds the history in the schema and applies nothing again.
-        await using var restarted = new EvilStockHost(connectionString, "evilstock");
+        await using var restarted = new EvilStockHost(connectionString, "EvilStock");
         using var restartedClient = restarted.CreateClient();
         var greetings = await restartedClient.GetFromJsonAsync<List<GreetingItem>>(Greetings);
 
@@ -30,7 +30,7 @@ public class DatabaseSchemaTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(tables, Is.EquivalentTo(["evilstock._MigrationsHistory", "evilstock.Greetings"]), "every table, the history included, lives in the configured schema");
+            Assert.That(tables, Is.EquivalentTo(["EvilStock._MigrationsHistory", "EvilStock.Greetings"]), "every table, the history included, lives in the configured schema");
             Assert.That(greetings?.Select(static greeting => greeting.Text), Is.EqualTo(["Ahoj"]));
         }
     }

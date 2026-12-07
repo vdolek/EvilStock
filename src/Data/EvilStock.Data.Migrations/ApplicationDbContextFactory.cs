@@ -9,7 +9,12 @@ public class ApplicationDbContextFactory : IDesignTimeDbContextFactory<Applicati
     {
         var optionsBuilder = new DbContextOptionsBuilder<ApplicationDbContext>();
 
-        optionsBuilder.UseNpgsql(static npgsql => npgsql.UseEvilStockMigrations(new DatabaseOptions().Schema));
+        // The idempotent script keeps its history in the schema the deployment configures.
+        var schema = Environment.GetEnvironmentVariable("EvilBrains__EvilStock__Database__Schema") is { Length: > 0 } configured
+            ? configured
+            : new DatabaseOptions().Schema;
+
+        optionsBuilder.UseNpgsql(npgsql => npgsql.UseEvilStockMigrations(schema));
 
         return new ApplicationDbContext(optionsBuilder.Options);
     }

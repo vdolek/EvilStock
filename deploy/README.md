@@ -37,7 +37,7 @@ Settings come from `appsettings.json`, overridden by environment variables with 
 
 - `ConnectionString` (no default) — PostgreSQL 18 or later. The role creates the tables on the first start.
 - `Database__MigrateOnStartup` (default `true`) — apply pending migrations before serving.
-- `Database__Schema` (default `public`) — the schema holding every table, the migrations history included. An administrator creates it and grants the role `CREATE` in it; the host does not start without it.
+- `Database__Schema` (default `public`) — the schema holding every table, the migrations history included; it replaces any `Search Path` of the connection string. An administrator creates it and grants the role `USAGE` and `CREATE` in it; a startup migration stops the host without it.
 - `Hosting__BehindReverseProxy`, `Hosting__KnownProxyNetworks`, `Hosting__HttpsRedirection` — below.
 - `AllowedHosts` (top-level key, default `*`) — the hosts the application answers to; any other gets 400.
 
@@ -63,7 +63,7 @@ Both answer `200` when healthy and `503` otherwise, over plain HTTP. A probe sen
 The host keeps no state of its own, so any number of replicas can run behind one proxy against one database.
 
 - Every replica migrates on startup. EF Core holds a database lock while migrating; replicas starting together wait for each other, and the later ones find nothing to apply.
-- The alternative is `Database__MigrateOnStartup=false` on every replica and a separate rollout step that applies the idempotent `database.sql` CI publishes as an artifact (`dotnet r generate-sql-script` builds the same file locally).
+- The alternative is `Database__MigrateOnStartup=false` on every replica and a separate rollout step that applies the idempotent `database.sql` CI publishes as an artifact (`dotnet r generate-sql-script` builds the same file locally). For another schema than `public`, the script is generated with `EvilBrains__EvilStock__Database__Schema` set and applied with `search_path` set to that schema.
 - Startup and liveness probes call `/health/live`, so the startup probe allows the slowest migration. Readiness calls `/health/ready`.
 
 ## Telemetry

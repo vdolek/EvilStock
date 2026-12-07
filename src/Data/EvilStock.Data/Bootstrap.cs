@@ -26,8 +26,9 @@ public static class Bootstrap
                 var data = serviceProvider.GetRequiredService<IOptions<DataOptions>>();
                 var database = serviceProvider.GetRequiredService<IOptions<DatabaseOptions>>();
 
-                // Unqualified names in the model and the migrations resolve to the configured schema.
-                var connectionString = new NpgsqlConnectionStringBuilder(data.Value.ConnectionString) { SearchPath = database.Value.Schema };
+                // Unqualified names in the model and the migrations resolve to the configured schema, quoted to keep its case.
+                var searchPath = $"\"{database.Value.Schema.Replace("\"", "\"\"", StringComparison.Ordinal)}\"";
+                var connectionString = new NpgsqlConnectionStringBuilder(data.Value.ConnectionString) { SearchPath = searchPath };
 
                 options.UseNpgsql(connectionString.ConnectionString, npgsql => npgsql.UseEvilStockMigrations(database.Value.Schema));
                 options.UseQueryTrackingBehavior(QueryTrackingBehavior.NoTracking);
