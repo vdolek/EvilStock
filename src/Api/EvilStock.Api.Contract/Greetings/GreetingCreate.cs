@@ -5,7 +5,7 @@ namespace EvilBrains.EvilStock.Api.Contract.Greetings;
 
 public sealed record GreetingCreate
 {
-    [Required]
+    [Required(AllowEmptyStrings = true)]
     [StringLength(GreetingText.MaxLength)]
     public required string Text { get; init; }
 }
