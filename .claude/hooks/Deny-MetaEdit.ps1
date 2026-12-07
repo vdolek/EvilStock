@@ -1,7 +1,7 @@
 #!/usr/bin/env pwsh
 <#
-    PreToolUse hook: within a git checkout, denies Edit, MultiEdit, Write and NotebookEdit into
-    .claude/**, docs/sdd/**, docs/product/vision.md and any CLAUDE.md unless that checkout holds
+    PreToolUse hook: denies Edit, MultiEdit, Write and NotebookEdit into .claude/**, docs/sdd/**,
+    docs/product/vision.md and any CLAUDE.md unless the nearest git checkout above the file holds
     the flag file .claude/allow-meta-edits. A path outside any checkout is allowed.
     Reads the hook JSON on stdin. Exit 2 denies the call with the reason on stderr; exit 0
     allows it. Fails open: unparsable input or a tool call with no file path allows the call.
@@ -18,22 +18,18 @@ try {
     }
     if (-not $path) { exit 0 }
 
-    $path = $path -replace '\\', '/'
+    $base = if ($hook.PSObject.Properties['cwd'] -and $hook.cwd) { [string] $hook.cwd } else { (Get-Location).Path }
+    $path = [System.IO.Path]::GetFullPath($path, $base)
 
-    # A worktree under .claude/worktrees/ is its own checkout: only the part after the last
-    # worktree segment decides, and the flag is looked for in that checkout.
-    $prefix = ''
-    if ($path -match '^(?<pre>.*/\.claude/worktrees/[^/]+/)(?<rest>.+)$') {
-        $prefix = $Matches['pre']
-        $path = $Matches['rest']
+    # The checkout is the nearest directory holding .git, a directory or a worktree's file.
+    $checkout = [System.IO.Path]::GetDirectoryName($path)
+    while ($checkout -and -not (Test-Path -LiteralPath (Join-Path $checkout '.git'))) {
+        $checkout = [System.IO.Path]::GetDirectoryName($checkout)
     }
-    $protected = '(\.claude/|docs/sdd/|docs/product/vision\.md$|CLAUDE\.md$)'
-    if ($path -notmatch "^(?<mid>.*?/)?$protected") { exit 0 }
-    $mid = if ($Matches.ContainsKey('mid')) { $Matches['mid'] } else { '' }
+    if (-not $checkout) { exit 0 }
 
-    $checkout = "$prefix$mid"
-    if (-not $checkout) { $checkout = '.' }
-    if (-not (Test-Path -LiteralPath (Join-Path $checkout '.git'))) { exit 0 }
+    $relative = [System.IO.Path]::GetRelativePath($checkout, $path) -replace '\\', '/'
+    if ($relative -notmatch '(^|/)(\.claude/|docs/sdd/|docs/product/vision\.md$|CLAUDE\.md$)') { exit 0 }
     if (Test-Path -LiteralPath (Join-Path $checkout '.claude/allow-meta-edits')) { exit 0 }
 
     [Console]::Error.WriteLine(
