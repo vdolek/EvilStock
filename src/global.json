@@ -12,7 +12,8 @@
         "app-verify": "pnpm --dir App/EvilStock.App install --frozen-lockfile && pnpm --dir App/EvilStock.App verify",
         "check-openapi": "git diff --exit-code -- Api/openapi.json",
         "check-migrations": "dotnet ef migrations has-pending-model-changes --project Data/EvilStock.Data.Migrations --configuration Release",
-        "ci": "dotnet r app-verify && dotnet r format-check && dotnet r build && dotnet r check-openapi && dotnet r check-migrations && dotnet r test",
+        "e2e": "$env:E2E_START_HOST = '1'; pnpm --dir App/EvilStock.App e2e",
+        "ci": "dotnet r app-verify && dotnet r format-check && dotnet r build && dotnet r check-openapi && dotnet r check-migrations && dotnet r test && dotnet r e2e",
 
         "add-migration": "dotnet ef migrations add (Read-Host 'Migration name') --project Data/EvilStock.Data.Migrations --configuration Release",
         "remove-migration": "dotnet ef migrations remove --force --project Data/EvilStock.Data.Migrations --configuration Release",
@@ -26,6 +27,7 @@
         "av": "dotnet r app-verify",
         "b": "dotnet r build",
         "t": "dotnet r test",
+        "e": "dotnet r e2e",
         "f": "dotnet r format",
         "fc": "dotnet r format-check",
         "am": "dotnet r add-migration",
