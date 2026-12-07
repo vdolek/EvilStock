@@ -1,0 +1,79 @@
+using System.Net;
+using EvilBrains.EvilStock.Tests.Data;
+
+namespace EvilBrains.EvilStock.Tests.Hosting;
+
+public class HostTests
+{
+    private EvilStockHost host = null!;
+
+    private HttpClient client = null!;
+
+    [OneTimeSetUp]
+    public async Task SetUp()
+    {
+        var connectionString = await TestDatabase.CreateMigratedDatabase("host");
+
+        this.host = new EvilStockHost(connectionString);
+        this.client = this.host.CreateClient();
+    }
+
+    [OneTimeTearDown]
+    public async Task TearDown()
+    {
+        this.client.Dispose();
+        await this.host.DisposeAsync();
+    }
+
+    [Test]
+    public async Task AnUnknownApiPathIsNotFoundAsJsonRatherThanTheApp()
+    {
+        using var response = await this.client.GetAsync(new Uri("/api/nope", UriKind.Relative));
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+            Assert.That(response.Content.Headers.ContentType?.MediaType, Is.EqualTo("application/problem+json"), "the API never answers with the app's HTML");
+        }
+    }
+
+    [Test]
+    public async Task TheLivenessProbeAnswers()
+    {
+        using var response = await this.client.GetAsync(new Uri("/health/live", UriKind.Relative));
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+    }
+
+    [Test]
+    public async Task TheReadinessProbeChecksTheDatabase()
+    {
+        using var response = await this.client.GetAsync(new Uri("/health/ready", UriKind.Relative));
+
+        var body = await response.Content.ReadAsStringAsync();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+            Assert.That(body, Does.Contain("\"database\""), "readiness runs the database check");
+        }
+    }
+
+    [Test]
+    public async Task EveryResponseCarriesTheSecurityHeaders()
+    {
+        using var response = await this.client.GetAsync(new Uri("/api/nope", UriKind.Relative));
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(Header(response, "Content-Security-Policy"), Does.Contain("default-src 'self'").And.Contain("frame-ancestors 'none'"));
+            Assert.That(Header(response, "X-Content-Type-Options"), Is.EqualTo("nosniff"));
+            Assert.That(Header(response, "Referrer-Policy"), Is.EqualTo("no-referrer"));
+        }
+    }
+
+    private static string? Header(HttpResponseMessage response, string name)
+    {
+        return response.Headers.TryGetValues(name, out var values) ? string.Join(", ", values) : null;
+    }
+}
