@@ -4,7 +4,6 @@
     and the sum over the total limit, each with how far over it is. In GitHub Actions it also
     writes a step-summary table, against the pull request's base branch or, outside one, the
     previous commit; a limit already broken on that baseline only fails a change that grows past it.
-    Without the limits file it warns and passes.
 #>
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -19,13 +18,7 @@ if ($LASTEXITCODE -ne 0) {
 }
 Set-Location -LiteralPath $root
 
-$limitsPath = '.claude/instruction-limits.json'
-if (-not (Test-Path -LiteralPath $limitsPath -PathType Leaf)) {
-    Write-Output "::warning::$limitsPath does not exist, no limits to check"
-    exit 0
-}
-
-$limits = Get-Content -LiteralPath $limitsPath -Raw | ConvertFrom-Json
+$limits = Get-Content -LiteralPath '.claude/instruction-limits.json' -Raw | ConvertFrom-Json
 $perFileLimit = $limits.maxLinesPerFile
 $totalLimit = $limits.maxLinesTotal
 
