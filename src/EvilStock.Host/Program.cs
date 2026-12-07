@@ -16,7 +16,10 @@ CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
 CultureInfo.DefaultThreadCurrentUICulture = CultureInfo.InvariantCulture;
 
 // The build-time OpenAPI generation runs this entry point, through to the host's start, without a database.
-var generatingOpenApi = string.Equals(Assembly.GetEntryAssembly()?.GetName().Name, "GetDocument.Insider", StringComparison.Ordinal);
+var entryAssemblyName = Assembly.GetEntryAssembly()?
+    .GetName()
+    .Name;
+var generatingOpenApi = string.Equals(entryAssemblyName, "GetDocument.Insider", StringComparison.Ordinal);
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -37,7 +40,11 @@ builder.Services
 builder.Services.AddEvilStockData();
 
 if (!generatingOpenApi)
-    builder.Services.AddOptions<DataOptions>().ValidateOnStart();
+{
+    builder.Services
+        .AddOptions<DataOptions>()
+        .ValidateOnStart();
+}
 
 builder.Services.AddEvilStockBusiness();
 builder.Services.AddEvilStockApi();
@@ -103,8 +110,10 @@ builder.Services
 var app = builder.Build();
 
 // Resolved ahead of the migrations, so a misconfigured host stops first.
-var hosting = app.Services.GetRequiredService<IOptions<HostingOptions>>().Value;
-var database = app.Services.GetRequiredService<IOptions<DatabaseOptions>>().Value;
+var hostingOptions = app.Services.GetRequiredService<IOptions<HostingOptions>>();
+var databaseOptions = app.Services.GetRequiredService<IOptions<DatabaseOptions>>();
+var hosting = hostingOptions.Value;
+var database = databaseOptions.Value;
 
 if (database.MigrateOnStartup && !generatingOpenApi)
 {

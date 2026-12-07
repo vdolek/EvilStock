@@ -12,7 +12,8 @@ namespace EvilBrains.EvilStock.Tests.Data;
 internal static class TestDatabase
 {
     // One slug per run names the container, so runs side by side never meet.
-    private static readonly string Slug = Guid.NewGuid().ToString("N")[..8];
+    private static readonly string Slug = Guid.NewGuid()
+        .ToString("N")[..8];
 
     private static readonly Lazy<Task<string>> Server = new(Start);
 

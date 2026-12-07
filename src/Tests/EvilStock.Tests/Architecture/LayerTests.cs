@@ -87,6 +87,7 @@ public class LayerTests
 
     private static bool References(Assembly assembly, Assembly referenced)
     {
-        return Ours(assembly).Contains(referenced.GetName().Name, StringComparer.Ordinal);
+        return Ours(assembly)
+            .Contains(referenced.GetName().Name, StringComparer.Ordinal);
     }
 }

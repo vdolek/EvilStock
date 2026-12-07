@@ -31,10 +31,14 @@ public static class Bootstrap
                 // JSON only, so the OpenAPI document lists one media type per body.
                 options.OutputFormatters.RemoveType<StringOutputFormatter>();
 
-                var output = options.OutputFormatters.OfType<SystemTextJsonOutputFormatter>().Single();
+                var output = options.OutputFormatters
+                    .OfType<SystemTextJsonOutputFormatter>()
+                    .Single();
                 output.SupportedMediaTypes.Remove("text/json");
 
-                var input = options.InputFormatters.OfType<SystemTextJsonInputFormatter>().Single();
+                var input = options.InputFormatters
+                    .OfType<SystemTextJsonInputFormatter>()
+                    .Single();
                 input.SupportedMediaTypes.Remove("text/json");
                 input.SupportedMediaTypes.Remove("application/*+json");
             })

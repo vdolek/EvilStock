@@ -7,7 +7,8 @@ internal sealed class DatabaseMigrator(ApplicationDbContext dbContext, ILogger<D
 {
     public async Task Migrate(CancellationToken token)
     {
-        var pendingMigrations = (await dbContext.Database.GetPendingMigrationsAsync(token)).ToList();
+        var pendingMigrations = (await dbContext.Database.GetPendingMigrationsAsync(token))
+            .ToList();
 
         if (pendingMigrations.Count == 0)
         {

@@ -43,7 +43,11 @@ public class GreetingsApiTests
         {
             Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
             Assert.That(response.Content.Headers.ContentType?.MediaType, Is.EqualTo("application/problem+json"));
-            Assert.That(body.RootElement.GetProperty("errors").TryGetProperty("Text", out _), "the problem names the invalid field");
+            Assert.That(
+                body.RootElement
+                    .GetProperty("errors")
+                    .TryGetProperty("Text", out _),
+                "the problem names the invalid field");
         }
     }
 
