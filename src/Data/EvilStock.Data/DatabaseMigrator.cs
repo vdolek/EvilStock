@@ -1,12 +1,22 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 namespace EvilBrains.EvilStock.Data;
 
-internal sealed class DatabaseMigrator(ApplicationDbContext dbContext, ILogger<DatabaseMigrator> logger) : IDatabaseMigrator
+internal sealed class DatabaseMigrator(ApplicationDbContext dbContext, IOptions<DatabaseOptions> options, ILogger<DatabaseMigrator> logger) : IDatabaseMigrator
 {
     public async Task Migrate(CancellationToken token)
     {
+        var schema = options.Value.Schema;
+
+        var schemaExists = await dbContext.Database
+            .SqlQuery<bool>($"SELECT EXISTS (SELECT 1 FROM pg_namespace WHERE nspname = {schema}) AS \"Value\"")
+            .SingleAsync(token);
+
+        if (!schemaExists)
+            throw new InvalidOperationException($"The database schema \"{schema}\" does not exist; an administrator creates it before the first start.");
+
         var pendingMigrations = (await dbContext.Database.GetPendingMigrationsAsync(token))
             .ToList();
 

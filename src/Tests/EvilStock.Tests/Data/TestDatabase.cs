@@ -45,7 +45,7 @@ internal static class TestDatabase
     public static ApplicationDbContext CreateContext(string connectionString)
     {
         var options = new DbContextOptionsBuilder<ApplicationDbContext>()
-            .UseNpgsql(connectionString, static npgsql => npgsql.UseEvilStockMigrations())
+            .UseNpgsql(connectionString, static npgsql => npgsql.UseEvilStockMigrations(new DatabaseOptions().Schema))
             .UseQueryTrackingBehavior(QueryTrackingBehavior.NoTracking)
             .Options;
 

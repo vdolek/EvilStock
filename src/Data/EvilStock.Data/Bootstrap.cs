@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
+using Npgsql;
 
 namespace EvilBrains.EvilStock.Data;
 
@@ -14,12 +15,21 @@ public static class Bootstrap
             .BindConfiguration(DataOptions.Section)
             .Validate(static options => !string.IsNullOrWhiteSpace(options.ConnectionString), $"{DataOptions.Section}:{nameof(DataOptions.ConnectionString)} is not set.");
 
+        services
+            .AddOptions<DatabaseOptions>()
+            .BindConfiguration(DatabaseOptions.Section)
+            .Validate(static options => !string.IsNullOrWhiteSpace(options.Schema), $"{DatabaseOptions.Section}:{nameof(DatabaseOptions.Schema)} is empty.");
+
         services.AddDbContext<ApplicationDbContext>(
             static (serviceProvider, options) =>
             {
                 var data = serviceProvider.GetRequiredService<IOptions<DataOptions>>();
+                var database = serviceProvider.GetRequiredService<IOptions<DatabaseOptions>>();
 
-                options.UseNpgsql(data.Value.ConnectionString, static npgsql => npgsql.UseEvilStockMigrations());
+                // Unqualified names in the model and the migrations resolve to the configured schema.
+                var connectionString = new NpgsqlConnectionStringBuilder(data.Value.ConnectionString) { SearchPath = database.Value.Schema };
+
+                options.UseNpgsql(connectionString.ConnectionString, npgsql => npgsql.UseEvilStockMigrations(database.Value.Schema));
                 options.UseQueryTrackingBehavior(QueryTrackingBehavior.NoTracking);
 
                 var environment = serviceProvider.GetRequiredService<IHostEnvironment>();

@@ -32,12 +32,11 @@ builder.Services
 
 builder.Services.AddSingleton<IValidateOptions<HostingOptions>, HostingOptionsValidator>();
 
+builder.Services.AddEvilStockData();
+
 builder.Services
     .AddOptions<DatabaseOptions>()
-    .BindConfiguration(DatabaseOptions.Section)
     .ValidateOnStart();
-
-builder.Services.AddEvilStockData();
 
 if (!generatingOpenApi)
 {

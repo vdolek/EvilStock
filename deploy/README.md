@@ -37,6 +37,7 @@ Settings come from `appsettings.json`, overridden by environment variables with 
 
 - `ConnectionString` (no default) — PostgreSQL 18 or later. The role creates the tables on the first start.
 - `Database__MigrateOnStartup` (default `true`) — apply pending migrations before serving.
+- `Database__Schema` (default `public`) — the schema holding every table, the migrations history included. An administrator creates it and grants the role `CREATE` in it; the host does not start without it.
 - `Hosting__BehindReverseProxy`, `Hosting__KnownProxyNetworks`, `Hosting__HttpsRedirection` — below.
 - `AllowedHosts` (top-level key, default `*`) — the hosts the application answers to; any other gets 400.
 

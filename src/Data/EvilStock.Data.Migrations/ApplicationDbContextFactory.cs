@@ -9,7 +9,7 @@ public class ApplicationDbContextFactory : IDesignTimeDbContextFactory<Applicati
     {
         var optionsBuilder = new DbContextOptionsBuilder<ApplicationDbContext>();
 
-        optionsBuilder.UseNpgsql(static npgsql => npgsql.UseEvilStockMigrations());
+        optionsBuilder.UseNpgsql(static npgsql => npgsql.UseEvilStockMigrations(new DatabaseOptions().Schema));
 
         return new ApplicationDbContext(optionsBuilder.Options);
     }
