@@ -5,15 +5,17 @@ services:
     image: ghcr.io/vdolek/evilstock:${EVILSTOCK_TAG:-latest}
     restart: unless-stopped
     ports:
-      # Loopback only: the service trusts the forwarded headers of the proxy in front, so a caller that
-      # reaches it directly would dictate its own address and scheme.
-      - "127.0.0.1:${EVILSTOCK_PORT:-8080}:8080"
+      # Every interface, for a reverse proxy on another machine.
+      - "${EVILSTOCK_PORT:-8080}:8080"
     environment:
       ASPNETCORE_ENVIRONMENT: Production
       EvilBrains__EvilStock__ConnectionString: ${EVILSTOCK_CONNECTION_STRING:?}
       # The public host, and the one the container health check calls.
       AllowedHosts: "${EVILSTOCK_HOST:?};localhost"
       EvilBrains__EvilStock__Hosting__BehindReverseProxy: "true"
+      # Forwarded headers are honoured only from this CIDR range, so a caller that reaches the port
+      # directly cannot dictate its own address and scheme.
+      EvilBrains__EvilStock__Hosting__KnownProxyNetworks__0: ${EVILSTOCK_PROXY_NETWORK:?}
       # The proxy owns the redirect. Kestrel serves plain HTTP here, so the middleware could not
       # resolve a target port anyway and would only log a warning per request.
       EvilBrains__EvilStock__Hosting__HttpsRedirection: "false"
