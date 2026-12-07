@@ -9,17 +9,21 @@
         "test": "dotnet test --configuration Release",
         "format": "dotnet format",
         "format-check": "dotnet format --verify-no-changes",
+        "app-verify": "pnpm --dir App/EvilStock.App install --frozen-lockfile && pnpm --dir App/EvilStock.App verify",
         "check-openapi": "git diff --exit-code -- Api/openapi.json",
         "check-migrations": "dotnet ef migrations has-pending-model-changes --project Data/EvilStock.Data.Migrations --configuration Release",
-        "ci": "dotnet r format-check && dotnet r build && dotnet r check-openapi && dotnet r check-migrations && dotnet r test",
+        "ci": "dotnet r app-verify && dotnet r format-check && dotnet r build && dotnet r check-openapi && dotnet r check-migrations && dotnet r test",
 
         "add-migration": "dotnet ef migrations add (Read-Host 'Migration name') --project Data/EvilStock.Data.Migrations --configuration Release",
         "remove-migration": "dotnet ef migrations remove --force --project Data/EvilStock.Data.Migrations --configuration Release",
         "generate-sql-script": "dotnet ef migrations script 0 --idempotent --project Data/EvilStock.Data.Migrations --output database.sql --configuration Release",
 
         "run": "dotnet run --project EvilStock.Host",
+        "run-app": "pnpm --dir App/EvilStock.App start",
 
         "r": "dotnet r run",
+        "ra": "dotnet r run-app",
+        "av": "dotnet r app-verify",
         "b": "dotnet r build",
         "t": "dotnet r test",
         "f": "dotnet r format",

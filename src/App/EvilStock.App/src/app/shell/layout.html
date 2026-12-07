@@ -1,0 +1,17 @@
+<header class="header">
+  <div class="bar">
+    <a class="brand" routerLink="/">EvilStock</a>
+    <nav aria-label="Hlavní navigace">
+      <a
+        routerLink="/"
+        routerLinkActive="active"
+        ariaCurrentWhenActive="page"
+        [routerLinkActiveOptions]="{ exact: true }"
+        >Pozdravy</a
+      >
+    </nav>
+  </div>
+</header>
+<main class="main">
+  <router-outlet />
+</main>

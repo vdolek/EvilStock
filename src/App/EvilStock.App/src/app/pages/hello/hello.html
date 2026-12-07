@@ -1,0 +1,49 @@
+<h1>Pozdravy</h1>
+
+<form class="add" [formRoot]="form">
+  <label for="greeting-text">Nový pozdrav</label>
+  <div class="row">
+    <input
+      id="greeting-text"
+      type="text"
+      autocomplete="off"
+      [formField]="form.text"
+      [attr.aria-describedby]="form.text().touched() && form.text().invalid() ? 'greeting-text-errors' : null"
+    />
+    <button type="submit" [disabled]="form().submitting()">Přidat</button>
+  </div>
+  @if (form.text().touched() && form.text().invalid()) {
+    <ul id="greeting-text-errors" class="errors">
+      @for (error of form.text().errors(); track error.kind) {
+        <li>{{ error.message }}</li>
+      }
+    </ul>
+  }
+  @if (saveFailed()) {
+    <p class="failure" role="alert">Pozdrav se nepodařilo uložit. Zkuste to znovu.</p>
+  }
+</form>
+
+<section aria-labelledby="greetings-heading">
+  <h2 id="greetings-heading">Seznam</h2>
+  @if (greetings.error()) {
+    <p class="failure" role="alert">Pozdravy se nepodařilo načíst.</p>
+    <button type="button" (click)="greetings.reload()">Zkusit znovu</button>
+  } @else if (greetings.hasValue()) {
+    @let items = greetings.value();
+    @if (items.length === 0) {
+      <p class="muted">Zatím tu není žádný pozdrav.</p>
+    } @else {
+      <ul class="list" aria-labelledby="greetings-heading">
+        @for (greeting of items; track greeting.id) {
+          <li>
+            <span class="text">{{ greeting.text }}</span>
+            <time class="muted" [attr.datetime]="greeting.created">{{ greeting.created | date: 'medium' }}</time>
+          </li>
+        }
+      </ul>
+    }
+  } @else {
+    <p class="muted">Načítám pozdravy…</p>
+  }
+</section>

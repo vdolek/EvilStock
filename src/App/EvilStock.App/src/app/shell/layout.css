@@ -1,0 +1,39 @@
+.header {
+  background: var(--color-surface);
+  border-bottom: var(--border-width) solid var(--color-border);
+}
+
+.bar,
+.main {
+  max-width: var(--content-width);
+  margin: 0 auto;
+  padding: var(--space-4);
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-6);
+}
+
+.brand {
+  font-size: var(--font-size-large);
+  font-weight: 700;
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+nav a {
+  color: var(--color-text-muted);
+  text-decoration: none;
+}
+
+nav a.active {
+  color: var(--color-accent);
+  font-weight: 600;
+}
+
+.main {
+  padding-block: var(--space-8);
+}
