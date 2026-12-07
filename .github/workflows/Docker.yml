@@ -1,0 +1,116 @@
+name: Docker
+
+# Build the image on every master push and publish a versioned one from a GitHub Release
+on:
+  push:
+    branches:
+      - master
+  release:
+    types:
+      - published
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docker-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  IMAGE: ghcr.io/vdolek/evilstock
+
+jobs:
+  # Called rather than duplicated, so master and release runs go through the same steps a pull request does
+  ci:
+    name: CI
+    uses: ./.github/workflows/CI.yml
+    # A called workflow cannot hold more than its caller grants
+    permissions:
+      contents: read
+      actions: read
+      checks: write
+
+  build-and-push:
+    name: Build and Push Image
+    needs: ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+      # Required by actions/attest-build-provenance
+      attestations: write
+      id-token: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # Buildx is needed for the GitHub Actions build cache
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Semver tags and latest from a release, edge and master-<sha> from master
+      - name: Compute image metadata
+        id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ${{ env.IMAGE }}
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=semver,pattern={{major}}
+            type=raw,value=edge,enable=${{ github.ref == 'refs/heads/master' }}
+            type=sha,prefix=master-,enable=${{ github.ref == 'refs/heads/master' }}
+            # A manual run from another branch matches none of the above, and an empty tag list would
+            # push nothing and leave the attestation without a digest.
+            type=ref,event=branch,enable=${{ github.ref != 'refs/heads/master' }}
+          # GitHub reports the proprietary license as "other", which the action turns into an empty label
+          labels: |
+            org.opencontainers.image.licenses=LicenseRef-Proprietary
+            org.opencontainers.image.vendor=Martin Volek
+
+      # The release tag is the assembly version; anything else is unversioned
+      - name: Resolve assembly version
+        id: version
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT_NAME" = "release" ]; then
+            echo "value=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+          else
+            echo "value=0.0.0" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build and push
+        id: build
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            VERSION=${{ steps.version.outputs.value }}
+            SOURCE_REVISION=${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      # Stored on GitHub, not in the registry: an OCI registry cannot attach one artifact to another.
+      # `gh attestation verify oci://ghcr.io/vdolek/evilstock --repo vdolek/EvilStock` checks it.
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.build.outputs.digest }}
+          push-to-registry: false

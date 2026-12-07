@@ -1,0 +1,123 @@
+name: CI
+
+# Every pull request, whatever it targets. Docker.yml calls this workflow for master and releases, so
+# an image is only published from a commit that passed it. The steps run the `dotnet r` scripts of
+# src/global.json, in the order of its `ci` script.
+on:
+  pull_request:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  # Required by dorny/test-reporter
+  actions: read
+  checks: write
+
+# A new push to a pull request cancels the run of the one before; master and release runs finish.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  ci:
+    name: Lint, Build and Test
+    runs-on: ubuntu-latest
+    # A hung test fails the run instead of holding the runner for hours
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: src
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # The base branch is fetched so the report can show the difference a pull request makes
+      - name: Check instruction length limits
+        run: |
+          if [ -n "$GITHUB_BASE_REF" ]; then
+            git fetch --quiet --depth=1 origin "+refs/heads/$GITHUB_BASE_REF:refs/remotes/origin/$GITHUB_BASE_REF" || true
+          else
+            git fetch --quiet --deepen=1 || true
+          fi
+          pwsh -NoProfile -File ../.github/scripts/Check-InstructionLimits.ps1
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: src/global.json
+
+      # Reads the version from packageManager in package.json
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          package_json_file: src/App/EvilStock.App/package.json
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: src/App/EvilStock.App/.node-version
+          cache: pnpm
+          cache-dependency-path: src/App/EvilStock.App/pnpm-lock.yaml
+
+      - name: Restore .NET tools
+        run: dotnet tool restore
+
+      # Install, format check, lint, build into the host's wwwroot, unit tests
+      - name: Verify the frontend
+        run: dotnet r app-verify
+
+      - name: Check .NET formatting
+        run: dotnet r format-check
+
+      - name: Build the solution
+        run: dotnet r build
+
+      # The build regenerates Api/openapi.json; a difference means the committed contract is stale
+      - name: Check the OpenAPI document
+        run: dotnet r check-openapi
+
+      - name: Check for pending model changes
+        run: dotnet r check-migrations
+
+      - name: Run tests
+        run: dotnet r test -- --no-build --logger "trx;LogFileName=test-results.trx" --blame-hang-timeout 10m
+
+      - name: Test Report
+        uses: dorny/test-reporter@v3
+        if: success() || failure()
+        with:
+          name: Tests Results
+          path: "**/test-results.trx"
+          reporter: dotnet-trx
+
+      - name: Start PostgreSQL
+        run: docker compose -f ../deploy/docker-compose.dev.yml up -d --wait
+
+      - name: Install Playwright browser
+        run: pnpm exec playwright install --with-deps chromium
+        working-directory: src/App/EvilStock.App
+
+      # Publishes the host in Release and runs the desktop and mobile projects against it
+      - name: E2E tests
+        run: dotnet r e2e
+
+      - name: Upload Playwright report
+        uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-report
+          path: src/App/EvilStock.App/playwright-report/
+          retention-days: 14
+
+      - name: Generate SQL script
+        run: dotnet r generate-sql-script -- --no-build
+
+      - name: Upload SQL script
+        uses: actions/upload-artifact@v7
+        with:
+          name: SQL
+          path: src/database.sql
