@@ -4,9 +4,9 @@ A personal application that tracks assets over time — stocks, funds, accounts;
 `docs/product/vision.md` is the product it is built towards.
 
 .NET 11, PostgreSQL 18, Angular 22, secrets from environment variables. `src/global.json` pins the
-SDK version; `.claude/hooks/session-start.sh` takes the SDK image tag from it. The frontend builds
-with Node.js per `engines` and pnpm per `packageManager` in `src/App/EvilStock.App/package.json`;
-CI and the image take Node.js from `.node-version` beside it.
+SDK; `.claude/hooks/session-start.sh` takes the image tag from it. The frontend needs Node.js per
+`engines` and pnpm per `packageManager` in `src/App/EvilStock.App/package.json`; CI takes Node.js
+from `.node-version` beside it, the image from the `Dockerfile`'s `node` tag; a major bump changes both.
 
 ## Solution map
 
