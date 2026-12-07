@@ -1,8 +1,7 @@
 name: evilstock-dev
 
-# Throwaway PostgreSQL for local development. Matches the connection string in
-# src/EvilStock.Host/appsettings.Development.json, so a fresh clone needs no other setup. Not part of
-# the deployed stack — see docker-compose.yml for that.
+# Throwaway PostgreSQL for local development, matching src/EvilStock.Host/appsettings.Development.json.
+# The deployed stack is docker-compose.yml.
 services:
   postgres:
     image: postgres:18-alpine
@@ -13,9 +12,8 @@ services:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
       POSTGRES_DB: evilstock
-    # The data directory lives in RAM, so `down` wipes it and the next start migrates an empty database
-    # again. The image declares /var/lib/postgresql a volume, so without a mount of our own every run
-    # would leave an anonymous one behind; PGDATA sits inside it.
+    # The data lives in RAM, so `down` wipes it; mounting over the image's declared volume, which holds
+    # PGDATA, leaves no anonymous volume behind.
     tmpfs:
       - /var/lib/postgresql
     healthcheck:

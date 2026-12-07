@@ -1,8 +1,7 @@
 name: CI
 
-# Every pull request, whatever it targets. Docker.yml calls this workflow for master and releases, so
-# an image is only published from a commit that passed it. The steps run the `dotnet r` scripts of
-# src/global.json, in the order of its `ci` script.
+# Every pull request; Docker.yml calls it for master and releases, so a published image passed it.
+# The steps run the `dotnet r` scripts of src/global.json in the order of its `ci` script.
 on:
   pull_request:
   workflow_call:

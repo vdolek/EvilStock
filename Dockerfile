@@ -2,9 +2,8 @@
 
 ARG DOTNET_VERSION=11.0
 
-# Everything the restore reads and nothing else. This stage reruns on every source change, but as
-# long as no project file changed its output is byte for byte the same, and the cache key of the
-# COPY below is computed from that output — which is what keeps the restore cached.
+# Only what the restore reads: with no project file changed the output is byte for byte the same, so
+# the COPY of it below keeps its cache key and the restore stays cached.
 FROM mcr.microsoft.com/dotnet/sdk:${DOTNET_VERSION} AS projects
 COPY src/ /projects/
 RUN find /projects -type f \
@@ -29,9 +28,8 @@ RUN pnpm build
 
 FROM mcr.microsoft.com/dotnet/sdk:${DOTNET_VERSION} AS build
 
-# The SDK is resolved from the working directory, not from the project, so this has to be the directory
-# holding global.json — otherwise the pin is silently ignored and the image builds on whatever SDK the
-# base image happens to carry.
+# The SDK is resolved from the working directory, so it must hold global.json; elsewhere the pin is
+# silently ignored and the image builds on the base image's SDK.
 WORKDIR /source/src
 
 COPY --from=projects /projects ./

@@ -1,9 +1,7 @@
 name: evilstock-local
 
-# The whole application in Docker, built from this repository, with its own PostgreSQL next to it.
-# For development only: the credentials are constants and there is no volume, so `down` wipes the
-# data and the next start migrates an empty database again. See docker-compose.yml for the deployed
-# stack.
+# The whole application in Docker with its own PostgreSQL, for development only: constant credentials
+# and no volume, so `down` wipes the data. The deployed stack is docker-compose.yml.
 services:
   app:
     build:
@@ -27,11 +25,8 @@ services:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
       POSTGRES_DB: evilstock
-    # No published port: the application reaches it over the compose network, and publishing would
-    # collide with docker-compose.dev.yml on 5433.
-    #
-    # The data directory lives in RAM. The image declares /var/lib/postgresql a volume, so without
-    # a mount of our own every run would leave an anonymous one behind; PGDATA sits inside it.
+    # No published port, which would collide with docker-compose.dev.yml on 5433. The data lives in RAM;
+    # mounting over the image's declared volume, which holds PGDATA, leaves no anonymous volume behind.
     tmpfs:
       - /var/lib/postgresql
     healthcheck:

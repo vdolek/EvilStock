@@ -116,9 +116,8 @@ if ($Stop) {
             elseif ($process) { $done += "left pid $($state.Pid) alone, it is not this run's host" }
             else { $done += "host $($state.Pid) was gone" }
 
-            # Only then the database: dropping it under a host still serving takes the schema away
-            # from it, and removing the state file leaves nothing naming either. Only after a kill:
-            # whatever else holds the port is not this run and would never let go of it.
+            # Only then the database: dropping it under a live host takes its schema away. Only after
+            # a kill: whatever else holds the port is not this run's and would never let go of it.
             if ($killed) {
                 $deadline = [datetime]::UtcNow.AddSeconds(30)
                 while ((Test-Port $state.Port) -and [datetime]::UtcNow -lt $deadline) { Start-Sleep -Seconds 1 }
@@ -148,9 +147,8 @@ if ($Stop) {
         catch { $kept += "$($stateFile.FullName): $($done -join ', '), its files stay: $($_.Exception.Message)" }
     }
 
-    # With the last run goes what is left of the checkout's directory, the build logs included —
-    # never while one of them is being written: that run has no state file yet, and taking the
-    # directory from under it kills a start that is only building.
+    # The checkout's directory goes with the last run, never while a build log is being written:
+    # that run has no state file yet and is only building.
     if (Test-Path -LiteralPath $stateDirectory) {
         $building = @(Get-ChildItem -LiteralPath $stateDirectory -File | Where-Object {
                 $_.Name -match '^build-(\d{1,9})\.log$' -and
@@ -165,11 +163,8 @@ if ($Stop) {
 
 New-Item -ItemType Directory -Path $stateDirectory -Force | Out-Null
 
-# Built once and started from the assembly: `dotnet r run` puts five launchers between the caller
-# and Kestrel, so the pid to record is not the one holding the port. The frontend builds first: the
-# host's build records the files of wwwroot it serves. Parallel starts share the checkout's
-# node_modules, wwwroot, obj/ and bin/, so they take turns — bounded, or a wedged build stalls the
-# checkout.
+# Started from the built assembly, so the recorded pid holds the port. The frontend builds first, as the
+# host's build records wwwroot; parallel starts share the build outputs and take turns on a bounded lock.
 $buildLog = Join-Path $stateDirectory "build-$PID.log"
 New-Item -ItemType File -Path $buildLog -Force | Out-Null # the run's mark until it has a state file
 $buildLock = [System.Threading.Mutex]::new($false, "evilstock-build-$checkout")

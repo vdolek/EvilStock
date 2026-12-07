@@ -1,8 +1,6 @@
 #!/bin/bash
-# Prepares a Claude Code on the web container for building, testing and running EvilStock:
-# Docker, the .NET SDK, PowerShell, PostgreSQL, the frontend packages, a warm restore and a dev
-# certificate.
-# Idempotent — every step is skipped when it is already done.
+# Prepares a Claude Code on the web container for EvilStock: Docker, the .NET SDK, PowerShell,
+# PostgreSQL, the frontend packages, a warm restore and a dev certificate. Idempotent.
 set -euo pipefail
 
 # Local machines have their own toolchain; this only fixes up the remote container.
@@ -23,10 +21,8 @@ readonly SDK_IMAGE="mcr.microsoft.com/dotnet/sdk:$SDK_CHANNEL"
 log() { echo "[session-start] $*"; }
 
 # --- Docker ---------------------------------------------------------------------------------
-# The SDK is copied out of a container image, and the tests and the dev database run in Docker.
-# The egress policy blocks Docker Hub's blob CDN, so a pull reaches the manifest and none of the
-# layers; mirror.gcr.io serves the same images and is allowed. The daemon reads the mirror at
-# startup only.
+# The SDK, the tests and the dev database need Docker. Egress blocks Docker Hub's layers, so the
+# daemon pulls through mirror.gcr.io, which it reads at startup only.
 start_docker() {
     mkdir -p /etc/docker
     cat > /etc/docker/daemon.json <<'JSON'
@@ -95,9 +91,8 @@ if [ -n "${CLAUDE_ENV_FILE:-}" ]; then
 fi
 
 # --- PowerShell -----------------------------------------------------------------------------
-# global.json sets scriptShell to pwsh, so every `dotnet r` script needs it. The NuGet package is
-# reachable where the installers are not. 7.7.0 as a dotnet tool crashes on Linux at startup, so
-# the version is pinned and a pwsh that does not start is replaced.
+# Every `dotnet r` script runs in pwsh, installed as a dotnet tool. 7.7.0 crashes on Linux at
+# startup, so the version is pinned and a pwsh that does not start is replaced.
 if pwsh -NoProfile -Command 'exit 0' >/dev/null 2>&1; then
     log "PowerShell already installed"
 else
