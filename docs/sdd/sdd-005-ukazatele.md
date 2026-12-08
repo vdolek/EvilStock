@@ -25,6 +25,13 @@ Hodnota aktiva ke dni je množství krát závěrečná cena dne krát kurz ČNB
 kurzu, tedy víkend a svátek, má poslední známou. Aktivum bez jakékoli ceny má hodnotu nula
 a přehled na ně upozorní.
 
+Závěrečná cena akcie a fondu je uzávěrka burzy, na které se obchoduje, neupravená o dividendy.
+Kryptoměna se obchoduje nepřetržitě; její závěrečná cena je cena o půlnoci světového času (UTC),
+kterou den končí.
+
+Dnešek se oceňuje poslední známou cenou a kurzem. Cena se během dne obnovuje a po skončení dne
+ji nahradí závěrečná. Historie drží jednu cenu aktiva na den.
+
 ### Ukazatele
 
 | Ukazatel | Definice |
@@ -67,7 +74,8 @@ nebo dividenda má pořizovací cenu nula.
 - Výnos: prostý podíl zisku a vkladů / peněžně a časově vážený. Platí oba vážené; prostý podíl
   po výběru části peněz nic neříká.
 - Kurz: kurz platformy / kurz ČNB. Platí ČNB; všechny platformy se oceňují stejně.
-- Cena dne: průběžná / závěrečná. Platí závěrečná.
+- Cena dne v historii: po hodinách / závěrečná. Platí závěrečná; ukazatele se počítají po dnech.
+- Cena dneška: včerejší závěrečná / průběžná. Platí průběžná.
 - Přesun ve výnosech: pořizovací cena / tržní cena dne. Platí tržní; pořizovací cena by v den
   přesunu vytvořila skok, který výnosem není.
 - Daně: počítat / nepočítat. Platí nepočítat.

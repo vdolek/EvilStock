@@ -67,8 +67,9 @@ historie chybí, platí cena z vlastních nákupů a prodejů, mezi nimi posledn
 
 ### Stahování
 
-Aplikace stahuje sama, každý zdroj nejméně jednou denně, a po výpadku dožene chybějící dny. Ve
-více instancích stahuje vždy jen jedna. Stažení jde spustit i ručně.
+Aplikace stahuje sama, každý zdroj nejméně jednou denně, a po výpadku dožene chybějící dny.
+Ceny dneška obnovuje nejméně jednou za hodinu. Ve více instancích stahuje vždy jen jedna.
+Stažení jde spustit i ručně.
 
 Každé stažení a nahrání zanechá záznam: zdroj, čas, výsledek, počet nových transakcí a chybu.
 Po stažení se dopočtený stav porovná se zůstatkem, který hlásí zdroj; rozdíl je varování.
