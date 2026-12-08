@@ -93,6 +93,24 @@ public class AuthServiceTests
     }
 
     [Test]
+    public async Task FailuresFromManyClientsLockTheEMailForEveryClient()
+    {
+        for (var attempt = 0; attempt < 8; attempt++)
+            await this.Login("wrong-password-123", new ClientInfo { IpAddress = string.Create(CultureInfo.InvariantCulture, $"203.0.113.{attempt + 1}") });
+
+        var fresh = await this.Login(Password, new ClientInfo { IpAddress = "203.0.113.200" });
+
+        this.clock.Offset = TimeSpan.FromHours(1);
+        var afterwards = await this.Login(Password, new ClientInfo { IpAddress = "203.0.113.200" });
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(fresh.Value, Is.EqualTo(LoginFailure.LockedOut), "the ceiling per e-mail holds across clients");
+            Assert.That(afterwards.Value, Is.TypeOf<AuthSession>());
+        }
+    }
+
+    [Test]
     public async Task FailuresOlderThanALockoutAreForgotten()
     {
         for (var attempt = 0; attempt < 4; attempt++)
@@ -327,7 +345,7 @@ public class AuthServiceTests
                 Key = "testing-only-signing-key-0123456789abcdef",
             },
             RefreshToken = new() { Expiration = TimeSpan.FromDays(30), SessionExpiration = TimeSpan.FromDays(90) },
-            Lockout = new() { MaxFailedAttempts = 5, Duration = TimeSpan.FromMinutes(15) },
+            Lockout = new() { MaxFailedAttempts = 5, Duration = TimeSpan.FromMinutes(15), MaxFailedAttemptsPerEmail = 8, EmailDuration = TimeSpan.FromHours(1) },
             Seed = new() { Email = Email, Password = Password },
         };
 

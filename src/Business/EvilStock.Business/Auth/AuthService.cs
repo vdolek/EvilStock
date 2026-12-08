@@ -29,6 +29,11 @@ internal sealed class AuthService(
 
     private static readonly JsonWebTokenHandler TokenHandler = new();
 
+    /// <summary>
+    /// The partition that counts an e-mail's failures from every client; no client partition looks like it.
+    /// </summary>
+    private const string EveryClient = "*";
+
     private const long SeedLockKey = 0x45_76_69_6C_53_65_65_64;
 
     /// <summary>
@@ -253,8 +258,19 @@ internal sealed class AuthService(
         var emailHash = Sha256Hex(email);
         var partition = client.Partition;
 
-        if (!await this.CountFailure(emailHash, partition, now, token))
+        var lockout = options.Value.Lockout;
+
+        // Failures older than their lockout are forgotten: they would have expired as one by now.
+        var forgetBefore = now.Subtract(lockout.Duration > lockout.EmailDuration ? lockout.Duration : lockout.EmailDuration);
+        await dbContext.LoginFailures
+            .Where(failure => failure.LastFailure < forgetBefore && (failure.LockoutEnd == null || failure.LockoutEnd <= now))
+            .ExecuteDeleteAsync(token);
+
+        if (!await this.CountFailure(emailHash, EveryClient, now, lockout.MaxFailedAttemptsPerEmail, lockout.EmailDuration, token)
+            || !await this.CountFailure(emailHash, partition, now, lockout.MaxFailedAttempts, lockout.Duration, token))
+        {
             return null;
+        }
 
         if (user is null)
         {
@@ -277,19 +293,13 @@ internal sealed class AuthService(
 
     /// <summary>
     /// Counts a failure in advance in one statement; <see langword="false"/> while the e-mail is locked out for the
-    /// client. Failures older than a lockout are forgotten: they would have expired as one by now.
+    /// partition. A failure older than the lockout starts the count again.
     /// </summary>
-    private async Task<bool> CountFailure(string emailHash, string partition, DateTime now, CancellationToken token)
+    private async Task<bool> CountFailure(string emailHash, string partition, DateTime now, int maxAttempts, TimeSpan duration, CancellationToken token)
     {
-        var lockout = options.Value.Lockout;
-        var maxAttempts = lockout.MaxFailedAttempts;
-        var lockoutEnd = now.Add(lockout.Duration);
-        var forgetBefore = now.Subtract(lockout.Duration);
+        var lockoutEnd = now.Add(duration);
+        var forgetBefore = now.Subtract(duration);
         var firstLocks = maxAttempts <= 1;
-
-        await dbContext.LoginFailures
-            .Where(failure => failure.LastFailure < forgetBefore && (failure.LockoutEnd == null || failure.LockoutEnd <= now))
-            .ExecuteDeleteAsync(token);
 
         var counted = await dbContext.Database.ExecuteSqlAsync(
             $"""
@@ -319,7 +329,9 @@ internal sealed class AuthService(
         var now = timeProvider.GetUtcNow().UtcDateTime;
         var emailHash = Sha256Hex(email);
         var partition = client.Partition;
-        var lockedOut = await dbContext.LoginFailures.AnyAsync(failure => failure.EmailHash == emailHash && failure.Client == partition && failure.LockoutEnd > now, token);
+        var lockedOut = await dbContext.LoginFailures.AnyAsync(
+            failure => failure.EmailHash == emailHash && (failure.Client == partition || failure.Client == EveryClient) && failure.LockoutEnd > now,
+            token);
 
         if (lockedOut)
             logger.LogWarning("Sign-in was locked for client {Client} after {Attempts} failed password attempts", partition, options.Value.Lockout.MaxFailedAttempts);

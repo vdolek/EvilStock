@@ -27,7 +27,9 @@ dostane přihlašovací stránku a po přihlášení se vrátí na stránku, kte
 Chybný e-mail i chybné heslo dostanou stejnou odpověď: „Nesprávný e-mail nebo heslo.“ Po pěti
 chybných heslech k jednomu e-mailu z jedné adresy je přihlášení k tomu e-mailu z té adresy na 15
 minut zamčené, i pro správné heslo, a stránka to řekne. Z jiné adresy se lze přihlásit dál.
-Neznámý e-mail se zamyká stejně jako e-mail uživatele. Správné heslo počítadlo adresy vynuluje;
+Po 100 chybných heslech k jednomu e-mailu za hodinu ze všech adres dohromady se k tomu e-mailu
+hodinu nikdo nově nepřihlásí; už přihlášená zařízení běží dál. Neznámý e-mail se zamyká stejně
+jako e-mail uživatele. Správné heslo počítadlo adresy vynuluje;
 chyby starší než doba zamčení se zapomenou. Adresa je adresa IPv4, u IPv6 celá síť /64. Z jedné
 adresy jde nejvýš pět pokusů o přihlášení za minutu.
 
@@ -60,6 +62,8 @@ odhlášení. Přihlašovací stránka je mimo rozvržení aplikace, bez lišty 
 - Ostatní přihlášení po změně hesla: ponechat / ukončit. Platí ukončit.
 - Zamčení: celý účet / e-mail a adresa. Platí e-mail a adresa; cizí pokusy nezamknou
   uživatele a zamčení neprozradí, který e-mail patří uživateli.
+- Strop na e-mail: žádný / 100 pokusů za hodinu ze všech adres. Platí strop; hádání z mnoha
+  adres má horní mez.
 
 ## Dopady
 
