@@ -1,13 +1,16 @@
 <header class="header">
   <div class="bar">
-    <a class="brand" routerLink="/">EvilStock</a>
+    <a class="brand" routerLink="/">
+      <span class="mark"><app-icon name="trending-up" /></span>
+      EvilStock
+    </a>
     <nav aria-label="Hlavní navigace">
       <a
         routerLink="/"
         routerLinkActive="active"
         ariaCurrentWhenActive="page"
         [routerLinkActiveOptions]="{ exact: true }"
-        >Pozdravy</a
+        ><app-icon name="message" />Pozdravy</a
       >
     </nav>
   </div>
