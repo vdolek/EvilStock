@@ -12,7 +12,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace EvilBrains.EvilStock.Data.Migrations.Migrations;
 
 [DbContext(typeof(ApplicationDbContext))]
-[Migration("20261208005450_Auth")]
+[Migration("20261208013540_Auth")]
 partial class Auth
 {
     /// <inheritdoc />
@@ -44,6 +44,30 @@ partial class Auth
                 b.HasKey("Id");
 
                 b.ToTable("Greetings");
+            });
+
+        modelBuilder.Entity("EvilBrains.EvilStock.Data.Entities.LoginFailure", b =>
+            {
+                b.Property<string>("Email")
+                    .HasMaxLength(256)
+                    .HasColumnType("character varying(256)");
+
+                b.Property<string>("Client")
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
+                b.Property<int>("FailedAttempts")
+                    .HasColumnType("integer");
+
+                b.Property<DateTime>("LastFailure")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<DateTime?>("LockoutEnd")
+                    .HasColumnType("timestamp with time zone");
+
+                b.HasKey("Email", "Client");
+
+                b.ToTable("LoginFailures");
             });
 
         modelBuilder.Entity("EvilBrains.EvilStock.Data.Entities.RefreshToken", b =>
@@ -115,12 +139,6 @@ partial class Auth
                     .IsRequired()
                     .HasMaxLength(256)
                     .HasColumnType("character varying(256)");
-
-                b.Property<int>("FailedLoginAttempts")
-                    .HasColumnType("integer");
-
-                b.Property<DateTime?>("LockoutEnd")
-                    .HasColumnType("timestamp with time zone");
 
                 b.Property<string>("PasswordHash")
                     .IsRequired()

@@ -11,7 +11,7 @@ paths:
 `index.html`. Development adds `/openapi/v1.json` and Scalar at `/scalar`.
 
 - Same-origin only, no CORS. Every endpoint needs a signed-in user; `[AllowAnonymous]` marks only
-  what SDD-003 leaves open.
+  what SDD-003 leaves open to a signed-out caller.
 - Security headers including the CSP come from `SecurityHeadersMiddleware`; only Scalar in
   Development is exempt.
 - An unknown path under `/api/` answers 404 as ProblemDetails JSON, never the app's HTML.

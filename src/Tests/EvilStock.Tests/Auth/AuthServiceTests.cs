@@ -21,6 +21,8 @@ public class AuthServiceTests
 
     private static readonly ClientInfo Client = new() { IpAddress = "192.0.2.1", UserAgent = "test" };
 
+    private static readonly ClientInfo OtherClient = new() { IpAddress = "198.51.100.7", UserAgent = "test" };
+
     private readonly TestClock clock = new();
 
     private string connectionString = null!;
@@ -38,6 +40,7 @@ public class AuthServiceTests
 
         await using var context = TestDatabase.CreateContext(this.connectionString);
         await context.Users.ExecuteDeleteAsync();
+        await context.LoginFailures.ExecuteDeleteAsync();
 
         await this.Use(static async auth => await auth.SeedUser(CancellationToken.None));
     }
@@ -55,7 +58,7 @@ public class AuthServiceTests
     }
 
     [Test]
-    public async Task TheFifthWrongPasswordLocksTheUserOutUntilTheLockoutEnds()
+    public async Task TheFifthWrongPasswordLocksTheClientOutUntilTheLockoutEnds()
     {
         var failures = new List<LoginResult>();
 
@@ -63,6 +66,7 @@ public class AuthServiceTests
             failures.Add(await this.Login("wrong-password-123"));
 
         var whileLocked = await this.Login(Password);
+        var otherClient = await this.Login(Password, OtherClient);
 
         this.clock.Offset = TimeSpan.FromMinutes(15);
         var afterwards = await this.Login(Password);
@@ -72,8 +76,32 @@ public class AuthServiceTests
             Assert.That(failures.Take(4).Select(static result => result.Value), Is.All.EqualTo(LoginFailure.InvalidCredentials));
             Assert.That(failures[4].Value, Is.EqualTo(LoginFailure.LockedOut), "the fifth failure locks the user out");
             Assert.That(whileLocked.Value, Is.EqualTo(LoginFailure.LockedOut), "the right password does not open a locked account");
+            Assert.That(otherClient.Value, Is.TypeOf<AuthSession>(), "the lockout holds only for the client that failed");
             Assert.That(afterwards.Value, Is.TypeOf<AuthSession>());
         }
+    }
+
+    [Test]
+    public async Task AnUnknownEMailIsLockedOutLikeAKnownOne()
+    {
+        var failures = new List<LoginResult>();
+
+        for (var attempt = 0; attempt < 5; attempt++)
+            failures.Add(await this.Use(static async auth => await auth.Login("nobody@example.com", "wrong-password-123", Client, CancellationToken.None)));
+
+        Assert.That(failures[4].Value, Is.EqualTo(LoginFailure.LockedOut), "the lockout does not tell a user's e-mail from an unknown one");
+    }
+
+    [Test]
+    public async Task FailuresOlderThanALockoutAreForgotten()
+    {
+        for (var attempt = 0; attempt < 4; attempt++)
+            await this.Login("wrong-password-123");
+
+        this.clock.Offset = TimeSpan.FromMinutes(16);
+        var next = await this.Login("wrong-password-123");
+
+        Assert.That(next.Value, Is.EqualTo(LoginFailure.InvalidCredentials));
     }
 
     [Test]
@@ -215,9 +243,9 @@ public class AuthServiceTests
         await context.Database.SqlQuery<string>($"""SELECT "PasswordHash" AS "Value" FROM "Users" FOR UPDATE""").ToListAsync();
     }
 
-    private async Task<LoginResult> Login(string password)
+    private async Task<LoginResult> Login(string password, ClientInfo? client = null)
     {
-        return await this.Use(async auth => await auth.Login(Email, password, Client, CancellationToken.None));
+        return await this.Use(async auth => await auth.Login(Email, password, client ?? Client, CancellationToken.None));
     }
 
     private async Task<RefreshResult> Refresh(string refreshToken)
@@ -231,7 +259,7 @@ public class AuthServiceTests
         var userId = await context.Users.Select(static user => user.Id).SingleAsync();
 
         return await this.Use(
-            async auth => await auth.ChangePassword(userId, authSessionId, new PasswordChange { CurrentPassword = current, NewPassword = replacement }, CancellationToken.None));
+            async auth => await auth.ChangePassword(userId, authSessionId, new PasswordChange { CurrentPassword = current, NewPassword = replacement }, Client, CancellationToken.None));
     }
 
     private async Task<Guid> SessionId(string refreshToken)

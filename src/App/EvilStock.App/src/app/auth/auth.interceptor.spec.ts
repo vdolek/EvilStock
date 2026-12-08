@@ -73,6 +73,33 @@ describe('authInterceptor', () => {
     controller.verify();
   });
 
+  it('refreshes again when the cookie of the tab that won the refresh had not arrived yet', async () => {
+    const { greetings, controller } = setup();
+    const result = firstValueFrom(greetings.listGreetings());
+
+    flush(controller, '/api/greetings', 401);
+    flush(controller, '/api/auth/refresh', 409);
+    flush(controller, '/api/greetings', 401);
+    flush(controller, '/api/auth/refresh', 200, user);
+    flush(controller, '/api/greetings', 200, []);
+
+    expect(await result).toEqual([]);
+    controller.verify();
+  });
+
+  it('gives up when the repeated request is refused after a refresh', async () => {
+    const { greetings, controller } = setup();
+    const result = firstValueFrom(greetings.listGreetings());
+
+    flush(controller, '/api/greetings', 401);
+    flush(controller, '/api/auth/refresh', 200, user);
+    flush(controller, '/api/greetings', 401);
+
+    await expect(result).rejects.toMatchObject({ status: 401 });
+    expect(TestBed.inject(Session).user()).toBeNull();
+    controller.verify();
+  });
+
   it('opens the sign-in page with the way back when the session ended', async () => {
     const { greetings, controller } = setup();
     const router = TestBed.inject(Router);

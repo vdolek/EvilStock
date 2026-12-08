@@ -20,6 +20,8 @@ const hostServer = {
       'Host=127.0.0.1;Port=5433;Database=evilstock_e2e;Username=postgres;Password=postgres',
     EvilBrains__EvilStock__Hosting__HttpsRedirection: 'false',
     EvilBrains__EvilStock__Auth__Jwt__Key: 'e2e-only-signing-key-0123456789abcdefghij',
+    // The tests share one stored session; it must not need a refresh during the run.
+    EvilBrains__EvilStock__Auth__Jwt__AccessTokenExpiration: '01:00:00',
     EvilBrains__EvilStock__Auth__Seed__Email: 'e2e@example.com',
     EvilBrains__EvilStock__Auth__Seed__Password: 'e2e-password-123',
   },

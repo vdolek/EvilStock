@@ -10,10 +10,14 @@ public partial class Auth : Migration
     {
         CreateUsers(migrationBuilder);
         CreateRefreshTokens(migrationBuilder);
+        CreateLoginFailures(migrationBuilder);
     }
 
     protected override void Down(MigrationBuilder migrationBuilder)
     {
+        migrationBuilder.DropTable(
+            name: "LoginFailures");
+
         migrationBuilder.DropTable(
             name: "RefreshTokens");
 
@@ -30,8 +34,6 @@ public partial class Auth : Migration
                 Id = table.Column<Guid>(type: "uuid", nullable: false),
                 Email = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: false),
                 PasswordHash = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: false),
-                FailedLoginAttempts = table.Column<int>(type: "integer", nullable: false),
-                LockoutEnd = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
                 Created = table.Column<DateTime>(type: "timestamp with time zone", nullable: false, defaultValueSql: "now()"),
             },
             constraints: static table =>
@@ -90,5 +92,23 @@ public partial class Auth : Migration
             name: "IX_RefreshTokens_UserId",
             table: "RefreshTokens",
             column: "UserId");
+    }
+
+    private static void CreateLoginFailures(MigrationBuilder migrationBuilder)
+    {
+        migrationBuilder.CreateTable(
+            name: "LoginFailures",
+            columns: static table => new
+            {
+                Email = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: false),
+                Client = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false),
+                FailedAttempts = table.Column<int>(type: "integer", nullable: false),
+                LockoutEnd = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                LastFailure = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+            },
+            constraints: static table =>
+            {
+                table.PrimaryKey("PK_LoginFailures", static x => new { x.Email, x.Client });
+            });
     }
 }

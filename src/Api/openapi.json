@@ -385,7 +385,7 @@
           },
           "accessTokenExpires": {
             "type": "string",
-            "description": "When the access token in the cookie expires; the app refreshes it before then.",
+            "description": "When the access token in the cookie expires; the first API call after it refreshes the session.",
             "format": "date-time"
           }
         }

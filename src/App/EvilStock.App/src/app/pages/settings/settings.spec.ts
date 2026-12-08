@@ -84,6 +84,6 @@ describe('Settings', () => {
     await change('spatne-heslo', 'nove-heslo-1234');
     await respond(controller, 423);
 
-    expect((await screen.findByRole('alert')).textContent).toContain('dočasně zamčený');
+    expect((await screen.findByRole('alert')).textContent).toContain('dočasně zamčené');
   });
 });

@@ -175,6 +175,10 @@ public static class Bootstrap
             // A sign-out or a password change ends the session at once, not when its access token expires.
             OnTokenValidated = static async context =>
             {
+                // Only the API needs the user; static files and index.html are served to anybody.
+                if (!context.Request.Path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase))
+                    return;
+
                 var sessionId = context.Principal?.FindFirstValue(AuthClaims.AuthSessionId);
                 var auth = context.HttpContext.RequestServices.GetRequiredService<IAuthService>();
 

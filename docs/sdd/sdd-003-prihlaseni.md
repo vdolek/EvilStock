@@ -20,12 +20,16 @@ Heslo má 12 až 128 znaků. Ukládá se jen jako pomalý solený otisk.
 
 ### Přihlášení
 
-Bez přihlášení je dostupná jen přihlašovací stránka a kontroly stavu. Kdo otevře jinou stránku,
+Bez přihlášení je dostupná jen přihlašovací stránka, přihlášení, jeho obnova, odhlášení a kontroly
+stavu. Kdo otevře jinou stránku,
 dostane přihlašovací stránku a po přihlášení se vrátí na stránku, kterou otevřel.
 
 Chybný e-mail i chybné heslo dostanou stejnou odpověď: „Nesprávný e-mail nebo heslo.“ Po pěti
-chybných heslech za sebou je účet na 15 minut zamčený, i pro správné heslo, a stránka to řekne.
-Správné heslo počítadlo vynuluje. Z jedné adresy jde nejvýš pět pokusů o přihlášení za minutu.
+chybných heslech k jednomu e-mailu z jedné adresy je přihlášení k tomu e-mailu z té adresy na 15
+minut zamčené, i pro správné heslo, a stránka to řekne. Z jiné adresy se lze přihlásit dál.
+Neznámý e-mail se zamyká stejně jako e-mail uživatele. Správné heslo počítadlo adresy vynuluje;
+chyby starší než doba zamčení se zapomenou. Adresa je adresa IPv4, u IPv6 celá síť /64. Z jedné
+adresy jde nejvýš pět pokusů o přihlášení za minutu.
 
 ### Trvání přihlášení
 
@@ -38,7 +42,7 @@ aplikace odmítne.
 ### Změna hesla
 
 Nastavení → Změna hesla chce současné heslo, nové heslo a nové heslo znovu. Chybné současné
-heslo se počítá do zamčení účtu stejně jako při přihlášení. Po změně skončí přihlášení na všech
+heslo se počítá do zamčení stejně jako při přihlášení z téže adresy. Po změně skončí přihlášení na všech
 ostatních zařízeních; zařízení, na kterém se heslo změnilo, zůstane přihlášené.
 
 ### Rozvržení
@@ -54,6 +58,8 @@ odhlášení. Přihlašovací stránka je mimo rozvržení aplikace, bez lišty 
 - Zakládání uživatele: konfigurace přepisuje heslo / jen zakládá. Platí jen zakládá; heslo
   změněné v aplikaci restart nevrátí.
 - Ostatní přihlášení po změně hesla: ponechat / ukončit. Platí ukončit.
+- Zamčení: celý účet / e-mail a adresa. Platí e-mail a adresa; cizí pokusy nezamknou
+  uživatele a zamčení neprozradí, který e-mail patří uživateli.
 
 ## Dopady
 

@@ -109,7 +109,7 @@ public class AuthController : ControllerBase
         var userId = Guid.Parse(this.Claim(AuthClaims.Subject), CultureInfo.InvariantCulture);
         var authSessionId = Guid.Parse(this.Claim(AuthClaims.AuthSessionId), CultureInfo.InvariantCulture);
 
-        var outcome = await auth.ChangePassword(userId, authSessionId, request, token);
+        var outcome = await auth.ChangePassword(userId, authSessionId, request, this.DescribeClient(), token);
 
         return outcome switch
         {

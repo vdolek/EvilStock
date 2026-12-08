@@ -19,9 +19,5 @@ public sealed record User
     [MaxLength(256)]
     public required string PasswordHash { get; init; }
 
-    public int FailedLoginAttempts { get; init; }
-
-    public DateTime? LockoutEnd { get; init; }
-
     public DateTime Created { get; init; }
 }

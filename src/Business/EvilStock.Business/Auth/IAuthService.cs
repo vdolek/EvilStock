@@ -21,7 +21,7 @@ public interface IAuthService
     /// <summary>
     /// Ends every other sign-in of the user; the one given keeps going.
     /// </summary>
-    public Task<PasswordChangeOutcome> ChangePassword(Guid userId, Guid authSessionId, PasswordChange request, CancellationToken token);
+    public Task<PasswordChangeOutcome> ChangePassword(Guid userId, Guid authSessionId, PasswordChange request, ClientInfo client, CancellationToken token);
 
     /// <summary>
     /// Creates the configured user while no user exists; never changes one that does.
