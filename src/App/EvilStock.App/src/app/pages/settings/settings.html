@@ -1,0 +1,117 @@
+<div class="page">
+  <app-page-header heading="Nastavení" [subtitle]="email() ? 'Účet ' + email() : undefined" />
+
+  <app-card class="password" heading="Změna hesla">
+    @switch (outcome()) {
+      @case ('changed') {
+        <app-alert class="outcome" tone="success">
+          Heslo je změněné. Přihlášení na ostatních zařízeních jsme ukončili.
+        </app-alert>
+      }
+      @case ('locked') {
+        <app-alert class="outcome" tone="error" iconName="lock">
+          Po několika neúspěšných pokusech je účet dočasně zamčený. Zkuste to znovu za 15 minut.
+        </app-alert>
+      }
+      @case ('failed') {
+        <app-alert class="outcome" tone="error">Heslo se nepodařilo změnit. Zkuste to znovu.</app-alert>
+      }
+    }
+
+    <form class="fields" [formRoot]="form">
+      <!-- A password manager pairs the new password with the account by this field. -->
+      <input class="account-name" type="email" autocomplete="username" readonly [value]="email()" />
+
+      <app-field
+        for="current-password"
+        label="Současné heslo"
+        [required]="true"
+        [error]="
+          form.currentPassword().touched() && form.currentPassword().invalid()
+            ? form.currentPassword().errors()[0]?.message
+            : undefined
+        "
+      >
+        <app-input-frame icon="lock">
+          <input
+            #current
+            id="current-password"
+            type="password"
+            autocomplete="current-password"
+            [formField]="form.currentPassword"
+            [attr.aria-invalid]="form.currentPassword().touched() && form.currentPassword().invalid()"
+            [attr.aria-describedby]="
+              form.currentPassword().touched() && form.currentPassword().invalid() ? 'current-password-message' : null
+            "
+          />
+          <app-password-toggle inputEnd [input]="current" />
+        </app-input-frame>
+      </app-field>
+
+      <app-field
+        for="new-password"
+        label="Nové heslo"
+        [required]="true"
+        [hint]="'Aspoň ' + minLength + ' znaků'"
+        [error]="
+          form.newPassword().touched() && form.newPassword().invalid()
+            ? form.newPassword().errors()[0]?.message
+            : undefined
+        "
+      >
+        <app-input-frame icon="key">
+          <input
+            #fresh
+            id="new-password"
+            type="password"
+            autocomplete="new-password"
+            aria-describedby="new-password-message"
+            [formField]="form.newPassword"
+            [attr.aria-invalid]="form.newPassword().touched() && form.newPassword().invalid()"
+          />
+          <app-password-toggle inputEnd [input]="fresh" />
+        </app-input-frame>
+      </app-field>
+
+      <app-field
+        for="repeated-password"
+        label="Nové heslo znovu"
+        [required]="true"
+        [error]="
+          form.repeatedPassword().touched() && form.repeatedPassword().invalid()
+            ? form.repeatedPassword().errors()[0]?.message
+            : undefined
+        "
+      >
+        <app-input-frame icon="key">
+          <input
+            #repeated
+            id="repeated-password"
+            type="password"
+            autocomplete="new-password"
+            [formField]="form.repeatedPassword"
+            [attr.aria-invalid]="form.repeatedPassword().touched() && form.repeatedPassword().invalid()"
+            [attr.aria-describedby]="
+              form.repeatedPassword().touched() && form.repeatedPassword().invalid()
+                ? 'repeated-password-message'
+                : null
+            "
+          />
+          <app-password-toggle inputEnd [input]="repeated" />
+        </app-input-frame>
+      </app-field>
+
+      <button
+        appButton
+        class="submit"
+        type="submit"
+        variant="primary"
+        icon="key"
+        [busy]="form().submitting()"
+        [disabled]="form().submitting()"
+      >
+        Změnit heslo
+      </button>
+    </form>
+  </app-card>
+</div>

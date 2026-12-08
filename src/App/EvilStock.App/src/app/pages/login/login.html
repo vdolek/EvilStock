@@ -1,0 +1,95 @@
+<svg class="chart" aria-hidden="true" viewBox="0 0 1440 900" preserveAspectRatio="none">
+  <path
+    class="area"
+    d="M0 700 L120 680 L200 690 L290 640 L380 655 L470 600 L560 615 L650 560 L740 575 L830 520 L920 540 L1010 470 L1100 490 L1190 420 L1280 440 L1370 380 L1440 360 L1440 900 L0 900 Z"
+  />
+  <path
+    class="line"
+    d="M0 700 L120 680 L200 690 L290 640 L380 655 L470 600 L560 615 L650 560 L740 575 L830 520 L920 540 L1010 470 L1100 490 L1190 420 L1280 440 L1370 380 L1440 360"
+  />
+</svg>
+
+<main class="column">
+  <p class="brand">
+    <span class="mark"><app-icon name="trending-up" /></span>EvilStock
+  </p>
+
+  <form class="card" [formRoot]="form">
+    <div class="titles">
+      <h1>Přihlášení</h1>
+      <p>Přehled majetku v čase.</p>
+    </div>
+
+    @switch (failure()) {
+      @case ('credentials') {
+        <app-alert tone="error">Nesprávný e-mail nebo heslo.</app-alert>
+      }
+      @case ('locked') {
+        <app-alert tone="error" iconName="lock">
+          Po několika neúspěšných pokusech je přihlášení dočasně zamčené. Zkuste to znovu za 15 minut.
+        </app-alert>
+      }
+      @case ('throttled') {
+        <app-alert tone="error">Příliš mnoho pokusů. Zkuste to znovu za minutu.</app-alert>
+      }
+      @case ('other') {
+        <app-alert tone="error">Přihlášení se nepodařilo. Zkuste to znovu.</app-alert>
+      }
+    }
+
+    <app-field
+      for="login-email"
+      label="E-mail"
+      [error]="form.email().touched() && form.email().invalid() ? form.email().errors()[0]?.message : undefined"
+    >
+      <app-input-frame icon="mail">
+        <input
+          id="login-email"
+          type="email"
+          autocomplete="username"
+          placeholder="jmeno@example.com"
+          [formField]="form.email"
+          [attr.aria-invalid]="form.email().touched() && form.email().invalid()"
+          [attr.aria-describedby]="form.email().touched() && form.email().invalid() ? 'login-email-message' : null"
+        />
+      </app-input-frame>
+    </app-field>
+
+    <app-field
+      for="login-password"
+      label="Heslo"
+      [error]="
+        form.password().touched() && form.password().invalid() ? form.password().errors()[0]?.message : undefined
+      "
+    >
+      <app-input-frame icon="lock">
+        <input
+          #password
+          id="login-password"
+          type="password"
+          autocomplete="current-password"
+          [formField]="form.password"
+          [attr.aria-invalid]="form.password().touched() && form.password().invalid()"
+          [attr.aria-describedby]="
+            form.password().touched() && form.password().invalid() ? 'login-password-message' : null
+          "
+        />
+        <app-password-toggle inputEnd [input]="password" />
+      </app-input-frame>
+    </app-field>
+
+    <button
+      appButton
+      class="submit"
+      type="submit"
+      variant="primary"
+      icon="login-2"
+      [busy]="form().submitting()"
+      [disabled]="form().submitting()"
+    >
+      Přihlásit se
+    </button>
+  </form>
+
+  <p class="note"><app-icon name="shield" />Přihlášení vydrží 30 dní od posledního použití</p>
+</main>
