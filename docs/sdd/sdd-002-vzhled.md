@@ -47,8 +47,8 @@ dekorace; význam nese text vedle ní. Emoji se nepoužívají.
 Obrazovka se skládá z komponent v `src/app/ui/`. Vlastní styl stránky jen rozmístí komponenty.
 
 - `appButton` — na nativním `button` nebo `a`; varianty `primary`, `secondary`, `ghost`
-  a `danger`, malá velikost a varianta jen s ikonou. Probíhající akce nahradí ikonu točícím se
-  kolečkem.
+  a `danger`, malá velikost, varianta jen s ikonou a varianta, která na mobilu ukáže jen ikonu
+  v rámečku. Probíhající akce nahradí ikonu točícím se kolečkem.
 - `app-card` — plocha s linkou; s nadpisem je pojmenovaná oblast a akce stojí vpravo od nadpisu.
 - `app-page-header` — nadpis stránky, volitelný podnadpis a akce vpravo.
 - `app-field` — popisek, ovládací prvek a pod ním nápověda, kterou při neplatné hodnotě nahradí
@@ -64,6 +64,12 @@ Obrazovka se skládá z komponent v `src/app/ui/`. Vlastní styl stránky jen ro
 Obsah stránky je nejvýš 1152 px široký. Pod šířkou 640 px se zmenší nadpis stránky, tlačítko
 formuláře se roztáhne přes celou šířku a řádek seznamu se zalomí do více řádků; seznam se nikdy
 neposouvá do strany.
+
+Na mobilu je hlavní navigace lišta u spodního okraje: položky vedle sebe, každá s ikonou a krátkým
+popiskem, aktivní v barvě akcentu. Horní lišta nese jen logo a ikonu odhlášení.
+
+Aplikace se dá nainstalovat do telefonu i počítače jako samostatná aplikace s vlastní ikonou
+a bez lišty prohlížeče. Offline režim nemá; bez spojení se serverem nefunguje.
 
 ## Rozhodnutí
 
