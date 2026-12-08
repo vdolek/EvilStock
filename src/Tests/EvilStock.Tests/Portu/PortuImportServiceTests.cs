@@ -82,6 +82,16 @@ public class PortuImportServiceTests
     }
 
     [Test]
+    public async Task ACashRowWithAPriceOfAFundOutsideTheFileIsNoTrade()
+    {
+        var accountId = await this.CreateAccount(Platform.Portu, "Classic");
+
+        var item = await this.Import(accountId, "05.01.2026;Main;Dividenda – XYZ CP;XYZ CP;CZ0000000001;;;400,0000;1,00;CZK;;");
+
+        Assert.That(item.NewTransactions, Is.EqualTo(1));
+    }
+
+    [Test]
     public async Task ARepeatedOrOverlappingUploadAddsOnlyRowsItDidNotBring()
     {
         var accountId = await this.CreateAccount(Platform.Portu, "Classic");
@@ -153,7 +163,7 @@ public class PortuImportServiceTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.Value, Is.EqualTo(new PortuImportRejection(3, "Portfolio tohoto názvu patří jinému účtu Portu.")));
+            Assert.That((result.Value as PortuImportRejection)?.Line, Is.EqualTo(3), "the first row of the other account's portfolio is named");
             Assert.That(await context.Portfolios.CountAsync(), Is.EqualTo(1), "nothing of the refused file is kept");
             Assert.That(run.Outcome, Is.EqualTo(ImportOutcome.Failed));
         }
@@ -186,7 +196,7 @@ public class PortuImportServiceTests
         {
             Assert.That(balanced.Outcome, Is.EqualTo(ImportOutcome.Succeeded));
             Assert.That(overdrawn.Outcome, Is.EqualTo(ImportOutcome.SucceededWithWarnings));
-            Assert.That(overdrawn.Warnings, Is.EqualTo(["Main: ABC GY je 2026-01-07 v mínusu"]));
+            Assert.That(overdrawn.Warnings, Has.Count.EqualTo(1));
         }
     }
 

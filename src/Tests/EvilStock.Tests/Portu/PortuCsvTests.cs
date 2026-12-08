@@ -71,6 +71,7 @@ public class PortuCsvTests
     [TestCase("05.01.2026;Main;Nákup – ABC GY;ABC GY;IE0000000001;;;50,0000;-100,00;EUR;;", TestName = "A buy without units")]
     [TestCase("05.01.2026;Main;Poplatek;;;1,0000;;;-1,00;CZK;;", TestName = "A cash row with units")]
     [TestCase("05.01.2026; ;Poplatek;;;;;;-1,00;CZK;;", TestName = "A row without a portfolio")]
+    [TestCase("05.01.2026;Main – DIP;Poplatek;;;;;;-1,00;CZK;;", TestName = "A portfolio named with the separator of the type")]
     public void ARowTheImportDoesNotUnderstandRefusesTheFile(string bad)
     {
         var exception = Assert.Throws<PortuFormatException>(() => PortuCsv.Parse(File("05.01.2026;Main;Vklad z bankovního účtu;;;;;;1,00;CZK;;", bad)));

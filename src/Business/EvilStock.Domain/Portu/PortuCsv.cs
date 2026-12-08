@@ -14,6 +14,8 @@ public static class PortuCsv
 
     private const int SymbolMaxLength = 32;
 
+    private const string TypeSeparator = " – ";
+
     private const string TransferOutPrefix = "Převod do ";
 
     private const string TransferInPrefix = "Převod z ";
@@ -80,7 +82,7 @@ public static class PortuCsv
     /// </summary>
     public static string? CounterpartyOrDefault(string type)
     {
-        var head = type.Split(" – ")[0];
+        var head = type.Split(TypeSeparator)[0];
 
         if (head.StartsWith(TransferOutPrefix, StringComparison.Ordinal))
             return head[TransferOutPrefix.Length..];
@@ -104,6 +106,10 @@ public static class PortuCsv
         var portfolio = InvestmentName.ParseOrDefault(columns[1])
             ?? throw new PortuFormatException(line, "Název portfolia chybí nebo je delší než 100 znaků.");
 
+        // The type separates its parts by the dash, so a transfer could not name such a portfolio.
+        if (portfolio.Contains(TypeSeparator, StringComparison.Ordinal))
+            throw new PortuFormatException(line, "Název portfolia obsahuje pomlčku s mezerami.");
+
         var (kind, counterparty) = Kind(line, columns[2]);
         var symbol = Optional(columns[3]);
         var isin = Optional(columns[4]);
@@ -124,7 +130,7 @@ public static class PortuCsv
 
     private static (TransactionKind Kind, string? Counterparty) Kind(int line, string type)
     {
-        var head = type.Split(" – ")[0];
+        var head = type.Split(TypeSeparator)[0];
 
         if (Kinds.TryGetValue(head, out var kind))
             return (kind, null);
