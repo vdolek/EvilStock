@@ -58,7 +58,7 @@
   width: var(--brand-mark-size-large);
   height: var(--brand-mark-size-large);
   border-radius: var(--radius-card);
-  background: var(--color-accent);
+  background: var(--gradient-brand);
   color: var(--color-on-accent);
   --icon-size: var(--icon-size-empty);
 }
