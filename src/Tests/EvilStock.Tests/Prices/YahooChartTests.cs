@@ -1,0 +1,48 @@
+using EvilBrains.EvilStock.Domain.Prices;
+
+namespace EvilBrains.EvilStock.Tests.Prices;
+
+public class YahooChartTests
+{
+    [Test]
+    public void ABarBelongsToTheExchangesDayAndAMissingCloseIsLeftOut()
+    {
+        // 2026-01-04 23:30 UTC is 2026-01-05 in Berlin; the second bar has no close; the last two share a day.
+        const string json = """
+            {"chart":{"result":[{
+              "meta":{"currency":"EUR","symbol":"EXW1.DE","gmtoffset":3600},
+              "timestamp":[1767569400,1767686400,1767772800,1767780000],
+              "indicators":{"quote":[{"close":[58.970001220703125,null,59.1,59.2]}],"adjclose":[{"adjclose":[1,1,1,1]}]}
+            }],"error":null}}
+            """;
+
+        var chart = YahooChart.Parse(json);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(chart.Currency, Is.EqualTo("EUR"));
+            Assert.That(chart.Closes, Is.EqualTo([new DayClose(new DateOnly(2026, 1, 5), 58.970001m), new DayClose(new DateOnly(2026, 1, 7), 59.2m)]));
+            Assert.That(chart.Split, Is.False);
+        }
+    }
+
+    [Test]
+    public void ASplitIsReportedAndARangeWithoutTradingIsEmpty()
+    {
+        const string json = """
+            {"chart":{"result":[{
+              "meta":{"currency":"USD","symbol":"X","gmtoffset":-18000},
+              "indicators":{"quote":[{}]},
+              "events":{"splits":{"1767686400":{"date":1767686400,"numerator":2,"denominator":1}}}
+            }],"error":null}}
+            """;
+
+        var chart = YahooChart.Parse(json);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(chart.Closes, Is.Empty);
+            Assert.That(chart.Split, Is.True);
+        }
+    }
+}

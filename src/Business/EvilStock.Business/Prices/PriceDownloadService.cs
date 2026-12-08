@@ -1,0 +1,257 @@
+using System.Text.Json;
+using EvilBrains.EvilStock.Api.Contract.Prices;
+using EvilBrains.EvilStock.Data;
+using EvilBrains.EvilStock.Data.Entities;
+using EvilBrains.EvilStock.Domain.Investments;
+using EvilBrains.EvilStock.Domain.Prices;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+
+namespace EvilBrains.EvilStock.Business.Prices;
+
+internal sealed class PriceDownloadService(
+    ApplicationDbContext dbContext,
+    ICnbClient cnb,
+    IYahooClient yahoo,
+    TimeProvider clock,
+    ILogger<PriceDownloadService> logger) : IPriceDownloadService
+{
+    /// <summary>
+    /// The advisory lock every instance takes before downloading.
+    /// </summary>
+    public const long LockKey = 0x4576696C53746B50;
+
+    // A late correction of a source lands in the days already stored.
+    private const int OverlapDays = 7;
+
+    public async Task<PriceDownloadItem> DownloadPrices(CancellationToken token)
+    {
+        // The advisory lock belongs to the session, so one connection holds it from the try to the unlock.
+        await dbContext.Database.OpenConnectionAsync(token);
+
+        try
+        {
+            var locked = await dbContext.Database
+                .SqlQuery<bool>($"SELECT pg_try_advisory_lock({LockKey}) AS \"Value\"")
+                .SingleAsync(token);
+
+            if (!locked)
+            {
+                logger.LogInformation("Price download skipped: another instance is downloading");
+
+                return new PriceDownloadItem { Skipped = true, Sources = [] };
+            }
+
+            try
+            {
+                var targets = await this.ListTargets(token);
+                var today = PragueCalendar.Today(clock);
+
+                var cnbRun = await this.Run(DataSource.Cnb, async warnings => await this.DownloadCnb(targets, today, warnings, token), token);
+                var yahooRun = await this.Run(DataSource.Yahoo, async warnings => await this.DownloadYahoo(targets, today, warnings, token), token);
+
+                return new PriceDownloadItem { Skipped = false, Sources = [cnbRun, yahooRun] };
+            }
+            finally
+            {
+                await dbContext.Database.ExecuteSqlAsync($"SELECT pg_advisory_unlock({LockKey})", CancellationToken.None);
+            }
+        }
+        finally
+        {
+            await dbContext.Database.CloseConnectionAsync();
+        }
+    }
+
+    private static bool IsSourceFailure(Exception exception)
+    {
+        // An unreachable or slow source, or an answer of another shape.
+        return exception is HttpRequestException
+            or TaskCanceledException { InnerException: TimeoutException }
+            or JsonException
+            or KeyNotFoundException
+            or InvalidOperationException
+            or FormatException
+            or IndexOutOfRangeException;
+    }
+
+    /// <summary>
+    /// Every asset with an entry and every quote asset of one, each from its last stored day, or its first entry,
+    /// less the overlap.
+    /// </summary>
+    private async Task<List<PriceTarget>> ListTargets(CancellationToken token)
+    {
+        var firstDays = await dbContext.Entries
+            .GroupBy(static entry => entry.AssetId)
+            .Select(static group => new { AssetId = group.Key, Day = group.Min(static entry => entry.Transaction!.Day) })
+            .ToListAsync(token);
+
+        var lastDays = await dbContext.Prices
+            .GroupBy(static price => price.AssetId)
+            .Select(static group => new { AssetId = group.Key, Day = group.Max(static price => price.Day) })
+            .ToDictionaryAsync(static last => last.AssetId, static last => last.Day, token);
+
+        var assets = await dbContext.Assets
+            .Select(static asset => new { asset.Id, asset.QuoteAssetId, asset.PriceSource, PriceSymbol = asset.PriceSymbol ?? asset.Symbol, QuoteSymbol = asset.QuoteAsset == null ? null : asset.QuoteAsset.Symbol })
+            .ToDictionaryAsync(static asset => asset.Id, token);
+
+        var needed = new Dictionary<Guid, DateOnly>();
+
+        foreach (var first in firstDays)
+        {
+            for (Guid? assetId = first.AssetId; assetId is { } current; assetId = assets[current].QuoteAssetId)
+                needed[current] = needed.TryGetValue(current, out var day) && day < first.Day ? day : first.Day;
+        }
+
+        return
+        [
+            .. needed
+                .Where(pair => assets[pair.Key].PriceSource != PriceSource.None)
+                .Select(pair =>
+                {
+                    var asset = assets[pair.Key];
+                    var from = lastDays.GetValueOrDefault(pair.Key, pair.Value).AddDays(-OverlapDays);
+
+                    return new PriceTarget(asset.Id, asset.PriceSource, asset.PriceSymbol, asset.QuoteSymbol, from);
+                })
+                .OrderBy(static target => target.PriceSymbol, StringComparer.Ordinal),
+        ];
+    }
+
+    /// <summary>
+    /// Runs one source and leaves its <see cref="ImportRun"/>; it failed when nothing of it succeeded.
+    /// </summary>
+    private async Task<PriceDownloadSourceItem> Run(DataSource source, Func<List<string>, Task<(int NewRows, int Succeeded)>> download, CancellationToken token)
+    {
+        var started = clock.GetUtcNow().UtcDateTime;
+        var warnings = new List<string>();
+
+        var (newRows, succeeded) = await download(warnings);
+
+        var outcome = warnings.Count switch
+        {
+            0 => ImportOutcome.Succeeded,
+            _ when succeeded == 0 => ImportOutcome.Failed,
+            _ => ImportOutcome.SucceededWithWarnings,
+        };
+        var joined = string.Join('\n', warnings);
+
+        dbContext.ImportRuns.Add(new ImportRun
+        {
+            Source = source,
+            Started = started,
+            Finished = clock.GetUtcNow().UtcDateTime,
+            Outcome = outcome,
+            NewRows = newRows,
+            Warnings = warnings.Count == 0 ? null : joined[..Math.Min(joined.Length, ImportRun.WarningsMaxLength)],
+        });
+
+        await dbContext.SaveChangesAsync(token);
+
+        logger.LogInformation("Prices from {Source} downloaded with {Outcome}: {NewRows} new rows, {WarningCount} warnings", source, outcome, newRows, warnings.Count);
+
+        return new PriceDownloadSourceItem { Source = source, Outcome = outcome, NewRows = newRows, Warnings = warnings };
+    }
+
+    private async Task<(int NewRows, int Succeeded)> DownloadCnb(List<PriceTarget> targets, DateOnly today, List<string> warnings, CancellationToken token)
+    {
+        var currencies = targets.FindAll(static target => target.Source == PriceSource.Cnb);
+
+        if (currencies.Count == 0)
+            return (0, 0);
+
+        var rates = new List<CnbRate>();
+        var succeeded = 0;
+
+        // One request a year covers every currency.
+        for (var year = currencies.Min(static target => target.From).Year; year <= today.Year; year++)
+        {
+            try
+            {
+                rates.AddRange(await cnb.GetYearRates(year, token));
+                succeeded++;
+            }
+            catch (Exception exception) when (IsSourceFailure(exception))
+            {
+                warnings.Add(string.Create(CultureInfo.InvariantCulture, $"ČNB, rok {year}: {exception.GetType().Name}"));
+            }
+        }
+
+        var newRows = 0;
+
+        foreach (var currency in currencies)
+        {
+            var closes = rates
+                .Where(rate => string.Equals(rate.CurrencyCode, currency.PriceSymbol, StringComparison.Ordinal) && rate.Day >= currency.From && rate.Day <= today)
+                .Select(static rate => new DayClose(rate.Day, rate.Rate))
+                .ToList();
+
+            newRows += await this.SavePrices(currency.AssetId, closes, token);
+        }
+
+        return (newRows, succeeded);
+    }
+
+    private async Task<(int NewRows, int Succeeded)> DownloadYahoo(List<PriceTarget> targets, DateOnly today, List<string> warnings, CancellationToken token)
+    {
+        var newRows = 0;
+        var succeeded = 0;
+
+        // One request at a time.
+        foreach (var target in targets.Where(static target => target.Source == PriceSource.Yahoo))
+        {
+            PriceChart chart;
+
+            try
+            {
+                chart = await yahoo.GetChart(target.PriceSymbol, target.From, token);
+            }
+            catch (Exception exception) when (IsSourceFailure(exception))
+            {
+                warnings.Add($"{target.PriceSymbol}: {exception.GetType().Name}");
+
+                continue;
+            }
+
+            if (!string.Equals(chart.Currency, target.QuoteSymbol, StringComparison.Ordinal))
+            {
+                warnings.Add($"{target.PriceSymbol}: cena v {chart.Currency}, aktivum se oceňuje v {target.QuoteSymbol}; nic se neuložilo");
+
+                continue;
+            }
+
+            if (chart.Split)
+                warnings.Add($"{target.PriceSymbol}: v rozsahu je split, ceny ověřit proti kusům");
+
+            newRows += await this.SavePrices(target.AssetId, [.. chart.Closes.Where(close => close.Day >= target.From && close.Day <= today)], token);
+            succeeded++;
+        }
+
+        return (newRows, succeeded);
+    }
+
+    /// <summary>
+    /// Overwrites the asset's rows of the given days; answers how many days had none.
+    /// </summary>
+    private async Task<int> SavePrices(Guid assetId, List<DayClose> closes, CancellationToken token)
+    {
+        if (closes.Count == 0)
+            return 0;
+
+        var days = closes.ConvertAll(static close => close.Day);
+
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(token);
+
+        var replaced = await dbContext.Prices
+            .Where(price => price.AssetId == assetId && days.Contains(price.Day))
+            .ExecuteDeleteAsync(token);
+
+        dbContext.Prices.AddRange(closes.Select(close => new Price { AssetId = assetId, Day = close.Day, Close = close.Close }));
+        await dbContext.SaveChangesAsync(token);
+        await transaction.CommitAsync(token);
+
+        dbContext.ChangeTracker.Clear();
+
+        return closes.Count - replaced;
+    }
+}

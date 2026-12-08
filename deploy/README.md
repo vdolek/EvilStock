@@ -42,6 +42,11 @@ Settings come from `appsettings.json`, overridden by environment variables with 
 - `Auth__Jwt__Key` (no default, secret) — at least 32 characters; signs the access tokens. Every replica uses the same key; after a change each session renews its access token on its next request.
 - `Auth__Seed__Email`, `Auth__Seed__Password` (no default) — the user created at start while the database holds none. The password has 12 to 128 characters. An existing user is never changed; the password changes in the application.
 - `Auth__Jwt__AccessTokenExpiration`, `Auth__RefreshToken__*`, `Auth__Lockout__*` — the sign-in lifetimes and the lockout; `appsettings.json` holds the defaults.
+- `Downloads__Enabled` (default `true`), `Downloads__Interval` (default `01:00:00`, at least a minute) — the background download of rates and prices, first a minute after the start. Every replica runs it; a PostgreSQL advisory lock lets one download at a time.
+
+## Outbound access
+
+The container reaches `https://api.cnb.cz` for exchange rates and `https://query1.finance.yahoo.com` for prices.
 
 ## Reverse proxy
 
