@@ -1,0 +1,60 @@
+# SDD-003 — Přihlášení
+
+- **Stav:** platí
+- **Související SDD:** [001](sdd-001-architektura.md), [002](sdd-002-vzhled.md)
+
+## Rozsah
+
+Kdo smí do aplikace, jak se přihlásí a odhlásí, jak dlouho přihlášení platí a jak se mění
+heslo. Oprávnění k jednotlivým agendám tu nejsou; aplikace má jednoho uživatele.
+
+## Popis
+
+### Uživatel
+
+Aplikace má jednoho uživatele s e-mailem a heslem. Při startu ho založí z konfigurace, pokud
+v databázi žádný uživatel není; existujícího uživatele konfigurace nikdy nepřepíše. Heslo se pak
+mění jen v aplikaci. E-mail se porovnává bez ohledu na velikost písmen a okolní mezery.
+
+Heslo má 12 až 128 znaků. Ukládá se jen jako pomalý solený otisk.
+
+### Přihlášení
+
+Bez přihlášení je dostupná jen přihlašovací stránka a kontroly stavu. Kdo otevře jinou stránku,
+dostane přihlašovací stránku a po přihlášení se vrátí na stránku, kterou otevřel.
+
+Chybný e-mail i chybné heslo dostanou stejnou odpověď: „Nesprávný e-mail nebo heslo.“ Po pěti
+chybných heslech za sebou je účet na 15 minut zamčený, i pro správné heslo, a stránka to řekne.
+Správné heslo počítadlo vynuluje. Z jedné adresy jde nejvýš pět pokusů o přihlášení za minutu.
+
+### Trvání přihlášení
+
+Přihlášení vydrží 30 dní od posledního použití, nejdéle 90 dní od zadání hesla. Každé zařízení
+a prohlížeč má vlastní přihlášení. Odhlášení ukončí přihlášení zařízení, na kterém se provedlo.
+
+Přihlášení drží prohlížeč v cookies, na které skript stránky nedosáhne. Zápis z cizího webu
+aplikace odmítne.
+
+### Změna hesla
+
+Nastavení → Změna hesla chce současné heslo, nové heslo a nové heslo znovu. Chybné současné
+heslo se počítá do zamčení účtu stejně jako při přihlášení. Po změně skončí přihlášení na všech
+ostatních zařízeních; zařízení, na kterém se heslo změnilo, zůstane přihlášené.
+
+### Rozvržení
+
+Na desktopu stojí v horní liště e-mail uživatele a tlačítko Odhlásit, na mobilu jen ikona
+odhlášení. Přihlašovací stránka je mimo rozvržení aplikace, bez lišty a navigace.
+
+## Rozhodnutí
+
+- Přihlášení: hotová identitní služba / vlastní přihlášení heslem. Platí vlastní; jeden uživatel
+  nepotřebuje registraci, obnovu hesla ani správu účtů.
+- Uložení přihlášení: token v úložišti stránky / cookie nedostupná skriptu. Platí cookie.
+- Zakládání uživatele: konfigurace přepisuje heslo / jen zakládá. Platí jen zakládá; heslo
+  změněné v aplikaci restart nevrátí.
+- Ostatní přihlášení po změně hesla: ponechat / ukončit. Platí ukončit.
+
+## Dopady
+
+—

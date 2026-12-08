@@ -11,6 +11,10 @@ Předlohy jsou statické a data v nich jsou smyšlená. Otevři je v prohlíže�
 | --- | --- |
 | [`komponenty.html`](komponenty.html) | Horní lišta, tlačítka, pole, karty, souhrnné dlaždice, tabulka, hlášky, prázdný stav, barvy, písma a ikony |
 | [`rozvrzeni-mobil.html`](rozvrzeni-mobil.html) | Lišta, nadpis stránky, karta a seznam na mobilu |
+| [`prihlaseni.html`](prihlaseni.html) | Přihlašovací stránka |
+| [`prihlaseni-mobil.html`](prihlaseni-mobil.html) | Přihlašovací stránka na mobilu s chybou přihlášení |
+| [`zmena-hesla.html`](zmena-hesla.html) | Nastavení se změnou hesla, lišta s uživatelem a odhlášením |
 
 Zdrojem předloh je návrhové plátno v Claude; tyhle soubory jsou jeho vyexportovaná podoba.
-Změna vzhledu vymění předlohu celou a upraví SDD-002 ve stejném pull requestu.
+Změna vzhledu vymění předlohu celou a upraví SDD-002 ve stejném pull requestu. Obsah stránek
+upřesňuje SDD dané agendy, přihlášení [SDD-003](../sdd/sdd-003-prihlaseni.md).
