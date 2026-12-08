@@ -25,11 +25,12 @@
         icon="logout-2"
         aria-label="Odhlásit"
         [small]="true"
+        [collapseOnMobile]="true"
         [busy]="signingOut()"
         [disabled]="signingOut()"
         (click)="signOut()"
       >
-        <span class="sign-out-text">Odhlásit</span>
+        <span class="collapsible">Odhlásit</span>
       </button>
     </div>
   </div>

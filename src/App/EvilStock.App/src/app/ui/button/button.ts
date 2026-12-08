@@ -24,6 +24,7 @@ export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
     '[class]': "'button ' + variant()",
     '[class.small]': 'small()',
     '[class.icon-only]': 'iconOnly()',
+    '[class.collapse-on-mobile]': 'collapseOnMobile()',
     '[attr.aria-busy]': 'busy() || null',
   },
 })
@@ -32,6 +33,8 @@ export class Button {
   readonly variant = input<ButtonVariant>('secondary');
   readonly small = input(false);
   readonly iconOnly = input(false);
+  /** On mobile only the icon shows, framed; text in a `.collapsible` element hides. Needs an `aria-label`. */
+  readonly collapseOnMobile = input(false);
   readonly busy = input(false);
 
   constructor() {

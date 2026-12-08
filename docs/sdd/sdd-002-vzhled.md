@@ -47,8 +47,8 @@ dekorace; význam nese text vedle ní. Emoji se nepoužívají.
 Obrazovka se skládá z komponent v `src/app/ui/`. Vlastní styl stránky jen rozmístí komponenty.
 
 - `appButton` — na nativním `button` nebo `a`; varianty `primary`, `secondary`, `ghost`
-  a `danger`, malá velikost a varianta jen s ikonou. Probíhající akce nahradí ikonu točícím se
-  kolečkem.
+  a `danger`, malá velikost, varianta jen s ikonou a varianta, která na mobilu ukáže jen ikonu
+  v rámečku. Probíhající akce nahradí ikonu točícím se kolečkem.
 - `app-card` — plocha s linkou; s nadpisem je pojmenovaná oblast a akce stojí vpravo od nadpisu.
 - `app-page-header` — nadpis stránky, volitelný podnadpis a akce vpravo.
 - `app-field` — popisek, ovládací prvek a pod ním nápověda, kterou při neplatné hodnotě nahradí

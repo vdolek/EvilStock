@@ -1,7 +1,10 @@
 import { expect, test } from './fixtures';
 
+// A browser fetches the manifest without credentials.
+test.use({ storageState: { cookies: [], origins: [] }, signedOut: true });
+
 test('the app is installable: the manifest and its icons are served', async ({ page, request }) => {
-  await page.goto('/');
+  await page.goto('/login');
   const href = await page.locator('link[rel="manifest"]').getAttribute('href');
   expect(href).toBeTruthy();
 

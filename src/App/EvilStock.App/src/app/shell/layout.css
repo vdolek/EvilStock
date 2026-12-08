@@ -148,18 +148,8 @@ nav a.active app-icon {
     color: var(--color-accent-text);
   }
 
-  .email,
-  .sign-out-text {
+  .email {
     display: none;
-  }
-
-  .account .button {
-    width: var(--control-height);
-    min-height: var(--control-height);
-    padding: 0;
-    border: var(--border-width) solid var(--color-border-strong);
-    background: var(--color-surface-raised);
-    color: var(--color-text);
   }
 
   .main {
