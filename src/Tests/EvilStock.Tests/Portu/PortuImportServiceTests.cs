@@ -170,19 +170,23 @@ public class PortuImportServiceTests
     }
 
     [Test]
-    public async Task ABalanceBelowZeroAtTheEndOfADayIsAWarning()
+    public async Task AFundHeldBelowZeroAtTheEndOfADayIsAWarning()
     {
         var accountId = await this.CreateAccount(Platform.Portu, "Classic");
 
-        // Within a day the rows come in no particular order.
-        var balanced = await this.Import(accountId, Fee, "06.01.2026;Main;Vklad z bankovního účtu;;;;;;10,00;CZK;;");
-        var overdrawn = await this.Import(accountId, "07.01.2026;Main;Poplatek – leden 2026;;;;leden 2026;;-10,00;CZK;;");
+        // Within a day the rows come in no particular order; cash may go below zero until a swap settles.
+        var balanced = await this.Import(
+            accountId,
+            "06.01.2026;Main;Prodej – ABC GY – 2 kusy;ABC GY;IE0000000001;2,0000;;50,0000;100,00;EUR;;",
+            "06.01.2026;Main;Nákup – ABC GY – 2 kusy;ABC GY;IE0000000001;2,0000;;50,0000;-100,00;EUR;;",
+            "06.01.2026;Main;Nákup – ABC GY – 1 kus;ABC GY;IE0000000001;1,0000;;50,0000;-50,00;EUR;;");
+        var overdrawn = await this.Import(accountId, "07.01.2026;Main;Prodej – ABC GY – 2 kusy;ABC GY;IE0000000001;2,0000;;50,0000;100,00;EUR;;");
 
         using (Assert.EnterMultipleScope())
         {
             Assert.That(balanced.Outcome, Is.EqualTo(ImportOutcome.Succeeded));
             Assert.That(overdrawn.Outcome, Is.EqualTo(ImportOutcome.SucceededWithWarnings));
-            Assert.That(overdrawn.Warnings, Is.EqualTo(["Main: CZK je 2026-01-07 v mínusu"]));
+            Assert.That(overdrawn.Warnings, Is.EqualTo(["Main: ABC GY je 2026-01-07 v mínusu"]));
         }
     }
 

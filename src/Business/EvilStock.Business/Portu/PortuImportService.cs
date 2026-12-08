@@ -346,12 +346,13 @@ internal sealed class PortuImportService(ApplicationDbContext dbContext, TimePro
     }
 
     /// <summary>
-    /// The first end of a day on which a portfolio of the account holds less than nothing of an asset.
+    /// The first end of a day on which a portfolio of the account holds less than nothing of a fund. Cash is left out:
+    /// Portu settles currency swaps and forwards days after the trades they fund.
     /// </summary>
     private async Task<List<string>> FindNegativeBalances(Guid accountId, CancellationToken token)
     {
         var changes = await dbContext.Entries
-            .Where(entry => entry.Transaction!.Portfolio!.AccountId == accountId)
+            .Where(entry => entry.Transaction!.Portfolio!.AccountId == accountId && entry.Asset!.Kind != AssetKind.Currency)
             .GroupBy(static entry => new { Portfolio = entry.Transaction!.Portfolio!.Name, entry.Asset!.Symbol, entry.Transaction.Day })
             .Select(static group => new { group.Key.Portfolio, group.Key.Symbol, group.Key.Day, Quantity = group.Sum(static entry => entry.Quantity) })
             .ToListAsync(token);
