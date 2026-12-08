@@ -1,0 +1,77 @@
+# SDD-005 — Ukazatele
+
+- **Stav:** platí
+- **Související SDD:** [004](sdd-004-evidence-investic.md), [006](sdd-006-zdroje-dat.md)
+
+## Rozsah
+
+Co aplikace o investicích počítá: ocenění, ukazatele a jejich chování při přesunu. Evidence, ze
+které se počítá, patří [SDD-004](sdd-004-evidence-investic.md), původ cen a kurzů
+[SDD-006](sdd-006-zdroje-dat.md).
+
+## Popis
+
+### Výběr, den a období
+
+Každý ukazatel se počítá pro výběr portfolií, ke zvolenému dni a jako denní řada pro graf. Výběr
+je libovolná kombinace platforem, účtů a portfolií, i vše dohromady. Vše je v korunách.
+
+Zisk a oba výnosy se počítají za celou historii i za zvolené období: letošní rok, posledních 12
+měsíců nebo vlastní rozsah dní.
+
+### Ocenění
+
+Hodnota aktiva ke dni je množství krát závěrečná cena dne krát kurz ČNB dne. Den bez ceny nebo
+kurzu, tedy víkend a svátek, má poslední známou. Aktivum bez jakékoli ceny má hodnotu nula
+a přehled na ně upozorní.
+
+### Ukazatele
+
+| Ukazatel | Definice |
+| --- | --- |
+| Hodnota | Součet hodnot všech aktiv výběru včetně hotovosti. |
+| Vklady | Součet vkladů do dne. Přesuny se nepočítají. |
+| Výběry | Součet výběrů do dne. Přesuny se nepočítají. |
+| Investováno | Vklady minus výběry, plus přesuny do výběru a minus přesuny z výběru v pořizovací ceně. |
+| Zisk | Hodnota minus investováno. |
+| Peněžně vážený výnos | Roční míra, při které vklady a výběry ve svých dnech dají hodnotu ke dni. |
+| Časově vážený výnos | Zřetězené denní výnosy očištěné o vklady, výběry a přesuny. |
+
+Zisk odpovídá prodeji všeho ke dni, bez daní a prodejních poplatků. Obsahuje dividendy, úroky,
+odměny, poplatky i vliv kurzů. Zisk za období je změna hodnoty minus změna investované částky.
+
+Denní výnos je hodnota na konci dne dělená součtem hodnoty předchozího dne a toku dne, minus
+jedna. Tok je vklad, výběr nebo přesun přes hranici výběru. Den, kdy je výběr prázdný, má výnos
+nula.
+
+Oba výnosy se uvádějí za období a u období delšího než rok také ročně.
+
+### Pořizovací cena
+
+Pořizovací cena aktiva v portfoliu je průměrná a vede se v korunách. Nákup ji zvýší o zaplacenou
+částku v kurzu dne. Prodej a přesun ven ji sníží poměrně k množství. Aktivum získané jako odměna
+nebo dividenda má pořizovací cenu nula.
+
+### Přesun
+
+- Přesun uvnitř výběru se v ukazatelích neprojeví, kromě poplatku.
+- Přesun přes hranici výběru mění investovanou částku o pořizovací cenu přesouvaných aktiv;
+  hotovost se přenáší v hodnotě dne.
+- Zisk dosažený před přesunem prodejem, dividendou nebo poplatkem zůstává zdrojovému portfoliu.
+- Oba výnosy berou přesun přes hranici výběru jako tok v tržní ceně dne. Výnos od nákupu ukáže
+  výběr, který obsahuje obě portfolia.
+
+## Rozhodnutí
+
+- Investovaná částka: součet nákupů / vklady minus výběry. Platí vklady minus výběry.
+- Výnos: prostý podíl zisku a vkladů / peněžně a časově vážený. Platí oba vážené; prostý podíl
+  po výběru části peněz nic neříká.
+- Kurz: kurz platformy / kurz ČNB. Platí ČNB; všechny platformy se oceňují stejně.
+- Cena dne: průběžná / závěrečná. Platí závěrečná.
+- Přesun ve výnosech: pořizovací cena / tržní cena dne. Platí tržní; pořizovací cena by v den
+  přesunu vytvořila skok, který výnosem není.
+- Daně: počítat / nepočítat. Platí nepočítat.
+
+## Dopady
+
+—

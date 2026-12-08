@@ -9,7 +9,7 @@ SDD (software design document) závazně popisuje jednu oblast návrhu EvilStock
 - Česky, styl podle `.claude/rules/writing.md`; deklarativně, v přítomném čase.
 - Struktura podle [sdd-000-template.md](sdd-000-template.md).
 - Soubory `sdd-NNN-<slug>.md`, slug bez diakritiky.
-- Příklady jen syntetické — repozitář je veřejný.
+- Příklady jen syntetické.
 
 ## Seznam
 
@@ -18,3 +18,6 @@ SDD (software design document) závazně popisuje jednu oblast návrhu EvilStock
 | [001](sdd-001-architektura.md) | Architektura |
 | [002](sdd-002-vzhled.md) | Vzhled |
 | [003](sdd-003-prihlaseni.md) | Přihlášení |
+| [004](sdd-004-evidence-investic.md) | Evidence investic |
+| [005](sdd-005-ukazatele.md) | Ukazatele |
+| [006](sdd-006-zdroje-dat.md) | Zdroje dat |

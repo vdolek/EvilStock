@@ -1,0 +1,91 @@
+# SDD-004 — Evidence investic
+
+- **Stav:** platí
+- **Související SDD:** [005](sdd-005-ukazatele.md), [006](sdd-006-zdroje-dat.md)
+
+## Rozsah
+
+Co aplikace o investicích eviduje: členění, aktiva, transakce a přesuny, a jak z nich vzniká
+stav ke dni. Výpočet hodnoty a výnosů patří [SDD-005](sdd-005-ukazatele.md), původ dat
+[SDD-006](sdd-006-zdroje-dat.md).
+
+## Popis
+
+### Členění
+
+Investice se člení na platformu, účet a portfolio. Platforma je místo, kde investice leží: Portu,
+Trading 212, Revolut, Trezor a IBI se zaměstnaneckými akciemi. Účet je účet u platformy. Portfolio je
+nejmenší celek s vlastními pozicemi a vlastní hotovostí; každá transakce patří právě jednomu.
+
+Platformy zná aplikace předem. Účty a portfolia zakládá uživatel nebo import. Účet bez dalšího
+dělení má jedno portfolio.
+
+### Aktiva
+
+Aktivum je akcie, fond, kryptoměna nebo měna. Hotovost je aktivum v dané měně a portfolio jí
+může držet víc měn najednou. Aktivum má měnu, ve které se oceňuje, a zdroj ceny.
+
+### Transakce
+
+Transakce je jedna událost v jednom portfoliu. Mění množství jednoho nebo více aktiv; nákup
+ubere hotovost a přidá kusy. Druhy: vklad, výběr, nákup, prodej, směna měny, výměna aktiva,
+dividenda, navrácení kapitálu, úrok, odměna, poplatek, daň, přesun ven, přesun dovnitř,
+přidělení akcií a oprava.
+
+Transakce patří dni podle pražského času. Stav se vyhodnocuje ke konci dne; pořadí transakcí
+uvnitř dne ho nemění. Transakce vzniká importem, stažením nebo ručním zápisem.
+
+### Vklad a výběr
+
+Vklad je majetek, který do portfolia přišel zvenčí: peníze z bankovního účtu, kryptoměna koupená
+za peníze mimo evidenci a přidělené zaměstnanecké akcie. Výběr je majetek, který z evidence
+odešel. Dividenda, úrok a odměna vklad nejsou.
+
+Vklad a výběr v jiné podobě než v korunách se oceňují cenou a kurzem svého dne; kde zdroj uvádí
+zaplacenou částku, platí ta.
+
+### Přesun
+
+Přesun mezi vlastními portfolii jsou dvě transakce, odchod a příchod, které k sobě patří.
+S přesunem se přenáší pořizovací cena. Poplatek sítě je ztráta.
+
+Kde zdroj jmenuje obě strany, spáruje je aplikace sama. Jinde dvojici navrhne podle aktiva,
+množství a dne a uživatel ji potvrdí. Nespárovaný odchod se počítá jako výběr a nespárovaný
+příchod jako vklad; přehled na ně upozorní.
+
+### Podvodné transakce
+
+Příchod kryptoměny v hodnotě pod 1 Kč se eviduje, aby seděl zůstatek, ale je skrytý, nepáruje
+se a není vkladem. Token, který uživatel nezadal, se neeviduje vůbec.
+
+### Zaměstnanecké akcie
+
+Grant má den udělení, počet kusů a rozvrh přidělení. Grant běží čtyři roky a přiděluje se
+rovnoměrně po třech měsících, vždy 15. února, května, srpna a listopadu; dopočtený rozvrh jde
+upravit. Uvolněné přidělení je vklad akcií v ceně dne. Budoucí přidělení se do
+hodnoty nepočítá.
+
+### Stav
+
+Evidence drží jen transakce a ceny. Množství, hodnota a každý ukazatel se z nich počítají při
+dotazu; nic odvozeného se neukládá. Oprava staré transakce nebo ceny se proto projeví v celé
+historii.
+
+Historie portfolia sahá k jeho první transakci.
+
+## Rozhodnutí
+
+- Odvozený stav: ukládat denní stavy / počítat při dotazu. Platí počítat; pravda je jedna.
+- Hotovost: mimo evidenci / aktivum. Platí aktivum; zisk portfolia tak obsahuje dividendy,
+  poplatky i neinvestovaný zůstatek.
+- Detail: jen součty za portfolio / každé aktivum. Platí každé aktivum.
+- Přesun: jedna transakce přes dvě portfolia / dvě spárované transakce. Platí dvě; každá strana
+  přichází z jiného zdroje a v jiný čas.
+- Cena přesunu: tržní cena dne / pořizovací cena. Platí pořizovací; cílové portfolio ukazuje
+  zisk od nákupu.
+- Zaměstnanecké akcie: vloženo nic / hodnota v den přidělení. Platí hodnota v den přidělení.
+- Podvodné příchody: neevidovat / evidovat skrytě. Platí skrytě; zůstatek sedí se zdrojem.
+
+## Dopady
+
+—
