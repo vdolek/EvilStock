@@ -49,7 +49,8 @@ odměny, poplatky i vliv kurzů. Zisk za období je změna hodnoty minus změna 
 
 Denní výnos je součet hodnoty na konci dne a odchozích toků dne dělený součtem hodnoty
 předchozího dne a příchozích toků dne, minus jedna. Příchozí tok je vklad a přesun do výběru,
-odchozí tok výběr a přesun z výběru. Den, kdy je dělitel nula, má výnos nula.
+odchozí tok výběr a přesun z výběru. Den, kdy je dělitel menší než jedno procento nejvyšší
+hodnoty výběru na konci některého z dřívějších dní, má výnos nula.
 
 Oba výnosy se uvádějí za období a u období delšího než rok také ročně.
 
