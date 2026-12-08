@@ -1,24 +1,23 @@
 // Renders the app icons of public/icon.svg into icons/, which the build serves at the root.
-// The Apple and maskable icons are full-bleed; the maskable ones draw the picture at the maskable
-// scale, and the 512 px one is flat in the manifest's background_color for the Android splash.
-//
-// Usage: node icons.ts (from the app folder; `start` and `build` run it).
-// Fails when icon.svg has no logo-scale group or the manifest has no background_color.
-
 import { Resvg } from '@resvg/resvg-js';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 
 const logoScale = 'scale(15.4)';
 const maskableScale = 'scale(12.6)';
 
 const logo = readFileSync('public/icon.svg', 'utf8');
 const manifest = JSON.parse(readFileSync('public/manifest.webmanifest', 'utf8')) as { background_color?: string };
-if (!logo.includes(logoScale)) throw new Error(`icon.svg has no ${logoScale} group`);
 if (!manifest.background_color) throw new Error('manifest.webmanifest has no background_color');
 
-const fullBleed = logo.replace(/ rx="[^"]*"/, '');
-const maskable = fullBleed.replace(logoScale, maskableScale);
-const splash = maskable.replace('fill="url(#tile)"', `fill="${manifest.background_color}"`);
+function replaced(svg: string, search: string | RegExp, replacement: string): string {
+  const result = svg.replace(search, replacement);
+  if (result === svg) throw new Error(`icon.svg has no ${String(search)}`);
+  return result;
+}
+
+const fullBleed = replaced(logo, / rx="[^"]*"/, '');
+const maskable = replaced(fullBleed, logoScale, maskableScale);
+const splash = replaced(maskable, 'fill="url(#tile)"', `fill="${manifest.background_color}"`);
 
 const render = (svg: string, size: number) =>
   new Resvg(svg, { fitTo: { mode: 'width', value: size } }).render().asPng();
@@ -32,8 +31,10 @@ function ico(sizes: number[]): Buffer {
   let offset = header.length;
   images.forEach((image, index) => {
     const entry = 6 + 16 * index;
-    header.writeUInt8(sizes[index] ?? 0, entry);
-    header.writeUInt8(sizes[index] ?? 0, entry + 1);
+    // ICO stores 256 as 0.
+    const size = (sizes[index] ?? 0) % 256;
+    header.writeUInt8(size, entry);
+    header.writeUInt8(size, entry + 1);
     header.writeUInt16LE(1, entry + 4);
     header.writeUInt16LE(32, entry + 6);
     header.writeUInt32LE(image.length, entry + 8);
@@ -54,5 +55,6 @@ const icons: [string, Buffer][] = [
   ['favicon.ico', ico([16, 32, 48])],
 ];
 
-mkdirSync('icons', { recursive: true });
+rmSync('icons', { recursive: true, force: true });
+mkdirSync('icons');
 for (const [file, data] of icons) writeFileSync(`icons/${file}`, data);
