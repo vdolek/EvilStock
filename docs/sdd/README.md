@@ -16,3 +16,4 @@ SDD (software design document) závazně popisuje jednu oblast návrhu EvilStock
 | SDD | Téma |
 | --- | --- |
 | [001](sdd-001-architektura.md) | Architektura |
+| [002](sdd-002-vzhled.md) | Vzhled |

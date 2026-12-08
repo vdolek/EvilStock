@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rozvržení aplikace na mobilu – EvilStock</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;family=Space+Grotesk:wght@600;700&amp;display=swap">
+<style>
+body{margin:0;font-family:'Inter',system-ui,sans-serif;font-feature-settings:'tnum' 1}
+a{color:#A99BFF;text-decoration:none}a:hover{color:#C7BEFF}
+.mono{font-family:'JetBrains Mono',monospace}
+</style>
+</head>
+<body>
+<div style="width:390px;height:844px;box-sizing:border-box;overflow:hidden;background:#090C12;color:#E7ECF3;display:flex;flex-direction:column">
+  <header style="height:56px;flex:none;box-sizing:border-box;padding:0 12px 0 16px;display:flex;align-items:center;justify-content:space-between;background:#0D1119;border-bottom:1px solid #222A39">
+    <a href="#" style="display:flex;align-items:center;gap:8px;color:#E7ECF3">
+      <span style="width:28px;height:28px;border-radius:8px;background:#6A55F5;display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"></path><path d="M14 7h7v7"></path></svg></span>
+      <span style="font-family:'Space Grotesk',sans-serif;font-size:18px;font-weight:700;letter-spacing:-0.02em">EvilStock</span>
+    </a>
+    <button type="button" aria-label="Menu" style="width:40px;height:40px;border-radius:10px;border:1px solid #2A3344;background:transparent;color:#E7ECF3;display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"></path></svg></button>
+  </header>
+
+  <main style="padding:20px 16px;display:flex;flex-direction:column;gap:16px">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+      <h1 style="margin:0;font-size:22px;font-weight:600;letter-spacing:-0.02em">Přehled</h1>
+      <button type="button" style="height:38px;padding:0 12px;border-radius:10px;border:0;background:#6A55F5;color:#FFF;font:inherit;font-size:14px;font-weight:600;display:flex;align-items:center;gap:6px"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg>Přidat</button>
+    </div>
+
+    <div style="padding:18px;border-radius:14px;background:#10151E;border:1px solid #222A39;display:flex;flex-direction:column;gap:8px">
+      <span style="font-size:12px;font-weight:500;color:#8D97A8;text-transform:uppercase;letter-spacing:0.06em">Celková hodnota</span>
+      <span class="mono" style="font-size:28px;font-weight:500;letter-spacing:-0.02em">1 248 300 Kč</span>
+      <div style="display:flex;align-items:center;justify-content:space-between">
+        <span style="display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 8px;border-radius:999px;background:#0F2A20;color:#2FD08A;font-size:12px;font-weight:600"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7"></path><path d="M8 7h9v9"></path></svg>+2,41 %</span>
+        <svg aria-hidden="true" width="120" height="32" viewBox="0 0 96 28" fill="none"><path d="M0 22 L12 20 L24 23 L36 15 L48 17 L60 10 L72 12 L84 6 L96 4" stroke="#2FD08A" stroke-width="1.8" stroke-linecap="round"></path></svg>
+      </div>
+    </div>
+
+    <section style="border-radius:14px;background:#10151E;border:1px solid #222A39;overflow:hidden">
+      <h2 style="margin:0;padding:14px 16px;font-size:16px;font-weight:600;border-bottom:1px solid #222A39">Položky</h2>
+      <a href="#" style="display:flex;align-items:center;gap:12px;padding:12px 16px;color:#E7ECF3;border-bottom:1px solid #1B2230">
+        <span class="mono" style="flex:none;width:44px;height:28px;border-radius:7px;background:#1A2030;color:#C7BEFF;font-size:11px;display:flex;align-items:center;justify-content:center">ACME</span>
+        <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px"><span style="font-size:14px">Acme Corp.</span><span style="font-size:12px;color:#8D97A8">Akcie</span></span>
+        <span style="display:flex;flex-direction:column;align-items:flex-end;gap:2px"><span class="mono" style="font-size:14px">318 400 Kč</span><span class="mono" style="font-size:12px;color:#2FD08A">▲ +3,12 %</span></span>
+      </a>
+      <a href="#" style="display:flex;align-items:center;gap:12px;padding:12px 16px;color:#E7ECF3;border-bottom:1px solid #1B2230">
+        <span class="mono" style="flex:none;width:44px;height:28px;border-radius:7px;background:#1A2030;color:#C7BEFF;font-size:11px;display:flex;align-items:center;justify-content:center">GLBX</span>
+        <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px"><span style="font-size:14px">Globex World ETF</span><span style="font-size:12px;color:#8D97A8">Fond</span></span>
+        <span style="display:flex;flex-direction:column;align-items:flex-end;gap:2px"><span class="mono" style="font-size:14px">405 400 Kč</span><span class="mono" style="font-size:12px;color:#2FD08A">▲ +0,62 %</span></span>
+      </a>
+      <a href="#" style="display:flex;align-items:center;gap:12px;padding:12px 16px;color:#E7ECF3;border-bottom:1px solid #1B2230">
+        <span class="mono" style="flex:none;width:44px;height:28px;border-radius:7px;background:#1A2030;color:#C7BEFF;font-size:11px;display:flex;align-items:center;justify-content:center">INIT</span>
+        <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px"><span style="font-size:14px">Initech Holdings</span><span style="font-size:12px;color:#8D97A8">Akcie</span></span>
+        <span style="display:flex;flex-direction:column;align-items:flex-end;gap:2px"><span class="mono" style="font-size:14px">294 500 Kč</span><span class="mono" style="font-size:12px;color:#FF7A87">▼ −5,20 %</span></span>
+      </a>
+      <a href="#" style="display:flex;align-items:center;gap:12px;padding:12px 16px;color:#E7ECF3">
+        <span style="flex:none;width:44px;height:28px;border-radius:7px;background:#1A2030;display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#C7BEFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"></path><path d="M3 10h18"></path><path d="M5 6l7-3 7 3"></path><path d="M4 10v11M20 10v11M8 14v3M12 14v3M16 14v3"></path></svg></span>
+        <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px"><span style="font-size:14px">Spořicí účet</span><span style="font-size:12px;color:#8D97A8">Účet</span></span>
+        <span style="display:flex;flex-direction:column;align-items:flex-end;gap:2px"><span class="mono" style="font-size:14px">230 000 Kč</span><span class="mono" style="font-size:12px;color:#8D97A8">— 0,00 %</span></span>
+      </a>
+    </section>
+  </main>
+</div>
+</body>
+</html>
