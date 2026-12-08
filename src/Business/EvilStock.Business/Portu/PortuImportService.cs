@@ -1,0 +1,380 @@
+using System.Diagnostics;
+using System.Text;
+using System.Text.Json;
+using EvilBrains.EvilStock.Api.Contract.Portu;
+using EvilBrains.EvilStock.Data;
+using EvilBrains.EvilStock.Data.Entities;
+using EvilBrains.EvilStock.Domain.Investments;
+using EvilBrains.EvilStock.Domain.Portu;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+
+namespace EvilBrains.EvilStock.Business.Portu;
+
+internal sealed class PortuImportService(ApplicationDbContext dbContext, TimeProvider clock, ILogger<PortuImportService> logger) : IPortuImportService
+{
+    /// <summary>
+    /// The transaction lock every Portu import takes: the imports of all Portu accounts pair transfers together.
+    /// </summary>
+    public const long LockKey = 0x4576696C53746B49;
+
+    private const int NoteMaxLength = 200;
+
+    public async Task<PortuImportResult> ImportPortu(Guid accountId, Stream content, CancellationToken token)
+    {
+        var platform = await dbContext.Accounts
+            .Where(account => account.Id == accountId)
+            .Select(static account => (Platform?)account.Platform)
+            .SingleOrDefaultAsync(token);
+
+        if (platform is null)
+            return PortuImportFailure.AccountNotFound;
+
+        if (platform != Platform.Portu)
+            return PortuImportFailure.NotPortuAccount;
+
+        using var reader = new StreamReader(content, Encoding.UTF8);
+
+        var text = await reader.ReadToEndAsync(token);
+        var started = clock.GetUtcNow().UtcDateTime;
+
+        try
+        {
+            var rows = PortuCsv.Parse(text);
+
+            await using var transaction = await dbContext.Database.BeginTransactionAsync(token);
+
+            await dbContext.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock({LockKey})", token);
+
+            var item = await this.Import(accountId, rows, started, token);
+
+            await transaction.CommitAsync(token);
+
+            logger.LogInformation(
+                "Portu import {ImportRunId} into account {AccountId}: {NewTransactions} new, {KnownTransactions} known, {WarningCount} warnings",
+                item.ImportRunId,
+                accountId,
+                item.NewTransactions,
+                item.KnownTransactions,
+                item.Warnings.Count);
+
+            return item;
+        }
+        catch (PortuFormatException exception)
+        {
+            // The reason names the line and the rule, never the content.
+            dbContext.ChangeTracker.Clear();
+            dbContext.ImportRuns.Add(new ImportRun
+            {
+                Source = DataSource.Portu,
+                AccountId = accountId,
+                Started = started,
+                Finished = clock.GetUtcNow().UtcDateTime,
+                Outcome = ImportOutcome.Failed,
+                Error = exception.Message[..Math.Min(exception.Message.Length, ImportRun.ErrorMaxLength)],
+            });
+
+            await dbContext.SaveChangesAsync(token);
+
+            logger.LogWarning("Portu import into account {AccountId} refused at line {Line}", accountId, exception.Line);
+
+            return new PortuImportRejection(exception.Line, exception.Reason);
+        }
+    }
+
+    private static List<Entry> CreateEntries(PortuRow row, Dictionary<(AssetKind Kind, string Symbol), Asset> assets)
+    {
+        var cash = new Entry { AssetId = assets[(AssetKind.Currency, row.Currency)].Id, Quantity = row.Value };
+
+        if (row is not { Symbol: { } symbol, Quantity: { } quantity })
+            return [cash];
+
+        var fund = assets[(AssetKind.Fund, symbol)].Id;
+
+        // A transfer moves units and leaves the cash where it is.
+        return row.Kind switch
+        {
+            TransactionKind.Buy => [new Entry { AssetId = fund, Quantity = quantity }, cash],
+            TransactionKind.Sell => [new Entry { AssetId = fund, Quantity = -quantity }, cash],
+            TransactionKind.TransferIn => [new Entry { AssetId = fund, Quantity = quantity }],
+            TransactionKind.TransferOut => [new Entry { AssetId = fund, Quantity = -quantity }],
+            TransactionKind.Deposit or TransactionKind.Withdrawal or TransactionKind.CurrencyExchange or TransactionKind.Dividend
+                or TransactionKind.CapitalReturn or TransactionKind.Fee => throw new UnreachableException(),
+            _ => throw new UnreachableException(),
+        };
+    }
+
+    private async Task<PortuImportItem> Import(Guid accountId, IReadOnlyList<PortuRow> rows, DateTime started, CancellationToken token)
+    {
+        var run = new ImportRun { Source = DataSource.Portu, AccountId = accountId, Started = started, Finished = started, Outcome = ImportOutcome.Failed };
+
+        dbContext.ImportRuns.Add(run);
+
+        var (portfolios, newPortfolios) = await this.ResolvePortfolios(accountId, rows, token);
+        var (assets, newAssets) = await this.ResolveAssets(rows, token);
+
+        var known = await dbContext.Transactions
+            .Where(transaction => transaction.Portfolio!.AccountId == accountId && transaction.DedupeKey != null)
+            .Select(static transaction => new { transaction.PortfolioId, transaction.DedupeKey })
+            .ToListAsync(token);
+
+        var knownKeys = known
+            .Select(static transaction => (transaction.PortfolioId, transaction.DedupeKey!))
+            .ToHashSet();
+
+        var newRows = rows
+            .Where(row => !knownKeys.Contains((portfolios[row.Portfolio], row.DedupeKey)))
+            .ToList();
+
+        this.AddTransactions(newRows, portfolios, assets, run);
+        await this.AddTradePrices(newRows, assets, token);
+        await dbContext.SaveChangesAsync(token);
+        dbContext.ChangeTracker.Clear();
+
+        var (paired, unpaired) = await this.PairTransfers(token);
+        var warnings = await this.FindNegativeBalances(accountId, token);
+        var outcome = warnings.Count == 0 ? ImportOutcome.Succeeded : ImportOutcome.SucceededWithWarnings;
+        var joined = string.Join('\n', warnings);
+
+        await dbContext.ImportRuns
+            .Where(importRun => importRun.Id == run.Id)
+            .ExecuteUpdateAsync(
+                setters => setters
+                    .SetProperty(static importRun => importRun.Finished, clock.GetUtcNow().UtcDateTime)
+                    .SetProperty(static importRun => importRun.Outcome, outcome)
+                    .SetProperty(static importRun => importRun.NewRows, newRows.Count)
+                    .SetProperty(static importRun => importRun.Warnings, warnings.Count == 0 ? null : joined[..Math.Min(joined.Length, ImportRun.WarningsMaxLength)]),
+                token);
+
+        return new PortuImportItem
+        {
+            ImportRunId = run.Id,
+            Outcome = outcome,
+            NewTransactions = newRows.Count,
+            KnownTransactions = rows.Count - newRows.Count,
+            NewPortfolios = newPortfolios,
+            NewAssets = newAssets,
+            PairedTransfers = paired,
+            UnpairedTransfers = unpaired,
+            Warnings = warnings,
+        };
+    }
+
+    private void AddTransactions(List<PortuRow> rows, Dictionary<string, Guid> portfolios, Dictionary<(AssetKind Kind, string Symbol), Asset> assets, ImportRun run)
+    {
+        foreach (var row in rows)
+        {
+            var content = JsonSerializer.Serialize(PortuCsv.Columns.Zip(row.Columns).ToDictionary(static pair => pair.First, static pair => pair.Second, StringComparer.Ordinal));
+
+            dbContext.Transactions.Add(new Transaction
+            {
+                PortfolioId = portfolios[row.Portfolio],
+                Day = row.Day,
+                Kind = row.Kind,
+                Note = row.Type[..Math.Min(row.Type.Length, NoteMaxLength)],
+                DedupeKey = row.DedupeKey,
+                RawRecord = new RawRecord { ImportRun = run, Line = row.Line, Content = content },
+                Entries = CreateEntries(row, assets),
+            });
+        }
+    }
+
+    /// <summary>
+    /// A portfolio is found by its name among every Portu account; one of another account refuses the file.
+    /// </summary>
+    private async Task<(Dictionary<string, Guid> Ids, List<string> Created)> ResolvePortfolios(Guid accountId, IReadOnlyList<PortuRow> rows, CancellationToken token)
+    {
+        var names = rows
+            .Select(static row => row.Portfolio)
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+
+        var existing = await dbContext.Portfolios
+            .Where(portfolio => portfolio.Account!.Platform == Platform.Portu && names.Contains(portfolio.Name))
+            .Select(static portfolio => new { portfolio.Id, portfolio.AccountId, portfolio.Name })
+            .ToListAsync(token);
+
+        if (existing.Find(portfolio => portfolio.AccountId != accountId) is { } foreign)
+        {
+            var line = rows.First(row => string.Equals(row.Portfolio, foreign.Name, StringComparison.Ordinal)).Line;
+
+            throw new PortuFormatException(line, "Portfolio tohoto názvu patří jinému účtu Portu.");
+        }
+
+        var ids = existing.ToDictionary(static portfolio => portfolio.Name, static portfolio => portfolio.Id, StringComparer.Ordinal);
+        var created = names.FindAll(name => !ids.ContainsKey(name));
+
+        foreach (var name in created)
+        {
+            var portfolio = new Portfolio { AccountId = accountId, Name = name };
+
+            dbContext.Portfolios.Add(portfolio);
+            ids[name] = portfolio.Id;
+        }
+
+        return (ids, created);
+    }
+
+    /// <summary>
+    /// A new currency is priced by ČNB; a new fund in the currency of its first trade, by Yahoo where Yahoo carries it.
+    /// </summary>
+    private async Task<(Dictionary<(AssetKind Kind, string Symbol), Asset> Assets, List<string> Created)> ResolveAssets(IReadOnlyList<PortuRow> rows, CancellationToken token)
+    {
+        var currencies = rows
+            .Select(static row => row.Currency)
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+
+        var funds = rows
+            .Where(static row => row.Quantity is not null)
+            .DistinctBy(static row => row.Symbol, StringComparer.Ordinal)
+            .ToList();
+
+        var symbols = funds.ConvertAll(static row => row.Symbol!);
+
+        var existing = await dbContext.Assets
+            .Where(asset => (asset.Kind == AssetKind.Currency && currencies.Contains(asset.Symbol)) || (asset.Kind == AssetKind.Fund && symbols.Contains(asset.Symbol)))
+            .ToListAsync(token);
+
+        var assets = existing.ToDictionary(static asset => (asset.Kind, asset.Symbol));
+        var created = new List<string>();
+
+        foreach (var currency in currencies.Where(currency => !assets.ContainsKey((AssetKind.Currency, currency))))
+        {
+            assets[(AssetKind.Currency, currency)] = dbContext.Assets
+                .Add(new Asset { Kind = AssetKind.Currency, Symbol = currency, QuoteAssetId = Asset.CzkId, PriceSource = PriceSource.Cnb, PriceSymbol = currency })
+                .Entity;
+            created.Add(currency);
+        }
+
+        foreach (var fund in funds.Where(fund => !assets.ContainsKey((AssetKind.Fund, fund.Symbol!))))
+        {
+            var yahoo = PortuSymbols.YahooSymbolOrDefault(fund.Symbol!);
+
+            assets[(AssetKind.Fund, fund.Symbol!)] = dbContext.Assets
+                .Add(new Asset
+                {
+                    Kind = AssetKind.Fund,
+                    Symbol = fund.Symbol!,
+                    Isin = fund.Isin,
+                    QuoteAssetId = assets[(AssetKind.Currency, fund.Currency)].Id,
+                    PriceSource = yahoo is null ? PriceSource.None : PriceSource.Yahoo,
+                    PriceSymbol = yahoo,
+                })
+                .Entity;
+            created.Add(fund.Symbol!);
+        }
+
+        return (assets, created);
+    }
+
+    /// <summary>
+    /// A fund no source prices takes the price of its trades on the days that have none.
+    /// </summary>
+    private async Task AddTradePrices(List<PortuRow> rows, Dictionary<(AssetKind Kind, string Symbol), Asset> assets, CancellationToken token)
+    {
+        var trades = rows
+            .Where(row => row is { Symbol: { } symbol, Price: { } }
+                && assets[(AssetKind.Fund, symbol)] is { PriceSource: PriceSource.None } fund
+                && fund.QuoteAssetId == assets[(AssetKind.Currency, row.Currency)].Id)
+            .Select(row => new Price { AssetId = assets[(AssetKind.Fund, row.Symbol!)].Id, Day = row.Day, Close = row.Price!.Value })
+            .DistinctBy(static price => (price.AssetId, price.Day))
+            .ToList();
+
+        var assetIds = trades
+            .Select(static price => price.AssetId)
+            .Distinct()
+            .ToList();
+
+        var stored = await dbContext.Prices
+            .Where(price => assetIds.Contains(price.AssetId))
+            .Select(static price => new { price.AssetId, price.Day })
+            .ToListAsync(token);
+
+        var storedDays = stored
+            .Select(static price => (price.AssetId, price.Day))
+            .ToHashSet();
+
+        dbContext.Prices.AddRange(trades.Where(price => !storedDays.Contains((price.AssetId, price.Day))));
+    }
+
+    /// <summary>
+    /// Pairs a transfer out with a transfer in of the same day, asset and opposite quantity whose portfolios name each
+    /// other; answers the pairs made and the transfers left.
+    /// </summary>
+    private async Task<(int Paired, int Unpaired)> PairTransfers(CancellationToken token)
+    {
+        var transfers = await dbContext.Transactions
+            .Where(static transaction => transaction.Portfolio!.Account!.Platform == Platform.Portu)
+            .Where(transaction => (transaction.Kind == TransactionKind.TransferIn && transaction.TransferOutTransactionId == null)
+                || (transaction.Kind == TransactionKind.TransferOut && !dbContext.Transactions.Any(other => other.TransferOutTransactionId == transaction.Id)))
+            .OrderBy(static transaction => transaction.Day)
+            .ThenBy(static transaction => transaction.Id)
+            .Select(static transaction => new { transaction.Id, transaction.Kind, transaction.Day, transaction.Note, Portfolio = transaction.Portfolio!.Name })
+            .ToListAsync(token);
+
+        var transferIds = transfers.ConvertAll(static transfer => transfer.Id);
+
+        // A transfer of Portu moves one asset.
+        var entries = await dbContext.Entries
+            .Where(entry => transferIds.Contains(entry.TransactionId))
+            .ToDictionaryAsync(static entry => entry.TransactionId, token);
+
+        var ins = transfers.FindAll(static transfer => transfer.Kind == TransactionKind.TransferIn);
+        var paired = 0;
+
+        foreach (var transferOut in transfers.Where(static transfer => transfer.Kind == TransactionKind.TransferOut))
+        {
+            var transferIn = ins.Find(candidate => candidate.Day == transferOut.Day
+                && entries[candidate.Id].AssetId == entries[transferOut.Id].AssetId
+                && entries[candidate.Id].Quantity == -entries[transferOut.Id].Quantity
+                && string.Equals(PortuCsv.CounterpartyOrDefault(candidate.Note ?? ""), transferOut.Portfolio, StringComparison.Ordinal)
+                && string.Equals(PortuCsv.CounterpartyOrDefault(transferOut.Note ?? ""), candidate.Portfolio, StringComparison.Ordinal));
+
+            if (transferIn is null)
+                continue;
+
+            ins.Remove(transferIn);
+            paired++;
+
+            await dbContext.Transactions
+                .Where(transaction => transaction.Id == transferIn.Id)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(static transaction => transaction.TransferOutTransactionId, transferOut.Id), token);
+        }
+
+        return (paired, transfers.Count - (2 * paired));
+    }
+
+    /// <summary>
+    /// The first end of a day on which a portfolio of the account holds less than nothing of an asset.
+    /// </summary>
+    private async Task<List<string>> FindNegativeBalances(Guid accountId, CancellationToken token)
+    {
+        var changes = await dbContext.Entries
+            .Where(entry => entry.Transaction!.Portfolio!.AccountId == accountId)
+            .GroupBy(static entry => new { Portfolio = entry.Transaction!.Portfolio!.Name, entry.Asset!.Symbol, entry.Transaction.Day })
+            .Select(static group => new { group.Key.Portfolio, group.Key.Symbol, group.Key.Day, Quantity = group.Sum(static entry => entry.Quantity) })
+            .ToListAsync(token);
+
+        var warnings = new List<string>();
+
+        foreach (var holding in changes.GroupBy(static change => (change.Portfolio, change.Symbol)).OrderBy(static holding => holding.Key))
+        {
+            var balance = 0m;
+
+            foreach (var change in holding.OrderBy(static change => change.Day))
+            {
+                balance += change.Quantity;
+
+                if (balance < 0)
+                {
+                    warnings.Add(string.Create(CultureInfo.InvariantCulture, $"{holding.Key.Portfolio}: {holding.Key.Symbol} je {change.Day:yyyy-MM-dd} v mínusu"));
+
+                    break;
+                }
+            }
+        }
+
+        return warnings;
+    }
+}

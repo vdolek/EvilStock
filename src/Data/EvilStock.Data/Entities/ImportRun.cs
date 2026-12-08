@@ -17,6 +17,13 @@ public sealed record ImportRun
 
     public DataSource Source { get; init; }
 
+    /// <summary>
+    /// The account an uploaded file belongs to; a download has none.
+    /// </summary>
+    public Guid? AccountId { get; init; }
+
+    public Account? Account { get; init; }
+
     public DateTime Started { get; init; }
 
     public DateTime Finished { get; init; }
