@@ -65,6 +65,12 @@ Obsah stránky je nejvýš 1152 px široký. Pod šířkou 640 px se zmenší na
 formuláře se roztáhne přes celou šířku a řádek seznamu se zalomí do více řádků; seznam se nikdy
 neposouvá do strany.
 
+Na mobilu je hlavní navigace lišta u spodního okraje: položky vedle sebe, každá s ikonou a krátkým
+popiskem, aktivní v barvě akcentu. Horní lišta nese jen logo a ikonu odhlášení.
+
+Aplikace se dá nainstalovat do telefonu i počítače jako samostatná aplikace s vlastní ikonou
+a bez lišty prohlížeče. Offline režim nemá; bez spojení se serverem nefunguje.
+
 ## Rozhodnutí
 
 - Téma: světlé / tmavé / obojí. Platí jen tmavé.

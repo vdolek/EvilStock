@@ -14,6 +14,8 @@ Předlohy jsou statické a data v nich jsou smyšlená. Otevři je v prohlíže�
 | [`prihlaseni.html`](prihlaseni.html) | Přihlašovací stránka |
 | [`prihlaseni-mobil.html`](prihlaseni-mobil.html) | Přihlašovací stránka na mobilu s chybou přihlášení |
 | [`zmena-hesla.html`](zmena-hesla.html) | Nastavení se změnou hesla, lišta s uživatelem a odhlášením |
+| [`zmena-hesla-mobil.html`](zmena-hesla-mobil.html) | Změna hesla na mobilu s chybou současného hesla a spodní navigací |
+| [`spodni-menu-mobil.html`](spodni-menu-mobil.html) | Spodní navigace na mobilu |
 
 Zdrojem předloh je návrhové plátno v Claude; tyhle soubory jsou jeho vyexportovaná podoba.
 Změna vzhledu vymění předlohu celou a upraví SDD-002 ve stejném pull requestu. Obsah stránek
