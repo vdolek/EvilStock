@@ -7,6 +7,7 @@
         class="text-field"
         for="greeting-text"
         label="Nový pozdrav"
+        [required]="true"
         [error]="form.text().touched() && form.text().invalid() ? form.text().errors()[0]?.message : undefined"
       >
         <app-input-frame icon="message">
@@ -16,6 +17,7 @@
             autocomplete="off"
             placeholder="Například Dobré ráno"
             [formField]="form.text"
+            [attr.aria-invalid]="form.text().touched() && form.text().invalid()"
             [attr.aria-describedby]="form.text().touched() && form.text().invalid() ? 'greeting-text-message' : null"
           />
         </app-input-frame>

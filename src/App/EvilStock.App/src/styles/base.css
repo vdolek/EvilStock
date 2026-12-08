@@ -37,7 +37,8 @@ p {
 
 a {
   color: var(--color-accent-text);
-  text-decoration: none;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
 }
 
 a:hover {
@@ -57,7 +58,7 @@ button {
   color: inherit;
 }
 
-input,
+input:not([type='checkbox'], [type='radio'], [type='range'], [type='file']),
 select,
 textarea {
   width: 100%;

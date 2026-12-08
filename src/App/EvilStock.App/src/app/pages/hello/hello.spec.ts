@@ -95,6 +95,7 @@ describe('Hello', () => {
     await submit('   ');
 
     expect(await screen.findByText('Pozdrav nesmí obsahovat jen mezery.')).toBeTruthy();
+    expect(screen.getByRole('textbox', { name: 'Nový pozdrav' }).getAttribute('aria-invalid')).toBe('true');
   });
 
   it('shows the server rejection of a greeting at the field', async () => {
