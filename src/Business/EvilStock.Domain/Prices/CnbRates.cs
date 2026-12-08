@@ -36,8 +36,8 @@ public static class CnbRates
             .GetProperty("rate")
             .GetDecimal();
 
-        if (code is null || amount <= 0)
-            throw new FormatException("A rate has no currency code or no positive amount.");
+        if (code is not { Length: > 0 and <= 8 } || amount <= 0 || czk <= 0)
+            throw new FormatException("A rate has no currency code, or no positive amount or rate.");
 
         return new CnbRate(code, DateOnly.ParseExact(validFor ?? "", "yyyy-MM-dd", CultureInfo.InvariantCulture), czk / amount);
     }

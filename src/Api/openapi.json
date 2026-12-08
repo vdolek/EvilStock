@@ -398,7 +398,7 @@
         "tags": [
           "PriceDownloads"
         ],
-        "summary": "Downloads now and answers per source; skipped while another instance is downloading.",
+        "summary": "Downloads now and answers per source; skipped while another instance is downloading or within a minute of the last download.",
         "operationId": "CreatePriceDownload",
         "responses": {
           "200": {
@@ -713,7 +713,7 @@
         "properties": {
           "skipped": {
             "type": "boolean",
-            "description": "Another instance was downloading; nothing ran."
+            "description": "Another instance was downloading, or the last download started less than a minute ago; nothing ran."
           },
           "sources": {
             "type": "array",

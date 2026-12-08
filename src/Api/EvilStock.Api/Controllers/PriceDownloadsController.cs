@@ -10,7 +10,7 @@ namespace EvilBrains.EvilStock.Api.Controllers;
 public class PriceDownloadsController : ControllerBase
 {
     /// <summary>
-    /// Downloads now and answers per source; skipped while another instance is downloading.
+    /// Downloads now and answers per source; skipped while another instance is downloading or within a minute of the last download.
     /// </summary>
     [HttpPost("")]
     [ProducesResponseType(StatusCodes.Status200OK)]

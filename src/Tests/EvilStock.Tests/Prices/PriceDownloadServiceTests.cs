@@ -26,6 +26,8 @@ public class PriceDownloadServiceTests
 
     private FakeYahooClient yahoo = null!;
 
+    private FixedClock clock = null!;
+
     [OneTimeSetUp]
     public async Task CreateDatabase()
     {
@@ -61,6 +63,7 @@ public class PriceDownloadServiceTests
         this.cnb.Rates.AddRange(Enumerable.Range(0, 11).Select(static day => new CnbRate("EUR", new DateOnly(2026, 3, 1).AddDays(day), 25)));
         this.cnb.Rates.Add(new CnbRate("USD", new DateOnly(2026, 3, 10), 21));
 
+        this.clock = new FixedClock(new DateTimeOffset(2026, 3, 11, 12, 0, 0, TimeSpan.Zero));
         this.yahoo = new FakeYahooClient();
         this.yahoo.Charts[FundSymbol] = Chart("EUR", 50);
     }
@@ -131,6 +134,18 @@ public class PriceDownloadServiceTests
             Assert.That(yahooRun.Outcome, Is.EqualTo(ImportOutcome.Failed));
             Assert.That(yahooRun.Warnings, Has.Count.EqualTo(1));
         }
+    }
+
+    [Test]
+    public async Task ADownloadWithinAMinuteOfTheLastIsSkipped()
+    {
+        await this.Download();
+
+        this.clock.Now -= TimeSpan.FromMinutes(59.5);
+
+        var item = await this.Download();
+
+        Assert.That(item.Skipped, Is.True);
     }
 
     [Test]
@@ -226,9 +241,12 @@ public class PriceDownloadServiceTests
     private async Task<PriceDownloadItem> Download()
     {
         await using var context = TestDatabase.CreateContext(this.connectionString);
-        var clock = new FixedClock(new DateTimeOffset(2026, 3, 11, 12, 0, 0, TimeSpan.Zero));
-        var service = new PriceDownloadService(context, this.cnb, this.yahoo, clock, NullLogger<PriceDownloadService>.Instance);
+        var service = new PriceDownloadService(context, this.cnb, this.yahoo, this.clock, NullLogger<PriceDownloadService>.Instance);
 
-        return await service.DownloadPrices(CancellationToken.None);
+        var item = await service.DownloadPrices(CancellationToken.None);
+
+        this.clock.Now += TimeSpan.FromHours(1);
+
+        return item;
     }
 }

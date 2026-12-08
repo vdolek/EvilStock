@@ -24,6 +24,13 @@ internal sealed class PriceDownloadService(
     // A late correction of a source lands in the days already stored.
     private const int OverlapDays = 7;
 
+    // A fund, its currency, the koruna.
+    private const int MaxQuoteDepth = 3;
+
+    private static readonly TimeSpan MinPause = TimeSpan.FromMinutes(1);
+
+    private static readonly TimeSpan RunRetention = TimeSpan.FromDays(90);
+
     public async Task<PriceDownloadItem> DownloadPrices(CancellationToken token)
     {
         // The advisory lock belongs to the session, so one connection holds it from the try to the unlock.
@@ -44,6 +51,20 @@ internal sealed class PriceDownloadService(
 
             try
             {
+                var now = clock.GetUtcNow().UtcDateTime;
+
+                // Replicas and repeated calls download once a minute at most.
+                if (await dbContext.ImportRuns.AnyAsync(run => run.Source <= DataSource.Yahoo && run.Started > now - MinPause, token))
+                {
+                    logger.LogInformation("Price download skipped: the last one ran less than a minute ago");
+
+                    return new PriceDownloadItem { Skipped = true, Sources = [] };
+                }
+
+                await dbContext.ImportRuns
+                    .Where(run => run.Source <= DataSource.Yahoo && run.Started < now - RunRetention)
+                    .ExecuteDeleteAsync(token);
+
                 var targets = await this.ListTargets(token);
                 var today = PragueCalendar.Today(clock);
 
@@ -73,7 +94,7 @@ internal sealed class PriceDownloadService(
             or InvalidOperationException
             or FormatException
             or IndexOutOfRangeException
-            or ArgumentOutOfRangeException
+            or ArgumentException
             or OverflowException;
     }
 
@@ -101,7 +122,9 @@ internal sealed class PriceDownloadService(
 
         foreach (var first in firstDays)
         {
-            for (Guid? assetId = first.AssetId; assetId is { } current; assetId = assets[current].QuoteAssetId)
+            Guid? assetId = first.AssetId;
+
+            for (var depth = 0; depth < MaxQuoteDepth && assetId is { } current; depth++, assetId = assets[current].QuoteAssetId)
                 needed[current] = needed.TryGetValue(current, out var day) && day < first.Day ? day : first.Day;
         }
 
@@ -161,7 +184,7 @@ internal sealed class PriceDownloadService(
             Outcome = outcome,
             NewRows = newRows,
             Error = error,
-            Warnings = warnings.Count == 0 ? null : joined[..Math.Min(joined.Length, ImportRun.WarningsMaxLength)],
+            Warnings = warnings.Count == 0 ? null : joined[..Math.Min(joined.Length, ImportRun.WarningsMaxLength - 1)],
         });
 
         await dbContext.SaveChangesAsync(token);

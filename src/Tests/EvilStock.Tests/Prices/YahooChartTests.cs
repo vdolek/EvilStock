@@ -26,6 +26,15 @@ public class YahooChartTests
         }
     }
 
+    [TestCase("0")]
+    [TestCase("-1")]
+    public void ACloseThatIsNoPriceThrows(string close)
+    {
+        var json = """{"chart":{"result":[{"meta":{"currency":"EUR","gmtoffset":0},"timestamp":[1767686400],"indicators":{"quote":[{"close":[""" + close + "]}]}}]}}";
+
+        Assert.That(() => YahooChart.Parse(json), Throws.InstanceOf<FormatException>());
+    }
+
     [Test]
     public void ASummerBarBelongsToItsDayUnderAWinterOffset()
     {

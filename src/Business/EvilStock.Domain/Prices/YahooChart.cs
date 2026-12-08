@@ -7,6 +7,8 @@ namespace EvilBrains.EvilStock.Domain.Prices;
 /// </summary>
 public static class YahooChart
 {
+    private const decimal MaxClose = 1_000_000_000_000m;
+
     /// <summary>
     /// A bar's day is its timestamp in the exchange's time zone, or at its current offset where the zone is unknown;
     /// a day keeps its last bar. The close is unadjusted for dividends and rounded to six places; a bar without a close
@@ -42,7 +44,12 @@ public static class YahooChart
 
                 var moment = TimeZoneInfo.ConvertTime(DateTimeOffset.FromUnixTimeSeconds(timestamps[index].GetInt64()), zone);
 
-                closes[DateOnly.FromDateTime(moment.DateTime)] = Math.Round(close.GetDecimal(), 6, MidpointRounding.AwayFromZero);
+                var value = Math.Round(close.GetDecimal(), 6, MidpointRounding.AwayFromZero);
+
+                if (value is <= 0 or >= MaxClose)
+                    throw new FormatException("A close is not a price.");
+
+                closes[DateOnly.FromDateTime(moment.DateTime)] = value;
             }
         }
 
@@ -59,6 +66,9 @@ public static class YahooChart
             .GetProperty("currency")
             .GetString();
 
-        return new PriceChart(currency ?? "", [.. closes.Select(static close => new DayClose(close.Key, close.Value))], splitDay);
+        if (currency is not { Length: > 0 and <= 8 })
+            throw new FormatException("The currency is not a currency code.");
+
+        return new PriceChart(currency, [.. closes.Select(static close => new DayClose(close.Key, close.Value))], splitDay);
     }
 }
