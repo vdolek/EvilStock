@@ -4,8 +4,8 @@ about: Something the application should do
 labels: enhancement
 ---
 
-<!-- At most 800 characters. The repository is public: no real holdings, amounts, account
-numbers or personal data. -->
+<!-- At most 800 characters. No real holdings, amounts, account numbers or wallet
+addresses. -->
 
 ## Goal
 <!-- What to build. -->
