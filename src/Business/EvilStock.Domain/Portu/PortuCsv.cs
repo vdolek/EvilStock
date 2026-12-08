@@ -12,7 +12,17 @@ public static class PortuCsv
 {
     public const string Header = "Datum;Název;Typ;Symbol;ISIN;Kusy / Pozice;Popis;Cena;Hodnota;Měna;Srážková daň;Hrubá výše dividendy";
 
+    /// <summary>
+    /// Real exports hold thousands of rows.
+    /// </summary>
+    public const int MaxRows = 20_000;
+
+    public const int TypeMaxLength = 200;
+
     private const int SymbolMaxLength = 32;
+
+    // Below the 20 integer digits of the database's numbers.
+    private const decimal MaxNumber = 1e18m;
 
     private const string TypeSeparator = " – ";
 
@@ -45,9 +55,10 @@ public static class PortuCsv
     public static IReadOnlyList<string> Columns => HeaderColumns;
 
     /// <summary>
-    /// Every row, or a <see cref="PortuFormatException"/> naming the first row the import does not understand.
+    /// Every row, or a <see cref="PortuFormatException"/> naming the first row the import does not understand; a day
+    /// outside <paramref name="firstDay"/> to <paramref name="lastDay"/> is one.
     /// </summary>
-    public static IReadOnlyList<PortuRow> Parse(string text)
+    public static IReadOnlyList<PortuRow> Parse(string text, DateOnly firstDay, DateOnly lastDay)
     {
         var lines = text
             .TrimStart('﻿')
@@ -58,6 +69,9 @@ public static class PortuCsv
         if (!string.Equals(lines[0], Header, StringComparison.Ordinal))
             throw new PortuFormatException(1, "Hlavička neodpovídá exportu transakcí Portu.");
 
+        if (lines.Count > MaxRows + 2)
+            throw new PortuFormatException(MaxRows + 2, string.Create(CultureInfo.InvariantCulture, $"Soubor má víc než {MaxRows} řádků."));
+
         var rows = new List<PortuRow>();
         var seen = new Dictionary<string, int>(StringComparer.Ordinal);
 
@@ -66,12 +80,20 @@ public static class PortuCsv
             if (lines[index].Length == 0)
                 continue;
 
+            if (lines[index].Any(char.IsControl))
+                throw new PortuFormatException(index + 1, "Řádek obsahuje řídicí znak.");
+
             // Identical rows of one day are told apart by their order.
             var hash = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(lines[index])));
             var ordinal = seen.GetValueOrDefault(hash);
 
             seen[hash] = ordinal + 1;
-            rows.Add(Row(index + 1, lines[index], string.Create(CultureInfo.InvariantCulture, $"{hash}-{ordinal}")));
+            var row = Row(index + 1, lines[index], string.Create(CultureInfo.InvariantCulture, $"{hash}-{ordinal}"));
+
+            if (row.Day < firstDay || row.Day > lastDay)
+                throw new PortuFormatException(row.Line, "Datum je před rokem 2000 nebo v budoucnosti.");
+
+            rows.Add(row);
         }
 
         return rows;
@@ -109,6 +131,9 @@ public static class PortuCsv
         // The type separates its parts by the dash, so a transfer could not name such a portfolio.
         if (portfolio.Contains(TypeSeparator, StringComparison.Ordinal))
             throw new PortuFormatException(line, "Název portfolia obsahuje pomlčku s mezerami.");
+
+        if (columns[2].Length > TypeMaxLength)
+            throw new PortuFormatException(line, "Typ je delší než 200 znaků.");
 
         var (kind, counterparty) = Kind(line, columns[2]);
         var symbol = Optional(columns[3]);
@@ -187,6 +212,9 @@ public static class PortuCsv
 
         if (!decimal.TryParse(normalized, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint | NumberStyles.AllowThousands, CzechNumbers, out var number))
             throw new PortuFormatException(line, $"{name} není číslo.");
+
+        if (Math.Abs(number) >= MaxNumber)
+            throw new PortuFormatException(line, $"{name} je příliš velké číslo.");
 
         return number;
     }

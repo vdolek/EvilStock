@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
 using EvilBrains.EvilStock.Api.Contract.Portu;
+using EvilBrains.EvilStock.Business.Investments;
 using EvilBrains.EvilStock.Data;
 using EvilBrains.EvilStock.Data.Entities;
 using EvilBrains.EvilStock.Domain.Investments;
@@ -17,8 +18,6 @@ internal sealed class PortuImportService(ApplicationDbContext dbContext, TimePro
     /// The transaction lock every Portu import takes: the imports of all Portu accounts pair transfers together.
     /// </summary>
     public const long LockKey = 0x4576696C53746B49;
-
-    private const int NoteMaxLength = 200;
 
     public async Task<PortuImportResult> ImportPortu(Guid accountId, Stream content, CancellationToken token)
     {
@@ -40,7 +39,7 @@ internal sealed class PortuImportService(ApplicationDbContext dbContext, TimePro
 
         try
         {
-            var rows = PortuCsv.Parse(text);
+            var rows = PortuCsv.Parse(text, InvestmentHistoryService.FirstDay, PragueCalendar.Today(clock));
 
             await using var transaction = await dbContext.Database.BeginTransactionAsync(token);
 
@@ -134,7 +133,11 @@ internal sealed class PortuImportService(ApplicationDbContext dbContext, TimePro
         var (paired, unpaired) = await this.PairTransfers(token);
         var warnings = await this.FindNegativeBalances(accountId, token);
         var outcome = warnings.Count == 0 ? ImportOutcome.Succeeded : ImportOutcome.SucceededWithWarnings;
-        var joined = string.Join('\n', warnings);
+        var joined = new StringBuilder();
+
+        // Whole warnings that fit.
+        foreach (var warning in warnings.TakeWhile(warning => joined.Length + warning.Length + 1 <= ImportRun.WarningsMaxLength))
+            joined.Append(warning).Append('\n');
 
         await dbContext.ImportRuns
             .Where(importRun => importRun.Id == run.Id)
@@ -143,7 +146,7 @@ internal sealed class PortuImportService(ApplicationDbContext dbContext, TimePro
                     .SetProperty(static importRun => importRun.Finished, clock.GetUtcNow().UtcDateTime)
                     .SetProperty(static importRun => importRun.Outcome, outcome)
                     .SetProperty(static importRun => importRun.NewRows, newRows.Count)
-                    .SetProperty(static importRun => importRun.Warnings, warnings.Count == 0 ? null : joined[..Math.Min(joined.Length, ImportRun.WarningsMaxLength)]),
+                    .SetProperty(static importRun => importRun.Warnings, warnings.Count == 0 ? null : joined.ToString().TrimEnd('\n')),
                 token);
 
         return new PortuImportItem
@@ -171,7 +174,7 @@ internal sealed class PortuImportService(ApplicationDbContext dbContext, TimePro
                 PortfolioId = portfolios[row.Portfolio],
                 Day = row.Day,
                 Kind = row.Kind,
-                Note = row.Type[..Math.Min(row.Type.Length, NoteMaxLength)],
+                Note = row.Type,
                 DedupeKey = row.DedupeKey,
                 RawRecord = new RawRecord { ImportRun = run, Line = row.Line, Content = content },
                 Entries = CreateEntries(row, assets),
@@ -326,25 +329,24 @@ internal sealed class PortuImportService(ApplicationDbContext dbContext, TimePro
             .Where(static group => group.Take(2).Count() == 1)
             .ToDictionary(static group => group.Key, static group => group.Single());
 
-        var ins = transfers.FindAll(transfer => transfer.Kind == TransactionKind.TransferIn && entries.ContainsKey(transfer.Id));
+        // An in is found by its day, asset, quantity and the two portfolios.
+        var ins = transfers
+            .Where(transfer => transfer.Kind == TransactionKind.TransferIn && entries.ContainsKey(transfer.Id))
+            .GroupBy(transfer => (transfer.Day, entries[transfer.Id].AssetId, entries[transfer.Id].Quantity, From: PortuCsv.CounterpartyOrDefault(transfer.Note ?? ""), To: transfer.Portfolio))
+            .ToDictionary(static group => group.Key, static group => new Queue<Guid>(group.Select(static transfer => transfer.Id)));
         var paired = 0;
 
         foreach (var transferOut in transfers.Where(transfer => transfer.Kind == TransactionKind.TransferOut && entries.ContainsKey(transfer.Id)))
         {
-            var transferIn = ins.Find(candidate => candidate.Day == transferOut.Day
-                && entries[candidate.Id].AssetId == entries[transferOut.Id].AssetId
-                && entries[candidate.Id].Quantity == -entries[transferOut.Id].Quantity
-                && string.Equals(PortuCsv.CounterpartyOrDefault(candidate.Note ?? ""), transferOut.Portfolio, StringComparison.Ordinal)
-                && string.Equals(PortuCsv.CounterpartyOrDefault(transferOut.Note ?? ""), candidate.Portfolio, StringComparison.Ordinal));
+            var key = (transferOut.Day, entries[transferOut.Id].AssetId, -entries[transferOut.Id].Quantity, From: (string?)transferOut.Portfolio, To: PortuCsv.CounterpartyOrDefault(transferOut.Note ?? "") ?? "");
 
-            if (transferIn is null)
+            if (!ins.TryGetValue(key, out var candidates) || !candidates.TryDequeue(out var transferInId))
                 continue;
 
-            ins.Remove(transferIn);
             paired++;
 
             await dbContext.Transactions
-                .Where(transaction => transaction.Id == transferIn.Id)
+                .Where(transaction => transaction.Id == transferInId)
                 .ExecuteUpdateAsync(setters => setters.SetProperty(static transaction => transaction.TransferOutTransactionId, transferOut.Id), token);
         }
 

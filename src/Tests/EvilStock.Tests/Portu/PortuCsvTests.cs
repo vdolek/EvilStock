@@ -8,7 +8,7 @@ public class PortuCsvTests
     [Test]
     public void ARowReadsCzechNumbersAndDates()
     {
-        var row = PortuCsv.Parse(File("05.01.2026;Main;Vklad z bankovního účtu;;;;;;12 345,67;CZK;;"))[0];
+        var row = Parse(File("05.01.2026;Main;Vklad z bankovního účtu;;;;;;12 345,67;CZK;;"))[0];
 
         using (Assert.EnterMultipleScope())
         {
@@ -34,7 +34,7 @@ public class PortuCsvTests
     [TestCase("Převod z Other – ABC GY – 2 kusy", ";ABC GY;IE0000000001;2,0000;;50,0000;100,00;EUR", TransactionKind.TransferIn)]
     public void EveryTypeOfPortuMapsToAKind(string type, string rest, TransactionKind kind)
     {
-        var row = PortuCsv.Parse(File($"05.01.2026;Main;{type}{rest};;"))[0];
+        var row = Parse(File($"05.01.2026;Main;{type}{rest};;"))[0];
 
         Assert.That(row.Kind, Is.EqualTo(kind));
     }
@@ -42,7 +42,7 @@ public class PortuCsvTests
     [Test]
     public void ATransferNamesTheOtherPortfolio()
     {
-        var row = PortuCsv.Parse(File("05.01.2026;Main;Převod z Old (DIP) – ABC GY – 2 kusy;ABC GY;IE0000000001;2,0000;;50,0000;100,00;EUR;;"))[0];
+        var row = Parse(File("05.01.2026;Main;Převod z Old (DIP) – ABC GY – 2 kusy;ABC GY;IE0000000001;2,0000;;50,0000;100,00;EUR;;"))[0];
 
         Assert.That(row.Counterparty, Is.EqualTo("Old (DIP)"));
     }
@@ -52,8 +52,8 @@ public class PortuCsvTests
     {
         const string fee = "05.01.2026;Main;Poplatek – leden 2026;;;;leden 2026;;-10,00;CZK;;";
 
-        var rows = PortuCsv.Parse(File(fee, fee, "05.01.2026;Other;Poplatek – leden 2026;;;;leden 2026;;-10,00;CZK;;"));
-        var again = PortuCsv.Parse(File(fee));
+        var rows = Parse(File(fee, fee, "05.01.2026;Other;Poplatek – leden 2026;;;;leden 2026;;-10,00;CZK;;"));
+        var again = Parse(File(fee));
 
         using (Assert.EnterMultipleScope())
         {
@@ -71,10 +71,14 @@ public class PortuCsvTests
     [TestCase("05.01.2026;Main;Nákup – ABC GY;ABC GY;IE0000000001;;;50,0000;-100,00;EUR;;", TestName = "A buy without units")]
     [TestCase("05.01.2026;Main;Poplatek;;;1,0000;;;-1,00;CZK;;", TestName = "A cash row with units")]
     [TestCase("05.01.2026; ;Poplatek;;;;;;-1,00;CZK;;", TestName = "A row without a portfolio")]
+    [TestCase("05.01.1999;Main;Vklad z bankovního účtu;;;;;;1,00;CZK;;", TestName = "A day before 2000")]
+    [TestCase("05.02.2026;Main;Vklad z bankovního účtu;;;;;;1,00;CZK;;", TestName = "A day after today")]
+    [TestCase("05.01.2026;Main;Poplatek;;;;\u0000;;-1,00;CZK;;", TestName = "A control character")]
+    [TestCase("05.01.2026;Main;Vklad z bankovního účtu;;;;;;10000000000000000000,00;CZK;;", TestName = "A number beyond the database")]
     [TestCase("05.01.2026;Main – DIP;Poplatek;;;;;;-1,00;CZK;;", TestName = "A portfolio named with the separator of the type")]
     public void ARowTheImportDoesNotUnderstandRefusesTheFile(string bad)
     {
-        var exception = Assert.Throws<PortuFormatException>(() => PortuCsv.Parse(File("05.01.2026;Main;Vklad z bankovního účtu;;;;;;1,00;CZK;;", bad)));
+        var exception = Assert.Throws<PortuFormatException>(() => Parse(File("05.01.2026;Main;Vklad z bankovního účtu;;;;;;1,00;CZK;;", bad)));
 
         Assert.That(exception.Line, Is.EqualTo(3));
     }
@@ -82,9 +86,14 @@ public class PortuCsvTests
     [Test]
     public void AnotherHeaderRefusesTheFile()
     {
-        var exception = Assert.Throws<PortuFormatException>(static () => PortuCsv.Parse("Date;Name\r\n"));
+        var exception = Assert.Throws<PortuFormatException>(static () => Parse("Date;Name\r\n"));
 
         Assert.That(exception.Line, Is.EqualTo(1));
+    }
+
+    private static IReadOnlyList<PortuRow> Parse(string text)
+    {
+        return PortuCsv.Parse(text, new DateOnly(2000, 1, 1), new DateOnly(2026, 1, 31));
     }
 
     private static string File(params string[] rows)
