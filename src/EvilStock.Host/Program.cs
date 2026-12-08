@@ -86,7 +86,7 @@ var loginWindow = new FixedWindowRateLimiterOptions { PermitLimit = 5, Window = 
 var refreshWindow = new FixedWindowRateLimiterOptions { PermitLimit = 60, Window = TimeSpan.FromMinutes(1) };
 var authWindow = new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1) };
 
-// Only /api/auth, which a caller can make expensive; nothing else, probes included.
+// Only the /api/auth calls a caller can make expensive; nothing else, probes included.
 builder.Services.AddRateLimiter(
     options =>
     {
@@ -104,6 +104,10 @@ builder.Services.AddRateLimiter(
 
                 if (path.StartsWithSegments(AuthRoutes.RefreshPath, StringComparison.OrdinalIgnoreCase))
                     return RateLimitPartition.GetFixedWindowLimiter("refresh|" + address, _ => refreshWindow);
+
+                // Every page load asks who is signed in; it reads only the access token.
+                if (path.StartsWithSegments(AuthRoutes.SignedInUserPath, StringComparison.OrdinalIgnoreCase))
+                    return RateLimitPartition.GetNoLimiter("unlimited");
 
                 if (path.StartsWithSegments(AuthRoutes.Path, StringComparison.OrdinalIgnoreCase))
                     return RateLimitPartition.GetFixedWindowLimiter("auth|" + address, _ => authWindow);
