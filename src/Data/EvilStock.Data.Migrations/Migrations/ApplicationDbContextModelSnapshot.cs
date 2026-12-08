@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261207210743_Init";
+    public override string LastMigrationId => "20261208005450_Auth";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -46,6 +46,106 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id");
 
                 b.ToTable("Greetings");
+            });
+
+        modelBuilder.Entity("EvilBrains.EvilStock.Data.Entities.RefreshToken", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("AuthSessionId")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTime>("Created")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("timestamp with time zone")
+                    .HasDefaultValueSql("now()");
+
+                b.Property<string>("CreatedByIp")
+                    .HasMaxLength(45)
+                    .HasColumnType("character varying(45)");
+
+                b.Property<DateTime>("Expires")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<DateTime?>("RevokedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<bool>("Rotated")
+                    .HasColumnType("boolean");
+
+                b.Property<DateTime>("SessionExpires")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("TokenHash")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
+                b.Property<string>("UserAgent")
+                    .HasMaxLength(256)
+                    .HasColumnType("character varying(256)");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid");
+
+                b.HasKey("Id");
+
+                b.HasIndex("AuthSessionId");
+
+                b.HasIndex("TokenHash")
+                    .IsUnique();
+
+                b.HasIndex("UserId");
+
+                b.ToTable("RefreshTokens");
+            });
+
+        modelBuilder.Entity("EvilBrains.EvilStock.Data.Entities.User", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<DateTime>("Created")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("timestamp with time zone")
+                    .HasDefaultValueSql("now()");
+
+                b.Property<string>("Email")
+                    .IsRequired()
+                    .HasMaxLength(256)
+                    .HasColumnType("character varying(256)");
+
+                b.Property<int>("FailedLoginAttempts")
+                    .HasColumnType("integer");
+
+                b.Property<DateTime?>("LockoutEnd")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("PasswordHash")
+                    .IsRequired()
+                    .HasMaxLength(256)
+                    .HasColumnType("character varying(256)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("Email")
+                    .IsUnique();
+
+                b.ToTable("Users");
+            });
+
+        modelBuilder.Entity("EvilBrains.EvilStock.Data.Entities.RefreshToken", b =>
+            {
+                b.HasOne("EvilBrains.EvilStock.Data.Entities.User", "User")
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("User");
             });
 #pragma warning restore 612, 618
     }

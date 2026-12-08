@@ -21,7 +21,7 @@ public class GreetingsApiTests
         var connectionString = await TestDatabase.CreateDatabase("greetings_api");
 
         this.host = new EvilStockHost(connectionString);
-        this.client = this.host.CreateClient();
+        this.client = await this.host.CreateSignedInClient();
     }
 
     [OneTimeTearDown]

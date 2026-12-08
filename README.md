@@ -42,7 +42,7 @@ dotnet r run                 # https://localhost:5100 (Scalar UI at /scalar)
 dotnet r run-app             # http://localhost:4200, proxying /api to the host on 5100
 ```
 
-`dotnet r run` serves the API; the frontend at 4200 reloads on every change. The host serves the frontend itself from `src/EvilStock.Host/wwwroot` once `pnpm build` in `src/App/EvilStock.App` has written it.
+`dotnet r run` serves the API; the frontend at 4200 reloads on every change. In Development the database gets the user `dev@example.com` with the password `development-password`. The host serves the frontend itself from `src/EvilStock.Host/wwwroot` once `pnpm build` in `src/App/EvilStock.App` has written it.
 
 ### Everything in Docker
 

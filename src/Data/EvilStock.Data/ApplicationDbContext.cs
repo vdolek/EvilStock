@@ -10,6 +10,10 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
 
     public DbSet<Greeting> Greetings => this.Set<Greeting>();
 
+    public DbSet<RefreshToken> RefreshTokens => this.Set<RefreshToken>();
+
+    public DbSet<User> Users => this.Set<User>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);

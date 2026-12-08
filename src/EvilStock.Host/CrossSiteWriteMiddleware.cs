@@ -1,0 +1,43 @@
+namespace EvilBrains.EvilStock.Host;
+
+/// <summary>
+/// Rejects an API write that the browser says came from another origin. The auth cookies are SameSite=Strict; this
+/// is the second line. A request with neither <c>Sec-Fetch-Site</c> nor <c>Origin</c> is not from a browser and passes.
+/// </summary>
+internal sealed class CrossSiteWriteMiddleware(RequestDelegate next)
+{
+    private const string SameOrigin = "same-origin";
+
+    public async Task Invoke(HttpContext context)
+    {
+        if (IsApiWrite(context.Request) && !IsSameOrigin(context.Request))
+        {
+            await Results
+                .Problem(detail: "Cross-site requests are not accepted.", statusCode: StatusCodes.Status403Forbidden, title: "Forbidden")
+                .ExecuteAsync(context);
+
+            return;
+        }
+
+        await next(context);
+    }
+
+    private static bool IsApiWrite(HttpRequest request)
+    {
+        return request.Path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase)
+            && !HttpMethods.IsGet(request.Method)
+            && !HttpMethods.IsHead(request.Method)
+            && !HttpMethods.IsOptions(request.Method);
+    }
+
+    private static bool IsSameOrigin(HttpRequest request)
+    {
+        if (request.Headers.TryGetValue("Sec-Fetch-Site", out var site) && site.Count > 0)
+            return string.Equals(site.ToString(), SameOrigin, StringComparison.OrdinalIgnoreCase);
+
+        if (!request.Headers.TryGetValue("Origin", out var origin) || origin.Count == 0)
+            return true;
+
+        return string.Equals(origin.ToString(), $"{request.Scheme}://{request.Host}", StringComparison.OrdinalIgnoreCase);
+    }
+}

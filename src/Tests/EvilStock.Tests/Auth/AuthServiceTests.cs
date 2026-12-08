@@ -1,0 +1,232 @@
+using System.Security.Cryptography;
+using System.Text;
+using EvilBrains.EvilStock.Api.Contract.Auth;
+using EvilBrains.EvilStock.Business.Auth;
+using EvilBrains.EvilStock.Data;
+using EvilBrains.EvilStock.Tests.Data;
+using EvilBrains.EvilStock.Tests.Hosting;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+
+namespace EvilBrains.EvilStock.Tests.Auth;
+
+public class AuthServiceTests
+{
+    private const string Email = "user@example.com";
+
+    private const string Password = "the-right-password";
+
+    private static readonly string[] Renamed = ["renamed@example.com"];
+
+    private static readonly ClientInfo Client = new() { IpAddress = "192.0.2.1", UserAgent = "test" };
+
+    private readonly TestClock clock = new();
+
+    private string connectionString = null!;
+
+    [OneTimeSetUp]
+    public async Task CreateDatabase()
+    {
+        this.connectionString = await TestDatabase.CreateMigratedDatabase("auth_service");
+    }
+
+    [SetUp]
+    public async Task SeedTheUser()
+    {
+        this.clock.Offset = TimeSpan.Zero;
+
+        await using var context = TestDatabase.CreateContext(this.connectionString);
+        await context.Users.ExecuteDeleteAsync();
+
+        await this.Use(static async auth => await auth.SeedUser(CancellationToken.None));
+    }
+
+    [Test]
+    public async Task TheSeedNeverAddsAUserWhileOneExists()
+    {
+        await using (var context = TestDatabase.CreateContext(this.connectionString))
+            await context.Users.ExecuteUpdateAsync(static setters => setters.SetProperty(static user => user.Email, "renamed@example.com"));
+
+        await this.Use(static async auth => await auth.SeedUser(CancellationToken.None));
+
+        await using var check = TestDatabase.CreateContext(this.connectionString);
+        Assert.That(await check.Users.Select(static user => user.Email).ToListAsync(), Is.EqualTo(Renamed));
+    }
+
+    [Test]
+    public async Task TheFifthWrongPasswordLocksTheUserOutUntilTheLockoutEnds()
+    {
+        var failures = new List<LoginResult>();
+
+        for (var attempt = 0; attempt < 5; attempt++)
+            failures.Add(await this.Login("wrong-password-123"));
+
+        var whileLocked = await this.Login(Password);
+
+        this.clock.Offset = TimeSpan.FromMinutes(15);
+        var afterwards = await this.Login(Password);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(failures.Take(4).Select(static result => result.Value), Is.All.EqualTo(LoginFailure.InvalidCredentials));
+            Assert.That(failures[4].Value, Is.EqualTo(LoginFailure.LockedOut), "the fifth failure locks the user out");
+            Assert.That(whileLocked.Value, Is.EqualTo(LoginFailure.LockedOut), "the right password does not open a locked account");
+            Assert.That(afterwards.Value, Is.TypeOf<AuthSession>());
+        }
+    }
+
+    [Test]
+    public async Task ASuccessResetsTheFailureCount()
+    {
+        for (var attempt = 0; attempt < 4; attempt++)
+            await this.Login("wrong-password-123");
+
+        await this.Login(Password);
+        var next = await this.Login("wrong-password-123");
+
+        Assert.That(next.Value, Is.EqualTo(LoginFailure.InvalidCredentials));
+    }
+
+    [Test]
+    public async Task ARefreshRotatesAndAReplayOutsideTheGraceEndsTheSession()
+    {
+        var first = (AuthSession)(await this.Login(Password)).Value!;
+
+        var rotated = await this.Refresh(first.RefreshToken);
+        var raced = await this.Refresh(first.RefreshToken);
+
+        this.clock.Offset = TimeSpan.FromSeconds(31);
+        var replayed = await this.Refresh(first.RefreshToken);
+        var successor = await this.Refresh(((AuthSession)rotated.Value!).RefreshToken);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(rotated.Value, Is.TypeOf<AuthSession>());
+            Assert.That(raced.Value, Is.EqualTo(RefreshFailure.Raced), "within the grace a spent token is another tab's race");
+            Assert.That(replayed.Value, Is.EqualTo(RefreshFailure.Rejected));
+            Assert.That(successor.Value, Is.EqualTo(RefreshFailure.Rejected), "a replay ends the whole session");
+        }
+    }
+
+    [Test]
+    public async Task ARefreshTokenPastItsSessionCeilingIsRejected()
+    {
+        var session = (AuthSession)(await this.Login(Password)).Value!;
+
+        this.clock.Offset = TimeSpan.FromDays(31);
+        var refreshed = await this.Refresh(session.RefreshToken);
+
+        Assert.That(refreshed.Value, Is.EqualTo(RefreshFailure.Rejected), "a refresh token unused for 30 days has expired");
+    }
+
+    [Test]
+    public async Task APasswordChangeKeepsOnlyTheCurrentSession()
+    {
+        var current = (AuthSession)(await this.Login(Password)).Value!;
+        var other = (AuthSession)(await this.Login(Password)).Value!;
+        var currentSessionId = await this.SessionId(current.RefreshToken);
+
+        var wrong = await this.ChangePassword(currentSessionId, "wrong-password-123", "a-new-password-1");
+        var changed = await this.ChangePassword(currentSessionId, Password, "a-new-password-1");
+
+        var otherRefresh = await this.Refresh(other.RefreshToken);
+        var currentRefresh = await this.Refresh(current.RefreshToken);
+        var oldPassword = await this.Login(Password);
+        var newPassword = await this.Login("a-new-password-1");
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(wrong, Is.EqualTo(PasswordChangeOutcome.WrongCurrentPassword));
+            Assert.That(changed, Is.EqualTo(PasswordChangeOutcome.Changed));
+            Assert.That(otherRefresh.Value, Is.EqualTo(RefreshFailure.Rejected), "every other session ends");
+            Assert.That(currentRefresh.Value, Is.TypeOf<AuthSession>(), "the session that changed the password keeps going");
+            Assert.That(oldPassword.Value, Is.EqualTo(LoginFailure.InvalidCredentials));
+            Assert.That(newPassword.Value, Is.TypeOf<AuthSession>());
+        }
+    }
+
+    [Test]
+    public async Task WrongCurrentPasswordsCountTowardsTheLockout()
+    {
+        var session = (AuthSession)(await this.Login(Password)).Value!;
+        var sessionId = await this.SessionId(session.RefreshToken);
+
+        var outcomes = new List<PasswordChangeOutcome>();
+
+        for (var attempt = 0; attempt < 5; attempt++)
+            outcomes.Add(await this.ChangePassword(sessionId, "wrong-password-123", "a-new-password-1"));
+
+        var login = await this.Login(Password);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(outcomes[4], Is.EqualTo(PasswordChangeOutcome.LockedOut));
+            Assert.That(login.Value, Is.EqualTo(LoginFailure.LockedOut), "a stolen session cannot guess the password past the lockout");
+        }
+    }
+
+    private async Task<LoginResult> Login(string password)
+    {
+        return await this.Use(async auth => await auth.Login(Email, password, Client, CancellationToken.None));
+    }
+
+    private async Task<RefreshResult> Refresh(string refreshToken)
+    {
+        return await this.Use(async auth => await auth.Refresh(refreshToken, Client, CancellationToken.None));
+    }
+
+    private async Task<PasswordChangeOutcome> ChangePassword(Guid authSessionId, string current, string replacement)
+    {
+        await using var context = TestDatabase.CreateContext(this.connectionString);
+        var userId = await context.Users.Select(static user => user.Id).SingleAsync();
+
+        return await this.Use(
+            async auth => await auth.ChangePassword(userId, authSessionId, new PasswordChange { CurrentPassword = current, NewPassword = replacement }, CancellationToken.None));
+    }
+
+    private async Task<Guid> SessionId(string refreshToken)
+    {
+        var hash = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(refreshToken)));
+
+        await using var context = TestDatabase.CreateContext(this.connectionString);
+
+        return await context.RefreshTokens
+            .Where(token => token.TokenHash == hash)
+            .Select(static token => token.AuthSessionId)
+            .SingleAsync();
+    }
+
+    private async Task<T> Use<T>(Func<IAuthService, Task<T>> action)
+    {
+        await using var context = TestDatabase.CreateContext(this.connectionString);
+
+        return await action(this.CreateService(context));
+    }
+
+    private async Task Use(Func<IAuthService, Task> action)
+    {
+        await using var context = TestDatabase.CreateContext(this.connectionString);
+
+        await action(this.CreateService(context));
+    }
+
+    private AuthService CreateService(ApplicationDbContext context)
+    {
+        var options = new AuthOptions
+        {
+            Jwt = new()
+            {
+                Issuer = "EvilStock",
+                Audience = "EvilStock",
+                AccessTokenExpiration = TimeSpan.FromMinutes(15),
+                Key = "testing-only-signing-key-0123456789abcdef",
+            },
+            RefreshToken = new() { Expiration = TimeSpan.FromDays(30), SessionExpiration = TimeSpan.FromDays(90) },
+            Lockout = new() { MaxFailedAttempts = 5, Duration = TimeSpan.FromMinutes(15) },
+            Seed = new() { Email = Email, Password = Password },
+        };
+
+        return new AuthService(context, Options.Create(options), this.clock, NullLogger<AuthService>.Instance);
+    }
+}
