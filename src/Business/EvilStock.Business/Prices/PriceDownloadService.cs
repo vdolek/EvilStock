@@ -72,12 +72,14 @@ internal sealed class PriceDownloadService(
             or KeyNotFoundException
             or InvalidOperationException
             or FormatException
-            or IndexOutOfRangeException;
+            or IndexOutOfRangeException
+            or ArgumentOutOfRangeException
+            or OverflowException;
     }
 
     /// <summary>
-    /// Every asset with an entry and every quote asset of one, each from its last stored day, or its first entry,
-    /// less the overlap.
+    /// Every asset with an entry and every quote asset of one, each from its last stored day, or from its first entry
+    /// where nothing is stored that far back, less the overlap.
     /// </summary>
     private async Task<List<PriceTarget>> ListTargets(CancellationToken token)
     {
@@ -86,10 +88,10 @@ internal sealed class PriceDownloadService(
             .Select(static group => new { AssetId = group.Key, Day = group.Min(static entry => entry.Transaction!.Day) })
             .ToListAsync(token);
 
-        var lastDays = await dbContext.Prices
+        var stored = await dbContext.Prices
             .GroupBy(static price => price.AssetId)
-            .Select(static group => new { AssetId = group.Key, Day = group.Max(static price => price.Day) })
-            .ToDictionaryAsync(static last => last.AssetId, static last => last.Day, token);
+            .Select(static group => new { AssetId = group.Key, First = group.Min(static price => price.Day), Last = group.Max(static price => price.Day) })
+            .ToDictionaryAsync(static range => range.AssetId, token);
 
         var assets = await dbContext.Assets
             .Select(static asset => new { asset.Id, asset.QuoteAssetId, asset.PriceSource, PriceSymbol = asset.PriceSymbol ?? asset.Symbol, QuoteSymbol = asset.QuoteAsset == null ? null : asset.QuoteAsset.Symbol })
@@ -110,9 +112,11 @@ internal sealed class PriceDownloadService(
                 .Select(pair =>
                 {
                     var asset = assets[pair.Key];
-                    var from = lastDays.GetValueOrDefault(pair.Key, pair.Value).AddDays(-OverlapDays);
 
-                    return new PriceTarget(asset.Id, asset.PriceSource, asset.PriceSymbol, asset.QuoteSymbol, from);
+                    // History missing before the first stored day is downloaded whole.
+                    var from = stored.TryGetValue(pair.Key, out var range) && range.First <= pair.Value ? range.Last : pair.Value;
+
+                    return new PriceTarget(asset.Id, asset.PriceSource, asset.PriceSymbol, asset.QuoteSymbol, from.AddDays(-OverlapDays));
                 })
                 .OrderBy(static target => target.PriceSymbol, StringComparer.Ordinal),
         ];
@@ -125,12 +129,25 @@ internal sealed class PriceDownloadService(
     {
         var started = clock.GetUtcNow().UtcDateTime;
         var warnings = new List<string>();
+        var (newRows, succeeded) = (0, 0);
+        string? error = null;
 
-        var (newRows, succeeded) = await download(warnings);
-
-        var outcome = warnings.Count switch
+        try
         {
-            0 => ImportOutcome.Succeeded,
+            (newRows, succeeded) = await download(warnings);
+        }
+        catch (Exception exception) when (!token.IsCancellationRequested)
+        {
+            // The other source still runs; the record keeps the type, never content.
+            logger.LogError(exception, "Prices from {Source} failed", source);
+            dbContext.ChangeTracker.Clear();
+            error = exception.GetType().Name;
+        }
+
+        var outcome = (warnings.Count, error) switch
+        {
+            (_, not null) => ImportOutcome.Failed,
+            (0, _) => ImportOutcome.Succeeded,
             _ when succeeded == 0 => ImportOutcome.Failed,
             _ => ImportOutcome.SucceededWithWarnings,
         };
@@ -143,6 +160,7 @@ internal sealed class PriceDownloadService(
             Finished = clock.GetUtcNow().UtcDateTime,
             Outcome = outcome,
             NewRows = newRows,
+            Error = error,
             Warnings = warnings.Count == 0 ? null : joined[..Math.Min(joined.Length, ImportRun.WarningsMaxLength)],
         });
 
@@ -150,7 +168,7 @@ internal sealed class PriceDownloadService(
 
         logger.LogInformation("Prices from {Source} downloaded with {Outcome}: {NewRows} new rows, {WarningCount} warnings", source, outcome, newRows, warnings.Count);
 
-        return new PriceDownloadSourceItem { Source = source, Outcome = outcome, NewRows = newRows, Warnings = warnings };
+        return new PriceDownloadSourceItem { Source = source, Outcome = outcome, NewRows = newRows, Warnings = error is null ? warnings : [.. warnings, error] };
     }
 
     private async Task<(int NewRows, int Succeeded)> DownloadCnb(List<PriceTarget> targets, DateOnly today, List<string> warnings, CancellationToken token)
@@ -186,7 +204,10 @@ internal sealed class PriceDownloadService(
                 .Select(static rate => new DayClose(rate.Day, rate.Rate))
                 .ToList();
 
-            newRows += await this.SavePrices(currency.AssetId, closes, token);
+            if (succeeded > 0 && !rates.Exists(rate => string.Equals(rate.CurrencyCode, currency.PriceSymbol, StringComparison.Ordinal)))
+                warnings.Add($"ČNB nevede kurz {currency.PriceSymbol}");
+
+            newRows += await this.SavePrices(currency.AssetId, closes, protectBefore: null, token);
         }
 
         return (newRows, succeeded);
@@ -220,10 +241,10 @@ internal sealed class PriceDownloadService(
                 continue;
             }
 
-            if (chart.Split)
-                warnings.Add($"{target.PriceSymbol}: v rozsahu je split, ceny ověřit proti kusům");
+            if (chart.SplitDay is { } splitDay)
+                warnings.Add(string.Create(CultureInfo.InvariantCulture, $"{target.PriceSymbol}: split {splitDay:yyyy-MM-dd}, uložené ceny před ním se nepřepisují; ověřit proti kusům"));
 
-            newRows += await this.SavePrices(target.AssetId, [.. chart.Closes.Where(close => close.Day >= target.From && close.Day <= today)], token);
+            newRows += await this.SavePrices(target.AssetId, [.. chart.Closes.Where(close => close.Day >= target.From && close.Day <= today)], chart.SplitDay, token);
             succeeded++;
         }
 
@@ -231,16 +252,36 @@ internal sealed class PriceDownloadService(
     }
 
     /// <summary>
-    /// Overwrites the asset's rows of the given days; answers how many days had none.
+    /// Overwrites the asset's rows of the given days, except a stored day before <paramref name="protectBefore"/>;
+    /// answers how many days had none.
     /// </summary>
-    private async Task<int> SavePrices(Guid assetId, List<DayClose> closes, CancellationToken token)
+    private async Task<int> SavePrices(Guid assetId, List<DayClose> closes, DateOnly? protectBefore, CancellationToken token)
     {
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(token);
+
+        // Closes before a split come adjusted for it; a stored unadjusted one stays.
+        if (protectBefore is { } splitDay)
+        {
+            var protectedDays = await dbContext.Prices
+                .Where(price => price.AssetId == assetId && price.Day < splitDay)
+                .Select(static price => price.Day)
+                .ToHashSetAsync(token);
+
+            closes = closes.FindAll(close => !protectedDays.Contains(close.Day));
+        }
+
+        // A day keeps its last close.
+        closes =
+        [
+            .. closes
+                .GroupBy(static close => close.Day)
+                .Select(static group => group.Last()),
+        ];
+
         if (closes.Count == 0)
             return 0;
 
         var days = closes.ConvertAll(static close => close.Day);
-
-        await using var transaction = await dbContext.Database.BeginTransactionAsync(token);
 
         var replaced = await dbContext.Prices
             .Where(price => price.AssetId == assetId && days.Contains(price.Day))

@@ -31,7 +31,7 @@ internal sealed class PriceDownloadWorker(IServiceScopeFactory scopes, IOptions<
 
                 await downloads.DownloadPrices(stoppingToken);
             }
-            catch (Exception exception) when (exception is not OperationCanceledException)
+            catch (Exception exception) when (!stoppingToken.IsCancellationRequested)
             {
                 // The next interval tries again.
                 logger.LogError(exception, "Price download failed");

@@ -14,15 +14,31 @@ public static class CnbRates
     {
         using var document = JsonDocument.Parse(json);
 
-        return
-        [
-            .. document.RootElement
-                .GetProperty("rates")
-                .EnumerateArray()
-                .Select(static rate => new CnbRate(
-                    rate.GetProperty("currencyCode").GetString() ?? throw new InvalidOperationException("A rate has no currency code."),
-                    DateOnly.ParseExact(rate.GetProperty("validFor").GetString() ?? "", "yyyy-MM-dd", CultureInfo.InvariantCulture),
-                    rate.GetProperty("rate").GetDecimal() / rate.GetProperty("amount").GetDecimal())),
-        ];
+        var rates = document.RootElement
+            .GetProperty("rates")
+            .EnumerateArray();
+
+        return [.. rates.Select(Rate)];
+    }
+
+    private static CnbRate Rate(JsonElement rate)
+    {
+        var code = rate
+            .GetProperty("currencyCode")
+            .GetString();
+        var validFor = rate
+            .GetProperty("validFor")
+            .GetString();
+        var amount = rate
+            .GetProperty("amount")
+            .GetDecimal();
+        var czk = rate
+            .GetProperty("rate")
+            .GetDecimal();
+
+        if (code is null || amount <= 0)
+            throw new FormatException("A rate has no currency code or no positive amount.");
+
+        return new CnbRate(code, DateOnly.ParseExact(validFor ?? "", "yyyy-MM-dd", CultureInfo.InvariantCulture), czk / amount);
     }
 }

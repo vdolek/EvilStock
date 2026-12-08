@@ -154,9 +154,73 @@ public class PriceDownloadServiceTests
         }
     }
 
+    [Test]
+    public async Task ASplitKeepsTheStoredClosesBeforeIt()
+    {
+        await this.Download();
+
+        this.yahoo.Charts[FundSymbol] = new PriceChart("EUR", [new DayClose(FirstEntry, 24.5m), new DayClose(Today, 25)], SplitDay: Today);
+
+        var item = await this.Download();
+
+        await using var context = TestDatabase.CreateContext(this.connectionString);
+        var closes = await context.Prices
+            .Where(price => price.AssetId == this.fundId)
+            .OrderBy(static price => price.Day)
+            .Select(static price => price.Close)
+            .ToListAsync();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(closes, Is.EqualTo([49m, 25m]), "the day before the split keeps its unadjusted close");
+            Assert.That(item.Sources.Single(static source => source.Source == DataSource.Yahoo).Warnings, Has.Count.EqualTo(1));
+        }
+    }
+
+    [Test]
+    public async Task AnEntryBeforeTheStoredHistoryDownloadsItWhole()
+    {
+        await using (var context = TestDatabase.CreateContext(this.connectionString))
+        {
+            context.Prices.Add(new Price { AssetId = this.fundId, Day = Today, Close = 50 });
+            await context.SaveChangesAsync();
+        }
+
+        await this.Download();
+
+        Assert.That(this.yahoo.Requests, Is.EqualTo([(FundSymbol, new DateOnly(2026, 3, 3))]), "the stored history starts after the first entry");
+    }
+
+    [Test]
+    public async Task AnUnexpectedFailureOfOneSourceIsRecordedAndTheOtherStillRuns()
+    {
+        this.cnb.Failure = new NotSupportedException("unexpected");
+
+        var item = await this.Download();
+
+        await using var context = TestDatabase.CreateContext(this.connectionString);
+        var cnbRun = await context.ImportRuns.SingleAsync(static run => run.Source == DataSource.Cnb);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That((cnbRun.Outcome, cnbRun.Error), Is.EqualTo((ImportOutcome.Failed, nameof(NotSupportedException))));
+            Assert.That(item.Sources.Single(static source => source.Source == DataSource.Yahoo).Outcome, Is.EqualTo(ImportOutcome.Succeeded));
+        }
+    }
+
+    [Test]
+    public async Task ACurrencyTheCnbDoesNotListIsAWarning()
+    {
+        this.cnb.Rates.RemoveAll(static rate => string.Equals(rate.CurrencyCode, "EUR", StringComparison.Ordinal));
+
+        var item = await this.Download();
+
+        Assert.That(item.Sources.Single(static source => source.Source == DataSource.Cnb).Warnings, Is.EqualTo(["ČNB nevede kurz EUR"]));
+    }
+
     private static PriceChart Chart(string currency, decimal todaysClose)
     {
-        return new PriceChart(currency, [new DayClose(FirstEntry, 49), new DayClose(Today, todaysClose)], Split: false);
+        return new PriceChart(currency, [new DayClose(FirstEntry, 49), new DayClose(Today, todaysClose)], SplitDay: null);
     }
 
     private async Task<PriceDownloadItem> Download()

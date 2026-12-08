@@ -8,8 +8,9 @@ namespace EvilBrains.EvilStock.Domain.Prices;
 public static class YahooChart
 {
     /// <summary>
-    /// A bar's day is its timestamp shifted by the exchange's offset; the close is unadjusted for dividends and
-    /// rounded to six places; a bar without a close is left out. Throws on an answer of another shape.
+    /// A bar's day is its timestamp in the exchange's time zone, or at its current offset where the zone is unknown;
+    /// a day keeps its last bar. The close is unadjusted for dividends and rounded to six places; a bar without a close
+    /// is left out. Throws on an answer of another shape.
     /// </summary>
     public static PriceChart Parse(string json)
     {
@@ -19,8 +20,9 @@ public static class YahooChart
             .GetProperty("chart")
             .GetProperty("result")[0];
         var meta = result.GetProperty("meta");
-        var offset = meta.GetProperty("gmtoffset").GetInt64();
-        // A day keeps its last bar.
+        var zone = meta.TryGetProperty("exchangeTimezoneName", out var zoneName) && TimeZoneInfo.TryFindSystemTimeZoneById(zoneName.GetString() ?? "", out var found)
+            ? found
+            : TimeZoneInfo.CreateCustomTimeZone("exchange", TimeSpan.FromSeconds(meta.GetProperty("gmtoffset").GetInt64()), "exchange", "exchange");
         var closes = new Dictionary<DateOnly, decimal>();
 
         // A range without trading has no timestamps at all.
@@ -38,14 +40,25 @@ public static class YahooChart
                 if (close.ValueKind == JsonValueKind.Null)
                     continue;
 
-                var moment = DateTimeOffset.FromUnixTimeSeconds(timestamps[index].GetInt64() + offset);
+                var moment = TimeZoneInfo.ConvertTime(DateTimeOffset.FromUnixTimeSeconds(timestamps[index].GetInt64()), zone);
 
-                closes[DateOnly.FromDateTime(moment.UtcDateTime)] = Math.Round(close.GetDecimal(), 6, MidpointRounding.AwayFromZero);
+                closes[DateOnly.FromDateTime(moment.DateTime)] = Math.Round(close.GetDecimal(), 6, MidpointRounding.AwayFromZero);
             }
         }
 
-        var split = result.TryGetProperty("events", out var events) && events.TryGetProperty("splits", out _);
+        DateOnly? splitDay = null;
 
-        return new PriceChart(meta.GetProperty("currency").GetString() ?? "", [.. closes.Select(static close => new DayClose(close.Key, close.Value))], split);
+        if (result.TryGetProperty("events", out var events) && events.TryGetProperty("splits", out var splits))
+        {
+            splitDay = splits
+                .EnumerateObject()
+                .Max(split => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(DateTimeOffset.FromUnixTimeSeconds(split.Value.GetProperty("date").GetInt64()), zone).DateTime));
+        }
+
+        var currency = meta
+            .GetProperty("currency")
+            .GetString();
+
+        return new PriceChart(currency ?? "", [.. closes.Select(static close => new DayClose(close.Key, close.Value))], splitDay);
     }
 }

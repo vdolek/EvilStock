@@ -17,13 +17,6 @@ public sealed record ImportRun
 
     public DataSource Source { get; init; }
 
-    /// <summary>
-    /// The account a file was uploaded to.
-    /// </summary>
-    public Guid? AccountId { get; init; }
-
-    public Account? Account { get; init; }
-
     public DateTime Started { get; init; }
 
     public DateTime Finished { get; init; }
@@ -32,6 +25,9 @@ public sealed record ImportRun
 
     public int NewRows { get; init; }
 
+    /// <summary>
+    /// What stopped the run.
+    /// </summary>
     [MaxLength(ErrorMaxLength)]
     public string? Error { get; init; }
 

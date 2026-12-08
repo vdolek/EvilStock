@@ -14,7 +14,6 @@ public partial class ImportRuns : Migration
             {
                 Id = table.Column<Guid>(type: "uuid", nullable: false),
                 Source = table.Column<int>(type: "integer", nullable: false),
-                AccountId = table.Column<Guid>(type: "uuid", nullable: true),
                 Started = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
                 Finished = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
                 Outcome = table.Column<int>(type: "integer", nullable: false),
@@ -25,17 +24,7 @@ public partial class ImportRuns : Migration
             constraints: static table =>
             {
                 table.PrimaryKey("PK_ImportRuns", static x => x.Id);
-                table.ForeignKey(
-                    name: "FK_ImportRuns_Accounts_AccountId",
-                    column: static x => x.AccountId,
-                    principalTable: "Accounts",
-                    principalColumn: "Id");
             });
-
-        migrationBuilder.CreateIndex(
-            name: "IX_ImportRuns_AccountId",
-            table: "ImportRuns",
-            column: "AccountId");
     }
 
     protected override void Down(MigrationBuilder migrationBuilder)

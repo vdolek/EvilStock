@@ -54,7 +54,9 @@ public static class Bootstrap
         services
             .AddOptions<DownloadOptions>()
             .BindConfiguration(DownloadOptions.Section, static options => options.ErrorOnUnknownConfiguration = true)
-            .Validate(static options => options.Interval >= TimeSpan.FromMinutes(1), $"{DownloadOptions.Section}:{nameof(DownloadOptions.Interval)} is shorter than a minute.")
+            .Validate(
+                static options => options.Interval >= TimeSpan.FromMinutes(1) && options.Interval <= TimeSpan.FromHours(1),
+                $"{DownloadOptions.Section}:{nameof(DownloadOptions.Interval)} is not between a minute and an hour.")
             .ValidateOnStart();
 
         services.AddHostedService<PriceDownloadWorker>();
