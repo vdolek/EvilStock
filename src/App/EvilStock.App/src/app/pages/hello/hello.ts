@@ -5,12 +5,20 @@ import { form, FormField, FormRoot, maxLength, required, validate } from '@angul
 import { firstValueFrom } from 'rxjs';
 import { GreetingsService, listGreetingsResource } from '../../api/generated';
 import type { GreetingCreate } from '../../api/generated/model';
+import { Alert } from '../../ui/alert/alert';
+import { Button } from '../../ui/button/button';
+import { Card } from '../../ui/card/card';
+import { EmptyState } from '../../ui/empty-state/empty-state';
+import { Field } from '../../ui/field/field';
+import { Icon } from '../../ui/icon/icon';
+import { InputFrame } from '../../ui/input-frame/input-frame';
+import { PageHeader } from '../../ui/page-header/page-header';
 
 const textMaxLength = 200;
 
 @Component({
   selector: 'app-hello',
-  imports: [DatePipe, FormField, FormRoot],
+  imports: [Alert, Button, Card, DatePipe, EmptyState, Field, FormField, FormRoot, Icon, InputFrame, PageHeader],
   templateUrl: './hello.html',
   styleUrl: './hello.css',
 })

@@ -1,3 +1,8 @@
-<h1>Stránka nenalezena</h1>
-<p>Adresa, kterou hledáte, neexistuje.</p>
-<a routerLink="/">Zpět na pozdravy</a>
+<div class="page">
+  <app-page-header heading="Stránka nenalezena" />
+  <app-card>
+    <app-empty-state icon="alert-triangle" text="Adresa, kterou hledáte, neexistuje.">
+      <a appButton variant="primary" icon="arrow-left" routerLink="/">Zpět na pozdravy</a>
+    </app-empty-state>
+  </app-card>
+</div>

@@ -1,0 +1,16 @@
+# Vizuální předloha
+
+Statické HTML předlohy, ze kterých se implementuje vzhled podle
+[SDD-002](../sdd/sdd-002-vzhled.md). Soubor bez přípony je v šířce 1440 px, předloha s příponou
+`-mobil` v šířce 390 px. Soubory jsou závazné na hodnoty: barvu, rozestup, rádius, velikost písma
+a ikonu čti odsud. Stavy, které předloha neukazuje, řídí SDD-002 a SDD dané agendy.
+
+Předlohy jsou statické a data v nich jsou smyšlená. Otevři je v prohlížeči přímo ze souboru.
+
+| Soubor | Obsah |
+| --- | --- |
+| [`komponenty.html`](komponenty.html) | Horní lišta, tlačítka, pole, karty, souhrnné dlaždice, tabulka, hlášky, prázdný stav, barvy, písma a ikony |
+| [`rozvrzeni-mobil.html`](rozvrzeni-mobil.html) | Lišta, nadpis stránky, karta a seznam na mobilu |
+
+Zdrojem předloh je návrhové plátno v Claude; tyhle soubory jsou jeho vyexportovaná podoba.
+Změna vzhledu vymění předlohu celou a upraví SDD-002 ve stejném pull requestu.
