@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261208015614_Auth";
+    public override string LastMigrationId => "20261208214711_InvestmentTracking";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -26,6 +26,131 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
             .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+        modelBuilder.Entity("EvilBrains.EvilStock.Data.Entities.Account", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<DateTime>("Created")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("timestamp with time zone")
+                    .HasDefaultValueSql("now()");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<int>("Platform")
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.HasIndex("Platform", "Name")
+                    .IsUnique();
+
+                b.ToTable("Accounts");
+            });
+
+        modelBuilder.Entity("EvilBrains.EvilStock.Data.Entities.Asset", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<DateTime>("Created")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("timestamp with time zone")
+                    .HasDefaultValueSql("now()");
+
+                b.Property<string>("Isin")
+                    .HasMaxLength(12)
+                    .HasColumnType("character varying(12)");
+
+                b.Property<int>("Kind")
+                    .HasColumnType("integer");
+
+                b.Property<int>("PriceSource")
+                    .HasColumnType("integer");
+
+                b.Property<string>("PriceSymbol")
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)");
+
+                b.Property<Guid?>("QuoteAssetId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Symbol")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("QuoteAssetId");
+
+                b.HasIndex("Kind", "Symbol")
+                    .IsUnique();
+
+                b.ToTable("Assets");
+
+                b.HasData(
+                    new
+                    {
+                        Id = new Guid("019b0000-0000-7000-8000-000000000001"),
+                        Created = new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                        Kind = 1,
+                        PriceSource = 0,
+                        Symbol = "CZK"
+                    },
+                    new
+                    {
+                        Id = new Guid("019b0000-0000-7000-8000-000000000002"),
+                        Created = new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                        Kind = 1,
+                        PriceSource = 1,
+                        PriceSymbol = "EUR",
+                        QuoteAssetId = new Guid("019b0000-0000-7000-8000-000000000001"),
+                        Symbol = "EUR"
+                    },
+                    new
+                    {
+                        Id = new Guid("019b0000-0000-7000-8000-000000000003"),
+                        Created = new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                        Kind = 1,
+                        PriceSource = 1,
+                        PriceSymbol = "USD",
+                        QuoteAssetId = new Guid("019b0000-0000-7000-8000-000000000001"),
+                        Symbol = "USD"
+                    });
+            });
+
+        modelBuilder.Entity("EvilBrains.EvilStock.Data.Entities.Entry", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("AssetId")
+                    .HasColumnType("uuid");
+
+                b.Property<decimal>("Quantity")
+                    .HasPrecision(38, 18)
+                    .HasColumnType("numeric(38,18)");
+
+                b.Property<Guid>("TransactionId")
+                    .HasColumnType("uuid");
+
+                b.HasKey("Id");
+
+                b.HasIndex("AssetId");
+
+                b.HasIndex("TransactionId");
+
+                b.ToTable("Entries");
+            });
 
         modelBuilder.Entity("EvilBrains.EvilStock.Data.Entities.Greeting", b =>
             {
@@ -72,6 +197,50 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("LastFailure");
 
                 b.ToTable("LoginFailures");
+            });
+
+        modelBuilder.Entity("EvilBrains.EvilStock.Data.Entities.Portfolio", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("AccountId")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTime>("Created")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("timestamp with time zone")
+                    .HasDefaultValueSql("now()");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("AccountId", "Name")
+                    .IsUnique();
+
+                b.ToTable("Portfolios");
+            });
+
+        modelBuilder.Entity("EvilBrains.EvilStock.Data.Entities.Price", b =>
+            {
+                b.Property<Guid>("AssetId")
+                    .HasColumnType("uuid");
+
+                b.Property<DateOnly>("Day")
+                    .HasColumnType("date");
+
+                b.Property<decimal>("Close")
+                    .HasPrecision(38, 18)
+                    .HasColumnType("numeric(38,18)");
+
+                b.HasKey("AssetId", "Day");
+
+                b.ToTable("Prices");
             });
 
         modelBuilder.Entity("EvilBrains.EvilStock.Data.Entities.RefreshToken", b =>
@@ -128,6 +297,48 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("RefreshTokens");
             });
 
+        modelBuilder.Entity("EvilBrains.EvilStock.Data.Entities.Transaction", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<DateTime>("Created")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("timestamp with time zone")
+                    .HasDefaultValueSql("now()");
+
+                b.Property<DateOnly>("Day")
+                    .HasColumnType("date");
+
+                b.Property<string>("DedupeKey")
+                    .HasMaxLength(80)
+                    .HasColumnType("character varying(80)");
+
+                b.Property<int>("Kind")
+                    .HasColumnType("integer");
+
+                b.Property<string>("Note")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<Guid>("PortfolioId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid?>("TransferOutTransactionId")
+                    .HasColumnType("uuid");
+
+                b.HasKey("Id");
+
+                b.HasIndex("TransferOutTransactionId")
+                    .IsUnique();
+
+                b.HasIndex("PortfolioId", "DedupeKey")
+                    .IsUnique();
+
+                b.ToTable("Transactions");
+            });
+
         modelBuilder.Entity("EvilBrains.EvilStock.Data.Entities.User", b =>
             {
                 b.Property<Guid>("Id")
@@ -157,6 +368,57 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("Users");
             });
 
+        modelBuilder.Entity("EvilBrains.EvilStock.Data.Entities.Asset", b =>
+            {
+                b.HasOne("EvilBrains.EvilStock.Data.Entities.Asset", "QuoteAsset")
+                    .WithMany()
+                    .HasForeignKey("QuoteAssetId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.Navigation("QuoteAsset");
+            });
+
+        modelBuilder.Entity("EvilBrains.EvilStock.Data.Entities.Entry", b =>
+            {
+                b.HasOne("EvilBrains.EvilStock.Data.Entities.Asset", "Asset")
+                    .WithMany()
+                    .HasForeignKey("AssetId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("EvilBrains.EvilStock.Data.Entities.Transaction", "Transaction")
+                    .WithMany("Entries")
+                    .HasForeignKey("TransactionId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Asset");
+
+                b.Navigation("Transaction");
+            });
+
+        modelBuilder.Entity("EvilBrains.EvilStock.Data.Entities.Portfolio", b =>
+            {
+                b.HasOne("EvilBrains.EvilStock.Data.Entities.Account", "Account")
+                    .WithMany("Portfolios")
+                    .HasForeignKey("AccountId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Account");
+            });
+
+        modelBuilder.Entity("EvilBrains.EvilStock.Data.Entities.Price", b =>
+            {
+                b.HasOne("EvilBrains.EvilStock.Data.Entities.Asset", "Asset")
+                    .WithMany()
+                    .HasForeignKey("AssetId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Asset");
+            });
+
         modelBuilder.Entity("EvilBrains.EvilStock.Data.Entities.RefreshToken", b =>
             {
                 b.HasOne("EvilBrains.EvilStock.Data.Entities.User", "User")
@@ -166,6 +428,33 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
 
                 b.Navigation("User");
+            });
+
+        modelBuilder.Entity("EvilBrains.EvilStock.Data.Entities.Transaction", b =>
+            {
+                b.HasOne("EvilBrains.EvilStock.Data.Entities.Portfolio", "Portfolio")
+                    .WithMany()
+                    .HasForeignKey("PortfolioId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("EvilBrains.EvilStock.Data.Entities.Transaction", "TransferOutTransaction")
+                    .WithMany()
+                    .HasForeignKey("TransferOutTransactionId");
+
+                b.Navigation("Portfolio");
+
+                b.Navigation("TransferOutTransaction");
+            });
+
+        modelBuilder.Entity("EvilBrains.EvilStock.Data.Entities.Account", b =>
+            {
+                b.Navigation("Portfolios");
+            });
+
+        modelBuilder.Entity("EvilBrains.EvilStock.Data.Entities.Transaction", b =>
+            {
+                b.Navigation("Entries");
             });
 #pragma warning restore 612, 618
     }

@@ -5,6 +5,77 @@
     "version": "1.0.0"
   },
   "paths": {
+    "/api/accounts": {
+      "get": {
+        "tags": [
+          "Accounts"
+        ],
+        "operationId": "ListAccounts",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AccountItem"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Accounts"
+        ],
+        "operationId": "CreateAccount",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/auth/login": {
       "post": {
         "tags": [
@@ -261,10 +332,115 @@
           }
         }
       }
+    },
+    "/api/investment-history": {
+      "get": {
+        "tags": [
+          "InvestmentHistory"
+        ],
+        "summary": "Every portfolio without portfolioIds, from the selection's first transaction without\nfrom, to today without to.",
+        "operationId": "GetInvestmentHistory",
+        "parameters": [
+          {
+            "name": "portfolioIds",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvestmentHistoryItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "AccountCreate": {
+        "required": [
+          "platform",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "platform": {
+            "$ref": "#/components/schemas/Platform"
+          },
+          "name": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string"
+          }
+        }
+      },
+      "AccountItem": {
+        "required": [
+          "id",
+          "platform",
+          "name",
+          "portfolios"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "platform": {
+            "$ref": "#/components/schemas/Platform"
+          },
+          "name": {
+            "type": "string"
+          },
+          "portfolios": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PortfolioItem"
+            },
+            "description": "By name."
+          }
+        }
+      },
       "GreetingCreate": {
         "required": [
           "text"
@@ -298,6 +474,138 @@
             "format": "date-time"
           }
         }
+      },
+      "InvestmentDayItem": {
+        "required": [
+          "day",
+          "value",
+          "deposits",
+          "withdrawals",
+          "invested",
+          "profit"
+        ],
+        "type": "object",
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date"
+          },
+          "value": {
+            "type": "number",
+            "format": "double"
+          },
+          "deposits": {
+            "type": "number",
+            "format": "double"
+          },
+          "withdrawals": {
+            "type": "number",
+            "format": "double"
+          },
+          "invested": {
+            "type": "number",
+            "format": "double"
+          },
+          "profit": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "description": "The selection at the end of a day, in CZK; deposits, withdrawals and the invested amount count from the first transaction."
+      },
+      "InvestmentHistoryItem": {
+        "required": [
+          "days",
+          "period",
+          "assetsWithoutPrice",
+          "unpairedTransfers"
+        ],
+        "type": "object",
+        "properties": {
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InvestmentDayItem"
+            }
+          },
+          "period": {
+            "$ref": "#/components/schemas/InvestmentPeriodItem"
+          },
+          "assetsWithoutPrice": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Symbols of what the selection held in the range with no price to value it; it counts zero."
+          },
+          "unpairedTransfers": {
+            "type": "integer",
+            "description": "Transfers of the selection counted as a deposit or a withdrawal for want of their other side.",
+            "format": "int32"
+          }
+        }
+      },
+      "InvestmentPeriodItem": {
+        "required": [
+          "from",
+          "to",
+          "deposits",
+          "withdrawals",
+          "profit",
+          "timeWeightedReturn",
+          "timeWeightedReturnAnnual",
+          "moneyWeightedReturn",
+          "moneyWeightedReturnAnnual"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "deposits": {
+            "type": "number",
+            "format": "double"
+          },
+          "withdrawals": {
+            "type": "number",
+            "format": "double"
+          },
+          "profit": {
+            "type": "number",
+            "format": "double"
+          },
+          "timeWeightedReturn": {
+            "type": "number",
+            "format": "double"
+          },
+          "timeWeightedReturnAnnual": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "moneyWeightedReturn": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "moneyWeightedReturnAnnual": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          }
+        },
+        "description": "The indicators of the range, amounts in CZK, returns as fractions. An annual return exists only for a range longer\nthan a year, a money-weighted one only where a rate solves the flows."
       },
       "LoginRequest": {
         "required": [
@@ -333,6 +641,31 @@
           "newPassword": {
             "maxLength": 128,
             "minLength": 12,
+            "type": "string"
+          }
+        }
+      },
+      "Platform": {
+        "enum": [
+          "Portu",
+          "Trading212",
+          "Revolut",
+          "Trezor",
+          "Ibi"
+        ]
+      },
+      "PortfolioItem": {
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
             "type": "string"
           }
         }
@@ -439,10 +772,16 @@
   },
   "tags": [
     {
+      "name": "Accounts"
+    },
+    {
       "name": "Auth"
     },
     {
       "name": "Greetings"
+    },
+    {
+      "name": "InvestmentHistory"
     }
   ]
 }
