@@ -58,7 +58,7 @@ button {
   color: inherit;
 }
 
-input:not([type='checkbox'], [type='radio'], [type='range'], [type='file']),
+input:where(:not([type='checkbox'], [type='radio'], [type='range'], [type='file'])),
 select,
 textarea {
   width: 100%;
