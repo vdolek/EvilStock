@@ -47,9 +47,10 @@ ji nahradí závěrečná. Historie drží jednu cenu aktiva na den.
 Zisk odpovídá prodeji všeho ke dni, bez daní a prodejních poplatků. Obsahuje dividendy, úroky,
 odměny, poplatky i vliv kurzů. Zisk za období je změna hodnoty minus změna investované částky.
 
-Denní výnos je hodnota na konci dne dělená součtem hodnoty předchozího dne a toku dne, minus
-jedna. Tok je vklad, výběr nebo přesun přes hranici výběru. Den, kdy je výběr prázdný, má výnos
-nula.
+Denní výnos je součet hodnoty na konci dne a odchozích toků dne dělený součtem hodnoty
+předchozího dne a příchozích toků dne, minus jedna. Příchozí tok je vklad a přesun do výběru,
+odchozí tok výběr a přesun z výběru. Den, kdy je dělitel menší než jedno procento nejvyšší
+hodnoty výběru na konci některého z dřívějších dní, má výnos nula.
 
 Oba výnosy se uvádějí za období a u období delšího než rok také ročně.
 
