@@ -46,7 +46,7 @@
   width: var(--brand-mark-size);
   height: var(--brand-mark-size);
   border-radius: var(--radius-control);
-  background: var(--color-accent);
+  background: var(--gradient-brand);
   color: var(--color-on-accent);
   --icon-size: var(--icon-size-large);
 }
