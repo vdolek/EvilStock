@@ -53,6 +53,12 @@ internal sealed class AuthService(
         if (result == PasswordVerificationResult.Failed)
             return await this.IsLockedOut(user.Id, token) ? LoginFailure.LockedOut : LoginFailure.InvalidCredentials;
 
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(token);
+
+        // A password changed while this one was being verified wins.
+        if (!string.Equals(await this.LockUser(user.Id, token), user.PasswordHash, StringComparison.Ordinal))
+            return LoginFailure.InvalidCredentials;
+
         if (result == PasswordVerificationResult.SuccessRehashNeeded)
         {
             var rehashed = PasswordHasher.HashPassword(user, password);
@@ -66,6 +72,7 @@ internal sealed class AuthService(
 
         dbContext.RefreshTokens.Add(stored);
         await dbContext.SaveChangesAsync(token);
+        await transaction.CommitAsync(token);
 
         logger.LogInformation("User {UserId} signed in", user.Id);
 
@@ -96,7 +103,7 @@ internal sealed class AuthService(
                 stored.AuthSessionId,
                 now - revokedAt);
 
-            await this.RevokeSession(stored.AuthSessionId, now, token);
+            await this.RevokeSession(user.Id, stored.AuthSessionId, now, token);
 
             return RefreshFailure.Rejected;
         }
@@ -107,6 +114,9 @@ internal sealed class AuthService(
         var (replacement, session) = this.NewSession(user, stored.AuthSessionId, stored.SessionExpires, client, now);
 
         await using var transaction = await dbContext.Database.BeginTransactionAsync(token);
+
+        // Holds a sign-out or a password change until the replacement is committed, so their revocation sees it.
+        await this.LockUser(user.Id, token);
 
         // The update settles the race, not the read above: only the caller whose update finds the row unrevoked
         // may spend it. Its row lock holds to the commit, and a second caller re-evaluates the filter after it.
@@ -128,16 +138,27 @@ internal sealed class AuthService(
         return session;
     }
 
+    public async Task<bool> IsSessionActive(Guid authSessionId, CancellationToken token)
+    {
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+
+        // A rotation revokes the old token and adds its replacement in one transaction, so a live session always
+        // has one unrevoked token.
+        return await dbContext.RefreshTokens.AnyAsync(
+            stored => stored.AuthSessionId == authSessionId && stored.RevokedAt == null && stored.SessionExpires > now,
+            token);
+    }
+
     public async Task SignOut(string refreshToken, CancellationToken token)
     {
         var hash = HashRefreshToken(refreshToken);
-        var authSessionId = await dbContext.RefreshTokens
+        var owner = await dbContext.RefreshTokens
             .Where(stored => stored.TokenHash == hash)
-            .Select(static stored => (Guid?)stored.AuthSessionId)
+            .Select(static stored => new { stored.UserId, stored.AuthSessionId })
             .SingleOrDefaultAsync(token);
 
-        if (authSessionId is { } sessionId)
-            await this.RevokeSession(sessionId, timeProvider.GetUtcNow().UtcDateTime, token);
+        if (owner is not null)
+            await this.RevokeSession(owner.UserId, owner.AuthSessionId, timeProvider.GetUtcNow().UtcDateTime, token);
     }
 
     public async Task<PasswordChangeOutcome> ChangePassword(Guid userId, Guid authSessionId, PasswordChange request, CancellationToken token)
@@ -159,6 +180,10 @@ internal sealed class AuthService(
         var now = timeProvider.GetUtcNow().UtcDateTime;
 
         await using var transaction = await dbContext.Database.BeginTransactionAsync(token);
+
+        // Another change of the password committed meanwhile; the current password verified is no longer it.
+        if (!string.Equals(await this.LockUser(userId, token), user.PasswordHash, StringComparison.Ordinal))
+            return PasswordChangeOutcome.WrongCurrentPassword;
 
         await dbContext.Users
             .Where(stored => stored.Id == userId)
@@ -253,11 +278,30 @@ internal sealed class AuthService(
         return lockedOut;
     }
 
-    private async Task RevokeSession(Guid authSessionId, DateTime now, CancellationToken token)
+    private async Task RevokeSession(Guid userId, Guid authSessionId, DateTime now, CancellationToken token)
     {
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(token);
+
+        await this.LockUser(userId, token);
+
         await dbContext.RefreshTokens
             .Where(stored => stored.AuthSessionId == authSessionId && stored.RevokedAt == null)
             .ExecuteUpdateAsync(setters => setters.SetProperty(static stored => stored.RevokedAt, now), token);
+
+        await transaction.CommitAsync(token);
+    }
+
+    /// <summary>
+    /// Locks the user's row to the end of the transaction and returns the password hash it holds. Every write of
+    /// the password or of the user's refresh tokens takes it first, so a revocation sees every token it races.
+    /// </summary>
+    private async Task<string> LockUser(Guid userId, CancellationToken token)
+    {
+        var hashes = await dbContext.Database
+            .SqlQuery<string>($"""SELECT "PasswordHash" AS "Value" FROM "Users" WHERE "Id" = {userId} FOR UPDATE""")
+            .ToListAsync(token);
+
+        return hashes.Single();
     }
 
     /// <summary>

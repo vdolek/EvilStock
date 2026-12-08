@@ -66,6 +66,7 @@ The host keeps no state of its own, so any number of replicas can run behind one
 
 - Every replica migrates on startup. EF Core holds a database lock while migrating; replicas starting together wait for each other, and the later ones find nothing to apply.
 - The alternative is `Database__MigrateOnStartup=false` on every replica and a separate rollout step that applies the idempotent `database.sql` CI publishes as an artifact (`dotnet r generate-sql-script` builds the same file locally).
+- The limits on sign-in attempts per client address (an IPv4 address or an IPv6 /64) are counted in each replica, so N replicas allow N times the attempts; the account lockout is shared through the database.
 - Startup and liveness probes call `/health/live`, so the startup probe allows the slowest migration. Readiness calls `/health/ready`.
 
 ## Telemetry

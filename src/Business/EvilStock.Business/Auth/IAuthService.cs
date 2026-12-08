@@ -9,6 +9,11 @@ public interface IAuthService
     public Task<RefreshResult> Refresh(string refreshToken, ClientInfo client, CancellationToken token);
 
     /// <summary>
+    /// Whether the sign-in still holds: neither signed out, ended by a password change, nor past its ceiling.
+    /// </summary>
+    public Task<bool> IsSessionActive(Guid authSessionId, CancellationToken token);
+
+    /// <summary>
     /// Ends the sign-in the refresh token belongs to; an unknown token changes nothing.
     /// </summary>
     public Task SignOut(string refreshToken, CancellationToken token);

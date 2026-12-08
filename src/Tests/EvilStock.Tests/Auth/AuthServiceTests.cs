@@ -166,6 +166,55 @@ public class AuthServiceTests
         }
     }
 
+    [Test]
+    public async Task ASignInThatOverlapsAPasswordChangeFails()
+    {
+        await using var change = TestDatabase.CreateContext(this.connectionString);
+        await using var transaction = await change.Database.BeginTransactionAsync();
+        await LockTheUser(change);
+
+        var login = this.Login(Password);
+        await Task.Delay(TimeSpan.FromMilliseconds(300), TimeProvider.System);
+        var waited = !login.IsCompleted;
+
+        await change.Users.ExecuteUpdateAsync(static setters => setters.SetProperty(static user => user.PasswordHash, "changed"));
+        await transaction.CommitAsync();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(waited, Is.True, "a sign-in waits for a password change in progress");
+            Assert.That((await login).Value, Is.EqualTo(LoginFailure.InvalidCredentials), "a password changed during the verification wins");
+        }
+    }
+
+    [Test]
+    public async Task ARefreshThatOverlapsARevocationIsEnded()
+    {
+        var session = (AuthSession)(await this.Login(Password)).Value!;
+
+        await using var revocation = TestDatabase.CreateContext(this.connectionString);
+        await using var transaction = await revocation.Database.BeginTransactionAsync();
+        await LockTheUser(revocation);
+
+        var refresh = this.Refresh(session.RefreshToken);
+        await Task.Delay(TimeSpan.FromMilliseconds(300), TimeProvider.System);
+        var waited = !refresh.IsCompleted;
+
+        await revocation.RefreshTokens.ExecuteUpdateAsync(static setters => setters.SetProperty(static token => token.RevokedAt, DateTime.UtcNow));
+        await transaction.CommitAsync();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(waited, Is.True, "a refresh waits for a revocation in progress");
+            Assert.That((await refresh).Value, Is.Not.TypeOf<AuthSession>(), "a revoked session gets no replacement token");
+        }
+    }
+
+    private static async Task LockTheUser(ApplicationDbContext context)
+    {
+        await context.Database.SqlQuery<string>($"""SELECT "PasswordHash" AS "Value" FROM "Users" FOR UPDATE""").ToListAsync();
+    }
+
     private async Task<LoginResult> Login(string password)
     {
         return await this.Use(async auth => await auth.Login(Email, password, Client, CancellationToken.None));

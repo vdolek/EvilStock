@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using System.Text;
 using System.Text.Json.Serialization;
 using EvilBrains.EvilStock.Api.Auth;
@@ -154,7 +155,8 @@ public static class Bootstrap
         parameters.ValidAudience = jwt.Audience;
         parameters.IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt.Key));
         parameters.ValidAlgorithms = [SecurityAlgorithms.HmacSha256];
-        parameters.ClockSkew = TimeSpan.Zero;
+        // Replicas' clocks differ by a little; the token's nbf is its issuing replica's now.
+        parameters.ClockSkew = TimeSpan.FromSeconds(5);
         parameters.NameClaimType = AuthClaims.Email;
 
         // The browser sends the token as a cookie; a caller with an Authorization header keeps using that.
@@ -162,10 +164,25 @@ public static class Bootstrap
         {
             OnMessageReceived = static context =>
             {
-                if (string.IsNullOrEmpty(context.Request.Headers.Authorization))
+                // Another scheme, such as Basic added by a proxy, leaves the cookie in charge.
+                var authorization = context.Request.Headers.Authorization.ToString();
+                if (!authorization.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
                     context.Token = AuthCookies.Read(context.Request, AuthCookies.Access);
 
                 return Task.CompletedTask;
+            },
+
+            // A sign-out or a password change ends the session at once, not when its access token expires.
+            OnTokenValidated = static async context =>
+            {
+                var sessionId = context.Principal?.FindFirstValue(AuthClaims.AuthSessionId);
+                var auth = context.HttpContext.RequestServices.GetRequiredService<IAuthService>();
+
+                if (!Guid.TryParse(sessionId, CultureInfo.InvariantCulture, out var id)
+                    || !await auth.IsSessionActive(id, context.HttpContext.RequestAborted))
+                {
+                    context.Fail("The session has ended.");
+                }
             },
         };
     }

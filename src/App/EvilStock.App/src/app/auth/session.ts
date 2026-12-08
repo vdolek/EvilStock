@@ -38,13 +38,11 @@ export class Session {
     this.userState.set(await firstValueFrom(this.auth.login(request)));
   }
 
+  /** Forgets the user only once the server ended the session; a failure leaves them signed in and throws. */
   async signOut(): Promise<void> {
-    try {
-      await firstValueFrom(this.auth.logout());
-    } finally {
-      this.userState.set(null);
-      void this.router.navigate(['/login']);
-    }
+    await firstValueFrom(this.auth.logout());
+    this.userState.set(null);
+    await this.router.navigate(['/login']);
   }
 
   /** One refresh at a time: concurrent requests that hit an expired access token share it. */

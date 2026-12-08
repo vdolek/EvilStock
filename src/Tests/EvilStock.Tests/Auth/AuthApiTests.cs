@@ -90,6 +90,7 @@ public class AuthApiTests
             EvilStockHost.Login,
             new LoginRequest { Email = EvilStockHost.SeedEmail.ToUpperInvariant(), Password = EvilStockHost.SeedPassword });
         var cookie = $"{AuthCookies.Refresh}={AuthCookieReader.RefreshToken(login)}";
+        var access = AccessCookie(login);
 
         using var logout = new HttpRequestMessage(HttpMethod.Post, Logout) { Headers = { { "Cookie", cookie } } };
         using var loggedOut = await client.SendAsync(logout);
@@ -97,29 +98,38 @@ public class AuthApiTests
         using var refresh = new HttpRequestMessage(HttpMethod.Post, Refresh) { Headers = { { "Cookie", cookie } } };
         using var refreshed = await client.SendAsync(refresh);
 
+        using var read = new HttpRequestMessage(HttpMethod.Get, Me) { Headers = { { "Cookie", access } } };
+        using var answered = await client.SendAsync(read);
+
         using (Assert.EnterMultipleScope())
         {
             Assert.That(login.StatusCode, Is.EqualTo(HttpStatusCode.OK), "the e-mail is matched without regard to case");
             Assert.That(loggedOut.StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
             Assert.That(refreshed.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized), "a signed-out refresh token is spent");
+            Assert.That(answered.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized), "an access token dies with its session");
         }
     }
 
     [Test]
-    public async Task APlantedSecondAccessCookieIsNotTrusted()
+    public async Task OnlyTheOneAccessCookieIsTrusted()
     {
         using var client = this.host.CreateBrowserClient(handleCookies: false);
 
         using var login = await client.PostAsJsonAsync(EvilStockHost.Login, new LoginRequest { Email = EvilStockHost.SeedEmail, Password = EvilStockHost.SeedPassword });
-        var access = login.Headers
-            .GetValues("Set-Cookie")
-            .Single(static value => value.StartsWith(AuthCookies.Access + "=", StringComparison.Ordinal))
-            .Split(';')[0];
+        var access = AccessCookie(login);
 
         using var request = new HttpRequestMessage(HttpMethod.Get, Me) { Headers = { { "Cookie", $"{access}; {AuthCookies.Access}=planted" } } };
         using var response = await client.SendAsync(request);
 
-        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized), "two cookies of one __Host- name mean one was planted");
+        // A proxy in front may add Basic authentication to every request.
+        using var basic = new HttpRequestMessage(HttpMethod.Get, Me) { Headers = { { "Cookie", access }, { "Authorization", "Basic dXNlcjpwYXNz" } } };
+        using var answered = await client.SendAsync(basic);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized), "two cookies of one __Host- name mean one was planted");
+            Assert.That(answered.StatusCode, Is.EqualTo(HttpStatusCode.OK), "an Authorization header of another scheme leaves the cookie in charge");
+        }
     }
 
     [Test]
@@ -134,5 +144,13 @@ public class AuthApiTests
         using var response = await this.signedIn.SendAsync(request);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
+    }
+
+    private static string AccessCookie(HttpResponseMessage login)
+    {
+        return login.Headers
+            .GetValues("Set-Cookie")
+            .Single(static value => value.StartsWith(AuthCookies.Access + "=", StringComparison.Ordinal))
+            .Split(';')[0];
     }
 }

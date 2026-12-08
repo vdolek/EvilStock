@@ -35,5 +35,10 @@
   </div>
 </header>
 <main class="main">
+  @if (signOutFailed()) {
+    <app-alert class="sign-out-failed" tone="error"
+      >Odhlášení se nepodařilo, zůstáváte přihlášeni. Zkuste to znovu.</app-alert
+    >
+  }
   <router-outlet />
 </main>

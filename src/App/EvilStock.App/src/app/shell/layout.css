@@ -104,6 +104,10 @@ nav a.active app-icon {
   overflow-wrap: anywhere;
 }
 
+.sign-out-failed {
+  margin-bottom: var(--space-6);
+}
+
 @media (max-width: 40rem) {
   .bar {
     gap: var(--space-2) var(--space-4);

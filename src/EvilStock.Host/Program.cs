@@ -96,7 +96,7 @@ builder.Services.AddRateLimiter(
             context =>
             {
                 var path = context.Request.Path;
-                var address = context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+                var address = ClientPartition.Of(context.Connection.RemoteIpAddress);
 
                 // Ahead of the prefix below, which would otherwise take both.
                 if (path.StartsWithSegments(AuthRoutes.LoginPath, StringComparison.OrdinalIgnoreCase))
