@@ -2,6 +2,7 @@
   "name": "evilstock",
   "version": "0.0.0",
   "private": true,
+  "type": "module",
   "packageManager": "pnpm@12.26.0",
   "engines": {
     "node": "^22.22.3 || ^24.15.0 || >=26.0.0"
@@ -9,8 +10,9 @@
   "scripts": {
     "ng": "ng",
     "api": "orval",
-    "start": "pnpm api && ng serve",
-    "build": "pnpm api && ng build",
+    "icons": "node icons.ts",
+    "start": "pnpm api && pnpm icons && ng serve",
+    "build": "pnpm api && pnpm icons && ng build",
     "test": "pnpm api && ng test --watch=false",
     "lint": "pnpm api && eslint --max-warnings 0 . && tsc --project tsconfig.node.json",
     "format": "prettier --write .",
@@ -37,6 +39,7 @@
     "@angular/compiler-cli": "^22.3.2",
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.65.2",
+    "@resvg/resvg-js": "^2.6.2",
     "@testing-library/angular": "^19.6.0",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/user-event": "^14.6.14",

@@ -5,7 +5,7 @@ import { defineConfig, globalIgnores } from 'eslint/config';
 import tseslint from 'typescript-eslint';
 
 export default defineConfig(
-  globalIgnores(['.angular', 'playwright-report', 'test-results', 'src/app/api/generated']),
+  globalIgnores(['.angular', 'icons', 'playwright-report', 'test-results', 'src/app/api/generated']),
   {
     linterOptions: { noInlineConfig: true, reportUnusedDisableDirectives: 'error' },
   },

@@ -40,15 +40,8 @@
 }
 
 .mark {
-  display: flex;
-  align-items: center;
-  justify-content: center;
   width: var(--brand-mark-size);
   height: var(--brand-mark-size);
-  border-radius: var(--radius-control);
-  background: var(--gradient-brand);
-  color: var(--color-on-accent);
-  --icon-size: var(--icon-size-large);
 }
 
 nav {

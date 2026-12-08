@@ -52,15 +52,8 @@
 }
 
 .mark {
-  display: flex;
-  align-items: center;
-  justify-content: center;
   width: var(--brand-mark-size-large);
   height: var(--brand-mark-size-large);
-  border-radius: var(--radius-card);
-  background: var(--gradient-brand);
-  color: var(--color-on-accent);
-  --icon-size: var(--icon-size-empty);
 }
 
 .card {
