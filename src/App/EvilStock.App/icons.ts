@@ -1,4 +1,5 @@
 // Renders the app icons of public/icon.svg into icons/, which the build serves at the root.
+// docs/app-icons.md describes the icons.
 import { Resvg } from '@resvg/resvg-js';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 
