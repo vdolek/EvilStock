@@ -11,8 +11,8 @@ paths:
 - No machinery before a caller needs it; a one-line comment marks what is deferred.
 - Fix an analyzer or lint finding in the code; never suppress one or relax a rule to get a build
   green.
-- The owner decides first on a destructive migration, a dependency change, a change to the
-  security headers, and a rewrite of something that works.
+- The owner decides first on a destructive migration, a change to the security headers, a rewrite
+  of something that works, and a dependency that is not actively maintained and widely used.
 
 ## C#
 

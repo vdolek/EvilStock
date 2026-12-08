@@ -15,4 +15,4 @@
 - A pull request that changes behaviour goes to the owner only reviewed with `/code-review`.
   Findings are fixed first; a comment filling `.github/code_review_template.md` records it.
 - Never merge and never resolve a review conversation. The owner does both.
-- The repository is public. No real holdings, amounts, account numbers or personal data anywhere.
+- No real holdings, amounts, account numbers or wallet addresses anywhere; examples are synthetic.
