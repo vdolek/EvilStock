@@ -7,6 +7,9 @@ public static class InvestmentHistory
 {
     private const double DaysInYear = 365;
 
+    // A day whose base is below this share of the highest earlier value has no return.
+    private const decimal MinBaseShare = 0.01m;
+
     /// <summary>
     /// The days from <paramref name="from"/> to <paramref name="to"/>; <paramref name="from"/> defaults to the
     /// selection's first transaction, or to <paramref name="to"/> without one, and is not after it.
@@ -27,7 +30,7 @@ public static class InvestmentHistory
 
         // Before the first booked day everything is zero.
         var start = (Deposits: 0m, Withdrawals: 0m, Invested: 0m, Value: 0m);
-        var (value, complete) = (0m, true);
+        var (value, complete, peak) = (0m, true, 0m);
         var timeWeighted = 1d;
         var flows = new List<(int Offset, decimal Flow)>();
         var days = new List<HistoryDay>();
@@ -36,24 +39,21 @@ public static class InvestmentHistory
         {
             var (inflow, outflow) = ledger.BookDay(day, day >= firstDay);
 
-            if (day < dayBefore)
-                continue;
-
             var (previousValue, previousComplete) = (value, complete);
 
+            peak = Math.Max(peak, previousValue);
             (value, complete) = ledger.Value(day >= firstDay);
 
             if (day == dayBefore)
-            {
                 start = (ledger.Deposits, ledger.Withdrawals, ledger.Invested, value);
 
+            if (day <= dayBefore)
                 continue;
-            }
 
-            // The day's return is cleared of its flows; a day with nothing to grow from, or valued without a price, has none.
+            // The day's return is cleared of its flows; a day with next to nothing to grow from, or valued without a price, has none.
             var denominator = previousValue + inflow;
 
-            if (denominator > 0 && complete && previousComplete)
+            if (denominator > 0 && denominator >= peak * MinBaseShare && complete && previousComplete)
                 timeWeighted *= (double)((value + outflow) / denominator);
 
             if (inflow != outflow)

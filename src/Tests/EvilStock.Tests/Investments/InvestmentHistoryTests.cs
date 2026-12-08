@@ -329,6 +329,21 @@ public class InvestmentHistoryTests
         }
     }
 
+    [Test]
+    public void ARemainderBelowAPercentOfTheHighestValueHasNoReturn()
+    {
+        HistoryTransaction[] transactions = [Deposit(Source, "2026-01-05", 1000), Withdrawal(Source, "2026-01-06", 995), Transaction(Source, "2026-01-07", TransactionKind.Fee, (Czk, -5))];
+
+        var whole = Calculate([], transactions, [Source], from: null, to: "2026-01-07");
+        var lastDay = Calculate([], transactions, [Source], from: "2026-01-07", to: "2026-01-07");
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(whole.Period.TimeWeightedReturn, Is.Zero.Within(Tolerance), "the fee eats the whole remainder of five");
+            Assert.That(lastDay.Period.TimeWeightedReturn, Is.Zero.Within(Tolerance), "the highest value counts from before the period");
+        }
+    }
+
     private static History Calculate(HistoryPrice[] prices, HistoryTransaction[] transactions, Guid[] portfolioIds, string? from, string to)
     {
         var fromDay = from is null ? (DateOnly?)null : DateOnly.Parse(from, CultureInfo.InvariantCulture);

@@ -2,7 +2,7 @@
 
 A personal application for tracking assets over time: stocks, funds and accounts. Built so far — the architecture with one sample feature (greetings: a list and a form to add one) across the database, the API and the Angular frontend.
 
-> **Proprietary — all rights reserved.** This repository is public to read, not to use. No right to run, copy, modify or distribute the software is granted; see [LICENSE.txt](LICENSE.txt) and ask before you use anything.
+> **Proprietary — all rights reserved.** No right to run, copy, modify or distribute the software is granted; see [LICENSE.txt](LICENSE.txt) and ask before you use anything.
 
 ## Stack
 
