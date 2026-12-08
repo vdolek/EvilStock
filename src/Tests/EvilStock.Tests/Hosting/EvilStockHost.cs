@@ -11,7 +11,7 @@ namespace EvilBrains.EvilStock.Tests.Hosting;
 /// The whole host in the Testing environment against a test database; settings travel as a configuration
 /// source of this factory, so hosts side by side do not leak.
 /// </summary>
-internal sealed class EvilStockHost(string connectionString, TimeProvider? clock = null) : WebApplicationFactory<Program>
+internal sealed class EvilStockHost(string connectionString, TimeProvider? clock = null, IReadOnlyDictionary<string, string?>? overrides = null) : WebApplicationFactory<Program>
 {
     public const string SeedEmail = "test@example.com";
 
@@ -49,6 +49,9 @@ internal sealed class EvilStockHost(string connectionString, TimeProvider? clock
             ["EvilBrains:EvilStock:Auth:Seed:Email"] = SeedEmail,
             ["EvilBrains:EvilStock:Auth:Seed:Password"] = SeedPassword,
         };
+
+        foreach (var (key, value) in overrides ?? new Dictionary<string, string?>(StringComparer.Ordinal))
+            settings[key] = value;
 
         builder.ConfigureAppConfiguration(configuration => configuration.AddInMemoryCollection(settings));
 

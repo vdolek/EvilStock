@@ -12,7 +12,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace EvilBrains.EvilStock.Data.Migrations.Migrations;
 
 [DbContext(typeof(ApplicationDbContext))]
-[Migration("20261208013540_Auth")]
+[Migration("20261208015614_Auth")]
 partial class Auth
 {
     /// <inheritdoc />
@@ -48,9 +48,9 @@ partial class Auth
 
         modelBuilder.Entity("EvilBrains.EvilStock.Data.Entities.LoginFailure", b =>
             {
-                b.Property<string>("Email")
-                    .HasMaxLength(256)
-                    .HasColumnType("character varying(256)");
+                b.Property<string>("EmailHash")
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
 
                 b.Property<string>("Client")
                     .HasMaxLength(64)
@@ -65,7 +65,9 @@ partial class Auth
                 b.Property<DateTime?>("LockoutEnd")
                     .HasColumnType("timestamp with time zone");
 
-                b.HasKey("Email", "Client");
+                b.HasKey("EmailHash", "Client");
+
+                b.HasIndex("LastFailure");
 
                 b.ToTable("LoginFailures");
             });

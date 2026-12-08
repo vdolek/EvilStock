@@ -100,7 +100,7 @@ public partial class Auth : Migration
             name: "LoginFailures",
             columns: static table => new
             {
-                Email = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: false),
+                EmailHash = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false),
                 Client = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false),
                 FailedAttempts = table.Column<int>(type: "integer", nullable: false),
                 LockoutEnd = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
@@ -108,7 +108,12 @@ public partial class Auth : Migration
             },
             constraints: static table =>
             {
-                table.PrimaryKey("PK_LoginFailures", static x => new { x.Email, x.Client });
+                table.PrimaryKey("PK_LoginFailures", static x => new { x.EmailHash, x.Client });
             });
+
+        migrationBuilder.CreateIndex(
+            name: "IX_LoginFailures_LastFailure",
+            table: "LoginFailures",
+            column: "LastFailure");
     }
 }

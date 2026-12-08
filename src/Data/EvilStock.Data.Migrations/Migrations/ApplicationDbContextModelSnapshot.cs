@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261208013540_Auth";
+    public override string LastMigrationId => "20261208015614_Auth";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -50,9 +50,9 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("EvilBrains.EvilStock.Data.Entities.LoginFailure", b =>
             {
-                b.Property<string>("Email")
-                    .HasMaxLength(256)
-                    .HasColumnType("character varying(256)");
+                b.Property<string>("EmailHash")
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
 
                 b.Property<string>("Client")
                     .HasMaxLength(64)
@@ -67,7 +67,9 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTime?>("LockoutEnd")
                     .HasColumnType("timestamp with time zone");
 
-                b.HasKey("Email", "Client");
+                b.HasKey("EmailHash", "Client");
+
+                b.HasIndex("LastFailure");
 
                 b.ToTable("LoginFailures");
             });

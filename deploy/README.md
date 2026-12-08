@@ -47,7 +47,7 @@ Settings come from `appsettings.json`, overridden by environment variables with 
 
 Three keys under `EvilBrains:EvilStock:Hosting` adapt the pipeline to what sits in front of it:
 
-- `BehindReverseProxy` (default `false`) calls `UseForwardedHeaders` first, honouring `X-Forwarded-For` and `X-Forwarded-Proto`, with `KnownProxies` cleared, `KnownIPNetworks` set to `KnownProxyNetworks` and `ForwardLimit = 1`. Without `KnownProxyNetworks` the single trusted hop is the whole defence: a deployment that turns it on must not be reachable except through that proxy.
+- `BehindReverseProxy` (default `false`) calls `UseForwardedHeaders` first, honouring `X-Forwarded-For` and `X-Forwarded-Proto`, with `KnownProxies` cleared, `KnownIPNetworks` set to `KnownProxyNetworks` and `ForwardLimit = 1`. It needs `KnownProxyNetworks`; without it the host does not start.
 - `KnownProxyNetworks` (default empty) lists CIDR ranges, such as `10.244.0.0/16`. With `BehindReverseProxy` on, forwarded headers are honoured only from an address in them. As environment variables its entries are `EvilBrains__EvilStock__Hosting__KnownProxyNetworks__0`, `__1` and so on; a single value without an index stops the host at startup, as does a malformed range.
 - `HttpsRedirection` (default `true`) turns `UseHttpsRedirection` off where something in front already redirects. `/health/*` is excluded from redirection either way.
 

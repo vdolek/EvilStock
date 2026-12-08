@@ -138,6 +138,33 @@ public class AuthServiceTests
     }
 
     [Test]
+    public async Task ARotatedTokenWhoseSessionEndedIsRejectedInsideTheGrace()
+    {
+        var first = (AuthSession)(await this.Login(Password)).Value!;
+        var second = (AuthSession)(await this.Refresh(first.RefreshToken)).Value!;
+
+        await this.Use(async auth =>
+        {
+            await auth.SignOut(second.RefreshToken, CancellationToken.None);
+            return 0;
+        });
+        var replayed = await this.Refresh(first.RefreshToken);
+
+        Assert.That(replayed.Value, Is.EqualTo(RefreshFailure.Rejected), "a signed-out session is no race to retry");
+    }
+
+    [Test]
+    public async Task TheFailuresKeepNoTypedEMail()
+    {
+        await this.Use(static async auth => await auth.Login("typed-secret@example.com", "wrong-password-123", Client, CancellationToken.None));
+
+        await using var context = TestDatabase.CreateContext(this.connectionString);
+        var stored = await context.LoginFailures.Select(static failure => failure.EmailHash).ToListAsync();
+
+        Assert.That(stored, Has.None.Contains("typed-secret"), "whatever was typed into the e-mail field stays unreadable");
+    }
+
+    [Test]
     public async Task ARefreshTokenPastItsSessionCeilingIsRejected()
     {
         var session = (AuthSession)(await this.Login(Password)).Value!;

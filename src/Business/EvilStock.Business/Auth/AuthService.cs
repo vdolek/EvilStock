@@ -79,7 +79,7 @@ internal sealed class AuthService(
     public async Task<RefreshResult> Refresh(string refreshToken, ClientInfo client, CancellationToken token)
     {
         var now = timeProvider.GetUtcNow().UtcDateTime;
-        var hash = HashRefreshToken(refreshToken);
+        var hash = Sha256Hex(refreshToken);
         var stored = await dbContext.RefreshTokens
             .Include(static stored => stored.User)
             .SingleOrDefaultAsync(stored => stored.TokenHash == hash, token);
@@ -118,7 +118,7 @@ internal sealed class AuthService(
                 .Select(static candidate => candidate.Rotated)
                 .SingleAsync(token);
 
-            return rotated ? RefreshFailure.Raced : RefreshFailure.Rejected;
+            return rotated && await this.IsSessionActive(stored.AuthSessionId, token) ? RefreshFailure.Raced : RefreshFailure.Rejected;
         }
 
         dbContext.RefreshTokens.Add(replacement);
@@ -141,7 +141,7 @@ internal sealed class AuthService(
 
     public async Task SignOut(string refreshToken, CancellationToken token)
     {
-        var hash = HashRefreshToken(refreshToken);
+        var hash = Sha256Hex(refreshToken);
         var owner = await dbContext.RefreshTokens
             .Where(stored => stored.TokenHash == hash)
             .Select(static stored => new { stored.UserId, stored.AuthSessionId })
@@ -221,8 +221,9 @@ internal sealed class AuthService(
         if (!stored.Rotated)
             return RefreshFailure.Rejected;
 
+        // A race only while the session holds: its successor may have been signed out since.
         if (now - revokedAt <= ReplayGracePeriod)
-            return RefreshFailure.Raced;
+            return await this.IsSessionActive(stored.AuthSessionId, token) ? RefreshFailure.Raced : RefreshFailure.Rejected;
 
         logger.LogWarning(
             "A refresh token of session {AuthSessionId} was replayed {Age} after it was revoked; the session is being ended",
@@ -234,9 +235,9 @@ internal sealed class AuthService(
         return RefreshFailure.Rejected;
     }
 
-    private static string HashRefreshToken(string refreshToken)
+    private static string Sha256Hex(string value)
     {
-        return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(refreshToken)));
+        return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(value)));
     }
 
     /// <summary>
@@ -246,39 +247,13 @@ internal sealed class AuthService(
     /// </summary>
     private async Task<PasswordVerificationResult?> VerifyPassword(string email, User? user, string password, ClientInfo client, CancellationToken token)
     {
+        // PostgreSQL keeps microseconds; the success below finds this attempt's row by its exact time.
         var now = timeProvider.GetUtcNow().UtcDateTime;
-        var lockout = options.Value.Lockout;
-        var maxAttempts = lockout.MaxFailedAttempts;
-        var lockoutEnd = now.Add(lockout.Duration);
-
-        // Failures older than a lockout are forgotten: they would have expired as one by now.
-        var forgetBefore = now.Subtract(lockout.Duration);
+        now = now.AddTicks(-(now.Ticks % 10));
+        var emailHash = Sha256Hex(email);
         var partition = client.Partition;
 
-        await dbContext.LoginFailures.Where(failure => failure.LastFailure < forgetBefore && (failure.LockoutEnd == null || failure.LockoutEnd <= now)).ExecuteDeleteAsync(token);
-
-        await dbContext.Database.ExecuteSqlAsync(
-            $"""
-            INSERT INTO "LoginFailures" ("Email", "Client", "FailedAttempts", "LastFailure")
-            VALUES ({email}, {partition}, 0, {now})
-            ON CONFLICT DO NOTHING
-            """,
-            token);
-
-        var counted = await dbContext.LoginFailures
-            .Where(failure => failure.Email == email && failure.Client == partition && (failure.LockoutEnd == null || failure.LockoutEnd <= now))
-            .ExecuteUpdateAsync(
-                setters => setters
-                    .SetProperty(
-                        static failure => failure.FailedAttempts,
-                        failure => failure.FailedAttempts + 1 >= maxAttempts ? 0 : failure.FailedAttempts + 1)
-                    .SetProperty(
-                        static failure => failure.LockoutEnd,
-                        failure => failure.FailedAttempts + 1 >= maxAttempts ? lockoutEnd : null)
-                    .SetProperty(static failure => failure.LastFailure, now),
-                token);
-
-        if (counted == 0)
+        if (!await this.CountFailure(emailHash, partition, now, token))
             return null;
 
         if (user is null)
@@ -289,14 +264,51 @@ internal sealed class AuthService(
 
         var result = PasswordHasher.VerifyHashedPassword(user, user.PasswordHash, password);
 
+        // The lock this attempt set goes; a lock a later parallel attempt set stays.
         if (result != PasswordVerificationResult.Failed)
         {
             await dbContext.LoginFailures
-                .Where(failure => failure.Email == email && failure.Client == partition)
+                .Where(failure => failure.EmailHash == emailHash && failure.Client == partition && (failure.LockoutEnd == null || failure.LockoutEnd <= now || failure.LastFailure == now))
                 .ExecuteDeleteAsync(token);
         }
 
         return result;
+    }
+
+    /// <summary>
+    /// Counts a failure in advance in one statement; <see langword="false"/> while the e-mail is locked out for the
+    /// client. Failures older than a lockout are forgotten: they would have expired as one by now.
+    /// </summary>
+    private async Task<bool> CountFailure(string emailHash, string partition, DateTime now, CancellationToken token)
+    {
+        var lockout = options.Value.Lockout;
+        var maxAttempts = lockout.MaxFailedAttempts;
+        var lockoutEnd = now.Add(lockout.Duration);
+        var forgetBefore = now.Subtract(lockout.Duration);
+        var firstLocks = maxAttempts <= 1;
+
+        await dbContext.LoginFailures
+            .Where(failure => failure.LastFailure < forgetBefore && (failure.LockoutEnd == null || failure.LockoutEnd <= now))
+            .ExecuteDeleteAsync(token);
+
+        var counted = await dbContext.Database.ExecuteSqlAsync(
+            $"""
+            INSERT INTO "LoginFailures" AS failure ("EmailHash", "Client", "FailedAttempts", "LockoutEnd", "LastFailure")
+            VALUES ({emailHash}, {partition}, {(firstLocks ? 0 : 1)}, {(firstLocks ? lockoutEnd : null)}, {now})
+            ON CONFLICT ("EmailHash", "Client") DO UPDATE SET
+                "FailedAttempts" = CASE
+                    WHEN (CASE WHEN failure."LastFailure" < {forgetBefore} THEN 0 ELSE failure."FailedAttempts" END) + 1 >= {maxAttempts} THEN 0
+                    ELSE (CASE WHEN failure."LastFailure" < {forgetBefore} THEN 0 ELSE failure."FailedAttempts" END) + 1
+                END,
+                "LockoutEnd" = CASE
+                    WHEN (CASE WHEN failure."LastFailure" < {forgetBefore} THEN 0 ELSE failure."FailedAttempts" END) + 1 >= {maxAttempts} THEN {lockoutEnd}
+                END,
+                "LastFailure" = {now}
+            WHERE failure."LockoutEnd" IS NULL OR failure."LockoutEnd" <= {now}
+            """,
+            token);
+
+        return counted > 0;
     }
 
     /// <summary>
@@ -305,8 +317,9 @@ internal sealed class AuthService(
     private async Task<bool> IsLockedOut(string email, ClientInfo client, CancellationToken token)
     {
         var now = timeProvider.GetUtcNow().UtcDateTime;
+        var emailHash = Sha256Hex(email);
         var partition = client.Partition;
-        var lockedOut = await dbContext.LoginFailures.AnyAsync(failure => failure.Email == email && failure.Client == partition && failure.LockoutEnd > now, token);
+        var lockedOut = await dbContext.LoginFailures.AnyAsync(failure => failure.EmailHash == emailHash && failure.Client == partition && failure.LockoutEnd > now, token);
 
         if (lockedOut)
             logger.LogWarning("Sign-in was locked for client {Client} after {Attempts} failed password attempts", partition, options.Value.Lockout.MaxFailedAttempts);
@@ -375,7 +388,7 @@ internal sealed class AuthService(
         {
             UserId = user.Id,
             AuthSessionId = authSessionId,
-            TokenHash = HashRefreshToken(refreshValue),
+            TokenHash = Sha256Hex(refreshValue),
             Expires = refreshExpires,
             SessionExpires = sessionExpires,
             CreatedByIp = client.IpAddress,

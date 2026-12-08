@@ -29,6 +29,10 @@ public class AuthController : ControllerBase
 
         if (result is AuthSession session)
         {
+            // The browser's previous session, if any, ends with the cookie this response replaces.
+            if (AuthCookies.Read(this.Request, AuthCookies.Refresh) is { } previous)
+                await auth.SignOut(previous, token);
+
             this.SetCookies(session, timeProvider);
             return this.Ok(Describe(session));
         }
