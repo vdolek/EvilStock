@@ -32,7 +32,7 @@ internal sealed class InvestmentLedger
 
     private readonly Dictionary<Guid, Guid> transferOutPortfolios;
 
-    private readonly Dictionary<Guid, Guid> transferInPortfolios;
+    private readonly Dictionary<Guid, HistoryTransaction> transferIns;
 
     // The cost each paired transfer out took away, by asset, for its transfer in to bring.
     private readonly Dictionary<Guid, Dictionary<int, decimal>> transferredCosts = [];
@@ -67,13 +67,7 @@ internal sealed class InvestmentLedger
         this.closes = new decimal?[assets.Count];
         this.czkPrices = new decimal?[assets.Count];
 
-        // The state is taken at the end of the day: within it the kind sets the order, never the source.
-        this.transactions = [
-            .. transactions
-                .Where(transaction => transaction.Day <= to)
-                .OrderBy(static transaction => transaction.Day)
-                .ThenBy(static transaction => Rank(transaction.Kind)),
-        ];
+        this.transactions = Booked(transactions, to);
 
         this.portfolioIndex = this.transactions
             .Select(static transaction => transaction.PortfolioId)
@@ -87,11 +81,11 @@ internal sealed class InvestmentLedger
 
         var outPortfolios = this.transferOutPortfolios;
 
-        this.transferInPortfolios = this.transactions
+        this.transferIns = this.transactions
             .Where(transaction => transaction.Kind == TransactionKind.TransferIn
                 && transaction.TransferOutTransactionId is { } transferOutTransactionId
                 && outPortfolios.ContainsKey(transferOutTransactionId))
-            .ToDictionary(static transaction => transaction.TransferOutTransactionId!.Value, static transaction => transaction.PortfolioId);
+            .ToDictionary(static transaction => transaction.TransferOutTransactionId!.Value);
 
         this.quantities = [.. this.portfolioIndex.Select(_ => new decimal[assets.Count])];
         this.costs = [.. this.portfolioIndex.Select(_ => new decimal[assets.Count])];
@@ -112,35 +106,48 @@ internal sealed class InvestmentLedger
     public IReadOnlyList<Guid> AssetsWithoutPrice => [.. this.withoutPrice.Select(asset => this.assets[asset].Id)];
 
     /// <summary>
-    /// Books the day's transactions after its prices; answers what came into and went out of the selection, at its value of the day.
+    /// Books the day's transactions after its prices; answers what came into and went out of the selection, at its
+    /// value of the day. An unpaired transfer is counted only <paramref name="inRange"/>.
     /// </summary>
-    public (decimal Inflow, decimal Outflow) BookDay(DateOnly day)
+    public (decimal Inflow, decimal Outflow) BookDay(DateOnly day, bool inRange)
     {
-        // A day without a price has the last known one.
-        for (var asset = 0; asset < this.assets.Count; asset++)
-        {
-            var rows = this.priceRows[asset];
+        this.UpdatePrices(day);
 
-            for (; this.pricePointers[asset] < rows.Length && rows[this.pricePointers[asset]].Day <= day; this.pricePointers[asset]++)
-                this.closes[asset] = rows[this.pricePointers[asset]].Close;
+        var start = this.next;
+
+        while (this.next < this.transactions.Count && this.transactions[this.next].Day == day)
+            this.next++;
+
+        // The state is taken at the end of the day, so the kind sets the order, never the source: what adds or is
+        // neutral first, then the transfers, each out followed by its in, and what takes away last.
+        var dayTransactions = this.transactions[start..this.next];
+        var transferOuts = dayTransactions.FindAll(static transaction => transaction.Kind == TransactionKind.TransferOut);
+        var ordered = new List<HistoryTransaction>(dayTransactions.Count);
+
+        ordered.AddRange(dayTransactions.Where(static transaction => transaction.Kind is not (TransactionKind.TransferOut or TransactionKind.TransferIn or TransactionKind.Sell or TransactionKind.Withdrawal or TransactionKind.Fee)));
+
+        // A portfolio passes on what it receives the same day only after receiving it.
+        while (transferOuts.Count > 0)
+        {
+            var transferOut = transferOuts.Find(candidate => !transferOuts.Exists(other => this.transferIns.GetValueOrDefault(other.Id)?.PortfolioId == candidate.PortfolioId && other != candidate))
+                ?? transferOuts[0];
+
+            transferOuts.Remove(transferOut);
+            ordered.Add(transferOut);
+
+            if (this.transferIns.TryGetValue(transferOut.Id, out var transferIn))
+                ordered.Add(transferIn);
         }
 
-        for (var asset = 0; asset < this.assets.Count; asset++)
-        {
-            decimal? czkPrice = 1;
-
-            for (var current = asset; this.quote[current] >= 0; current = this.quote[current])
-                czkPrice *= this.closes[current];
-
-            this.czkPrices[asset] = czkPrice;
-        }
+        ordered.AddRange(dayTransactions.Where(transaction => transaction.Kind == TransactionKind.TransferIn && !ordered.Contains(transaction)));
+        ordered.AddRange(dayTransactions.Where(static transaction => transaction.Kind is TransactionKind.Sell or TransactionKind.Withdrawal or TransactionKind.Fee));
 
         decimal inflow = 0;
         decimal outflow = 0;
 
-        for (; this.next < this.transactions.Count && this.transactions[this.next].Day == day; this.next++)
+        foreach (var transaction in ordered)
         {
-            var (transactionInflow, transactionOutflow) = this.Book(this.transactions[this.next]);
+            var (transactionInflow, transactionOutflow) = this.Book(transaction, inRange);
 
             inflow += transactionInflow;
             outflow += transactionOutflow;
@@ -150,11 +157,13 @@ internal sealed class InvestmentLedger
     }
 
     /// <summary>
-    /// The value of the selection at the last booked day; an asset held without a price counts zero and is noted when <paramref name="noteWithoutPrice"/>.
+    /// The value of the selection at the last booked day, and whether every asset it holds had a price; one without
+    /// counts zero and is noted when <paramref name="noteWithoutPrice"/>.
     /// </summary>
-    public decimal Value(bool noteWithoutPrice)
+    public (decimal Value, bool Complete) Value(bool noteWithoutPrice)
     {
         decimal value = 0;
+        var complete = true;
 
         foreach (var (portfolioId, portfolio) in this.portfolioIndex)
         {
@@ -169,29 +178,23 @@ internal sealed class InvestmentLedger
                     continue;
 
                 if (this.czkPrices[asset] is { } czkPrice)
+                {
                     value += quantity * czkPrice;
-                else if (noteWithoutPrice)
-                    this.withoutPrice.Add(asset);
+                }
+                else
+                {
+                    complete = false;
+
+                    if (noteWithoutPrice)
+                        this.withoutPrice.Add(asset);
+                }
             }
         }
 
-        return value;
+        return (value, complete);
     }
 
-    private static int Rank(TransactionKind kind)
-    {
-        // What adds or is neutral first, then transfers out, transfers in, and what takes away last.
-        return kind switch
-        {
-            TransactionKind.Deposit or TransactionKind.Buy or TransactionKind.CurrencyExchange or TransactionKind.Dividend or TransactionKind.CapitalReturn => 0,
-            TransactionKind.TransferOut => 1,
-            TransactionKind.TransferIn => 2,
-            TransactionKind.Sell or TransactionKind.Withdrawal or TransactionKind.Fee => 3,
-            _ => throw new UnreachableException(),
-        };
-    }
-
-    private (decimal Inflow, decimal Outflow) Book(HistoryTransaction transaction)
+    private (decimal Inflow, decimal Outflow) Book(HistoryTransaction transaction, bool inRange)
     {
         Guid? pairedTransferOutId = transaction.Kind == TransactionKind.TransferIn
             && transaction.TransferOutTransactionId is { } transferOutTransactionId
@@ -206,7 +209,7 @@ internal sealed class InvestmentLedger
 
         var otherPortfolioId = transaction.Kind switch
         {
-            TransactionKind.TransferOut => this.transferInPortfolios.TryGetValue(transaction.Id, out var transferInPortfolioId) ? transferInPortfolioId : (Guid?)null,
+            TransactionKind.TransferOut => this.transferIns.GetValueOrDefault(transaction.Id)?.PortfolioId,
             TransactionKind.TransferIn => pairedTransferOutId is { } transferOutId ? this.transferOutPortfolios[transferOutId] : null,
             TransactionKind.Deposit or TransactionKind.Withdrawal or TransactionKind.Buy or TransactionKind.Sell or TransactionKind.CurrencyExchange
                 or TransactionKind.Dividend or TransactionKind.CapitalReturn or TransactionKind.Fee => null,
@@ -214,7 +217,7 @@ internal sealed class InvestmentLedger
         };
         var transfer = transaction.Kind is TransactionKind.TransferOut or TransactionKind.TransferIn;
 
-        if (transfer && otherPortfolioId is null)
+        if (transfer && otherPortfolioId is null && inRange)
             this.UnpairedTransfers++;
 
         // A transfer within the selection changes nothing; an unpaired one is a deposit or a withdrawal at its value of the day.
@@ -251,7 +254,7 @@ internal sealed class InvestmentLedger
         var cost = this.costs[portfolio];
 
         var transferred = pairedTransferOutId is { } transferOutId ? this.transferredCosts.GetValueOrDefault(transferOutId) : null;
-        var taken = transaction.Kind == TransactionKind.TransferOut && this.transferInPortfolios.ContainsKey(transaction.Id)
+        var taken = transaction.Kind == TransactionKind.TransferOut && this.transferIns.ContainsKey(transaction.Id)
             ? new Dictionary<int, decimal>()
             : null;
 
@@ -314,5 +317,57 @@ internal sealed class InvestmentLedger
         return transaction.Entries
             .Where(entry => this.cash[this.assetIndex[entry.AssetId]] && entry.Quantity < 0)
             .Sum(entry => -entry.Quantity * (this.czkPrices[this.assetIndex[entry.AssetId]] ?? 0));
+    }
+
+    /// <summary>
+    /// The transactions up to <paramref name="to"/> by day. Both sides of a transfer pair are booked on the earlier
+    /// one's day, so nothing is in transit.
+    /// </summary>
+    private static List<HistoryTransaction> Booked(IReadOnlyList<HistoryTransaction> transactions, DateOnly to)
+    {
+        var booked = transactions
+            .Where(transaction => transaction.Day <= to)
+            .ToList();
+        var transferOutDays = booked
+            .Where(static transaction => transaction.Kind == TransactionKind.TransferOut)
+            .ToDictionary(static transaction => transaction.Id, static transaction => transaction.Day);
+        var pairDays = booked
+            .Where(transaction => transaction.Kind == TransactionKind.TransferIn
+                && transaction.TransferOutTransactionId is { } transferOutTransactionId
+                && transferOutDays.ContainsKey(transferOutTransactionId))
+            .ToDictionary(
+                static transaction => transaction.TransferOutTransactionId!.Value,
+                transaction => DateOnly.FromDayNumber(Math.Min(transaction.Day.DayNumber, transferOutDays[transaction.TransferOutTransactionId!.Value].DayNumber)));
+
+        return
+        [
+            .. booked
+                .Select(transaction => pairDays.TryGetValue(transaction.TransferOutTransactionId ?? transaction.Id, out var pairDay) ? transaction with { Day = pairDay } : transaction)
+                .OrderBy(static transaction => transaction.Day),
+        ];
+    }
+
+    /// <summary>
+    /// A day without a price has the last known one. Only a currency without a quote, the koruna, is worth one.
+    /// </summary>
+    private void UpdatePrices(DateOnly day)
+    {
+        for (var asset = 0; asset < this.assets.Count; asset++)
+        {
+            var rows = this.priceRows[asset];
+
+            for (; this.pricePointers[asset] < rows.Length && rows[this.pricePointers[asset]].Day <= day; this.pricePointers[asset]++)
+                this.closes[asset] = rows[this.pricePointers[asset]].Close;
+        }
+
+        for (var asset = 0; asset < this.assets.Count; asset++)
+        {
+            decimal? czkPrice = this.cash[asset] || this.quote[asset] >= 0 ? 1 : null;
+
+            for (var current = asset; this.quote[current] >= 0; current = this.quote[current])
+                czkPrice *= this.closes[current];
+
+            this.czkPrices[asset] = czkPrice;
+        }
     }
 }

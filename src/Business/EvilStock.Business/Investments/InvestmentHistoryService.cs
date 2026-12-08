@@ -7,9 +7,15 @@ namespace EvilBrains.EvilStock.Business.Investments;
 
 internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, TimeProvider clock) : IInvestmentHistoryService
 {
+    public static readonly DateOnly FirstDay = new(2000, 1, 1);
+
     public async Task<InvestmentHistoryResult> GetInvestmentHistory(IReadOnlyList<Guid>? portfolioIds, DateOnly? from, DateOnly? to, CancellationToken token)
     {
-        var lastDay = to ?? PragueCalendar.Today(clock);
+        var today = PragueCalendar.Today(clock);
+        var lastDay = to ?? today;
+
+        if (from < FirstDay || lastDay > today)
+            return InvestmentHistoryFailure.OutOfRange;
 
         if (from > lastDay)
             return InvestmentHistoryFailure.FromAfterTo;

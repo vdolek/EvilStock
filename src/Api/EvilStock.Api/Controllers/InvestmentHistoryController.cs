@@ -29,13 +29,14 @@ public class InvestmentHistoryController : ControllerBase
         if (result is InvestmentHistoryItem item)
             return this.Ok(item);
 
-        var error = result switch
+        var (field, error) = result switch
         {
-            InvestmentHistoryFailure.FromAfterTo => "The from day must not be after the to day.",
+            InvestmentHistoryFailure.FromAfterTo => (nameof(from), "The from day must not be after the to day."),
+            InvestmentHistoryFailure.OutOfRange => (nameof(to), "The range must lie between 2000-01-01 and today."),
             _ => throw new UnreachableException(),
         };
 
-        this.ModelState.AddModelError(nameof(from), error);
+        this.ModelState.AddModelError(field, error);
 
         return this.ValidationProblem(this.ModelState);
     }

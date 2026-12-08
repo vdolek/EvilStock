@@ -61,10 +61,12 @@ public class InvestmentsApiTests
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
     }
 
-    [Test]
-    public async Task AHistoryEndingBeforeItStartsIsABadRequest()
+    [TestCase("from=2026-01-06&to=2026-01-05")]
+    [TestCase("from=0001-01-01")]
+    [TestCase("to=9999-12-31")]
+    public async Task AHistoryOutsideItsRangeIsABadRequest(string query)
     {
-        using var response = await this.client.GetAsync(new Uri("/api/investment-history?from=2026-01-06&to=2026-01-05", UriKind.Relative));
+        using var response = await this.client.GetAsync(new Uri("/api/investment-history?" + query, UriKind.Relative));
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
     }

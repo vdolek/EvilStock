@@ -53,7 +53,85 @@ public class InvestmentHistoryTests
         {
             Assert.That(history.Days.Single().Value, Is.EqualTo(400m), "only the cash has a price");
             Assert.That(history.AssetsWithoutPrice, Is.EqualTo([Fund]));
+            Assert.That(history.Period.TimeWeightedReturn, Is.Zero, "a day valued without a price has no return");
         }
+    }
+
+    [Test]
+    public void TheFirstPriceOfAHoldingIsNoReturn()
+    {
+        var history = Calculate(
+            [Price(Fund, "2026-01-06", 100), Price(Fund, "2026-01-07", 110)],
+            [.. Bought(Source, "2026-01-05", 10, 100)],
+            [Source],
+            from: null,
+            to: "2026-01-07");
+
+        Assert.That(history.Period.TimeWeightedReturn, Is.EqualTo(0.1).Within(Tolerance), "only the move between two priced days counts");
+    }
+
+    [Test]
+    public void ATransferWithinTheSelectionOverSeveralDaysIsNeverInTransit()
+    {
+        var transferOut = Transaction(Source, "2026-01-06", TransactionKind.TransferOut, (Czk, -1000));
+        var transferIn = Transaction(Target, "2026-01-08", TransactionKind.TransferIn, (Czk, 1000)) with { TransferOutTransactionId = transferOut.Id };
+
+        var history = Calculate(
+            [],
+            [Deposit(Source, "2026-01-05", 1000), transferOut, transferIn],
+            [Source, Target],
+            from: "2026-01-07",
+            to: "2026-01-08");
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(history.Days.Select(static day => day.Value), Is.EqualTo([1000m, 1000m]));
+            Assert.That(history.Period.Profit, Is.Zero);
+        }
+    }
+
+    [Test]
+    public void AnAssetPassedOnTheDayItArrivesKeepsItsCost()
+    {
+        var third = Guid.CreateVersion7();
+
+        var history = Calculate(
+            [Price(Fund, "2026-01-05", 100), Price(Fund, "2026-01-06", 110)],
+            [.. Bought(Source, "2026-01-05", 10, 100), .. Transfer("2026-01-06", Fund, 10, Target, third), .. Transfer("2026-01-06", Fund, 10)],
+            [third],
+            from: null,
+            to: "2026-01-06");
+
+        Assert.That(history.Days[^1].Invested, Is.EqualTo(1000m));
+    }
+
+    [Test]
+    public void OnlyTheUnpairedTransfersOfTheRangeAreCounted()
+    {
+        var history = Calculate(
+            [],
+            [Transaction(Target, "2026-01-05", TransactionKind.TransferIn, (Czk, 100)), Transaction(Target, "2026-01-07", TransactionKind.TransferIn, (Czk, 100))],
+            [Target],
+            "2026-01-06",
+            "2026-01-07");
+
+        Assert.That(history.UnpairedTransfers, Is.EqualTo(1));
+    }
+
+    [Test]
+    public void AFundWithoutQuoteHasNoPrice()
+    {
+        var orphan = Guid.CreateVersion7();
+
+        var history = InvestmentHistory.Calculate(
+            [.. Assets, new HistoryAsset(orphan, AssetKind.Fund, QuoteAssetId: null)],
+            [],
+            [Transaction(Source, "2026-01-05", TransactionKind.TransferIn, (orphan, 10))],
+            new HashSet<Guid> { Source },
+            from: null,
+            new DateOnly(2026, 1, 5));
+
+        Assert.That(history.AssetsWithoutPrice, Is.EqualTo([orphan]), "only the koruna has no quote and a price of one");
     }
 
     [Test]

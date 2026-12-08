@@ -4,6 +4,7 @@ using EvilBrains.EvilStock.Data.Entities;
 using EvilBrains.EvilStock.Domain.Investments;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Npgsql;
 
 namespace EvilBrains.EvilStock.Business.Investments;
 
@@ -35,15 +36,18 @@ internal sealed class AccountService(ApplicationDbContext dbContext, ILogger<Acc
         if (name is null)
             return AccountCreateFailure.InvalidName;
 
-        var exists = await dbContext.Accounts.AnyAsync(account => account.Platform == request.Platform && account.Name == name, token);
-
-        if (exists)
-            return AccountCreateFailure.DuplicateName;
-
         var account = new Account { Platform = request.Platform, Name = name };
 
         dbContext.Accounts.Add(account);
-        await dbContext.SaveChangesAsync(token);
+
+        try
+        {
+            await dbContext.SaveChangesAsync(token);
+        }
+        catch (DbUpdateException exception) when (exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        {
+            return AccountCreateFailure.DuplicateName;
+        }
 
         logger.LogInformation("Account {AccountId} was created", account.Id);
 

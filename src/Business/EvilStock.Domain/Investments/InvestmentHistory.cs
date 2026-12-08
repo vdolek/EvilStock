@@ -27,21 +27,21 @@ public static class InvestmentHistory
 
         // Before the first booked day everything is zero.
         var start = (Deposits: 0m, Withdrawals: 0m, Invested: 0m, Value: 0m);
-        var value = 0m;
+        var (value, complete) = (0m, true);
         var timeWeighted = 1d;
         var flows = new List<(int Offset, decimal Flow)>();
         var days = new List<HistoryDay>();
 
         for (var day = firstBooked; day <= to; day = day.AddDays(1))
         {
-            var (inflow, outflow) = ledger.BookDay(day);
+            var (inflow, outflow) = ledger.BookDay(day, day >= firstDay);
 
             if (day < dayBefore)
                 continue;
 
-            var previousValue = value;
+            var (previousValue, previousComplete) = (value, complete);
 
-            value = ledger.Value(day >= firstDay);
+            (value, complete) = ledger.Value(day >= firstDay);
 
             if (day == dayBefore)
             {
@@ -50,10 +50,10 @@ public static class InvestmentHistory
                 continue;
             }
 
-            // The day's return is cleared of its flows; a day with nothing to grow from has none.
+            // The day's return is cleared of its flows; a day with nothing to grow from, or valued without a price, has none.
             var denominator = previousValue + inflow;
 
-            if (denominator > 0)
+            if (denominator > 0 && complete && previousComplete)
                 timeWeighted *= (double)((value + outflow) / denominator);
 
             if (inflow != outflow)
@@ -101,10 +101,13 @@ public static class InvestmentHistory
 
         var low = -0.9999;
         var high = 1000d;
-        var lowSign = Math.Sign(Excess(low));
+        var lowExcess = Excess(low);
+        var highExcess = Excess(high);
 
-        if (lowSign == Math.Sign(Excess(high)))
+        if (double.IsNaN(lowExcess) || double.IsNaN(highExcess) || Math.Sign(lowExcess) == Math.Sign(highExcess))
             return null;
+
+        var lowSign = Math.Sign(lowExcess);
 
         for (var iteration = 0; iteration < 200; iteration++)
         {
