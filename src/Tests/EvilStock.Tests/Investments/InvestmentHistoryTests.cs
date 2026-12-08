@@ -1,0 +1,310 @@
+using EvilBrains.EvilStock.Domain.Investments;
+
+namespace EvilBrains.EvilStock.Tests.Investments;
+
+public class InvestmentHistoryTests
+{
+    private const double Tolerance = 1e-9;
+
+    private static readonly Guid Czk = Guid.CreateVersion7();
+
+    private static readonly Guid Eur = Guid.CreateVersion7();
+
+    private static readonly Guid Fund = Guid.CreateVersion7();
+
+    private static readonly Guid EuroFund = Guid.CreateVersion7();
+
+    private static readonly Guid Source = Guid.CreateVersion7();
+
+    private static readonly Guid Target = Guid.CreateVersion7();
+
+    private static readonly HistoryAsset[] Assets =
+    [
+        new(Czk, AssetKind.Currency, QuoteAssetId: null),
+        new(Eur, AssetKind.Currency, Czk),
+        new(Fund, AssetKind.Fund, Czk),
+        new(EuroFund, AssetKind.Fund, Eur),
+    ];
+
+    [Test]
+    public void AWeekendHasFridaysPrice()
+    {
+        var history = Calculate(
+            [Price(Fund, "2026-01-08", 100), Price(Fund, "2026-01-09", 110)],
+            [.. Bought(Source, "2026-01-08", 10, 100)],
+            [Source],
+            "2026-01-08",
+            "2026-01-11");
+
+        Assert.That(history.Days.Select(static day => day.Value), Is.EqualTo([1000m, 1100m, 1100m, 1100m]));
+    }
+
+    [Test]
+    public void AnAssetWithoutPriceCountsZeroAndIsReported()
+    {
+        var history = Calculate(
+            [],
+            [Deposit(Source, "2026-01-05", 1000), Buy(Source, "2026-01-05", Fund, 10, 600)],
+            [Source],
+            from: null,
+            to: "2026-01-05");
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(history.Days.Single().Value, Is.EqualTo(400m), "only the cash has a price");
+            Assert.That(history.AssetsWithoutPrice, Is.EqualTo([Fund]));
+        }
+    }
+
+    [Test]
+    public void AFundInEurosIsValuedAtTheDaysRate()
+    {
+        var history = Calculate(
+            [Price(Eur, "2026-01-05", 25), Price(EuroFund, "2026-01-05", 50), Price(Eur, "2026-01-06", 26), Price(EuroFund, "2026-01-06", 55)],
+            [
+                Deposit(Source, "2026-01-05", 2500),
+                Transaction(Source, "2026-01-05", TransactionKind.CurrencyExchange, (Czk, -2500), (Eur, 100)),
+                Transaction(Source, "2026-01-05", TransactionKind.Buy, (Eur, -100), (EuroFund, 2)),
+            ],
+            [Source],
+            from: null,
+            to: "2026-01-06");
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(history.Days.Select(static day => day.Value), Is.EqualTo([2500m, 2860m]));
+            Assert.That(history.Days[^1].Profit, Is.EqualTo(360m));
+        }
+    }
+
+    [Test]
+    public void APartialSaleKeepsTheProfitAndAWithdrawalLowersTheInvestedAmount()
+    {
+        var history = Calculate(
+            [Price(Fund, "2026-01-05", 100), Price(Fund, "2026-01-06", 120)],
+            [
+                .. Bought(Source, "2026-01-05", 10, 100),
+                Transaction(Source, "2026-01-06", TransactionKind.Sell, (Fund, -5), (Czk, 600)),
+                Withdrawal(Source, "2026-01-07", 600),
+            ],
+            [Source],
+            from: null,
+            to: "2026-01-07");
+
+        var last = history.Days[^1];
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(history.Days[1].Value, Is.EqualTo(1200m));
+            Assert.That((last.Value, last.Deposits, last.Withdrawals, last.Invested, last.Profit), Is.EqualTo((600m, 1000m, 600m, 400m, 200m)));
+        }
+    }
+
+    [Test]
+    public void ATransferWithinTheSelectionChangesNothing()
+    {
+        var history = Calculate(
+            [Price(Fund, "2026-01-05", 100), Price(Fund, "2026-01-06", 110)],
+            [.. Bought(Source, "2026-01-05", 10, 100), .. Transfer("2026-01-06", Fund, 10)],
+            [Source, Target],
+            from: null,
+            to: "2026-01-06");
+
+        var last = history.Days[^1];
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That((last.Value, last.Deposits, last.Invested, last.Profit), Is.EqualTo((1100m, 1000m, 1000m, 100m)));
+            Assert.That(history.Period.TimeWeightedReturn, Is.EqualTo(0.1).Within(Tolerance));
+            Assert.That(history.UnpairedTransfers, Is.Zero);
+        }
+    }
+
+    [Test]
+    public void ATransferAcrossTheBoundaryCarriesTheCostAndLeavesTheEarnedProfitBehind()
+    {
+        HistoryPrice[] prices = [Price(Fund, "2026-01-05", 100), Price(Fund, "2026-01-06", 110)];
+        HistoryTransaction[] transactions =
+        [
+            .. Bought(Source, "2026-01-05", 10, 100),
+            Transaction(Source, "2026-01-05", TransactionKind.Dividend, (Czk, 50)),
+            .. Transfer("2026-01-06", Fund, 10),
+        ];
+
+        var source = Calculate(prices, transactions, [Source], from: null, "2026-01-06");
+        var target = Calculate(prices, transactions, [Target], from: null, "2026-01-06");
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That((source.Days[^1].Value, source.Days[^1].Invested, source.Days[^1].Profit), Is.EqualTo((50m, 0m, 50m)), "the dividend stays with the source");
+            Assert.That((target.Days[^1].Value, target.Days[^1].Invested, target.Days[^1].Profit), Is.EqualTo((1100m, 1000m, 100m)), "the gain since the purchase moves along");
+            Assert.That(target.Days[^1].Deposits, Is.Zero, "a transfer is no deposit");
+            Assert.That(target.Period.TimeWeightedReturn, Is.Zero.Within(Tolerance), "the transfer at the day's value is no return");
+            Assert.That(source.Period.TimeWeightedReturn, Is.EqualTo(0.15).Within(Tolerance), "the source earned the dividend and the gain up to the transfer");
+        }
+    }
+
+    [Test]
+    public void AnUnpairedTransferInIsADepositAtTheDaysValue()
+    {
+        var history = Calculate(
+            [Price(Fund, "2026-01-06", 110)],
+            [Transaction(Target, "2026-01-06", TransactionKind.TransferIn, (Fund, 10))],
+            [Target],
+            from: null,
+            to: "2026-01-06");
+
+        var last = history.Days[^1];
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That((last.Deposits, last.Invested, last.Profit), Is.EqualTo((1100m, 1100m, 0m)));
+            Assert.That(history.UnpairedTransfers, Is.EqualTo(1));
+        }
+    }
+
+    [Test]
+    public void ASaleListedBeforeATransferInOfTheSameDayTakesTheTransferredCost()
+    {
+        var transferIn = Transfer("2026-01-06", Fund, 10);
+        var transferBack = Transfer("2026-01-07", Fund, 5, Target, Source);
+
+        var history = Calculate(
+            [Price(Fund, "2026-01-05", 100), Price(Fund, "2026-01-06", 110)],
+            [
+                .. Bought(Source, "2026-01-05", 10, 100),
+                Transaction(Target, "2026-01-06", TransactionKind.Sell, (Fund, -5), (Czk, 550)),
+                .. transferIn,
+                .. transferBack,
+            ],
+            [Target],
+            from: null,
+            to: "2026-01-07");
+
+        Assert.That(history.Days[^1].Invested, Is.EqualTo(500m), "half the cost came in and went back out with half the units");
+    }
+
+    [Test]
+    public void ATransferOfTheWholePortfolioIsItsReturnOfTheDay()
+    {
+        var history = Calculate(
+            [Price(Fund, "2026-01-05", 100), Price(Fund, "2026-01-06", 110)],
+            [.. Bought(Source, "2026-01-05", 10, 100), .. Transfer("2026-01-06", Fund, 10)],
+            [Source],
+            from: null,
+            to: "2026-01-08");
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(history.Days.Select(static day => day.Value), Is.EqualTo([1000m, 0m, 0m, 0m]));
+            Assert.That(history.Period.TimeWeightedReturn, Is.EqualTo(0.1).Within(Tolerance));
+        }
+    }
+
+    [Test]
+    public void ADepositWithinThePeriodIsClearedFromTheTimeWeightedReturn()
+    {
+        var history = Calculate(
+            [Price(Fund, "2026-01-05", 100), Price(Fund, "2026-01-06", 110), Price(Fund, "2026-01-08", 121)],
+            [.. Bought(Source, "2026-01-05", 10, 100), Deposit(Source, "2026-01-07", 1100)],
+            [Source],
+            from: null,
+            to: "2026-01-08");
+
+        Assert.That(history.Period.TimeWeightedReturn, Is.EqualTo((1.1 * 1.05) - 1).Within(Tolerance));
+    }
+
+    [Test]
+    public void TheMoneyWeightedReturnSolvesTheFlows()
+    {
+        // 1000 grows two years at 10 % and 1000 one year: 1210 + 1100 = 2310 = 20 units at 115.5.
+        var grown = Calculate(
+            [Price(Fund, "2024-01-01", 100), Price(Fund, "2025-12-31", 115.5m)],
+            [.. Bought(Source, "2024-01-01", 10, 100), .. Bought(Source, "2024-12-31", 10, 100)],
+            [Source],
+            from: null,
+            to: "2025-12-31");
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(grown.Days[^1].Value, Is.EqualTo(2310m));
+            Assert.That(grown.Period.MoneyWeightedReturnAnnual, Is.EqualTo(0.1).Within(1e-6));
+            Assert.That(grown.Period.MoneyWeightedReturn, Is.EqualTo(Math.Pow(1.1, 731d / 365) - 1).Within(1e-6), "the period of 731 days");
+        }
+    }
+
+    [Test]
+    public void ADayWithAnEmptySelectionHasNoReturn()
+    {
+        var history = Calculate(
+            [],
+            [Deposit(Source, "2026-01-05", 1000), Withdrawal(Source, "2026-01-06", 1000), Deposit(Source, "2026-01-08", 500)],
+            [Source],
+            from: null,
+            to: "2026-01-08");
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(history.Days[2].Value, Is.Zero);
+            Assert.That(history.Period.TimeWeightedReturn, Is.Zero.Within(Tolerance));
+            Assert.That(history.Period.TimeWeightedReturnAnnual, Is.Null, "a period of four days has no annual return");
+        }
+    }
+
+    private static History Calculate(HistoryPrice[] prices, HistoryTransaction[] transactions, Guid[] portfolioIds, string? from, string to)
+    {
+        var fromDay = from is null ? (DateOnly?)null : DateOnly.Parse(from, CultureInfo.InvariantCulture);
+
+        return InvestmentHistory.Calculate(Assets, prices, transactions, portfolioIds.ToHashSet(), fromDay, DateOnly.Parse(to, CultureInfo.InvariantCulture));
+    }
+
+    private static HistoryPrice Price(Guid assetId, string day, decimal close)
+    {
+        return new HistoryPrice(assetId, DateOnly.Parse(day, CultureInfo.InvariantCulture), close);
+    }
+
+    private static HistoryTransaction Transaction(Guid portfolioId, string day, TransactionKind kind, params (Guid AssetId, decimal Quantity)[] entries)
+    {
+        return new HistoryTransaction(
+            Guid.CreateVersion7(),
+            portfolioId,
+            DateOnly.Parse(day, CultureInfo.InvariantCulture),
+            kind,
+            TransferOutTransactionId: null,
+            [.. entries.Select(static entry => new HistoryEntry(entry.AssetId, entry.Quantity))]);
+    }
+
+    private static HistoryTransaction Deposit(Guid portfolioId, string day, decimal amount)
+    {
+        return Transaction(portfolioId, day, TransactionKind.Deposit, (Czk, amount));
+    }
+
+    private static HistoryTransaction Withdrawal(Guid portfolioId, string day, decimal amount)
+    {
+        return Transaction(portfolioId, day, TransactionKind.Withdrawal, (Czk, -amount));
+    }
+
+    private static HistoryTransaction Buy(Guid portfolioId, string day, Guid assetId, decimal quantity, decimal paid)
+    {
+        return Transaction(portfolioId, day, TransactionKind.Buy, (Czk, -paid), (assetId, quantity));
+    }
+
+    /// <summary>
+    /// A deposit of the price and a buy of the fund for it.
+    /// </summary>
+    private static HistoryTransaction[] Bought(Guid portfolioId, string day, decimal quantity, decimal price)
+    {
+        return [Deposit(portfolioId, day, quantity * price), Buy(portfolioId, day, Fund, quantity, quantity * price)];
+    }
+
+    /// <summary>
+    /// The paired transfer in comes first, so the order of the source never matters.
+    /// </summary>
+    private static IReadOnlyList<HistoryTransaction> Transfer(string day, Guid assetId, decimal quantity, Guid? fromPortfolioId = null, Guid? toPortfolioId = null)
+    {
+        var transferOut = Transaction(fromPortfolioId ?? Source, day, TransactionKind.TransferOut, (assetId, -quantity));
+        var transferIn = Transaction(toPortfolioId ?? Target, day, TransactionKind.TransferIn, (assetId, quantity)) with { TransferOutTransactionId = transferOut.Id };
+
+        return [transferIn, transferOut];
+    }
+}

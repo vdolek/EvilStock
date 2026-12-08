@@ -1,0 +1,8 @@
+namespace EvilBrains.EvilStock.Domain.Investments;
+
+/// <summary>
+/// The days and the period of a selection; <c>AssetsWithoutPrice</c> lists what it held on a day of the range with no
+/// price to value it, <c>UnpairedTransfers</c> counts its transfers taken as a deposit or a withdrawal for want of
+/// their other side.
+/// </summary>
+public sealed record History(IReadOnlyList<HistoryDay> Days, HistoryPeriod Period, IReadOnlyList<Guid> AssetsWithoutPrice, int UnpairedTransfers);

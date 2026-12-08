@@ -1,0 +1,318 @@
+using System.Diagnostics;
+
+namespace EvilBrains.EvilStock.Domain.Investments;
+
+/// <summary>
+/// Quantities and costs of every portfolio, booked day by day, and the totals of the selection. Every portfolio is
+/// booked, so a transfer across the selection's boundary carries its cost from the other side.
+/// </summary>
+internal sealed class InvestmentLedger
+{
+    private readonly IReadOnlyList<HistoryAsset> assets;
+
+    private readonly Dictionary<Guid, int> assetIndex;
+
+    private readonly bool[] cash;
+
+    private readonly int[] quote;
+
+    private readonly HistoryPrice[][] priceRows;
+
+    private readonly int[] pricePointers;
+
+    private readonly decimal?[] closes;
+
+    private readonly decimal?[] czkPrices;
+
+    private readonly List<HistoryTransaction> transactions;
+
+    private readonly IReadOnlySet<Guid> portfolioIds;
+
+    private readonly Dictionary<Guid, int> portfolioIndex;
+
+    private readonly Dictionary<Guid, Guid> transferOutPortfolios;
+
+    private readonly Dictionary<Guid, Guid> transferInPortfolios;
+
+    // The cost each paired transfer out took away, by asset, for its transfer in to bring.
+    private readonly Dictionary<Guid, Dictionary<int, decimal>> transferredCosts = [];
+
+    private readonly decimal[][] quantities;
+
+    private readonly decimal[][] costs;
+
+    private readonly SortedSet<int> withoutPrice = [];
+
+    private int next;
+
+    public InvestmentLedger(IReadOnlyList<HistoryAsset> assets, IReadOnlyList<HistoryPrice> prices, IReadOnlyList<HistoryTransaction> transactions, IReadOnlySet<Guid> portfolioIds, DateOnly to)
+    {
+        this.assets = assets;
+        this.portfolioIds = portfolioIds;
+
+        var indexOfAsset = assets
+            .Select(static (asset, index) => (asset.Id, index))
+            .ToDictionary(static pair => pair.Id, static pair => pair.index);
+
+        this.assetIndex = indexOfAsset;
+        this.cash = [.. assets.Select(static asset => asset.Kind == AssetKind.Currency)];
+        this.quote = [.. assets.Select(asset => asset.QuoteAssetId is { } quoteAssetId ? indexOfAsset[quoteAssetId] : -1)];
+
+        var priceLookup = prices
+            .Where(price => price.Day <= to)
+            .ToLookup(price => indexOfAsset[price.AssetId]);
+
+        this.priceRows = [.. assets.Select((_, asset) => priceLookup[asset].OrderBy(static price => price.Day).ToArray())];
+        this.pricePointers = new int[assets.Count];
+        this.closes = new decimal?[assets.Count];
+        this.czkPrices = new decimal?[assets.Count];
+
+        // The state is taken at the end of the day: within it the kind sets the order, never the source.
+        this.transactions = [
+            .. transactions
+                .Where(transaction => transaction.Day <= to)
+                .OrderBy(static transaction => transaction.Day)
+                .ThenBy(static transaction => Rank(transaction.Kind)),
+        ];
+
+        this.portfolioIndex = this.transactions
+            .Select(static transaction => transaction.PortfolioId)
+            .Distinct()
+            .Select(static (portfolioId, index) => (portfolioId, index))
+            .ToDictionary(static pair => pair.portfolioId, static pair => pair.index);
+
+        this.transferOutPortfolios = this.transactions
+            .Where(static transaction => transaction.Kind == TransactionKind.TransferOut)
+            .ToDictionary(static transaction => transaction.Id, static transaction => transaction.PortfolioId);
+
+        var outPortfolios = this.transferOutPortfolios;
+
+        this.transferInPortfolios = this.transactions
+            .Where(transaction => transaction.Kind == TransactionKind.TransferIn
+                && transaction.TransferOutTransactionId is { } transferOutTransactionId
+                && outPortfolios.ContainsKey(transferOutTransactionId))
+            .ToDictionary(static transaction => transaction.TransferOutTransactionId!.Value, static transaction => transaction.PortfolioId);
+
+        this.quantities = [.. this.portfolioIndex.Select(_ => new decimal[assets.Count])];
+        this.costs = [.. this.portfolioIndex.Select(_ => new decimal[assets.Count])];
+    }
+
+    public DateOnly? FirstDay => this.transactions.Count > 0 ? this.transactions[0].Day : null;
+
+    public DateOnly? FirstSelectedDay => this.transactions.Find(transaction => this.portfolioIds.Contains(transaction.PortfolioId))?.Day;
+
+    public decimal Deposits { get; private set; }
+
+    public decimal Withdrawals { get; private set; }
+
+    public decimal Invested { get; private set; }
+
+    public int UnpairedTransfers { get; private set; }
+
+    public IReadOnlyList<Guid> AssetsWithoutPrice => [.. this.withoutPrice.Select(asset => this.assets[asset].Id)];
+
+    /// <summary>
+    /// Books the day's transactions after its prices; answers what came into and went out of the selection, at its value of the day.
+    /// </summary>
+    public (decimal Inflow, decimal Outflow) BookDay(DateOnly day)
+    {
+        // A day without a price has the last known one.
+        for (var asset = 0; asset < this.assets.Count; asset++)
+        {
+            var rows = this.priceRows[asset];
+
+            for (; this.pricePointers[asset] < rows.Length && rows[this.pricePointers[asset]].Day <= day; this.pricePointers[asset]++)
+                this.closes[asset] = rows[this.pricePointers[asset]].Close;
+        }
+
+        for (var asset = 0; asset < this.assets.Count; asset++)
+        {
+            decimal? czkPrice = 1;
+
+            for (var current = asset; this.quote[current] >= 0; current = this.quote[current])
+                czkPrice *= this.closes[current];
+
+            this.czkPrices[asset] = czkPrice;
+        }
+
+        decimal inflow = 0;
+        decimal outflow = 0;
+
+        for (; this.next < this.transactions.Count && this.transactions[this.next].Day == day; this.next++)
+        {
+            var (transactionInflow, transactionOutflow) = this.Book(this.transactions[this.next]);
+
+            inflow += transactionInflow;
+            outflow += transactionOutflow;
+        }
+
+        return (inflow, outflow);
+    }
+
+    /// <summary>
+    /// The value of the selection at the last booked day; an asset held without a price counts zero and is noted when <paramref name="noteWithoutPrice"/>.
+    /// </summary>
+    public decimal Value(bool noteWithoutPrice)
+    {
+        decimal value = 0;
+
+        foreach (var (portfolioId, portfolio) in this.portfolioIndex)
+        {
+            if (!this.portfolioIds.Contains(portfolioId))
+                continue;
+
+            for (var asset = 0; asset < this.assets.Count; asset++)
+            {
+                var quantity = this.quantities[portfolio][asset];
+
+                if (quantity == 0)
+                    continue;
+
+                if (this.czkPrices[asset] is { } czkPrice)
+                    value += quantity * czkPrice;
+                else if (noteWithoutPrice)
+                    this.withoutPrice.Add(asset);
+            }
+        }
+
+        return value;
+    }
+
+    private static int Rank(TransactionKind kind)
+    {
+        // What adds or is neutral first, then transfers out, transfers in, and what takes away last.
+        return kind switch
+        {
+            TransactionKind.Deposit or TransactionKind.Buy or TransactionKind.CurrencyExchange or TransactionKind.Dividend or TransactionKind.CapitalReturn => 0,
+            TransactionKind.TransferOut => 1,
+            TransactionKind.TransferIn => 2,
+            TransactionKind.Sell or TransactionKind.Withdrawal or TransactionKind.Fee => 3,
+            _ => throw new UnreachableException(),
+        };
+    }
+
+    private (decimal Inflow, decimal Outflow) Book(HistoryTransaction transaction)
+    {
+        Guid? pairedTransferOutId = transaction.Kind == TransactionKind.TransferIn
+            && transaction.TransferOutTransactionId is { } transferOutTransactionId
+            && this.transferOutPortfolios.ContainsKey(transferOutTransactionId)
+                ? transferOutTransactionId
+                : null;
+
+        var (market, costMoved) = this.BookEntries(transaction, pairedTransferOutId);
+
+        if (!this.portfolioIds.Contains(transaction.PortfolioId))
+            return (0, 0);
+
+        var otherPortfolioId = transaction.Kind switch
+        {
+            TransactionKind.TransferOut => this.transferInPortfolios.TryGetValue(transaction.Id, out var transferInPortfolioId) ? transferInPortfolioId : (Guid?)null,
+            TransactionKind.TransferIn => pairedTransferOutId is { } transferOutId ? this.transferOutPortfolios[transferOutId] : null,
+            TransactionKind.Deposit or TransactionKind.Withdrawal or TransactionKind.Buy or TransactionKind.Sell or TransactionKind.CurrencyExchange
+                or TransactionKind.Dividend or TransactionKind.CapitalReturn or TransactionKind.Fee => null,
+            _ => throw new UnreachableException(),
+        };
+        var transfer = transaction.Kind is TransactionKind.TransferOut or TransactionKind.TransferIn;
+
+        if (transfer && otherPortfolioId is null)
+            this.UnpairedTransfers++;
+
+        // A transfer within the selection changes nothing; an unpaired one is a deposit or a withdrawal at its value of the day.
+        if (transfer && otherPortfolioId is { } other && this.portfolioIds.Contains(other))
+            return (0, 0);
+
+        var (deposit, withdrawal, inflow, outflow, invested) = transaction.Kind switch
+        {
+            TransactionKind.Deposit => (market, 0m, market, 0m, market),
+            TransactionKind.TransferIn when otherPortfolioId is null => (market, 0m, market, 0m, market),
+            TransactionKind.Withdrawal => (0m, market, 0m, market, -market),
+            TransactionKind.TransferOut when otherPortfolioId is null => (0m, market, 0m, market, -market),
+            TransactionKind.TransferIn => (0m, 0m, market, 0m, costMoved),
+            TransactionKind.TransferOut => (0m, 0m, 0m, market, -costMoved),
+            TransactionKind.Buy or TransactionKind.Sell or TransactionKind.CurrencyExchange or TransactionKind.Dividend
+                or TransactionKind.CapitalReturn or TransactionKind.Fee => (0m, 0m, 0m, 0m, 0m),
+            _ => throw new UnreachableException(),
+        };
+
+        this.Deposits += deposit;
+        this.Withdrawals += withdrawal;
+        this.Invested += invested;
+
+        return (inflow, outflow);
+    }
+
+    /// <summary>
+    /// Moves the quantities and costs; answers the value of the day of every entry and the cost that came or went with them.
+    /// </summary>
+    private (decimal Market, decimal CostMoved) BookEntries(HistoryTransaction transaction, Guid? pairedTransferOutId)
+    {
+        var portfolio = this.portfolioIndex[transaction.PortfolioId];
+        var quantity = this.quantities[portfolio];
+        var cost = this.costs[portfolio];
+
+        var transferred = pairedTransferOutId is { } transferOutId ? this.transferredCosts.GetValueOrDefault(transferOutId) : null;
+        var taken = transaction.Kind == TransactionKind.TransferOut && this.transferInPortfolios.ContainsKey(transaction.Id)
+            ? new Dictionary<int, decimal>()
+            : null;
+
+        decimal market = 0;
+        decimal costMoved = 0;
+
+        foreach (var entry in transaction.Entries)
+        {
+            var asset = this.assetIndex[entry.AssetId];
+            var entryMarket = Math.Abs(entry.Quantity) * (this.czkPrices[asset] ?? 0);
+
+            market += entryMarket;
+
+            if (this.cash[asset])
+            {
+                // Cash carries no cost; it moves at its value of the day.
+                costMoved += entryMarket;
+            }
+            else if (entry.Quantity < 0)
+            {
+                var held = quantity[asset];
+                var share = held > -entry.Quantity ? cost[asset] * -entry.Quantity / held : cost[asset];
+
+                cost[asset] -= share;
+                costMoved += share;
+
+                taken?[asset] = taken.GetValueOrDefault(asset) + share;
+            }
+            else if (entry.Quantity > 0)
+            {
+                // A buy carries one asset, which takes the whole payment; a dividend in kind costs nothing.
+                var added = transaction.Kind switch
+                {
+                    TransactionKind.Buy => this.Paid(transaction),
+                    TransactionKind.Deposit => entryMarket,
+                    TransactionKind.TransferIn => transferred?.GetValueOrDefault(asset, entryMarket) ?? entryMarket,
+                    TransactionKind.Withdrawal or TransactionKind.Sell or TransactionKind.CurrencyExchange or TransactionKind.Dividend
+                        or TransactionKind.CapitalReturn or TransactionKind.Fee or TransactionKind.TransferOut => 0,
+                    _ => throw new UnreachableException(),
+                };
+
+                cost[asset] += added;
+                costMoved += added;
+            }
+
+            quantity[asset] += entry.Quantity;
+        }
+
+        if (taken is not null)
+            this.transferredCosts[transaction.Id] = taken;
+
+        return (market, costMoved);
+    }
+
+    /// <summary>
+    /// The value of the day of the cash a transaction gives away.
+    /// </summary>
+    private decimal Paid(HistoryTransaction transaction)
+    {
+        return transaction.Entries
+            .Where(entry => this.cash[this.assetIndex[entry.AssetId]] && entry.Quantity < 0)
+            .Sum(entry => -entry.Quantity * (this.czkPrices[this.assetIndex[entry.AssetId]] ?? 0));
+    }
+}
