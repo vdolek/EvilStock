@@ -12,9 +12,33 @@
         [routerLinkActiveOptions]="{ exact: true }"
         ><app-icon name="message" />Pozdravy</a
       >
+      <a routerLink="/settings" routerLinkActive="active" ariaCurrentWhenActive="page"
+        ><app-icon name="settings" />Nastavení</a
+      >
     </nav>
+    <div class="account">
+      <span class="email"><app-icon name="user" />{{ session.user()?.email }}</span>
+      <button
+        appButton
+        type="button"
+        variant="ghost"
+        icon="logout-2"
+        aria-label="Odhlásit"
+        [small]="true"
+        [busy]="signingOut()"
+        [disabled]="signingOut()"
+        (click)="signOut()"
+      >
+        <span class="sign-out-text">Odhlásit</span>
+      </button>
+    </div>
   </div>
 </header>
 <main class="main">
+  @if (signOutFailed()) {
+    <app-alert class="sign-out-failed" tone="error"
+      >Odhlášení se nepodařilo, zůstáváte přihlášeni. Zkuste to znovu.</app-alert
+    >
+  }
   <router-outlet />
 </main>

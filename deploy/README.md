@@ -39,12 +39,15 @@ Settings come from `appsettings.json`, overridden by environment variables with 
 - `Database__MigrateOnStartup` (default `true`) — apply pending migrations before serving.
 - `Hosting__BehindReverseProxy`, `Hosting__KnownProxyNetworks`, `Hosting__HttpsRedirection` — below.
 - `AllowedHosts` (top-level key, default `*`) — the hosts the application answers to; any other gets 400.
+- `Auth__Jwt__Key` (no default, secret) — at least 32 characters; signs the access tokens. Every replica uses the same key; after a change each session renews its access token on its next request.
+- `Auth__Seed__Email`, `Auth__Seed__Password` (no default) — the user created at start while the database holds none. The password has 12 to 128 characters. An existing user is never changed; the password changes in the application.
+- `Auth__Jwt__AccessTokenExpiration`, `Auth__RefreshToken__*`, `Auth__Lockout__*` — the sign-in lifetimes and the lockout; `appsettings.json` holds the defaults.
 
 ## Reverse proxy
 
 Three keys under `EvilBrains:EvilStock:Hosting` adapt the pipeline to what sits in front of it:
 
-- `BehindReverseProxy` (default `false`) calls `UseForwardedHeaders` first, honouring `X-Forwarded-For` and `X-Forwarded-Proto`, with `KnownProxies` cleared, `KnownIPNetworks` set to `KnownProxyNetworks` and `ForwardLimit = 1`. Without `KnownProxyNetworks` the single trusted hop is the whole defence: a deployment that turns it on must not be reachable except through that proxy.
+- `BehindReverseProxy` (default `false`) calls `UseForwardedHeaders` first, honouring `X-Forwarded-For` and `X-Forwarded-Proto`, with `KnownProxies` cleared, `KnownIPNetworks` set to `KnownProxyNetworks` and `ForwardLimit = 1`. It needs `KnownProxyNetworks`; without it the host does not start.
 - `KnownProxyNetworks` (default empty) lists CIDR ranges, such as `10.244.0.0/16`. With `BehindReverseProxy` on, forwarded headers are honoured only from an address in them. As environment variables its entries are `EvilBrains__EvilStock__Hosting__KnownProxyNetworks__0`, `__1` and so on; a single value without an index stops the host at startup, as does a malformed range.
 - `HttpsRedirection` (default `true`) turns `UseHttpsRedirection` off where something in front already redirects. `/health/*` is excluded from redirection either way.
 
@@ -63,6 +66,7 @@ The host keeps no state of its own, so any number of replicas can run behind one
 
 - Every replica migrates on startup. EF Core holds a database lock while migrating; replicas starting together wait for each other, and the later ones find nothing to apply.
 - The alternative is `Database__MigrateOnStartup=false` on every replica and a separate rollout step that applies the idempotent `database.sql` CI publishes as an artifact (`dotnet r generate-sql-script` builds the same file locally).
+- The limits on sign-in attempts per client address (an IPv4 address or an IPv6 /64) are counted in each replica, so N replicas allow N times the attempts; the lockout of an e-mail for a client address is shared through the database.
 - Startup and liveness probes call `/health/live`, so the startup probe allows the slowest migration. Readiness calls `/health/ready`.
 
 ## Telemetry

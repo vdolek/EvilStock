@@ -54,6 +54,7 @@ Obrazovka se skládá z komponent v `src/app/ui/`. Vlastní styl stránky jen ro
 - `app-field` — popisek, ovládací prvek a pod ním nápověda, kterou při neplatné hodnotě nahradí
   chyba s ikonou. Povinné pole značí hvězdička.
 - `app-input-frame` — rámeček pole s ikonou na začátku a volitelným tlačítkem na konci.
+- `app-password-toggle` — tlačítko na konci pole s heslem, které heslo ukáže a znovu skryje.
 - `app-alert` — hláška v tónu chyba, varování, úspěch nebo informace, s ikonou tónu. Chybu čtečka
   oznámí hned, ostatní tóny zdvořile.
 - `app-empty-state` — ikona, věta a volitelná výzva k akci.

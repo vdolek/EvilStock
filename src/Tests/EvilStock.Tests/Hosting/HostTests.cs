@@ -76,4 +76,15 @@ public class HostTests
     {
         return response.Headers.TryGetValues(name, out var values) ? string.Join(", ", values) : null;
     }
+
+    [Test]
+    public async Task ABehindTheProxyHostWithoutTheProxyRangeDoesNotStart()
+    {
+        var connectionString = await TestDatabase.CreateMigratedDatabase("host_proxy");
+        await using var unguarded = new EvilStockHost(
+            connectionString,
+            overrides: new Dictionary<string, string?>(StringComparer.Ordinal) { ["EvilBrains:EvilStock:Hosting:BehindReverseProxy"] = "true" });
+
+        Assert.That(unguarded.CreateClient, Throws.InstanceOf<Microsoft.Extensions.Options.OptionsValidationException>(), "without a range any caller could name its own address");
+    }
 }

@@ -1,7 +1,10 @@
 using System.Reflection;
+using System.Threading.RateLimiting;
 using EvilBrains.EvilStock.Api;
+using EvilBrains.EvilStock.Api.Auth;
 using EvilBrains.EvilStock.Api.HealthChecks;
 using EvilBrains.EvilStock.Business;
+using EvilBrains.EvilStock.Business.Auth;
 using EvilBrains.EvilStock.Data;
 using EvilBrains.EvilStock.Host;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -44,10 +47,15 @@ if (!generatingOpenApi)
     builder.Services
         .AddOptions<DataOptions>()
         .ValidateOnStart();
+
+    builder.Services
+        .AddOptions<AuthOptions>()
+        .ValidateOnStart();
 }
 
 builder.Services.AddEvilStockBusiness();
 builder.Services.AddEvilStockApi();
+builder.Services.AddEvilStockAuth();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddProblemDetails();
 
@@ -72,6 +80,50 @@ builder.Services
             // With no known proxy network this is the whole defence: only the proxy's own entry is read.
             options.ForwardLimit = 1;
         });
+
+// Per client address; the account lockout is the other half.
+var loginWindow = new FixedWindowRateLimiterOptions { PermitLimit = 5, Window = TimeSpan.FromMinutes(1) };
+var refreshWindow = new FixedWindowRateLimiterOptions { PermitLimit = 60, Window = TimeSpan.FromMinutes(1) };
+var authWindow = new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1) };
+
+// Only the /api/auth calls a caller can make expensive; nothing else, probes included.
+builder.Services.AddRateLimiter(
+    options =>
+    {
+        options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+
+        options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(
+            context =>
+            {
+                var path = context.Request.Path;
+                var address = ClientPartition.Of(context.Connection.RemoteIpAddress);
+
+                // Ahead of the prefix below, which would otherwise take both.
+                if (path.StartsWithSegments(AuthRoutes.LoginPath, StringComparison.OrdinalIgnoreCase))
+                    return RateLimitPartition.GetFixedWindowLimiter("login|" + address, _ => loginWindow);
+
+                if (path.StartsWithSegments(AuthRoutes.RefreshPath, StringComparison.OrdinalIgnoreCase))
+                    return RateLimitPartition.GetFixedWindowLimiter("refresh|" + address, _ => refreshWindow);
+
+                // Every page load asks who is signed in; it reads only the access token.
+                if (path.StartsWithSegments(AuthRoutes.SignedInUserPath, StringComparison.OrdinalIgnoreCase))
+                    return RateLimitPartition.GetNoLimiter("unlimited");
+
+                if (path.StartsWithSegments(AuthRoutes.Path, StringComparison.OrdinalIgnoreCase))
+                    return RateLimitPartition.GetFixedWindowLimiter("auth|" + address, _ => authWindow);
+
+                return RateLimitPartition.GetNoLimiter("unlimited");
+            });
+
+        options.OnRejected = static (context, _) =>
+        {
+            // Rounded up: truncation would answer a sub-second remainder with "Retry-After: 0".
+            if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter))
+                context.HttpContext.Response.Headers.RetryAfter = ((int)Math.Ceiling(retryAfter.TotalSeconds)).ToString(CultureInfo.InvariantCulture);
+
+            return ValueTask.CompletedTask;
+        };
+    });
 
 if (!builder.Environment.IsDevelopment())
     builder.Services.Configure<ConsoleLoggerOptions>(static options => options.FormatterName = ConsoleFormatterNames.Json);
@@ -132,6 +184,12 @@ if (database.MigrateOnStartup && !generatingOpenApi)
     }
 }
 
+if (!generatingOpenApi)
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    await scope.ServiceProvider.GetRequiredService<IAuthService>().SeedUser(CancellationToken.None);
+}
+
 if (hosting.BehindReverseProxy)
     app.UseForwardedHeaders();
 
@@ -155,12 +213,23 @@ if (hosting.HttpsRedirection)
         static branch => branch.UseHttpsRedirection());
 }
 
-app.MapStaticAssets();
+// Ahead of routing, rate limiting and authentication: a rejected write signs nobody in.
+app.UseMiddleware<CrossSiteWriteMiddleware>();
+
+app.UseRouting();
+
+// Behind the forwarded headers, so a partition is the caller's address rather than the proxy's.
+app.UseRateLimiter();
+app.UseAuthentication();
+app.UseAuthorization();
+
+// Anonymous: the sign-in page needs the app's files.
+app.MapStaticAssets().AllowAnonymous();
 app.MapEvilStockApi();
 
 if (app.Environment.IsDevelopment())
     app.MapEvilStockApiReference(apiReferencePath);
 
-app.MapFallbackToFile("index.html");
+app.MapFallbackToFile("index.html").AllowAnonymous();
 
 await app.RunAsync();

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Přihlášení – EvilStock</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;family=Space+Grotesk:wght@600;700&amp;display=swap">
+<style>
+body{margin:0;font-family:'Inter',system-ui,sans-serif;font-feature-settings:'tnum' 1,'cv11' 1}
+a{color:#A99BFF;text-decoration:none}a:hover{color:#C7BEFF}
+input::placeholder{color:#5E6878}
+</style>
+</head>
+<body>
+<div style="width:1440px;height:900px;box-sizing:border-box;position:relative;overflow:hidden;background:#090C12;color:#E7ECF3;display:flex;align-items:center;justify-content:center">
+  <div aria-hidden="true" style="position:absolute;inset:0;background-image:linear-gradient(#141A25 1px,transparent 1px),linear-gradient(90deg,#141A25 1px,transparent 1px);background-size:48px 48px;opacity:0.55"></div>
+  <svg aria-hidden="true" width="1440" height="900" viewBox="0 0 1440 900" style="position:absolute;inset:0" fill="none">
+    <path d="M0 700 L120 680 L200 690 L290 640 L380 655 L470 600 L560 615 L650 560 L740 575 L830 520 L920 540 L1010 470 L1100 490 L1190 420 L1280 440 L1370 380 L1440 360" stroke="#6A55F5" stroke-opacity="0.35" stroke-width="2"></path>
+    <path d="M0 700 L120 680 L200 690 L290 640 L380 655 L470 600 L560 615 L650 560 L740 575 L830 520 L920 540 L1010 470 L1100 490 L1190 420 L1280 440 L1370 380 L1440 360 L1440 900 L0 900 Z" fill="#6A55F5" fill-opacity="0.05"></path>
+  </svg>
+
+  <div style="position:relative;width:400px;display:flex;flex-direction:column;align-items:center;gap:28px">
+    <div style="display:flex;align-items:center;gap:12px">
+      <span style="width:44px;height:44px;border-radius:12px;background:#6A55F5;display:flex;align-items:center;justify-content:center">
+        <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"></path><path d="M14 7h7v7"></path></svg>
+      </span>
+      <span style="font-family:'Space Grotesk',sans-serif;font-size:26px;font-weight:700;letter-spacing:-0.02em">EvilStock</span>
+    </div>
+
+    <form style="width:100%;box-sizing:border-box;padding:32px;border-radius:16px;background:#10151E;border:1px solid #222A39;box-shadow:0 24px 60px rgba(0,0,0,0.45);display:flex;flex-direction:column;gap:20px">
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <h1 style="margin:0;font-size:22px;font-weight:600;letter-spacing:-0.01em">Přihlášení</h1>
+        <p style="margin:0;font-size:14px;color:#8D97A8">Přehled majetku v čase.</p>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <label for="email" style="font-size:13px;font-weight:500;color:#B7C0CE">E-mail</label>
+        <div style="display:flex;align-items:center;gap:10px;height:42px;padding:0 12px;border-radius:10px;background:#0B0F16;border:1px solid #2A3344">
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7D879A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"></path><path d="M3 7l9 6 9-6"></path></svg>
+          <input id="email" type="email" placeholder="jmeno@example.com" style="flex:1;min-width:0;border:0;outline:0;background:transparent;color:#E7ECF3;font:inherit;font-size:14px">
+        </div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <label for="password" style="font-size:13px;font-weight:500;color:#B7C0CE">Heslo</label>
+        <div style="display:flex;align-items:center;gap:10px;height:42px;padding:0 4px 0 12px;border-radius:10px;background:#0B0F16;border:1px solid #6A55F5;box-shadow:0 0 0 3px rgba(106,85,245,0.28)">
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7D879A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-6z"></path><path d="M8 11V7a4 4 0 1 1 8 0v4"></path></svg>
+          <input id="password" type="password" value="heslo123456789" style="flex:1;min-width:0;border:0;outline:0;background:transparent;color:#E7ECF3;font:inherit;font-size:14px;letter-spacing:0.1em">
+          <button type="button" aria-label="Zobrazit heslo" style="width:34px;height:34px;border:0;border-radius:8px;background:transparent;display:flex;align-items:center;justify-content:center;cursor:pointer">
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8D97A8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0-4 0"></path><path d="M21 12c-2.4 4-5.4 6-9 6s-6.6-2-9-6c2.4-4 5.4-6 9-6s6.6 2 9 6"></path></svg>
+          </button>
+        </div>
+      </div>
+
+      <button type="submit" style="height:44px;border:0;border-radius:10px;background:#6A55F5;color:#FFFFFF;font:inherit;font-size:15px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer">
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 8V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h7a2 2 0 0 0 2-2v-2"></path><path d="M20 12H8"></path><path d="M17 9l3 3-3 3"></path></svg>
+        Přihlásit se
+      </button>
+    </form>
+
+    <p style="margin:0;font-size:12px;color:#7A8496;display:flex;align-items:center;gap:6px">
+      <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7A8496" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a12 12 0 0 0 8.5 3A12 12 0 0 1 12 21 12 12 0 0 1 3.5 6 12 12 0 0 0 12 3"></path></svg>
+      Přihlášení vydrží 30 dní od posledního použití
+    </p>
+  </div>
+</div>
+</body>
+</html>

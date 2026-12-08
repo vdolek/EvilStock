@@ -1,0 +1,33 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.password {
+  max-width: var(--form-width);
+}
+
+.outcome {
+  margin-bottom: var(--space-4);
+}
+
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.account-name {
+  display: none;
+}
+
+.submit {
+  align-self: flex-start;
+}
+
+@media (max-width: 40rem) {
+  .submit {
+    align-self: stretch;
+  }
+}

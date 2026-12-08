@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Změna hesla – EvilStock</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;family=Space+Grotesk:wght@700&amp;display=swap">
+<style>
+body{margin:0;font-family:'Inter',system-ui,sans-serif;font-feature-settings:'tnum' 1}
+a{color:#A99BFF;text-decoration:none}a:hover{color:#C7BEFF}
+input::placeholder{color:#7A8496}
+.mono{font-family:'JetBrains Mono',monospace}
+</style>
+</head>
+<body>
+<div style="width:1440px;height:900px;box-sizing:border-box;background:#090C12;color:#E7ECF3;display:flex;flex-direction:column">
+<header style="height:60px;flex:none;box-sizing:border-box;padding:0 144px;display:flex;align-items:center;gap:32px;background:#0D1119;border-bottom:1px solid #222A39">
+<a href="#" style="display:flex;align-items:center;gap:10px;color:#E7ECF3"><span style="width:30px;height:30px;border-radius:10px;background:#6A55F5;color:#FFF;display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"></path><path d="M14 7h7v7"></path></svg></span><span style="font-family:'Space Grotesk',sans-serif;font-size:19px;font-weight:700;letter-spacing:-0.02em">EvilStock</span></a>
+<nav aria-label="Hlavní navigace" style="display:flex;gap:4px;font-size:14px;font-weight:500">
+<a href="#" style="display:flex;align-items:center;gap:8px;height:36px;padding:0 12px;border-radius:10px;color:#8D97A8"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 9h8"></path><path d="M8 13h6"></path><path d="M18 4a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-5l-5 3v-3H6a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3h12"></path></svg>Pozdravy</a>
+<a href="#" aria-current="page" style="display:flex;align-items:center;gap:8px;height:36px;padding:0 12px;border-radius:10px;background:#1A2030;color:#E7ECF3"><span style="color:#A99BFF;display:flex"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 0 0-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 0 0-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 0 0-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 0 0-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 0 0 1.066-2.573c-.94-1.543.826-3.31 2.37-2.37c1 .608 2.296.07 2.572-1.065"></path><path d="M9 12a3 3 0 1 0 6 0a3 3 0 0 0-6 0"></path></svg></span>Nastavení</a>
+</nav>
+<div style="margin-left:auto;display:flex;align-items:center;gap:12px;font-size:13px;color:#8D97A8">
+<span style="display:flex;align-items:center;gap:8px"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0-8 0"></path><path d="M6 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"></path></svg>jmeno@example.com</span>
+<button type="button" style="height:36px;padding:0 12px;border-radius:10px;border:1px solid #2A3344;background:#161C27;color:#E7ECF3;font:inherit;font-size:13px;font-weight:500;display:flex;align-items:center;gap:8px"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 8V6a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-7a2 2 0 0 1-2-2v-2"></path><path d="M15 12H3l3-3"></path><path d="M6 15l-3-3"></path></svg>Odhlásit</button>
+</div>
+</header>
+<main style="width:1152px;margin:0 auto;padding:32px 0;display:flex;flex-direction:column;gap:24px">
+<div style="display:flex;flex-direction:column;gap:4px"><h1 style="margin:0;font-size:28px;font-weight:600;letter-spacing:-0.02em">Nastavení</h1><p style="margin:0;font-size:14px;color:#8D97A8">Účet jmeno@example.com</p></div>
+<section style="width:560px;border-radius:14px;background:#10151E;border:1px solid #222A39;overflow:hidden">
+<h2 style="margin:0;padding:16px 20px;font-size:18px;font-weight:600;border-bottom:1px solid #222A39">Změna hesla</h2>
+<div style="padding:20px;display:flex;flex-direction:column;gap:16px">
+<div role="status" style="display:flex;gap:10px;padding:12px 14px;border-radius:10px;background:#0F2A20;border:1px solid #1D5440;color:#9BE8C4;font-size:13px;line-height:1.45"><span style="color:#2FD08A;display:flex"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0"></path><path d="M9 12l2 2 4-4"></path></svg></span>Heslo je změněné. Přihlášení na ostatních zařízeních jsme ukončili.</div>
+<form style="display:flex;flex-direction:column;gap:16px">
+<div style="display:flex;flex-direction:column;gap:6px">
+<label for="cur" style="font-size:13px;font-weight:500;color:#B7C0CE">Současné heslo <span style="color:#FF7A87">*</span></label>
+<div style="display:flex;align-items:center;gap:10px;height:40px;padding:0 4px 0 12px;border-radius:10px;background:#0B0F16;border:1px solid #2A3344">
+<span style="color:#7D879A;display:flex"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-6z"></path><path d="M11 16a1 1 0 1 0 2 0a1 1 0 0 0-2 0"></path><path d="M8 11V7a4 4 0 1 1 8 0v4"></path></svg></span>
+<input id="cur" type="password" value="stareheslo12" style="flex:1;min-width:0;border:0;outline:0;background:transparent;color:#E7ECF3;font:inherit;font-size:14px;letter-spacing:0.1em">
+<button type="button" aria-label="Zobrazit heslo" style="width:32px;height:32px;border:0;border-radius:8px;background:transparent;color:#8D97A8;display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0-4 0"></path><path d="M21 12c-2.4 4-5.4 6-9 6s-6.6-2-9-6c2.4-4 5.4-6 9-6s6.6 2 9 6"></path></svg></button>
+</div>
+
+</div>
+<div style="display:flex;flex-direction:column;gap:6px">
+<label for="new" style="font-size:13px;font-weight:500;color:#B7C0CE">Nové heslo <span style="color:#FF7A87">*</span></label>
+<div style="display:flex;align-items:center;gap:10px;height:40px;padding:0 4px 0 12px;border-radius:10px;background:#0B0F16;border:1px solid #2A3344">
+<span style="color:#7D879A;display:flex"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-6z"></path><path d="M11 16a1 1 0 1 0 2 0a1 1 0 0 0-2 0"></path><path d="M8 11V7a4 4 0 1 1 8 0v4"></path></svg></span>
+<input id="new" type="password" value="noveheslo1234" style="flex:1;min-width:0;border:0;outline:0;background:transparent;color:#E7ECF3;font:inherit;font-size:14px;letter-spacing:0.1em">
+<button type="button" aria-label="Zobrazit heslo" style="width:32px;height:32px;border:0;border-radius:8px;background:transparent;color:#8D97A8;display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0-4 0"></path><path d="M21 12c-2.4 4-5.4 6-9 6s-6.6-2-9-6c2.4-4 5.4-6 9-6s6.6 2 9 6"></path></svg></button>
+</div>
+<span style="font-size:12px;color:#8D97A8">Aspoň 12 znaků</span>
+</div>
+<div style="display:flex;flex-direction:column;gap:6px">
+<label for="rep" style="font-size:13px;font-weight:500;color:#B7C0CE">Nové heslo znovu <span style="color:#FF7A87">*</span></label>
+<div style="display:flex;align-items:center;gap:10px;height:40px;padding:0 4px 0 12px;border-radius:10px;background:#0B0F16;border:1px solid #2A3344">
+<span style="color:#7D879A;display:flex"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-6z"></path><path d="M11 16a1 1 0 1 0 2 0a1 1 0 0 0-2 0"></path><path d="M8 11V7a4 4 0 1 1 8 0v4"></path></svg></span>
+<input id="rep" type="password" value="noveheslo1234" style="flex:1;min-width:0;border:0;outline:0;background:transparent;color:#E7ECF3;font:inherit;font-size:14px;letter-spacing:0.1em">
+<button type="button" aria-label="Zobrazit heslo" style="width:32px;height:32px;border:0;border-radius:8px;background:transparent;color:#8D97A8;display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0-4 0"></path><path d="M21 12c-2.4 4-5.4 6-9 6s-6.6-2-9-6c2.4-4 5.4-6 9-6s6.6 2 9 6"></path></svg></button>
+</div>
+
+</div>
+<button type="submit" style="align-self:flex-start;height:40px;padding:0 16px;border-radius:10px;border:0;background:#6A55F5;color:#FFF;font:inherit;font-size:14px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16.555 3.843l3.602 3.602a2.877 2.877 0 0 1 0 4.069l-2.643 2.643a2.877 2.877 0 0 1-4.069 0l-.301-.301-6.558 6.558a2 2 0 0 1-1.239.578l-.175.008H3.999a1 1 0 0 1-1-1v-1.172a2 2 0 0 1 .586-1.414l.414-.414h2v-2h2v-2l2.144-2.144-.301-.301a2.877 2.877 0 0 1 0-4.069l2.643-2.643a2.877 2.877 0 0 1 4.069 0"></path><path d="M15 9h.01"></path></svg>Změnit heslo</button>
+</form>
+</div>
+</section>
+</main>
+</div>
+</body>
+</html>

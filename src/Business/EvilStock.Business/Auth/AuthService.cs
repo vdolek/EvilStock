@@ -1,0 +1,423 @@
+using System.Security.Cryptography;
+using System.Text;
+using EvilBrains.EvilStock.Api.Contract.Auth;
+using EvilBrains.EvilStock.Data;
+using EvilBrains.EvilStock.Data.Entities;
+using EvilBrains.EvilStock.Domain.Users;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.JsonWebTokens;
+using Microsoft.IdentityModel.Tokens;
+
+namespace EvilBrains.EvilStock.Business.Auth;
+
+internal sealed class AuthService(
+    ApplicationDbContext dbContext,
+    IOptions<AuthOptions> options,
+    TimeProvider timeProvider,
+    ILogger<AuthService> logger) : IAuthService
+{
+    /// <summary>
+    /// Within this window a revoked token is a two-tab race, not a replay: the cookie already holds the replacement.
+    /// </summary>
+    private static readonly TimeSpan ReplayGracePeriod = TimeSpan.FromSeconds(30);
+
+    // PBKDF2 with HMAC-SHA512 at the OWASP iteration count for it.
+    private static readonly PasswordHasher<User> PasswordHasher = new(Options.Create(new PasswordHasherOptions { IterationCount = 210_000 }));
+
+    private static readonly JsonWebTokenHandler TokenHandler = new();
+
+    /// <summary>
+    /// The partition that counts an e-mail's failures from every client; no client partition looks like it.
+    /// </summary>
+    private const string EveryClient = "*";
+
+    private const long SeedLockKey = 0x45_76_69_6C_53_65_65_64;
+
+    /// <summary>
+    /// Verified against when the e-mail is unknown, so the response time does not tell known e-mails from unknown ones.
+    /// </summary>
+    private static readonly Lazy<string> DecoyHash = new(static () => PasswordHasher.HashPassword(null!, "decoy password of no user"));
+
+    public async Task<LoginResult> Login(string email, string password, ClientInfo client, CancellationToken token)
+    {
+        var normalized = UserEmail.Normalize(email);
+        var user = await dbContext.Users.SingleOrDefaultAsync(user => user.Email == normalized, token);
+
+        // An unknown e-mail is counted and locked like a known one, so neither answer tells them apart.
+        var verification = await this.VerifyPassword(normalized, user, password, client, token);
+
+        if (verification is not { } result)
+            return LoginFailure.LockedOut;
+
+        if (result == PasswordVerificationResult.Failed || user is null)
+            return await this.IsLockedOut(normalized, client, token) ? LoginFailure.LockedOut : LoginFailure.InvalidCredentials;
+
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(token);
+
+        // A password changed while this one was being verified wins.
+        if (!string.Equals(await this.LockUser(user.Id, token), user.PasswordHash, StringComparison.Ordinal))
+            return LoginFailure.InvalidCredentials;
+
+        if (result == PasswordVerificationResult.SuccessRehashNeeded)
+        {
+            var rehashed = PasswordHasher.HashPassword(user, password);
+            await dbContext.Users
+                .Where(stored => stored.Id == user.Id)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(static stored => stored.PasswordHash, rehashed), token);
+        }
+
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+        var (stored, session) = this.NewSession(user, Guid.CreateVersion7(), now.Add(options.Value.RefreshToken.SessionExpiration), client, now);
+
+        dbContext.RefreshTokens.Add(stored);
+        await dbContext.SaveChangesAsync(token);
+        await transaction.CommitAsync(token);
+
+        logger.LogInformation("User {UserId} signed in", user.Id);
+
+        return session;
+    }
+
+    public async Task<RefreshResult> Refresh(string refreshToken, ClientInfo client, CancellationToken token)
+    {
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+        var hash = Sha256Hex(refreshToken);
+        var stored = await dbContext.RefreshTokens
+            .Include(static stored => stored.User)
+            .SingleOrDefaultAsync(stored => stored.TokenHash == hash, token);
+
+        if (stored?.User is not { } user)
+            return RefreshFailure.Rejected;
+
+        if (stored.RevokedAt is { } revokedAt)
+            return await this.RefuseRevoked(stored, revokedAt, now, token);
+
+        if (stored.Expires <= now || stored.SessionExpires <= now)
+            return RefreshFailure.Rejected;
+
+        var (replacement, session) = this.NewSession(user, stored.AuthSessionId, stored.SessionExpires, client, now);
+
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(token);
+
+        // Holds a sign-out or a password change until the replacement is committed, so their revocation sees it.
+        await this.LockUser(user.Id, token);
+
+        // The update settles the race, not the read above: only the caller whose update finds the row unrevoked
+        // may spend it. Its row lock holds to the commit, and a second caller re-evaluates the filter after it.
+        var spent = await dbContext.RefreshTokens
+            .Where(candidate => candidate.Id == stored.Id && candidate.RevokedAt == null)
+            .ExecuteUpdateAsync(
+                setters => setters
+                    .SetProperty(static candidate => candidate.RevokedAt, now)
+                    .SetProperty(static candidate => candidate.Rotated, valueExpression: true),
+                token);
+
+        if (spent == 0)
+        {
+            // Spent meanwhile: a rotation by another tab is a race, a sign-out or a password change is the end.
+            var rotated = await dbContext.RefreshTokens
+                .Where(candidate => candidate.Id == stored.Id)
+                .Select(static candidate => candidate.Rotated)
+                .SingleAsync(token);
+
+            return rotated && await this.IsSessionActive(stored.AuthSessionId, token) ? RefreshFailure.Raced : RefreshFailure.Rejected;
+        }
+
+        dbContext.RefreshTokens.Add(replacement);
+        await dbContext.SaveChangesAsync(token);
+        await transaction.CommitAsync(token);
+
+        return session;
+    }
+
+    public async Task<bool> IsSessionActive(Guid authSessionId, CancellationToken token)
+    {
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+
+        // A rotation revokes the old token and adds its replacement in one transaction, so a live session always
+        // has one unrevoked token.
+        return await dbContext.RefreshTokens.AnyAsync(
+            stored => stored.AuthSessionId == authSessionId && stored.RevokedAt == null && stored.SessionExpires > now,
+            token);
+    }
+
+    public async Task SignOut(string refreshToken, CancellationToken token)
+    {
+        var hash = Sha256Hex(refreshToken);
+        var owner = await dbContext.RefreshTokens
+            .Where(stored => stored.TokenHash == hash)
+            .Select(static stored => new { stored.UserId, stored.AuthSessionId })
+            .SingleOrDefaultAsync(token);
+
+        if (owner is not null)
+            await this.RevokeSession(owner.UserId, owner.AuthSessionId, timeProvider.GetUtcNow().UtcDateTime, token);
+    }
+
+    public async Task<PasswordChangeOutcome> ChangePassword(Guid userId, Guid authSessionId, PasswordChange request, ClientInfo client, CancellationToken token)
+    {
+        var user = await dbContext.Users.SingleAsync(user => user.Id == userId, token);
+
+        if (!UserPassword.IsValid(request.NewPassword))
+            return PasswordChangeOutcome.InvalidNewPassword;
+
+        var verification = await this.VerifyPassword(user.Email, user, request.CurrentPassword, client, token);
+
+        if (verification is not { } result)
+            return PasswordChangeOutcome.LockedOut;
+
+        if (result == PasswordVerificationResult.Failed)
+            return await this.IsLockedOut(user.Email, client, token) ? PasswordChangeOutcome.LockedOut : PasswordChangeOutcome.WrongCurrentPassword;
+
+        var hash = PasswordHasher.HashPassword(user, request.NewPassword);
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(token);
+
+        // Another change of the password committed meanwhile; the current password verified is no longer it.
+        if (!string.Equals(await this.LockUser(userId, token), user.PasswordHash, StringComparison.Ordinal))
+            return PasswordChangeOutcome.WrongCurrentPassword;
+
+        await dbContext.Users
+            .Where(stored => stored.Id == userId)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(static stored => stored.PasswordHash, hash), token);
+
+        await dbContext.RefreshTokens
+            .Where(stored => stored.UserId == userId && stored.AuthSessionId != authSessionId && stored.RevokedAt == null)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(static stored => stored.RevokedAt, now), token);
+
+        await transaction.CommitAsync(token);
+
+        logger.LogInformation("User {UserId} changed the password; every other session was ended", userId);
+
+        return PasswordChangeOutcome.Changed;
+    }
+
+    public async Task SeedUser(CancellationToken token)
+    {
+        if (options.Value.Seed is not { Email: { } email, Password: { } password })
+            return;
+
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(token);
+
+        // Replicas starting together seed one at a time; the later ones find the user.
+        await dbContext.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock({SeedLockKey})", token);
+
+        // Any user, not this e-mail: the seed must never bring back a user that was changed or removed.
+        if (await dbContext.Users.AnyAsync(token))
+            return;
+
+        var user = new User { Email = UserEmail.Normalize(email), PasswordHash = PasswordHasher.HashPassword(null!, password) };
+
+        dbContext.Users.Add(user);
+        await dbContext.SaveChangesAsync(token);
+        await transaction.CommitAsync(token);
+
+        logger.LogInformation("No user existed, so the configured user {UserId} was created", user.Id);
+    }
+
+    /// <summary>
+    /// A revoked token: a race inside the grace after a rotation, otherwise refused, and a replay ends its session.
+    /// </summary>
+    private async Task<RefreshFailure> RefuseRevoked(RefreshToken stored, DateTime revokedAt, DateTime now, CancellationToken token)
+    {
+        if (!stored.Rotated)
+            return RefreshFailure.Rejected;
+
+        // A race only while the session holds: its successor may have been signed out since.
+        if (now - revokedAt <= ReplayGracePeriod)
+            return await this.IsSessionActive(stored.AuthSessionId, token) ? RefreshFailure.Raced : RefreshFailure.Rejected;
+
+        logger.LogWarning(
+            "A refresh token of session {AuthSessionId} was replayed {Age} after it was revoked; the session is being ended",
+            stored.AuthSessionId,
+            now - revokedAt);
+
+        await this.RevokeSession(stored.UserId, stored.AuthSessionId, now, token);
+
+        return RefreshFailure.Rejected;
+    }
+
+    private static string Sha256Hex(string value)
+    {
+        return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(value)));
+    }
+
+    /// <summary>
+    /// <see langword="null"/> while the e-mail is locked out for the client. Counts the attempt before verifying, so
+    /// parallel guesses cannot outrun the lockout; a success forgets the client's failures. Without a user it
+    /// verifies against the decoy and fails.
+    /// </summary>
+    private async Task<PasswordVerificationResult?> VerifyPassword(string email, User? user, string password, ClientInfo client, CancellationToken token)
+    {
+        // PostgreSQL keeps microseconds; the success below finds this attempt's row by its exact time.
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+        now = now.AddTicks(-(now.Ticks % 10));
+        var emailHash = Sha256Hex(email);
+        var partition = client.Partition;
+
+        var lockout = options.Value.Lockout;
+
+        // Failures older than their lockout are forgotten: they would have expired as one by now.
+        var forgetBefore = now.Subtract(lockout.Duration > lockout.EmailDuration ? lockout.Duration : lockout.EmailDuration);
+        await dbContext.LoginFailures
+            .Where(failure => failure.LastFailure < forgetBefore && (failure.LockoutEnd == null || failure.LockoutEnd <= now))
+            .ExecuteDeleteAsync(token);
+
+        if (!await this.CountFailure(emailHash, EveryClient, now, lockout.MaxFailedAttemptsPerEmail, lockout.EmailDuration, token)
+            || !await this.CountFailure(emailHash, partition, now, lockout.MaxFailedAttempts, lockout.Duration, token))
+        {
+            return null;
+        }
+
+        if (user is null)
+        {
+            PasswordHasher.VerifyHashedPassword(null!, DecoyHash.Value, password);
+            return PasswordVerificationResult.Failed;
+        }
+
+        var result = PasswordHasher.VerifyHashedPassword(user, user.PasswordHash, password);
+
+        // The lock this attempt set goes; a lock a later parallel attempt set stays.
+        if (result != PasswordVerificationResult.Failed)
+        {
+            await dbContext.LoginFailures
+                .Where(failure => failure.EmailHash == emailHash && failure.Client == partition && (failure.LockoutEnd == null || failure.LockoutEnd <= now || failure.LastFailure == now))
+                .ExecuteDeleteAsync(token);
+        }
+
+        return result;
+    }
+
+    /// <summary>
+    /// Counts a failure in advance in one statement; <see langword="false"/> while the e-mail is locked out for the
+    /// partition. A failure older than the lockout starts the count again.
+    /// </summary>
+    private async Task<bool> CountFailure(string emailHash, string partition, DateTime now, int maxAttempts, TimeSpan duration, CancellationToken token)
+    {
+        var lockoutEnd = now.Add(duration);
+        var forgetBefore = now.Subtract(duration);
+        var firstLocks = maxAttempts <= 1;
+
+        var counted = await dbContext.Database.ExecuteSqlAsync(
+            $"""
+            INSERT INTO "LoginFailures" AS failure ("EmailHash", "Client", "FailedAttempts", "LockoutEnd", "LastFailure")
+            VALUES ({emailHash}, {partition}, {(firstLocks ? 0 : 1)}, {(firstLocks ? lockoutEnd : null)}, {now})
+            ON CONFLICT ("EmailHash", "Client") DO UPDATE SET
+                "FailedAttempts" = CASE
+                    WHEN (CASE WHEN failure."LastFailure" < {forgetBefore} THEN 0 ELSE failure."FailedAttempts" END) + 1 >= {maxAttempts} THEN 0
+                    ELSE (CASE WHEN failure."LastFailure" < {forgetBefore} THEN 0 ELSE failure."FailedAttempts" END) + 1
+                END,
+                "LockoutEnd" = CASE
+                    WHEN (CASE WHEN failure."LastFailure" < {forgetBefore} THEN 0 ELSE failure."FailedAttempts" END) + 1 >= {maxAttempts} THEN {lockoutEnd}
+                END,
+                "LastFailure" = {now}
+            WHERE failure."LockoutEnd" IS NULL OR failure."LockoutEnd" <= {now}
+            """,
+            token);
+
+        return counted > 0;
+    }
+
+    /// <summary>
+    /// After a failed verification: whether that attempt was the one that locked the e-mail out for the client.
+    /// </summary>
+    private async Task<bool> IsLockedOut(string email, ClientInfo client, CancellationToken token)
+    {
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+        var emailHash = Sha256Hex(email);
+        var partition = client.Partition;
+        var lockedOut = await dbContext.LoginFailures.AnyAsync(
+            failure => failure.EmailHash == emailHash && (failure.Client == partition || failure.Client == EveryClient) && failure.LockoutEnd > now,
+            token);
+
+        if (lockedOut)
+            logger.LogWarning("Sign-in was locked for client {Client} after {Attempts} failed password attempts", partition, options.Value.Lockout.MaxFailedAttempts);
+
+        return lockedOut;
+    }
+
+    private async Task RevokeSession(Guid userId, Guid authSessionId, DateTime now, CancellationToken token)
+    {
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(token);
+
+        await this.LockUser(userId, token);
+
+        await dbContext.RefreshTokens
+            .Where(stored => stored.AuthSessionId == authSessionId && stored.RevokedAt == null)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(static stored => stored.RevokedAt, now), token);
+
+        await transaction.CommitAsync(token);
+    }
+
+    /// <summary>
+    /// Locks the user's row to the end of the transaction and returns the password hash it holds. Every write of
+    /// the password or of the user's refresh tokens takes it first, so a revocation sees every token it races.
+    /// </summary>
+    private async Task<string> LockUser(Guid userId, CancellationToken token)
+    {
+        var hashes = await dbContext.Database
+            .SqlQuery<string>($"""SELECT "PasswordHash" AS "Value" FROM "Users" WHERE "Id" = {userId} FOR UPDATE""")
+            .ToListAsync(token);
+
+        return hashes.Single();
+    }
+
+    /// <summary>
+    /// Writes nothing: the caller stores the refresh token, and the session holds only once it has.
+    /// </summary>
+    private (RefreshToken Stored, AuthSession Session) NewSession(User user, Guid authSessionId, DateTime sessionExpires, ClientInfo client, DateTime now)
+    {
+        var refreshValue = Base64UrlEncoder.Encode(RandomNumberGenerator.GetBytes(32));
+        var refreshExpires = now.Add(options.Value.RefreshToken.Expiration);
+
+        if (refreshExpires > sessionExpires)
+            refreshExpires = sessionExpires;
+
+        var jwt = options.Value.Jwt;
+        var accessExpires = now.Add(jwt.AccessTokenExpiration);
+
+        var descriptor = new SecurityTokenDescriptor
+        {
+            Issuer = jwt.Issuer,
+            Audience = jwt.Audience,
+            IssuedAt = now,
+            NotBefore = now,
+            Expires = accessExpires,
+            SigningCredentials = new SigningCredentials(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt.Key)), SecurityAlgorithms.HmacSha256),
+            Claims = new Dictionary<string, object>(StringComparer.Ordinal)
+            {
+                [AuthClaims.Subject] = user.Id.ToString("D", CultureInfo.InvariantCulture),
+                [AuthClaims.Email] = user.Email,
+                [AuthClaims.AuthSessionId] = authSessionId.ToString("D", CultureInfo.InvariantCulture),
+                [JwtRegisteredClaimNames.Jti] = Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture),
+            },
+        };
+
+        var stored = new RefreshToken
+        {
+            UserId = user.Id,
+            AuthSessionId = authSessionId,
+            TokenHash = Sha256Hex(refreshValue),
+            Expires = refreshExpires,
+            SessionExpires = sessionExpires,
+            CreatedByIp = client.IpAddress,
+            UserAgent = client.UserAgent is { Length: > RefreshToken.UserAgentMaxLength } userAgent
+                ? userAgent[..RefreshToken.UserAgentMaxLength]
+                : client.UserAgent,
+        };
+
+        var session = new AuthSession
+        {
+            AccessToken = TokenHandler.CreateToken(descriptor),
+            AccessTokenExpires = accessExpires,
+            RefreshToken = refreshValue,
+            RefreshTokenExpires = refreshExpires,
+            Email = user.Email,
+        };
+
+        return (stored, session);
+    }
+}

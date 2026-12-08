@@ -10,16 +10,17 @@ paths:
 `/health/live` and `/health/ready` the probes, every other path returns the Angular app's
 `index.html`. Development adds `/openapi/v1.json` and Scalar at `/scalar`.
 
-- Same-origin only. No CORS anywhere.
+- Same-origin only, no CORS. Every endpoint needs a signed-in user; `[AllowAnonymous]` marks only
+  what SDD-003 leaves open to a signed-out caller.
 - Security headers including the CSP come from `SecurityHeadersMiddleware`; only Scalar in
   Development is exempt.
 - An unknown path under `/api/` answers 404 as ProblemDetails JSON, never the app's HTML.
 - Health responses carry no description or exception detail; `/health/live` checks no dependency.
-  `/health/*` is neither traced nor redirected to HTTPS.
+  `/health/*` is neither traced nor redirected to HTTPS. Outside Development the host runs from
+  `dotnet publish` output.
 - `EvilBrains:EvilStock:Hosting` adapts the pipeline to what fronts it; see `deploy/README.md`.
 - The build-time OpenAPI generation runs `Program.cs` without a database: anything that touches
   the database at startup is skipped when the entry assembly is `GetDocument.Insider`.
-- Outside Development the host runs from `dotnet publish` output.
 
 ## Controllers and contract
 
@@ -37,9 +38,8 @@ paths:
 
 ## Secrets and logging
 
-- Settings without secrets live in `appsettings.json`, overridden by environment variables with
-  the prefix `EvilBrains__EvilStock__`. Secrets come only from environment variables; the
-  repository holds none.
+- Settings without secrets live in `appsettings.json`, overridden by `EvilBrains__EvilStock__`
+  environment variables. Secrets come only from environment variables, never the repository.
 - Code logs through `ILogger<T>` with message templates. A log carries identifiers, never
   content: no amounts, account numbers or credentials.
 - OpenTelemetry exports over OTLP only when `OTEL_EXPORTER_OTLP_ENDPOINT` is set; every exporter

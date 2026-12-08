@@ -1,5 +1,11 @@
+using System.Security.Claims;
+using System.Text;
 using System.Text.Json.Serialization;
+using EvilBrains.EvilStock.Api.Auth;
 using EvilBrains.EvilStock.Api.HealthChecks;
+using EvilBrains.EvilStock.Business.Auth;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Http;
@@ -8,6 +14,8 @@ using Microsoft.AspNetCore.Mvc.Formatters;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
+using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using Scalar.AspNetCore;
 
@@ -81,15 +89,36 @@ public static class Bootstrap
         return services;
     }
 
+    /// <summary>
+    /// The access token comes from the cookie or an Authorization header.
+    /// </summary>
+    public static IServiceCollection AddEvilStockAuth(this IServiceCollection services)
+    {
+        services
+            .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+            .AddJwtBearer();
+
+        services
+            .AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
+            .Configure<IOptions<AuthOptions>>(ConfigureJwtBearer);
+
+        // Default deny: an endpoint without an attribute requires a signed-in user; open ones say [AllowAnonymous].
+        services
+            .AddAuthorizationBuilder()
+            .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
+
+        return services;
+    }
+
     public static IEndpointRouteBuilder MapEvilStockApi(this IEndpointRouteBuilder endpoints)
     {
         endpoints.MapControllers();
 
-        // The literal segment outranks the host's index.html fallback.
-        endpoints.MapFallback("/api/{**path}", NotFound);
+        // The literal segment outranks the host's index.html fallback. Anonymous, so an unknown path is 404 to anyone.
+        endpoints.MapFallback("/api/{**path}", NotFound).AllowAnonymous();
 
         // Liveness runs no check: the process answering is the signal.
-        endpoints.MapHealthChecks(HealthCheckPaths.Live, new HealthCheckOptions { Predicate = static _ => false });
+        endpoints.MapHealthChecks(HealthCheckPaths.Live, new HealthCheckOptions { Predicate = static _ => false }).AllowAnonymous();
 
         endpoints.MapHealthChecks(
             HealthCheckPaths.Ready,
@@ -100,16 +129,66 @@ public static class Bootstrap
 
                 // Degraded is 200 by default, which would keep an instance in rotation on a partial failure.
                 ResultStatusCodes = { [HealthStatus.Degraded] = StatusCodes.Status503ServiceUnavailable },
-            });
+            })
+            .AllowAnonymous();
 
         return endpoints;
     }
 
     public static IEndpointRouteBuilder MapEvilStockApiReference(this IEndpointRouteBuilder endpoints, string path)
     {
-        endpoints.MapOpenApi();
-        endpoints.MapScalarApiReference(path);
+        endpoints.MapOpenApi().AllowAnonymous();
+        endpoints.MapScalarApiReference(path).AllowAnonymous();
 
         return endpoints;
+    }
+
+    private static void ConfigureJwtBearer(JwtBearerOptions options, IOptions<AuthOptions> auth)
+    {
+        var jwt = auth.Value.Jwt;
+
+        // Off, or "sub" arrives under a WS-Federation URI.
+        options.MapInboundClaims = false;
+
+        var parameters = options.TokenValidationParameters;
+        parameters.ValidIssuer = jwt.Issuer;
+        parameters.ValidAudience = jwt.Audience;
+        parameters.IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt.Key));
+        parameters.ValidAlgorithms = [SecurityAlgorithms.HmacSha256];
+        // Replicas' clocks differ by a little; the token's nbf is its issuing replica's now.
+        parameters.ClockSkew = TimeSpan.FromSeconds(5);
+        parameters.NameClaimType = AuthClaims.Email;
+
+        // The browser sends the token as a cookie; a caller with an Authorization header keeps using that.
+        options.Events = new()
+        {
+            OnMessageReceived = static context =>
+            {
+                // Another scheme, such as Basic added by a proxy, leaves the cookie in charge.
+                var authorization = context.Request.Headers.Authorization.ToString();
+                if (!authorization.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
+                    context.Token = AuthCookies.Read(context.Request, AuthCookies.Access);
+
+                return Task.CompletedTask;
+            },
+
+            // A sign-out or a password change ends the session at once, not when its access token expires.
+            OnTokenValidated = static async context =>
+            {
+                // An endpoint open to anybody, such as a static file, needs no session.
+                var endpoint = context.HttpContext.GetEndpoint();
+                if (endpoint is null || endpoint.Metadata.GetMetadata<IAllowAnonymous>() is not null)
+                    return;
+
+                var sessionId = context.Principal?.FindFirstValue(AuthClaims.AuthSessionId);
+                var auth = context.HttpContext.RequestServices.GetRequiredService<IAuthService>();
+
+                if (!Guid.TryParse(sessionId, CultureInfo.InvariantCulture, out var id)
+                    || !await auth.IsSessionActive(id, context.HttpContext.RequestAborted))
+                {
+                    context.Fail("The session has ended.");
+                }
+            },
+        };
     }
 }
