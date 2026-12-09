@@ -18,16 +18,21 @@
 }
 
 .value {
-  font-size: var(--font-size-title);
+  font-size: var(--stat-tile-value-size, var(--font-size-title));
   font-weight: var(--font-weight-medium);
   line-height: var(--line-height-tight);
   overflow-wrap: anywhere;
 }
 
 .detail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
   font-size: var(--font-size-caption);
   color: var(--color-text-muted);
   overflow-wrap: anywhere;
+  --icon-size: var(--icon-size-small);
 }
 
 :host(.compact) {

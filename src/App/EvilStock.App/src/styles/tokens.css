@@ -27,8 +27,13 @@
   --color-accent-line: rgb(106 85 245 / 35%);
   --color-accent-fill: rgb(106 85 245 / 5%);
   --color-grid: #141a25;
+  --color-chart-line: #8e7bff;
+  --color-chart-area: #6a55f552;
+  --color-chart-area-end: #6a55f500;
+  --color-backdrop: rgb(0 0 0 / 60%);
   --color-on-accent: #ffffff;
   --color-disabled: #2a2f4a;
+  --color-segment-selected: #2a2f4a;
   --color-focus: #a99bff;
 
   --color-gain: #2fd08a;
@@ -92,6 +97,7 @@
   --icon-size: 1rem;
   --icon-size-large: 1.125rem;
   --icon-size-empty: 1.375rem;
+  --icon-size-trend: 0.75em;
   --icon-stroke: 1.8;
 
   --control-height: 2.5rem;
@@ -109,6 +115,14 @@
   --form-width: 35rem;
   --column-main: 35rem;
   --column-side: 21rem;
+  --column-tree: 16rem;
+  --chart-height: 17rem;
+  --chart-height-mobile: 13rem;
+  --sheet-height: 85dvh;
+  --tree-indent: 1.25rem;
+  --tree-toggle-size: 1.25rem;
+  --checkbox-size: 1rem;
+  --segment-height: 1.75rem;
   --grid-size: 3rem;
   --input-min-width: 16rem;
 

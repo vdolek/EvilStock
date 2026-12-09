@@ -1,0 +1,84 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-height-small);
+}
+
+.all {
+  gap: var(--space-3);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-small);
+  background: var(--color-grid);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+}
+
+.depth-1 {
+  padding-left: var(--tree-indent);
+}
+
+.depth-2 {
+  padding-left: calc(var(--tree-indent) * 2);
+}
+
+.depth-3 {
+  padding-left: calc(var(--tree-indent) * 3);
+}
+
+/* A leaf lines its checkbox up with a sibling branch's, which follows the fold button. */
+.leaf {
+  margin-left: calc(var(--tree-toggle-size) + var(--space-2));
+}
+
+.fold {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--tree-toggle-size);
+  height: var(--tree-toggle-size);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-small);
+  background: transparent;
+  color: var(--color-icon);
+  cursor: pointer;
+  --icon-size: var(--icon-size-small);
+}
+
+.fold:hover {
+  color: var(--color-text);
+}
+
+label:not(.all) {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  cursor: pointer;
+}
+
+.kind {
+  color: var(--color-icon);
+}
+
+.label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+input[type='checkbox'] {
+  flex: none;
+  width: var(--checkbox-size);
+  height: var(--checkbox-size);
+  margin: 0;
+  accent-color: var(--color-accent);
+}

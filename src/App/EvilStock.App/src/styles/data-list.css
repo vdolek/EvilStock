@@ -28,6 +28,14 @@
   border-bottom: 0;
 }
 
+.data-list tfoot th,
+.data-list tfoot td {
+  padding: var(--space-3);
+  border-top: var(--border-width) solid var(--color-border);
+  font-weight: var(--font-weight-semibold);
+  text-align: left;
+}
+
 .data-list tr > :first-child {
   padding-left: var(--space-5);
 }
@@ -42,7 +50,8 @@
 
 @media (max-width: 40rem) {
   .data-list,
-  .data-list tbody {
+  .data-list tbody,
+  .data-list tfoot {
     display: block;
   }
 
@@ -50,7 +59,8 @@
     display: none;
   }
 
-  .data-list tbody tr {
+  .data-list tbody tr,
+  .data-list tfoot tr {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -63,7 +73,13 @@
     border-bottom: 0;
   }
 
-  .data-list tbody tr > * {
+  .data-list tfoot tr {
+    border-top: var(--border-width) solid var(--color-border);
+    border-bottom: 0;
+  }
+
+  .data-list tbody tr > *,
+  .data-list tfoot tr > * {
     display: block;
     padding: 0;
     border: 0;
