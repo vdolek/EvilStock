@@ -6,12 +6,13 @@ public static class YahooChart
 
     private const decimal MaxRatio = 1_000_000m;
 
-    private const string Pence = "GBp";
+    // Yahoo quotes some exchanges in the hundredth of the currency.
+    private static readonly Dictionary<string, string> MinorUnits = new(StringComparer.Ordinal) { ["GBp"] = "GBP", ["GBX"] = "GBP", ["ZAc"] = "ZAR", ["ILA"] = "ILS" };
 
     /// <summary>
     /// A bar's day is its timestamp in the exchange's time zone, or at its current offset where the zone is unknown;
     /// a day keeps its last bar. The close is unadjusted for dividends and for the splits of the range, and rounded to six
-    /// places; a bar without a close is left out. Pence are pounds divided by a hundred. Throws a
+    /// places; a bar without a close is left out. A hundredth of a currency becomes the currency. Throws a
     /// <see cref="FormatException"/> on a close that is no price, a split that is no ratio or a currency that is no code.
     /// </summary>
     public static PriceChart Read(YahooChartResponse response)
@@ -24,7 +25,7 @@ public static class YahooChart
         if (result.Meta.Currency is not { Length: > 0 and <= 8 } currency)
             throw new FormatException("The currency is not a currency code.");
 
-        var (code, divisor) = string.Equals(currency, Pence, StringComparison.Ordinal) ? ("GBP", 100m) : (currency, 1m);
+        var (code, divisor) = MinorUnits.TryGetValue(currency, out var major) ? (major, 100m) : (currency, 1m);
 
         var splits = (result.Events?.Splits?.Values ?? [])
             .Select(split => split is { Numerator: > 0 and < MaxRatio, Denominator: > 0 and < MaxRatio }

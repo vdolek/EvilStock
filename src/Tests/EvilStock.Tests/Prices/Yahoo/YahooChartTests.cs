@@ -63,6 +63,14 @@ public class YahooChartTests
     }
 
     [Test]
+    public void ARangeWithoutTradingIsEmpty()
+    {
+        var chart = YahooChart.Read(new YahooChartResponse(new YahooChartBody([new YahooChartResult(new YahooChartMeta("USD", -18000), new YahooIndicators([new YahooQuote()]))])));
+
+        Assert.That(chart.Closes, Is.Empty);
+    }
+
+    [Test]
     public void PenceArePounds()
     {
         var chart = YahooChart.Read(Response(new YahooChartMeta("GBp", 0, "Europe/London"), [1767686400], [1234.5m]));

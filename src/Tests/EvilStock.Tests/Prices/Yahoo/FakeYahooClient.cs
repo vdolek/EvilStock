@@ -1,3 +1,4 @@
+using System.Net;
 using EvilBrains.EvilStock.Business.Prices.Yahoo;
 using EvilBrains.EvilStock.Domain.Prices;
 
@@ -12,6 +13,8 @@ internal sealed class FakeYahooClient : IYahooClient
 
     public Dictionary<string, List<string>> IsinOffers { get; } = [];
 
+    public Dictionary<string, Exception> Failures { get; } = [];
+
     public List<ChartRequest> Requests { get; } = [];
 
     public async Task<PriceChart> GetChart(string symbol, DateOnly from, CancellationToken token)
@@ -20,7 +23,10 @@ internal sealed class FakeYahooClient : IYahooClient
 
         await Task.CompletedTask;
 
-        return this.Charts.TryGetValue(symbol, out var chart) ? chart : throw new HttpRequestException("Not Found");
+        if (this.Failures.TryGetValue(symbol, out var failure))
+            throw failure;
+
+        return this.Charts.TryGetValue(symbol, out var chart) ? chart : throw new HttpRequestException("Not Found", inner: null, HttpStatusCode.NotFound);
     }
 
     public async Task<List<string>> SearchIsin(string isin, CancellationToken token)

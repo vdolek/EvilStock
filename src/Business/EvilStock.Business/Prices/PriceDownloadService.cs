@@ -1,3 +1,4 @@
+using System.Net;
 using System.Text.Json;
 using EvilBrains.EvilStock.Api.Contract.Prices;
 using EvilBrains.EvilStock.Business.ImportRuns;
@@ -278,6 +279,10 @@ internal sealed class PriceDownloadService(
                 continue;
             }
 
+            // The pieces change only by a transaction of the account.
+            foreach (var split in chart.Splits.Where(split => split.Day >= target.From))
+                warnings.Add(string.Create(CultureInfo.InvariantCulture, $"{target.PriceSymbol ?? target.Symbol}: dělení akcií {split.Day:yyyy-MM-dd} v poměru {split.Ratio:0.######}"));
+
             newRows += await this.SavePrices(target.AssetId, [.. chart.Closes.Where(close => close.Day >= target.From && close.Day <= today)], token);
             succeeded++;
         }
@@ -286,8 +291,8 @@ internal sealed class PriceDownloadService(
     }
 
     /// <summary>
-    /// The chart of the first candidate symbol in the asset's currency, whose symbol the asset keeps; without one, a
-    /// warning and <see langword="null"/>.
+    /// The chart of the first candidate symbol in the asset's currency with a close, whose symbol the asset keeps;
+    /// without one, a warning and <see langword="null"/>. Any failure but an unknown symbol ends the search unsaved.
     /// </summary>
     private async Task<PriceChart?> FindChart(PriceTarget target, List<string> warnings, CancellationToken token)
     {
@@ -301,12 +306,12 @@ internal sealed class PriceDownloadService(
             {
                 chart = await yahoo.GetChart(candidate, target.From, token);
             }
-            catch (Exception exception) when (IsSourceFailure(exception))
+            catch (HttpRequestException exception) when (exception.StatusCode == HttpStatusCode.NotFound)
             {
                 continue;
             }
 
-            if (!string.Equals(chart.Currency, target.QuoteSymbol, StringComparison.Ordinal))
+            if (!string.Equals(chart.Currency, target.QuoteSymbol, StringComparison.Ordinal) || chart.Closes.Count == 0)
                 continue;
 
             await dbContext.Assets

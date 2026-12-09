@@ -1,3 +1,4 @@
+using System.Net;
 using EvilBrains.EvilStock.Api.Contract.ImportRuns;
 using EvilBrains.EvilStock.Api.Contract.Prices;
 using EvilBrains.EvilStock.Business.Lock;
@@ -64,6 +65,8 @@ public class PriceDownloadServiceTests
         await using var context = TestDatabase.CreateContext(this.connectionString);
         await context.Prices.ExecuteDeleteAsync();
         await context.ImportRuns.ExecuteDeleteAsync();
+        await context.Transactions.Where(static transaction => transaction.Entries.Any(static entry => entry.Asset!.Kind == AssetKind.Stock)).ExecuteDeleteAsync();
+        await context.Assets.Where(static asset => asset.Kind == AssetKind.Stock).ExecuteDeleteAsync();
 
         this.cnb = new FakeCnbClient();
         this.cnb.Rates.AddRange(Enumerable.Range(0, 11).Select(static day => new CnbRate("EUR", new DateOnly(2026, 3, 1).AddDays(day), 25)));
@@ -231,22 +234,7 @@ public class PriceDownloadServiceTests
     [Test]
     public async Task AnAssetWithoutASymbolKeepsTheFirstCandidateInItsCurrency()
     {
-        await using (var context = TestDatabase.CreateContext(this.connectionString))
-        {
-            var stock = new Asset { Kind = AssetKind.Stock, Symbol = "ABC_US_EQ", Isin = "US0000000001", QuoteAssetId = Asset.UsdId, PriceSource = PriceSource.Yahoo };
-
-            context.Assets.Add(stock);
-            context.Transactions.Add(new Transaction
-            {
-                PortfolioId = await context.Portfolios.Select(static portfolio => portfolio.Id).SingleAsync(),
-                Day = FirstEntry,
-                Kind = TransactionKind.Buy,
-                DedupeKey = "symbol-test",
-                Entries = [new Entry { AssetId = Asset.UsdId, Quantity = -10 }, new Entry { Asset = stock, Quantity = 1 }],
-            });
-
-            await context.SaveChangesAsync();
-        }
+        await this.AddStockWithoutSymbol();
 
         this.yahoo.IsinOffers["US0000000001"] = ["ABC.TO"];
         this.yahoo.Charts["ABC.TO"] = Chart("CAD", 13);
@@ -262,15 +250,42 @@ public class PriceDownloadServiceTests
         var stored = await check.Assets.SingleAsync(static asset => asset.Symbol == "ABC_US_EQ");
         var close = await check.Prices.SingleAsync(price => price.AssetId == stored.Id && price.Day == Today);
 
-        await check.Prices.Where(price => price.AssetId == stored.Id).ExecuteDeleteAsync();
-        await check.Transactions.Where(static transaction => transaction.DedupeKey == "symbol-test").ExecuteDeleteAsync();
-        await check.Assets.Where(asset => asset.Id == stored.Id).ExecuteDeleteAsync();
-
         using (Assert.EnterMultipleScope())
         {
             Assert.That(stored.PriceSymbol, Is.EqualTo("ABC"), "the Toronto offer is in Canadian dollars");
             Assert.That(close.Close, Is.EqualTo(10m));
             Assert.That(this.yahoo.Requests.Select(static request => request.Symbol), Does.Not.Contain("ABC.TO"), "a found symbol is kept");
+        }
+    }
+
+    [Test]
+    public async Task ASplitInTheRangeIsAWarning()
+    {
+        this.yahoo.Charts[FundSymbol] = Chart("EUR", 25) with { Splits = [new StockSplit(Today, 2)] };
+
+        var item = await this.Download();
+
+        Assert.That(item.Sources.Single(static source => source.Source == DataSource.Yahoo).Warnings, Is.EqualTo([$"{FundSymbol}: dělení akcií 2026-03-11 v poměru 2"]));
+    }
+
+    [Test]
+    public async Task AFailedCandidateEndsTheSearchWithoutKeepingASymbol()
+    {
+        await this.AddStockWithoutSymbol();
+
+        this.yahoo.IsinOffers["US0000000001"] = ["ABC.TO", "ABC"];
+        this.yahoo.Failures["ABC.TO"] = new HttpRequestException("Too Many Requests", inner: null, HttpStatusCode.TooManyRequests);
+        this.yahoo.Charts["ABC"] = Chart("USD", 10);
+
+        var item = await this.Download();
+
+        await using var check = TestDatabase.CreateContext(this.connectionString);
+        var stored = await check.Assets.SingleAsync(static asset => asset.Symbol == "ABC_US_EQ");
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(stored.PriceSymbol, Is.Null, "the failed offer may be the right one");
+            Assert.That(item.Sources.Single(static source => source.Source == DataSource.Yahoo).Warnings, Is.EqualTo(["ABC_US_EQ: HttpRequestException"]));
         }
     }
 
@@ -346,6 +361,23 @@ public class PriceDownloadServiceTests
         this.clock.Now += TimeSpan.FromHours(1);
 
         return item;
+    }
+
+    private async Task AddStockWithoutSymbol()
+    {
+        await using var context = TestDatabase.CreateContext(this.connectionString);
+        var stock = new Asset { Kind = AssetKind.Stock, Symbol = "ABC_US_EQ", Isin = "US0000000001", QuoteAssetId = Asset.UsdId, PriceSource = PriceSource.Yahoo };
+
+        context.Assets.Add(stock);
+        context.Transactions.Add(new Transaction
+        {
+            PortfolioId = await context.Portfolios.Select(static portfolio => portfolio.Id).SingleAsync(),
+            Day = FirstEntry,
+            Kind = TransactionKind.Buy,
+            Entries = [new Entry { AssetId = Asset.UsdId, Quantity = -10 }, new Entry { Asset = stock, Quantity = 1 }],
+        });
+
+        await context.SaveChangesAsync();
     }
 
     private async Task AddImportRun(int newRows)
