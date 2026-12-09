@@ -1,44 +1,20 @@
-using System.Text.Json;
-
 namespace EvilBrains.EvilStock.Domain.Prices;
 
-/// <summary>
-/// The answer of <c>api.cnb.cz/cnbapi/exrates/daily-year</c>.
-/// </summary>
 public static class CnbRates
 {
     /// <summary>
-    /// Throws on an answer of another shape.
+    /// The rate of one unit of each currency; throws a <see cref="FormatException"/> on a rate that is no rate.
     /// </summary>
-    public static IReadOnlyList<CnbRate> Parse(string json)
+    public static IReadOnlyList<CnbRate> Read(CnbRatesResponse response)
     {
-        using var document = JsonDocument.Parse(json);
-
-        var rates = document.RootElement
-            .GetProperty("rates")
-            .EnumerateArray();
-
-        return [.. rates.Select(Rate)];
+        return [.. response.Rates.Select(Rate)];
     }
 
-    private static CnbRate Rate(JsonElement rate)
+    private static CnbRate Rate(CnbRateResponse rate)
     {
-        var code = rate
-            .GetProperty("currencyCode")
-            .GetString();
-        var validFor = rate
-            .GetProperty("validFor")
-            .GetString();
-        var amount = rate
-            .GetProperty("amount")
-            .GetDecimal();
-        var czk = rate
-            .GetProperty("rate")
-            .GetDecimal();
-
-        if (code is not { Length: > 0 and <= 8 } || amount <= 0 || czk <= 0)
+        if (rate.CurrencyCode is not { Length: > 0 and <= 8 } || rate.Amount <= 0 || rate.Rate <= 0)
             throw new FormatException("A rate has no currency code, or no positive amount or rate.");
 
-        return new CnbRate(code, DateOnly.ParseExact(validFor ?? "", "yyyy-MM-dd", CultureInfo.InvariantCulture), czk / amount);
+        return new CnbRate(rate.CurrencyCode, rate.ValidFor, rate.Rate / rate.Amount);
     }
 }

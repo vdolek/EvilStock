@@ -7,16 +7,8 @@ public class YahooChartTests
     [Test]
     public void ABarBelongsToTheExchangesDayAndAMissingCloseIsLeftOut()
     {
-        // 2026-01-04 23:30 UTC is 2026-01-05 in Berlin; the second bar has no close; the last two share a day.
-        const string json = """
-            {"chart":{"result":[{
-              "meta":{"currency":"EUR","symbol":"EXW1.DE","gmtoffset":3600},
-              "timestamp":[1767569400,1767686400,1767772800,1767780000],
-              "indicators":{"quote":[{"close":[58.970001220703125,null,59.1,59.2]}],"adjclose":[{"adjclose":[1,1,1,1]}]}
-            }],"error":null}}
-            """;
-
-        var chart = YahooChart.Parse(json);
+        // 2026-01-04 23:30 UTC is 2026-01-05 at +1 h; the second bar has no close; the last two share a day.
+        var chart = YahooChart.Read(Response(new YahooChartMeta("EUR", 3600, ExchangeTimezoneName: null), [1767569400, 1767686400, 1767772800, 1767780000], [58.970001220703125m, null, 59.1m, 59.2m]));
 
         using (Assert.EnterMultipleScope())
         {
@@ -26,28 +18,20 @@ public class YahooChartTests
         }
     }
 
-    [TestCase("0")]
-    [TestCase("-1")]
-    public void ACloseThatIsNoPriceThrows(string close)
+    [TestCase(0)]
+    [TestCase(-1)]
+    public void ACloseThatIsNoPriceThrows(decimal close)
     {
-        var json = """{"chart":{"result":[{"meta":{"currency":"EUR","gmtoffset":0},"timestamp":[1767686400],"indicators":{"quote":[{"close":[""" + close + "]}]}}]}}";
+        var response = Response(new YahooChartMeta("EUR", 0, ExchangeTimezoneName: null), [1767686400], [close]);
 
-        Assert.That(() => YahooChart.Parse(json), Throws.InstanceOf<FormatException>());
+        Assert.That(() => YahooChart.Read(response), Throws.InstanceOf<FormatException>());
     }
 
     [Test]
     public void ASummerBarBelongsToItsDayUnderAWinterOffset()
     {
         // 2026-07-14 00:00 in Berlin is 2026-07-13 22:00 UTC; the answer came in winter with the offset +1 h.
-        const string json = """
-            {"chart":{"result":[{
-              "meta":{"currency":"EUR","symbol":"X.DE","gmtoffset":3600,"exchangeTimezoneName":"Europe/Berlin"},
-              "timestamp":[1783980000],
-              "indicators":{"quote":[{"close":[10]}]}
-            }],"error":null}}
-            """;
-
-        var chart = YahooChart.Parse(json);
+        var chart = YahooChart.Read(Response(new YahooChartMeta("EUR", 3600, "Europe/Berlin"), [1783980000], [10]));
 
         Assert.That(chart.Closes.Single().Day, Is.EqualTo(new DateOnly(2026, 7, 14)));
     }
@@ -55,20 +39,23 @@ public class YahooChartTests
     [Test]
     public void ASplitIsReportedAndARangeWithoutTradingIsEmpty()
     {
-        const string json = """
-            {"chart":{"result":[{
-              "meta":{"currency":"USD","symbol":"X","gmtoffset":-18000,"exchangeTimezoneName":"America/New_York"},
-              "indicators":{"quote":[{}]},
-              "events":{"splits":{"1767686400":{"date":1767686400,"numerator":2,"denominator":1}}}
-            }],"error":null}}
-            """;
+        var result = new YahooChartResult(
+            new YahooChartMeta("USD", -18000, "America/New_York"),
+            Timestamp: null,
+            new YahooIndicators([new YahooQuote(Close: null)]),
+            new YahooEvents(new Dictionary<string, YahooSplit>(StringComparer.Ordinal) { ["1767686400"] = new YahooSplit(1767686400) }));
 
-        var chart = YahooChart.Parse(json);
+        var chart = YahooChart.Read(new YahooChartResponse(new YahooChartBody([result])));
 
         using (Assert.EnterMultipleScope())
         {
             Assert.That(chart.Closes, Is.Empty);
             Assert.That(chart.SplitDay, Is.EqualTo(new DateOnly(2026, 1, 6)));
         }
+    }
+
+    private static YahooChartResponse Response(YahooChartMeta meta, long[] timestamps, decimal?[] closes)
+    {
+        return new YahooChartResponse(new YahooChartBody([new YahooChartResult(meta, timestamps, new YahooIndicators([new YahooQuote(closes)]), Events: null)]));
     }
 }

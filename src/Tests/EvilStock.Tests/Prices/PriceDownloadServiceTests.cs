@@ -1,12 +1,12 @@
 using EvilBrains.EvilStock.Api.Contract.Prices;
 using EvilBrains.EvilStock.Business.Prices;
 using EvilBrains.EvilStock.Data.Entities;
+using EvilBrains.EvilStock.Data.Locks;
 using EvilBrains.EvilStock.Domain.Investments;
 using EvilBrains.EvilStock.Domain.Prices;
 using EvilBrains.EvilStock.Tests.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
-using Npgsql;
 
 namespace EvilBrains.EvilStock.Tests.Prices;
 
@@ -151,11 +151,8 @@ public class PriceDownloadServiceTests
     [Test]
     public async Task ADownloadWhileAnotherRunsIsSkipped()
     {
-        await using var connection = new NpgsqlConnection(this.connectionString);
-        await connection.OpenAsync();
-
-        await using (var command = new NpgsqlCommand($"SELECT pg_advisory_lock({PriceDownloadService.LockKey})", connection))
-            await command.ExecuteNonQueryAsync();
+        await using var other = TestDatabase.CreateContext(this.connectionString);
+        await using var held = await new PostgresDistributedLock(other).TryAcquire(LockName.PriceDownload, CancellationToken.None);
 
         var item = await this.Download();
 
@@ -241,7 +238,7 @@ public class PriceDownloadServiceTests
     private async Task<PriceDownloadItem> Download()
     {
         await using var context = TestDatabase.CreateContext(this.connectionString);
-        var service = new PriceDownloadService(context, this.cnb, this.yahoo, this.clock, NullLogger<PriceDownloadService>.Instance);
+        var service = new PriceDownloadService(context, new PostgresDistributedLock(context), this.cnb, this.yahoo, this.clock, NullLogger<PriceDownloadService>.Instance);
 
         var item = await service.DownloadPrices(CancellationToken.None);
 

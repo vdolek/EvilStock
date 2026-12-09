@@ -1,3 +1,4 @@
+using System.Text.Json;
 using EvilBrains.EvilStock.Domain.Prices;
 
 namespace EvilBrains.EvilStock.Business.Prices;
@@ -12,8 +13,8 @@ internal sealed class YahooClient(HttpClient http, TimeProvider clock) : IYahooC
             .ToUnixTimeSeconds();
         var path = string.Create(CultureInfo.InvariantCulture, $"v8/finance/chart/{Uri.EscapeDataString(symbol)}?period1={start}&period2={end}&interval=1d&events=split");
 
-        var json = await http.GetStringAsync(new Uri(path, UriKind.Relative), token);
+        var response = await http.GetFromJsonAsync<YahooChartResponse>(new Uri(path, UriKind.Relative), SourceJson.Options, token);
 
-        return YahooChart.Parse(json);
+        return YahooChart.Read(response ?? throw new JsonException("The answer is empty."));
     }
 }

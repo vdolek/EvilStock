@@ -1,3 +1,4 @@
+using EvilBrains.EvilStock.Data.Locks;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -31,6 +32,7 @@ public static class Bootstrap
             });
 
         services.AddScoped<IDatabaseMigrator, DatabaseMigrator>();
+        services.AddScoped<IDistributedLock, PostgresDistributedLock>();
 
         return services;
     }

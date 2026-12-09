@@ -2,6 +2,7 @@ using System.Text.Json;
 using EvilBrains.EvilStock.Api.Contract.Prices;
 using EvilBrains.EvilStock.Data;
 using EvilBrains.EvilStock.Data.Entities;
+using EvilBrains.EvilStock.Data.Locks;
 using EvilBrains.EvilStock.Domain.Investments;
 using EvilBrains.EvilStock.Domain.Prices;
 using Microsoft.EntityFrameworkCore;
@@ -11,16 +12,12 @@ namespace EvilBrains.EvilStock.Business.Prices;
 
 internal sealed class PriceDownloadService(
     ApplicationDbContext dbContext,
+    IDistributedLock locks,
     ICnbClient cnb,
     IYahooClient yahoo,
     TimeProvider clock,
     ILogger<PriceDownloadService> logger) : IPriceDownloadService
 {
-    /// <summary>
-    /// The advisory lock every instance takes before downloading.
-    /// </summary>
-    public const long LockKey = 0x4576696C53746B50;
-
     // A late correction of a source lands in the days already stored.
     private const int OverlapDays = 7;
 
@@ -33,55 +30,36 @@ internal sealed class PriceDownloadService(
 
     public async Task<PriceDownloadItem> DownloadPrices(CancellationToken token)
     {
-        // The advisory lock belongs to the session, so one connection holds it from the try to the unlock.
-        await dbContext.Database.OpenConnectionAsync(token);
+        await using var held = await locks.TryAcquire(LockName.PriceDownload, token);
 
-        try
+        if (held is null)
         {
-            var locked = await dbContext.Database
-                .SqlQuery<bool>($"SELECT pg_try_advisory_lock({LockKey}) AS \"Value\"")
-                .SingleAsync(token);
+            logger.LogInformation("Price download skipped: another instance is downloading");
 
-            if (!locked)
-            {
-                logger.LogInformation("Price download skipped: another instance is downloading");
-
-                return new PriceDownloadItem { Skipped = true, Sources = [] };
-            }
-
-            try
-            {
-                var now = clock.GetUtcNow().UtcDateTime;
-
-                // Replicas and repeated calls download once a minute at most.
-                if (await dbContext.ImportRuns.AnyAsync(run => run.Source <= DataSource.Yahoo && run.Started > now - MinPause, token))
-                {
-                    logger.LogInformation("Price download skipped: the last one ran less than a minute ago");
-
-                    return new PriceDownloadItem { Skipped = true, Sources = [] };
-                }
-
-                await dbContext.ImportRuns
-                    .Where(run => run.Source <= DataSource.Yahoo && run.Started < now - RunRetention)
-                    .ExecuteDeleteAsync(token);
-
-                var targets = await this.ListTargets(token);
-                var today = PragueCalendar.Today(clock);
-
-                var cnbRun = await this.Run(DataSource.Cnb, async warnings => await this.DownloadCnb(targets, today, warnings, token), token);
-                var yahooRun = await this.Run(DataSource.Yahoo, async warnings => await this.DownloadYahoo(targets, today, warnings, token), token);
-
-                return new PriceDownloadItem { Skipped = false, Sources = [cnbRun, yahooRun] };
-            }
-            finally
-            {
-                await dbContext.Database.ExecuteSqlAsync($"SELECT pg_advisory_unlock({LockKey})", CancellationToken.None);
-            }
+            return new PriceDownloadItem { Skipped = true, Sources = [] };
         }
-        finally
+
+        var now = clock.GetUtcNow().UtcDateTime;
+
+        // Replicas and repeated calls download once a minute at most.
+        if (await dbContext.ImportRuns.AnyAsync(run => run.Source <= DataSource.Yahoo && run.Started > now - MinPause, token))
         {
-            await dbContext.Database.CloseConnectionAsync();
+            logger.LogInformation("Price download skipped: the last one ran less than a minute ago");
+
+            return new PriceDownloadItem { Skipped = true, Sources = [] };
         }
+
+        await dbContext.ImportRuns
+            .Where(run => run.Source <= DataSource.Yahoo && run.Started < now - RunRetention)
+            .ExecuteDeleteAsync(token);
+
+        var targets = await this.ListTargets(token);
+        var today = PragueCalendar.Today(clock);
+
+        var cnbRun = await this.Run(DataSource.Cnb, async warnings => await this.DownloadCnb(targets, today, warnings, token), token);
+        var yahooRun = await this.Run(DataSource.Yahoo, async warnings => await this.DownloadYahoo(targets, today, warnings, token), token);
+
+        return new PriceDownloadItem { Skipped = false, Sources = [cnbRun, yahooRun] };
     }
 
     private static bool IsSourceFailure(Exception exception)
