@@ -44,7 +44,7 @@ public class InvestmentHistoryTests
     {
         var history = Calculate(
             [],
-            [Deposit(Source, "2026-01-05", 1000), Buy(Source, "2026-01-05", Fund, 10, 600)],
+            [Deposit(Source, "2026-01-05", 400), Transaction(Source, "2026-01-05", TransactionKind.TransferIn, (Fund, 10))],
             [Source],
             from: null,
             to: "2026-01-05");
@@ -55,6 +55,19 @@ public class InvestmentHistoryTests
             Assert.That(history.AssetsWithoutPrice, Is.EqualTo([Fund]));
             Assert.That(history.Period.TimeWeightedReturn, Is.Zero, "a day valued without a price has no return");
         }
+    }
+
+    [Test]
+    public void ATradePricesItsDayWhereTheSourceHasNone()
+    {
+        var history = Calculate(
+            [Price(Fund, "2026-01-05", 100), Price(Fund, "2026-01-06", 90)],
+            [.. Bought(Source, "2026-01-05", 10, 120), Buy(Source, "2026-01-06", Fund, 1, 95), Buy(Source, "2026-01-07", Fund, 1, 130)],
+            [Source],
+            from: null,
+            to: "2026-01-08");
+
+        Assert.That(history.Days.Select(static day => day.Value), Is.EqualTo([1000m, 990m - 95m, 1560m - 95m - 130m, 1560m - 95m - 130m]), "the source wins on its days, a trade fills the others");
     }
 
     [Test]
@@ -111,7 +124,7 @@ public class InvestmentHistoryTests
     public void ADayEndingBelowZeroHasNoReturn()
     {
         var history = Calculate(
-            [Price(Fund, "2026-01-05", 50)],
+            [Price(Fund, "2026-01-05", 50), Price(Fund, "2026-01-06", 50)],
             [Deposit(Source, "2026-01-05", 1000), Buy(Source, "2026-01-06", Fund, 10, 2000)],
             [Source],
             from: null,
