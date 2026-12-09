@@ -58,6 +58,19 @@ Obrazovka se skládá z komponent v `src/app/ui/`. Vlastní styl stránky jen ro
 - `app-alert` — hláška v tónu chyba, varování, úspěch nebo informace, s ikonou tónu. Chybu čtečka
   oznámí hned, ostatní tóny zdvořile.
 - `app-empty-state` — ikona, věta a volitelná výzva k akci.
+- `app-badge` — krátký stav s ikonou v tónu úspěch, varování, chyba nebo informace.
+- `app-select` — nativní `select` v rámečku pole.
+- `app-file-drop` — plocha pro přetažení jednoho souboru s tlačítkem pro výběr; ukáže název
+  a velikost vybraného souboru.
+- `app-data-list` — tabulka se záhlavím sloupců; na mobilu se řádek zalomí do více řádků
+  a hodnota nese popisek sloupce. Čísla jsou zarovnaná vpravo.
+- `app-stat-tile` — dlaždice s popiskem, velkým číslem a druhým řádkem.
+- `app-segmented` — přepínač jedné volby z několika vedle sebe.
+- `app-check-tree` — strom zaškrtávátek; rodič je zaškrtnutý, částečně zaškrtnutý nebo prázdný.
+- `app-sheet` — panel, který je na desktopu součástí stránky a na mobilu vyjede od spodního
+  okraje přes obsah.
+- `app-line-chart` — čárový graf řad v čase s popiskem dne pod ukazatelem i prstem. Barvy
+  a písma bere z tokenů. Nadpis a legenda stojí mimo graf.
 
 ### Desktop a mobil
 
@@ -80,6 +93,8 @@ a bez lišty prohlížeče. Offline režim nemá; bez spojení se serverem nefun
   používá.
 - Tlačítko: vlastní element / atribut na nativním `button` a `a`. Platí atribut; zůstává
   nativní chování formuláře a odkazu.
+- Graf: vlastní kresba / knihovna. Platí knihovna Apache ECharts uvnitř komponenty aplikace;
+  stránky znají jen komponentu.
 
 ## Dopady
 
