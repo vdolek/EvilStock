@@ -64,7 +64,7 @@ internal sealed class PriceDownloadService(
 
     private static bool IsSourceFailure(Exception exception)
     {
-        // An unreachable or slow source, or an answer of another shape.
+        // An unreachable or slow source, or an answer of another shape; a null item of a list passes deserialization.
         return exception is HttpRequestException
             or TaskCanceledException { InnerException: TimeoutException }
             or JsonException
@@ -73,7 +73,8 @@ internal sealed class PriceDownloadService(
             or FormatException
             or IndexOutOfRangeException
             or ArgumentException
-            or OverflowException;
+            or OverflowException
+            or NullReferenceException;
     }
 
     /// <summary>

@@ -15,16 +15,21 @@ internal sealed class PostgresDistributedLock(ApplicationDbContext dbContext) : 
         // A session lock belongs to its connection, which stays open until the handle is disposed.
         await dbContext.Database.OpenConnectionAsync(token);
 
-        var locked = await dbContext.Database
-            .SqlQuery<bool>($"SELECT pg_try_advisory_lock({ApplicationKey}, {(int)name}) AS \"Value\"")
-            .SingleAsync(token);
+        var locked = false;
 
-        if (locked)
-            return new PostgresLockHandle(dbContext, ApplicationKey, (int)name);
+        try
+        {
+            locked = await dbContext.Database
+                .SqlQuery<bool>($"SELECT pg_try_advisory_lock({ApplicationKey}, {(int)name}) AS \"Value\"")
+                .SingleAsync(token);
 
-        await dbContext.Database.CloseConnectionAsync();
-
-        return null;
+            return locked ? new PostgresLockHandle(dbContext, ApplicationKey, (int)name) : null;
+        }
+        finally
+        {
+            if (!locked)
+                await dbContext.Database.CloseConnectionAsync();
+        }
     }
 
     public async Task AcquireForTransaction(LockName name, CancellationToken token)

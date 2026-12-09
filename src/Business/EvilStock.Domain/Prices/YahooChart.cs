@@ -14,7 +14,7 @@ public static class YahooChart
         var result = response.Chart.Result[0];
         var zone = TimeZoneInfo.TryFindSystemTimeZoneById(result.Meta.ExchangeTimezoneName ?? "", out var found)
             ? found
-            : TimeZoneInfo.CreateCustomTimeZone("exchange", TimeSpan.FromSeconds(result.Meta.GmtOffset), "exchange", "exchange");
+            : TimeZoneInfo.CreateCustomTimeZone("exchange", TimeSpan.FromSeconds(result.Meta.GmtOffset ?? throw new FormatException("The answer has neither a zone nor an offset.")), "exchange", "exchange");
         var closes = new Dictionary<DateOnly, decimal>();
         var timestamps = result.Timestamp ?? [];
         var values = result.Indicators.Quote[0].Close ?? [];
