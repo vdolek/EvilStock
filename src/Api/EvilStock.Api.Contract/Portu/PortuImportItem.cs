@@ -1,3 +1,4 @@
+using EvilBrains.EvilStock.Api.Contract.Investments;
 using EvilBrains.EvilStock.Domain.Investments;
 
 namespace EvilBrains.EvilStock.Api.Contract.Portu;
@@ -22,12 +23,18 @@ public sealed record PortuImportItem
     /// </summary>
     public required IReadOnlyList<string> NewAssets { get; init; }
 
+    /// <summary>
+    /// The new funds no source prices; trades of the funds price them.
+    /// </summary>
+    public required IReadOnlyList<string> NewAssetsWithoutPriceSource { get; init; }
+
     public required int PairedTransfers { get; init; }
 
     /// <summary>
-    /// Transfers of every Portu account still waiting for the other side, which may come with another account's file.
+    /// Transfers of every Portu account still waiting for the other side, which may come with another account's file;
+    /// by day.
     /// </summary>
-    public required int UnpairedTransfers { get; init; }
+    public required IReadOnlyList<UnpairedTransferItem> UnpairedTransfers { get; init; }
 
     public required IReadOnlyList<string> Warnings { get; init; }
 }

@@ -11,7 +11,7 @@ namespace EvilBrains.EvilStock.Tests.Auth;
 /// </summary>
 public class AuthApiTests
 {
-    private static readonly Uri Greetings = new("/api/greetings", UriKind.Relative);
+    private static readonly Uri Accounts = new("/api/accounts", UriKind.Relative);
 
     private static readonly Uri Me = new("/api/auth/me", UriKind.Relative);
 
@@ -44,8 +44,8 @@ public class AuthApiTests
     {
         using var anonymous = this.host.CreateBrowserClient();
 
-        using var refused = await anonymous.GetAsync(Greetings);
-        using var answered = await this.signedIn.GetAsync(Greetings);
+        using var refused = await anonymous.GetAsync(Accounts);
+        using var answered = await this.signedIn.GetAsync(Accounts);
 
         using (Assert.EnterMultipleScope())
         {
@@ -135,9 +135,9 @@ public class AuthApiTests
     [Test]
     public async Task ACrossSiteWriteIsForbidden()
     {
-        using var request = new HttpRequestMessage(HttpMethod.Post, Greetings)
+        using var request = new HttpRequestMessage(HttpMethod.Post, Accounts)
         {
-            Content = JsonContent.Create(new { text = "Ahoj" }),
+            Content = JsonContent.Create(new { platform = "Portu", name = "Klasický" }),
             Headers = { { "Sec-Fetch-Site", "cross-site" } },
         };
 

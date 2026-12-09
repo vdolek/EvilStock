@@ -14,13 +14,8 @@ public class MigrationTests
         await context.Database.MigrateAsync();
 
         var applied = await context.Database.GetAppliedMigrationsAsync();
-        var greetings = await context.Greetings.CountAsync();
 
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(applied, Is.EqualTo(context.Database.GetMigrations()), "every migration applies, in order");
-            Assert.That(greetings, Is.Zero);
-        }
+        Assert.That(applied, Is.EqualTo(context.Database.GetMigrations()), "every migration applies, in order");
     }
 
     [Test]

@@ -1,4 +1,5 @@
 using System.Text;
+using EvilBrains.EvilStock.Api.Contract.Investments;
 using EvilBrains.EvilStock.Api.Contract.Portu;
 using EvilBrains.EvilStock.Business.Lock;
 using EvilBrains.EvilStock.Business.Portu;
@@ -69,6 +70,7 @@ public class PortuImportServiceTests
         {
             Assert.That(item.NewTransactions, Is.EqualTo(5));
             Assert.That(item.NewPortfolios, Is.EqualTo(["Main"]));
+            Assert.That(item.NewAssetsWithoutPriceSource, Is.EqualTo(["XYZ CP"]), "a fund Yahoo does not carry has no price source");
             Assert.That(assets[0], Is.EqualTo(new { Symbol = "ABC LN", PriceSource = PriceSource.Yahoo, PriceSymbol = (string?)"ABC.L", Quote = "GBP" }));
             Assert.That(assets[1], Is.EqualTo(new { Symbol = "GBP", PriceSource = PriceSource.Cnb, PriceSymbol = (string?)"GBP", Quote = "CZK" }));
             Assert.That(assets[2], Is.EqualTo(new { Symbol = "XYZ CP", PriceSource = PriceSource.None, PriceSymbol = (string?)null, Quote = "CZK" }));
@@ -125,9 +127,12 @@ public class PortuImportServiceTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(first.PairedTransfers, Is.EqualTo(2));
-            Assert.That(first.UnpairedTransfers, Is.EqualTo(2), "a transfer to a portfolio without its side waits");
+            Assert.That(first.UnpairedTransfers, Has.Count.EqualTo(2), "a transfer to a portfolio without its side waits");
+            Assert.That(
+                first.UnpairedTransfers[0],
+                Is.EqualTo(new UnpairedTransferItem { Day = new DateOnly(2026, 1, 6), Portfolio = "Main", Kind = TransactionKind.TransferOut, Symbol = "CZK", Counterparty = "Main (DIP)" }));
             Assert.That(second.PairedTransfers, Is.EqualTo(1));
-            Assert.That(second.UnpairedTransfers, Is.EqualTo(1));
+            Assert.That(second.UnpairedTransfers.Select(static transfer => transfer.Counterparty), Is.EqualTo(["Other"]));
             Assert.That(pairs.Count(static pair => pair is { Out: "Main", In: "Main (DIP)" }), Is.EqualTo(1));
         }
     }

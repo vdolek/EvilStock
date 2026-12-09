@@ -1,6 +1,6 @@
 using EvilBrains.EvilStock.Business.Accounts;
 using EvilBrains.EvilStock.Business.Auth;
-using EvilBrains.EvilStock.Business.Greetings;
+using EvilBrains.EvilStock.Business.ImportRuns;
 using EvilBrains.EvilStock.Business.Investments;
 using EvilBrains.EvilStock.Business.Lock;
 using EvilBrains.EvilStock.Business.Portu;
@@ -30,7 +30,7 @@ public static class Bootstrap
 
         services.AddScoped<IAccountService, AccountService>();
         services.AddScoped<IAuthService, AuthService>();
-        services.AddScoped<IGreetingService, GreetingService>();
+        services.AddScoped<IImportRunService, ImportRunService>();
         services.AddScoped<IInvestmentHistoryService, InvestmentHistoryService>();
         services.AddScoped<IPortuImportService, PortuImportService>();
         services.AddScoped<IPriceDownloadService, PriceDownloadService>();

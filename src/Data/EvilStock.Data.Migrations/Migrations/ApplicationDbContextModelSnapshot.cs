@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261208222953_PortuImport";
+    public override string LastMigrationId => "20261209164938_RemoveGreetings";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -150,27 +150,6 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("TransactionId");
 
                 b.ToTable("Entries");
-            });
-
-        modelBuilder.Entity("EvilBrains.EvilStock.Data.Entities.Greeting", b =>
-            {
-                b.Property<Guid>("Id")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("uuid");
-
-                b.Property<DateTime>("Created")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("timestamp with time zone")
-                    .HasDefaultValueSql("now()");
-
-                b.Property<string>("Text")
-                    .IsRequired()
-                    .HasMaxLength(200)
-                    .HasColumnType("character varying(200)");
-
-                b.HasKey("Id");
-
-                b.ToTable("Greetings");
             });
 
         modelBuilder.Entity("EvilBrains.EvilStock.Data.Entities.ImportRun", b =>
