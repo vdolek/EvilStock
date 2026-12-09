@@ -4,19 +4,29 @@ import type { PriceDownloadStateItem } from '../../api/generated/model';
 
 const pollMilliseconds = 3000;
 
+/** A download of newly imported data the page follows. */
+export interface PendingDownload {
+  /** Whether the state says the download waits or runs. */
+  readonly pending: Signal<boolean>;
+  /** Calls `finished` at the next state that is not pending, even when no pending state came before it. */
+  expect(): void;
+}
+
 /**
- * Whether a download of newly imported data is pending; reloads the state every few seconds until it ends, then
- * calls `finished`.
+ * Reloads the price download state every few seconds while a download of newly imported data is pending, also after a
+ * failed load, and calls `finished` once it ends.
  */
 export function followPendingDownload(
   state: HttpResourceRef<PriceDownloadStateItem | undefined>,
   finished: () => void,
-): Signal<boolean> {
+): PendingDownload {
   let wasPending = false;
 
   effect((onCleanup) => {
-    if (!state.hasValue() || state.isLoading()) return;
-    const pending = state.value().pending;
+    if (state.isLoading()) return;
+    const failed = state.error() !== undefined;
+    if (!failed && !state.hasValue()) return;
+    const pending = failed ? wasPending : state.value()?.pending === true;
     if (wasPending && !pending) untracked(finished);
     wasPending = pending;
     if (!pending) return;
@@ -28,5 +38,10 @@ export function followPendingDownload(
     });
   });
 
-  return computed(() => state.hasValue() && state.value().pending);
+  return {
+    pending: computed(() => state.hasValue() && state.value().pending),
+    expect: () => {
+      wasPending = true;
+    },
+  };
 }

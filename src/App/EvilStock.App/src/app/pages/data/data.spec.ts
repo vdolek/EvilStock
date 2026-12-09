@@ -109,6 +109,8 @@ describe('Data', () => {
     const upload = await respond('POST', `/api/accounts/${classic.id}/portu-imports`, imported, 201);
     await respond('GET', '/api/import-runs', []);
     await respond('GET', '/api/price-downloads', state);
+    // A download that ended before the state loaded reloads the runs too.
+    await respond('GET', '/api/import-runs', []);
 
     expect((upload.request.body as FormData).get('file')).toBeInstanceOf(File);
     const result = await screen.findByRole('region', { name: 'Výsledek nahrání' });
@@ -128,7 +130,6 @@ describe('Data', () => {
     await respond('GET', '/api/price-downloads', { ...state, pending: true });
 
     expect(await screen.findByText(/Stahuji ceny nově nahraných transakcí/)).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Stahuji…' })).toBeTruthy();
 
     const controller = TestBed.inject(HttpTestingController);
     const poll = await waitFor(() => controller.expectOne({ method: 'GET', url: '/api/price-downloads' }), {
@@ -137,7 +138,9 @@ describe('Data', () => {
     poll.flush(state);
     await respond('GET', '/api/import-runs', []);
 
-    expect(await screen.findByRole('button', { name: 'Stáhnout teď' })).toBeTruthy();
+    await waitFor(() => {
+      expect(screen.queryByText(/Stahuji ceny nově nahraných transakcí/)).toBeNull();
+    });
   }, 10_000);
 
   it('shows the reason of a refused file', async () => {
@@ -153,6 +156,7 @@ describe('Data', () => {
     );
     await respond('GET', '/api/import-runs', [run]);
     await respond('GET', '/api/price-downloads', state);
+    await respond('GET', '/api/import-runs', [run]);
 
     expect((await screen.findByRole('alert')).textContent).toContain('Řádek 3: Neznámý typ transakce.');
   });

@@ -54,11 +54,11 @@
         type="button"
         variant="primary"
         icon="download"
-        [busy]="downloading() || pending()"
-        [disabled]="downloading() || pending()"
+        [busy]="downloading()"
+        [disabled]="downloading()"
         (click)="download()"
       >
-        {{ downloading() || pending() ? 'Stahuji…' : 'Stáhnout teď' }}
+        {{ downloading() ? 'Stahuji…' : 'Stáhnout teď' }}
       </button>
       @switch (outcome()) {
         @case ('skipped') {

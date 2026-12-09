@@ -15,9 +15,9 @@ internal sealed class PriceDownloadSignal
     }
 
     /// <summary>
-    /// Waits for a notification or the timeout, whichever comes first.
+    /// Waits for a notification or the timeout, whichever comes first; answers whether a notification came.
     /// </summary>
-    public async Task Wait(TimeSpan timeout, TimeProvider clock, CancellationToken token)
+    public async Task<bool> Wait(TimeSpan timeout, TimeProvider clock, CancellationToken token)
     {
         using var waiting = CancellationTokenSource.CreateLinkedTokenSource(token);
 
@@ -28,6 +28,6 @@ internal sealed class PriceDownloadSignal
         await waiting.CancelAsync();
 
         token.ThrowIfCancellationRequested();
-        this.requests.Reader.TryRead(out _);
+        return this.requests.Reader.TryRead(out _);
     }
 }

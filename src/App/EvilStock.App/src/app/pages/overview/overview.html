@@ -30,7 +30,7 @@
         type="button"
         icon="refresh"
         [collapseOnMobile]="true"
-        [busy]="downloading() || pricesPending()"
+        [busy]="downloading()"
         aria-label="Stáhnout ceny"
         (click)="downloadPrices()"
       >

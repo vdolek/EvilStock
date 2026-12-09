@@ -185,9 +185,9 @@ public class PriceDownloadServiceTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(nothingNew.Skipped, Is.True, "an import without new transactions changes nothing");
-            Assert.That(pending, Is.True);
+            Assert.That(pending, Is.True, "an import with new transactions leaves the state pending");
             Assert.That(afterImport.Skipped, Is.False, "an import with new transactions makes the download due");
-            Assert.That(pendingAfter, Is.False);
+            Assert.That(pendingAfter, Is.False, "the download after the import clears pending");
             Assert.That(again.Skipped, Is.True, "the download after the import satisfied it");
         }
     }

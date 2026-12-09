@@ -43,11 +43,13 @@ internal sealed class PriceDownloadService(
         if (trigger == PriceDownloadTrigger.Scheduled && !await this.IsDue(token))
             return new PriceDownloadItem { Skipped = true, Sources = [] };
 
+        // The first run starts before the assets are listed, so an import committed after that stays pending.
+        var started = clock.GetUtcNow().UtcDateTime;
         var targets = await this.ListTargets(token);
         var today = PragueCalendar.Today(clock);
 
-        var cnbRun = await this.Run(DataSource.Cnb, async warnings => await this.DownloadCnb(targets, today, warnings, token), token);
-        var yahooRun = await this.Run(DataSource.Yahoo, async warnings => await this.DownloadYahoo(targets, today, warnings, token), token);
+        var cnbRun = await this.Run(DataSource.Cnb, started, async warnings => await this.DownloadCnb(targets, today, warnings, token), token);
+        var yahooRun = await this.Run(DataSource.Yahoo, clock.GetUtcNow().UtcDateTime, async warnings => await this.DownloadYahoo(targets, today, warnings, token), token);
 
         return new PriceDownloadItem { Skipped = false, Sources = [cnbRun, yahooRun] };
     }
@@ -152,9 +154,8 @@ internal sealed class PriceDownloadService(
     /// <summary>
     /// Runs one source and leaves its <see cref="ImportRun"/>; it failed when nothing of it succeeded.
     /// </summary>
-    private async Task<PriceDownloadSourceItem> Run(DataSource source, Func<List<string>, Task<SourceDownload>> download, CancellationToken token)
+    private async Task<PriceDownloadSourceItem> Run(DataSource source, DateTime started, Func<List<string>, Task<SourceDownload>> download, CancellationToken token)
     {
-        var started = clock.GetUtcNow().UtcDateTime;
         var warnings = new List<string>();
         var (newRows, succeeded) = (0, 0);
         string? error = null;

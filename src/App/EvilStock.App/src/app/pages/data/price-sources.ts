@@ -29,9 +29,10 @@ export class PriceSources {
   protected readonly state = getPriceDownloadStateResource();
   protected readonly downloading = signal(false);
   protected readonly outcome = signal<DownloadOutcome | undefined>(undefined);
-  protected readonly pending = followPendingDownload(this.state, () => {
+  private readonly follow = followPendingDownload(this.state, () => {
     this.downloaded.emit();
   });
+  protected readonly pending = this.follow.pending;
 
   protected readonly subtitle = computed(() => {
     const minutes = this.state.hasValue() ? this.state.value().intervalMinutes : undefined;
@@ -51,8 +52,9 @@ export class PriceSources {
     return new Date(next).getTime() <= Date.now();
   }
 
-  /** Loads the state again, after an upload that may have started a download. */
+  /** Follows the download an upload may have started, even one that ends before the state loads. */
   refresh(): void {
+    this.follow.expect();
     this.state.reload();
   }
 

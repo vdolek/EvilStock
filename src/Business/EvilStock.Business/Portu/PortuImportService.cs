@@ -54,7 +54,7 @@ internal sealed class PortuImportService(
             await transaction.CommitAsync(token);
 
             if (item.NewTransactions > 0)
-                priceDownloads.Notify();
+                await this.AnnounceNewTransactions(item.ImportRunId, token);
 
             logger.LogInformation(
                 "Portu import {ImportRunId} into account {AccountId}: {NewTransactions} new, {KnownTransactions} known, {WarningCount} warnings",
@@ -174,6 +174,19 @@ internal sealed class PortuImportService(
                 Entries = CreateEntries(row, assets),
             });
         }
+    }
+
+    /// <summary>
+    /// Wakes the price download; the run ends after the commit, so a download that listed its assets before is not
+    /// taken for one that saw them.
+    /// </summary>
+    private async Task AnnounceNewTransactions(Guid importRunId, CancellationToken token)
+    {
+        await dbContext.ImportRuns
+            .Where(run => run.Id == importRunId)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(static run => run.Finished, clock.GetUtcNow().UtcDateTime), token);
+
+        priceDownloads.Notify();
     }
 
     /// <summary>
