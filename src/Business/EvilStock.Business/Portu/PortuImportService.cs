@@ -384,7 +384,7 @@ internal sealed class PortuImportService(ApplicationDbContext dbContext, IDistri
         return warnings;
     }
 
-    private sealed record AssetKey(AssetKind Kind, string Symbol);
+    private readonly record struct AssetKey(AssetKind Kind, string Symbol);
 
     private sealed record ResolvedPortfolios(Dictionary<string, Guid> Ids, List<string> Created);
 
