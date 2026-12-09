@@ -7,7 +7,7 @@ paths:
 
 - Prefer clean, readable code to exhaustive correctness: no check of what the types already rule
   out, no `try`/`catch` that only rethrows, no argument validation inside an internal method.
-- No type, method or function for a single call site; a helper folds into its only consumer.
+- A function or type may serve one caller when it names a step or a result; no pass-through wrapper.
 - No machinery before a caller needs it; a one-line comment marks what is deferred.
 - Fix an analyzer or lint finding in the code; never suppress one or relax a rule to get a build
   green.
@@ -33,7 +33,7 @@ paths:
   `DbContext`, exceptions, DTO and options records, static helpers.
 - A project with services registers them in its `Bootstrap.cs` through `AddEvilStock…`, and
   maps its endpoints through `MapEvilStock…`; `Program.cs` calls them.
-- One type per file.
+- One type per file; a private record may nest in its class. Returns and properties hold no tuple.
 - Required beats nullable; a property is nullable only where the domain allows its absence.
 - A member carries a block body; an arrow body only for a property or indexer on one line.
 - A chain of two or more calls puts every call on its own line; the first shares the opening line

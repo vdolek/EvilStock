@@ -28,18 +28,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 const string apiReferencePath = "/scalar";
 
-builder.Services
-    .AddOptions<HostingOptions>()
-    .BindConfiguration(HostingOptions.Section)
-    .ValidateOnStart();
-
-builder.Services.AddSingleton<IValidateOptions<HostingOptions>, HostingOptionsValidator>();
-
-builder.Services
-    .AddOptions<DatabaseOptions>()
-    .BindConfiguration(DatabaseOptions.Section)
-    .ValidateOnStart();
-
+builder.Services.AddEvilStockHost();
 builder.Services.AddEvilStockData();
 
 if (!generatingOpenApi)

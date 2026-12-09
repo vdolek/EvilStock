@@ -10,11 +10,11 @@ internal sealed class FakeYahooClient : IYahooClient
 {
     public Dictionary<string, PriceChart> Charts { get; } = [];
 
-    public List<(string Symbol, DateOnly From)> Requests { get; } = [];
+    public List<ChartRequest> Requests { get; } = [];
 
     public async Task<PriceChart> GetChart(string symbol, DateOnly from, CancellationToken token)
     {
-        this.Requests.Add((symbol, from));
+        this.Requests.Add(new ChartRequest(symbol, from));
 
         await Task.CompletedTask;
 

@@ -368,7 +368,7 @@ internal sealed class AuthService(
     /// <summary>
     /// Writes nothing: the caller stores the refresh token, and the session holds only once it has.
     /// </summary>
-    private (RefreshToken Stored, AuthSession Session) NewSession(User user, Guid authSessionId, DateTime sessionExpires, ClientInfo client, DateTime now)
+    private NewAuthSession NewSession(User user, Guid authSessionId, DateTime sessionExpires, ClientInfo client, DateTime now)
     {
         var refreshValue = Base64UrlEncoder.Encode(RandomNumberGenerator.GetBytes(32));
         var refreshExpires = now.Add(options.Value.RefreshToken.Expiration);
@@ -418,6 +418,11 @@ internal sealed class AuthService(
             Email = user.Email,
         };
 
-        return (stored, session);
+        return new NewAuthSession(stored, session);
     }
+
+    /// <summary>
+    /// The refresh token to store and the session handed to the client.
+    /// </summary>
+    private sealed record NewAuthSession(RefreshToken Stored, AuthSession Session);
 }
