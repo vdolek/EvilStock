@@ -16,6 +16,7 @@ public class PortuImportsController : ControllerBase
     /// Imports the transaction export of the Portu account; a row it does not understand refuses the whole file.
     /// </summary>
     [HttpPost("")]
+    [Consumes("multipart/form-data")]
     [RequestSizeLimit(MaxFileLength + (64 * 1024))]
     [RequestFormLimits(MultipartBodyLengthLimit = MaxFileLength + (64 * 1024))]
     [ProducesResponseType(StatusCodes.Status201Created)]
@@ -24,9 +25,11 @@ public class PortuImportsController : ControllerBase
     public async Task<ActionResult<PortuImportItem>> CreatePortuImport(
         [FromServices] IPortuImportService imports,
         [FromRoute] Guid accountId,
-        IFormFile file,
+        [FromForm] PortuImportForm form,
         CancellationToken token)
     {
+        var file = form.File;
+
         if (file.Length > MaxFileLength)
         {
             this.ModelState.AddModelError(nameof(file), "The file is larger than 5 MB.");
