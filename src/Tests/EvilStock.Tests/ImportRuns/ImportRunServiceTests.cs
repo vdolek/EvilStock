@@ -1,37 +1,86 @@
+using System.Text;
+using EvilBrains.EvilStock.Api.Contract.Portu;
 using EvilBrains.EvilStock.Business.ImportRuns;
+using EvilBrains.EvilStock.Business.Lock;
+using EvilBrains.EvilStock.Business.Portu;
+using EvilBrains.EvilStock.Business.Prices;
+using EvilBrains.EvilStock.Data;
 using EvilBrains.EvilStock.Data.Entities;
 using EvilBrains.EvilStock.Domain.Investments;
+using EvilBrains.EvilStock.Domain.Portu;
 using EvilBrains.EvilStock.Tests.Data;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace EvilBrains.EvilStock.Tests.ImportRuns;
 
 public class ImportRunServiceTests
 {
+    private const string Deposit = "05.01.2026;Main;Vklad z bankovního účtu;;;;;;1 000,00;CZK;;";
+
+    private const string Buy = "06.01.2026;Main;Nákup – ABC LN – 2 kusy;ABC LN;IE0000000001;2,0000;;8,0000;-16,00;GBP;;";
+
+    private readonly List<ApplicationDbContext> contexts = [];
+
+    private string connectionString = null!;
+
+    [OneTimeSetUp]
+    public async Task CreateDatabase()
+    {
+        this.connectionString = await TestDatabase.CreateMigratedDatabase("import_runs");
+    }
+
+    [SetUp]
+    public async Task ClearRuns()
+    {
+        await using var context = TestDatabase.CreateContext(this.connectionString);
+        await context.Entries.ExecuteDeleteAsync();
+        await context.Transactions.ExecuteDeleteAsync();
+        await context.ImportRuns.ExecuteDeleteAsync();
+        await context.Portfolios.ExecuteDeleteAsync();
+        await context.Accounts.ExecuteDeleteAsync();
+        await context.Assets
+            .Where(static asset => asset.Id != Asset.CzkId && asset.Id != Asset.EurId && asset.Id != Asset.UsdId)
+            .ExecuteDeleteAsync();
+        await context.Prices.ExecuteDeleteAsync();
+    }
+
+    [TearDown]
+    public async Task DisposeContexts()
+    {
+        foreach (var context in this.contexts)
+            await context.DisposeAsync();
+
+        this.contexts.Clear();
+    }
+
     [Test]
     public async Task TheListHoldsTheTwentyLatestRunsNewestFirst()
     {
-        var connectionString = await TestDatabase.CreateMigratedDatabase("import_runs");
         var start = new DateTime(2026, 12, 1, 8, 0, 0, DateTimeKind.Utc);
 
-        await using (var context = TestDatabase.CreateContext(connectionString))
+        await using (var context = TestDatabase.CreateContext(this.connectionString))
         {
             var account = new Account { Platform = Platform.Portu, Name = "Classic" };
 
-            context.ImportRuns.AddRange(Enumerable.Range(0, 22).Select(hour => new ImportRun
+            // One by one, so the database stores them in the order of their start.
+            foreach (var hour in Enumerable.Range(0, 22))
             {
-                Source = hour % 2 == 0 ? DataSource.Cnb : DataSource.Portu,
-                Account = hour % 2 == 0 ? null : account,
-                Started = start.AddHours(hour),
-                Finished = start.AddHours(hour),
-                Outcome = ImportOutcome.SucceededWithWarnings,
-                Warnings = "First\nSecond",
-            }));
+                context.ImportRuns.Add(new ImportRun
+                {
+                    Source = hour % 2 == 0 ? DataSource.Cnb : DataSource.Portu,
+                    Account = hour % 2 == 0 ? null : account,
+                    Started = start.AddHours(hour),
+                    Finished = start.AddHours(hour),
+                    Outcome = ImportOutcome.SucceededWithWarnings,
+                    Warnings = "First\nSecond",
+                });
 
-            await context.SaveChangesAsync();
+                await context.SaveChangesAsync();
+            }
         }
 
-        await using var reading = TestDatabase.CreateContext(connectionString);
-        var runs = await new ImportRunService(reading).ListImportRuns(CancellationToken.None);
+        var runs = await this.Service().ListImportRuns(CancellationToken.None);
 
         using (Assert.EnterMultipleScope())
         {
@@ -40,6 +89,149 @@ public class ImportRunServiceTests
             Assert.That(runs[^1].Started, Is.EqualTo(start.AddHours(2)));
             Assert.That(runs[0].AccountName, Is.EqualTo("Classic"));
             Assert.That(runs[0].Warnings, Is.EqualTo(["First", "Second"]), "a warning is a line");
+            Assert.That(runs.Where(static run => run.Deletable).Select(static run => run.Started), Is.EqualTo([start.AddHours(21)]), "only the latest upload of an account is deletable");
         }
     }
+
+    [Test]
+    public async Task DeletingTheLatestUploadRestoresTheStateBeforeIt()
+    {
+        var accountId = await this.CreateAccount("Classic");
+
+        await this.Import(accountId, Deposit);
+
+        var before = await this.Snapshot();
+        var latest = await this.Import(
+            accountId,
+            Deposit,
+            Buy,
+            "07.01.2026;Other;Vklad z bankovního účtu;;;;;;500,00;CZK;;",
+            "08.01.2026;Other;Nákup – XYZ GY – 1 kus;XYZ GY;IE0000000002;1,0000;;400,0000;-400,00;USD;;");
+
+        await using (var pricing = TestDatabase.CreateContext(this.connectionString))
+        {
+            pricing.Prices.Add(new Price { AssetId = await pricing.Assets.Where(static asset => asset.Symbol == "ABC LN").Select(static asset => asset.Id).SingleAsync(), Day = new DateOnly(2026, 1, 6), Close = 8m });
+            await pricing.SaveChangesAsync();
+        }
+
+        var outcome = await this.Service().DeleteImportRun(latest.ImportRunId, CancellationToken.None);
+        var after = await this.Snapshot();
+        var runs = await this.Service().ListImportRuns(CancellationToken.None);
+
+        await using var context = TestDatabase.CreateContext(this.connectionString);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(outcome, Is.EqualTo(ImportRunDeleteOutcome.Deleted));
+            Assert.That(after, Is.EqualTo(before), "the portfolios the upload created go with its transactions");
+            Assert.That(await context.Prices.CountAsync(), Is.EqualTo(1), "assets and their prices stay");
+            Assert.That(runs[0].Deleted, Is.Not.Null, "the deleted run stays in the list");
+            Assert.That(runs.Select(static run => run.Deletable), Is.EqualTo([false, true]), "the upload before it can be taken back next");
+        }
+    }
+
+    [Test]
+    public async Task OnlyTheLatestSuccessfulUploadOfAnAccountIsDeletable()
+    {
+        var classicId = await this.CreateAccount("Classic");
+        var pensionId = await this.CreateAccount("Pension");
+
+        var older = await this.Import(classicId, Deposit);
+        var latest = await this.Import(classicId, Buy);
+
+        await this.Upload(classicId, "nonsense");
+        await this.Import(pensionId, "05.01.2026;Main (DIP);Vklad z bankovního účtu;;;;;;1 000,00;CZK;;");
+
+        var refused = await this.Service().DeleteImportRun(older.ImportRunId, CancellationToken.None);
+        var missing = await this.Service().DeleteImportRun(Guid.NewGuid(), CancellationToken.None);
+        var deleted = await this.Service().DeleteImportRun(latest.ImportRunId, CancellationToken.None);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(refused, Is.EqualTo(ImportRunDeleteOutcome.NotDeletable));
+            Assert.That(missing, Is.EqualTo(ImportRunDeleteOutcome.NotFound));
+            Assert.That(deleted, Is.EqualTo(ImportRunDeleteOutcome.Deleted), "a refused file and an upload of another account come after it");
+        }
+    }
+
+    [Test]
+    public async Task DeletingAnUploadUnpairsTheTransfersOfAnotherAccount()
+    {
+        var classicId = await this.CreateAccount("Classic");
+        var pensionId = await this.CreateAccount("Pension");
+
+        var transferOut = await this.Import(classicId, Deposit, "06.01.2026;Main;Převod do Main (DIP);;;;;;-40,00;CZK;;");
+
+        await this.Import(pensionId, "06.01.2026;Main (DIP);Převod z Main;;;;;;40,00;CZK;;");
+
+        var outcome = await this.Service().DeleteImportRun(transferOut.ImportRunId, CancellationToken.None);
+
+        await using var context = TestDatabase.CreateContext(this.connectionString);
+        var transferIn = await context.Transactions.SingleAsync();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(outcome, Is.EqualTo(ImportRunDeleteOutcome.Deleted));
+            Assert.That(transferIn.TransferOutTransactionId, Is.Null, "the other side waits for its pair again");
+        }
+    }
+
+    private static MemoryStream Stream(params string[] rows)
+    {
+        return new MemoryStream(Encoding.UTF8.GetBytes("﻿" + PortuCsv.Header + "\r\n" + string.Join("\r\n", rows) + "\r\n"));
+    }
+
+    private ImportRunService Service()
+    {
+        var context = this.CreateContext();
+
+        return new ImportRunService(context, new PostgresDistributedLock(context), new PortuTransferPairing(context), TimeProvider.System, NullLogger<ImportRunService>.Instance);
+    }
+
+    private async Task<PortuImportItem> Import(Guid accountId, params string[] rows)
+    {
+        var result = await this.Upload(accountId, rows);
+
+        return (PortuImportItem)result.Value;
+    }
+
+    private async Task<PortuImportResult> Upload(Guid accountId, params string[] rows)
+    {
+        var context = this.CreateContext();
+        var service = new PortuImportService(context, new PostgresDistributedLock(context), new PortuTransferPairing(context), new PriceDownloadSignal(), TimeProvider.System, NullLogger<PortuImportService>.Instance);
+
+        return await service.ImportPortu(accountId, Stream(rows), CancellationToken.None);
+    }
+
+    private ApplicationDbContext CreateContext()
+    {
+        var context = TestDatabase.CreateContext(this.connectionString);
+
+        this.contexts.Add(context);
+
+        return context;
+    }
+
+    private async Task<Guid> CreateAccount(string name)
+    {
+        await using var context = TestDatabase.CreateContext(this.connectionString);
+        var account = new Account { Platform = Platform.Portu, Name = name };
+
+        context.Accounts.Add(account);
+        await context.SaveChangesAsync();
+
+        return account.Id;
+    }
+
+    private async Task<DataState> Snapshot()
+    {
+        await using var context = TestDatabase.CreateContext(this.connectionString);
+        var portfolios = await context.Portfolios.Select(static portfolio => portfolio.Name).Order().ToListAsync();
+        var transactions = await context.Transactions.CountAsync();
+        var entries = await context.Entries.CountAsync();
+
+        return new DataState(string.Join(',', portfolios), transactions, entries);
+    }
+
+    private sealed record DataState(string Portfolios, int Transactions, int Entries);
 }

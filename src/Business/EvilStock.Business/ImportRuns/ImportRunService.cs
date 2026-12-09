@@ -1,20 +1,101 @@
+using System.Data;
 using EvilBrains.EvilStock.Api.Contract.ImportRuns;
+using EvilBrains.EvilStock.Business.Lock;
+using EvilBrains.EvilStock.Business.Portu;
 using EvilBrains.EvilStock.Data;
+using EvilBrains.EvilStock.Data.Entities;
+using EvilBrains.EvilStock.Domain.Investments;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace EvilBrains.EvilStock.Business.ImportRuns;
 
-internal sealed class ImportRunService(ApplicationDbContext dbContext) : IImportRunService
+internal sealed class ImportRunService(
+    ApplicationDbContext dbContext,
+    IDistributedLock locks,
+    PortuTransferPairing pairing,
+    TimeProvider clock,
+    ILogger<ImportRunService> logger) : IImportRunService
 {
     private const int Count = 20;
 
     public async Task<IReadOnlyList<ImportRunItem>> ListImportRuns(CancellationToken token)
     {
-        return await dbContext.ImportRuns
+        // Both reads see one state.
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+
+        var runs = await dbContext.ImportRuns
             .OrderByDescending(static run => run.Started)
             .ThenByDescending(static run => run.Id)
             .Take(Count)
             .Select(ImportRunItems.FromRun)
             .ToListAsync(token);
+
+        var deletable = await this.DeletableRuns()
+            .Select(static run => run.Id)
+            .ToListAsync(token);
+
+        return runs.ConvertAll(run => run with { Deletable = deletable.Contains(run.Id) });
+    }
+
+    public async Task<ImportRunDeleteOutcome> DeleteImportRun(Guid id, CancellationToken token)
+    {
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(token);
+
+        // Only Portu files are uploaded; their transfers pair across accounts.
+        await locks.AcquireForTransaction(LockName.PortuImport, token);
+
+        var accountId = await this.DeletableRuns()
+            .Where(run => run.Id == id)
+            .Select(static run => run.AccountId)
+            .SingleOrDefaultAsync(token);
+
+        if (accountId is null)
+        {
+            return await dbContext.ImportRuns.AnyAsync(run => run.Id == id, token)
+                ? ImportRunDeleteOutcome.NotDeletable
+                : ImportRunDeleteOutcome.NotFound;
+        }
+
+        var imported = dbContext.Transactions.Where(transaction => transaction.RawRecord!.ImportRunId == id);
+
+        await dbContext.Transactions
+            .Where(paired => imported.Any(other => other.Id == paired.TransferOutTransactionId))
+            .ExecuteUpdateAsync(static setters => setters.SetProperty(static paired => paired.TransferOutTransactionId, (Guid?)null), token);
+
+        var transactions = await imported.ExecuteDeleteAsync(token);
+
+        // The run and its rows as they came stay; the list shows the run as deleted.
+        await dbContext.ImportRuns
+            .Where(run => run.Id == id)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(static run => run.Deleted, clock.GetUtcNow().UtcDateTime), token);
+
+        var portfolios = await dbContext.Portfolios
+            .Where(portfolio => portfolio.AccountId == accountId && !dbContext.Transactions.Any(other => other.PortfolioId == portfolio.Id))
+            .ExecuteDeleteAsync(token);
+
+        await pairing.Pair(token);
+        await transaction.CommitAsync(token);
+
+        logger.LogInformation(
+            "Import run {ImportRunId} was deleted with {Transactions} transactions and {Portfolios} portfolios",
+            id,
+            transactions,
+            portfolios);
+
+        return ImportRunDeleteOutcome.Deleted;
+    }
+
+    /// <summary>
+    /// The latest successful upload of each account that is not deleted.
+    /// </summary>
+    private IQueryable<ImportRun> DeletableRuns()
+    {
+        return dbContext.ImportRuns
+            .Where(static run => run.AccountId != null && run.Outcome != ImportOutcome.Failed && run.Deleted == null)
+            .Where(run => !dbContext.ImportRuns.Any(later => later.AccountId == run.AccountId
+                && later.Outcome != ImportOutcome.Failed
+                && later.Deleted == null
+                && later.Sequence > run.Sequence));
     }
 }

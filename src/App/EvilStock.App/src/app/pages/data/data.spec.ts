@@ -40,6 +40,7 @@ const run: ImportRunItem = {
   newRows: 0,
   error: 'Řádek 214: Neznámý typ transakce.',
   warnings: [],
+  deletable: false,
 };
 
 const imported: PortuImportItem = {
@@ -99,6 +100,21 @@ describe('Data', () => {
     });
     expect(within(row).getByText('Odmítnuto')).toBeTruthy();
     expect(within(row).getByText('Řádek 214: Neznámý typ transakce.')).toBeTruthy();
+  });
+
+  it('deletes the latest upload of an account after a confirmation and shows it as Smazáno', async () => {
+    const latest: ImportRunItem = { ...run, outcome: 'Succeeded', newRows: 12, error: null, deletable: true };
+    await setup([classic], [latest]);
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: /^Smazat import/ }));
+    await user.click(screen.getByRole('button', { name: 'Smazat' }));
+    await respond('DELETE', `/api/import-runs/${latest.id}`, null, 204);
+    await respond('GET', '/api/import-runs', [{ ...latest, deleted: '2026-12-09T19:50:00Z', deletable: false }]);
+    await respond('GET', '/api/price-downloads', state);
+
+    expect(await screen.findByText('Smazáno')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Smazat import/ })).toBeNull();
   });
 
   it('uploads the file to the chosen account, shows the result and reloads the runs', async () => {

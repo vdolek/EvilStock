@@ -95,9 +95,9 @@ internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, T
             .Select(static portfolio => new SelectedPortfolio(portfolio.Id, portfolio.Name, portfolio.AccountId, portfolio.Account!.Name, portfolio.Account.Platform))
             .ToListAsync(token);
 
-        // A run that failed brought nothing.
+        // A run that failed brought nothing; a deleted one has nothing left.
         var uploads = await dbContext.ImportRuns
-            .Where(static run => run.AccountId != null && run.Outcome != ImportOutcome.Failed)
+            .Where(static run => run.AccountId != null && run.Outcome != ImportOutcome.Failed && run.Deleted == null)
             .GroupBy(static run => run.AccountId!.Value)
             .Select(static group => new AccountUpload(group.Key, group.Max(static run => run.Finished)))
             .ToListAsync(token);

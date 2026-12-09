@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261209164938_RemoveGreetings";
+    public override string LastMigrationId => "20261209195455_ImportRunDelete";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -161,6 +161,9 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid?>("AccountId")
                     .HasColumnType("uuid");
 
+                b.Property<DateTime?>("Deleted")
+                    .HasColumnType("timestamp with time zone");
+
                 b.Property<string>("Error")
                     .HasMaxLength(2000)
                     .HasColumnType("character varying(2000)");
@@ -173,6 +176,12 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<int>("Outcome")
                     .HasColumnType("integer");
+
+                var sequence = b.Property<long>("Sequence")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bigint");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(sequence);
 
                 b.Property<int>("Source")
                     .HasColumnType("integer");

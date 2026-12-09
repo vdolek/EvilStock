@@ -2,8 +2,8 @@
   <app-page-header heading="Data" subtitle="Nahrání exportů a stahování cen." />
 
   <div class="columns">
-    <app-portu-upload class="main" (uploaded)="runs.reload(); prices.refresh()" />
-    <app-price-sources #prices class="side" (downloaded)="runs.reload()" />
+    <app-portu-upload class="main" (uploaded)="reloadRuns(); prices.refresh()" />
+    <app-price-sources #prices class="side" (downloaded)="reloadRuns()" />
   </div>
 
   <app-card heading="Poslední běhy" icon="list" [flush]="true">
@@ -15,15 +15,19 @@
       icon="refresh"
       [small]="true"
       [busy]="runs.isLoading()"
-      (click)="runs.reload()"
+      (click)="reloadRuns()"
     >
       Obnovit
     </button>
 
+    @if (deleteFailed()) {
+      <app-alert class="runs-problem" tone="error">Import se nepodařilo smazat.</app-alert>
+    }
+
     @if (runs.error()) {
       <app-alert class="runs-problem" tone="error">
         Poslední běhy se nepodařilo načíst.
-        <button appButton type="button" icon="refresh" variant="ghost" [small]="true" (click)="runs.reload()">
+        <button appButton type="button" icon="refresh" variant="ghost" [small]="true" (click)="reloadRuns()">
           Zkusit znovu
         </button>
       </app-alert>
@@ -39,6 +43,7 @@
               <th scope="col">Výsledek</th>
               <th scope="col" class="end">Nové řádky</th>
               <th scope="col">Poznámka</th>
+              <th scope="col" aria-label="Akce"></th>
             </tr>
           </thead>
           <tbody>
@@ -51,6 +56,50 @@
                 </td>
                 <td class="rows end numeric">{{ formatCount(run.newRows) }}</td>
                 <td class="note">{{ runNote(run) }}</td>
+                <td class="actions">
+                  @if (run.deletable) {
+                    @if (confirming() === run.id) {
+                      <span class="confirm">
+                        <span class="question">Smazat import a vše, co přidal?</span>
+                        <button
+                          appButton
+                          type="button"
+                          variant="danger"
+                          icon="trash"
+                          [small]="true"
+                          [busy]="deleting()"
+                          (click)="deleteRun(run.id, prices)"
+                        >
+                          Smazat
+                        </button>
+                        <button
+                          appButton
+                          type="button"
+                          variant="ghost"
+                          icon="x"
+                          [small]="true"
+                          [disabled]="deleting()"
+                          (click)="confirming.set(undefined)"
+                        >
+                          Zrušit
+                        </button>
+                      </span>
+                    } @else {
+                      <button
+                        appButton
+                        type="button"
+                        variant="ghost"
+                        icon="trash"
+                        [small]="true"
+                        [attr.aria-label]="'Smazat import ' + formatDateTime(run.started)"
+                        [disabled]="deleting()"
+                        (click)="confirm(run.id)"
+                      >
+                        Smazat
+                      </button>
+                    }
+                  }
+                </td>
               </tr>
             }
           </tbody>
