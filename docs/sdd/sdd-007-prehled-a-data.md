@@ -87,6 +87,9 @@ Každý zdroj cen a kurzů ukazuje výsledek a čas posledního stažení, poče
 Stránka ukazuje čas dalšího plánovaného stažení. Stáhnout teď spustí stažení a po dobu běhu
 ukazuje průběh; běží-li už jiné stažení, stránka to řekne.
 
+Nahrání, které přidá transakce, spustí na serveru hned stažení cen. Stránka Data i Přehled do jeho
+konce ukazují, že se stahuje, a po něm se obnoví.
+
 ### Data: poslední běhy
 
 Seznam 20 posledních nahrání a stažení od nejnovějšího: čas, zdroj, u nahrání účet, výsledek,
