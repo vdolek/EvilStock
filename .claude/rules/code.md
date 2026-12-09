@@ -7,7 +7,7 @@ paths:
 
 - Prefer clean, readable code to exhaustive correctness: no check of what the types already rule
   out, no `try`/`catch` that only rethrows, no argument validation inside an internal method.
-- No type, method or function for a single call site; a helper folds into its only consumer.
+- A function or type may serve one caller when it names a step or a result; no pass-through wrapper.
 - No machinery before a caller needs it; a one-line comment marks what is deferred.
 - Fix an analyzer or lint finding in the code; never suppress one or relax a rule to get a build
   green.
