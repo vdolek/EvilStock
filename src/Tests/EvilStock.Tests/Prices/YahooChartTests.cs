@@ -1,3 +1,5 @@
+using System.Text.Json;
+using EvilBrains.EvilStock.Business.Prices;
 using EvilBrains.EvilStock.Domain.Prices;
 
 namespace EvilBrains.EvilStock.Tests.Prices;
@@ -8,7 +10,7 @@ public class YahooChartTests
     public void ABarBelongsToTheExchangesDayAndAMissingCloseIsLeftOut()
     {
         // 2026-01-04 23:30 UTC is 2026-01-05 at +1 h; the second bar has no close; the last two share a day.
-        var chart = YahooChart.Read(Response(new YahooChartMeta("EUR", 3600, ExchangeTimezoneName: null), [1767569400, 1767686400, 1767772800, 1767780000], [58.970001220703125m, null, 59.1m, 59.2m]));
+        var chart = YahooChart.Read(Response(new YahooChartMeta("EUR", 3600), [1767569400, 1767686400, 1767772800, 1767780000], [58.970001220703125m, null, 59.1m, 59.2m]));
 
         using (Assert.EnterMultipleScope())
         {
@@ -22,7 +24,7 @@ public class YahooChartTests
     [TestCase(-1)]
     public void ACloseThatIsNoPriceThrows(decimal close)
     {
-        var response = Response(new YahooChartMeta("EUR", 0, ExchangeTimezoneName: null), [1767686400], [close]);
+        var response = Response(new YahooChartMeta("EUR", 0), [1767686400], [close]);
 
         Assert.That(() => YahooChart.Read(response), Throws.InstanceOf<FormatException>());
     }
@@ -41,9 +43,8 @@ public class YahooChartTests
     {
         var result = new YahooChartResult(
             new YahooChartMeta("USD", -18000, "America/New_York"),
-            Timestamp: null,
-            new YahooIndicators([new YahooQuote(Close: null)]),
-            new YahooEvents(new Dictionary<string, YahooSplit>(StringComparer.Ordinal) { ["1767686400"] = new YahooSplit(1767686400) }));
+            new YahooIndicators([new YahooQuote()]),
+            Events: new YahooEvents(new Dictionary<string, YahooSplit>(StringComparer.Ordinal) { ["1767686400"] = new YahooSplit(1767686400) }));
 
         var chart = YahooChart.Read(new YahooChartResponse(new YahooChartBody([result])));
 
@@ -54,8 +55,28 @@ public class YahooChartTests
         }
     }
 
+    [Test]
+    public void AnAnswerWithoutOptionalPartsDeserializesAndOneWithoutACurrencyFails()
+    {
+        const string answer = """
+            {"chart":{"result":[{
+              "meta":{"currency":"USD","symbol":"X","gmtoffset":-18000,"exchangeTimezoneName":"America/New_York"},
+              "timestamp":[1767709800],
+              "indicators":{"quote":[{"close":[10.5],"open":[10]}],"adjclose":[{"adjclose":[10.4]}]}
+            }],"error":null}}
+            """;
+
+        var chart = YahooChart.Read(JsonSerializer.Deserialize<YahooChartResponse>(answer, SourceJson.Options)!);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(chart.Closes, Is.EqualTo([new DayClose(new DateOnly(2026, 1, 6), 10.5m)]));
+            Assert.That(static () => JsonSerializer.Deserialize<YahooChartResponse>(answer.Replace("\"currency\":\"USD\",", "", StringComparison.Ordinal), SourceJson.Options), Throws.InstanceOf<JsonException>());
+        }
+    }
+
     private static YahooChartResponse Response(YahooChartMeta meta, long[] timestamps, decimal?[] closes)
     {
-        return new YahooChartResponse(new YahooChartBody([new YahooChartResult(meta, timestamps, new YahooIndicators([new YahooQuote(closes)]), Events: null)]));
+        return new YahooChartResponse(new YahooChartBody([new YahooChartResult(meta, new YahooIndicators([new YahooQuote(closes)]), timestamps)]));
     }
 }
