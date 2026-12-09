@@ -7,12 +7,27 @@ public sealed record InvestmentHistoryItem
     public required InvestmentPeriodItem Period { get; init; }
 
     /// <summary>
-    /// Symbols of what the selection held in the range with no price to value it; it counts zero.
+    /// The indicators from the selection's first transaction to the last day.
     /// </summary>
-    public required IReadOnlyList<string> AssetsWithoutPrice { get; init; }
+    public required InvestmentPeriodItem Total { get; init; }
 
     /// <summary>
-    /// Transfers of the selection counted as a deposit or a withdrawal for want of their other side.
+    /// By platform, account and name.
     /// </summary>
-    public required int UnpairedTransfers { get; init; }
+    public required IReadOnlyList<InvestmentPortfolioItem> Portfolios { get; init; }
+
+    /// <summary>
+    /// What the selection held in the range with no price to value it, by symbol and portfolio.
+    /// </summary>
+    public required IReadOnlyList<AssetWithoutPriceItem> AssetsWithoutPrice { get; init; }
+
+    /// <summary>
+    /// Transfers of the range counted as a deposit or a withdrawal for want of their other side, by day.
+    /// </summary>
+    public required IReadOnlyList<UnpairedTransferItem> UnpairedTransfers { get; init; }
+
+    /// <summary>
+    /// The end of the last price download that succeeded at least in part; none before one.
+    /// </summary>
+    public DateTime? PricesAsOf { get; init; }
 }

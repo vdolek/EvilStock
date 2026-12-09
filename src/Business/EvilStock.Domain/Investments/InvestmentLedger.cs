@@ -106,7 +106,7 @@ internal sealed class InvestmentLedger
 
     public decimal Invested { get; private set; }
 
-    public int UnpairedTransfers { get; private set; }
+    public List<Guid> UnpairedTransfers { get; } = [];
 
     public IReadOnlyList<Guid> AssetsWithoutPrice => [.. this.withoutPrice.Select(asset => this.assets[asset].Id)];
 
@@ -223,7 +223,7 @@ internal sealed class InvestmentLedger
         var transfer = transaction.Kind is TransactionKind.TransferOut or TransactionKind.TransferIn;
 
         if (transfer && otherPortfolioId is null && inRange)
-            this.UnpairedTransfers++;
+            this.UnpairedTransfers.Add(transaction.Id);
 
         // A transfer within the selection changes nothing; an unpaired one is a deposit or a withdrawal at its value of the day.
         if (transfer && otherPortfolioId is { } other && this.portfolioIds.Contains(other))
