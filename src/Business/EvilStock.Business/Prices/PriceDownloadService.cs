@@ -53,8 +53,8 @@ internal sealed class PriceDownloadService(
         var targets = await this.ListTargets(token);
         var today = PragueCalendar.Today(clock);
 
-        var cnbRun = await this.Run(DataSource.Cnb, async warnings => await this.DownloadCnb((List<PriceTarget>)targets, today, warnings, token), token);
-        var yahooRun = await this.Run(DataSource.Yahoo, async warnings => await this.DownloadYahoo((List<PriceTarget>)targets, today, warnings, token), token);
+        var cnbRun = await this.Run(DataSource.Cnb, async warnings => await this.DownloadCnb(targets, today, warnings, token), token);
+        var yahooRun = await this.Run(DataSource.Yahoo, async warnings => await this.DownloadYahoo(targets, today, warnings, token), token);
 
         return new PriceDownloadItem { Skipped = false, Sources = [cnbRun, yahooRun] };
     }
@@ -147,7 +147,7 @@ internal sealed class PriceDownloadService(
         return new PriceDownloadSourceItem { Source = source, Outcome = outcome, NewRows = newRows, Warnings = error is null ? warnings : [.. warnings, error] };
     }
 
-    private async Task<SourceDownload> DownloadCnb(List<PriceTarget> targets, DateOnly today, List<string> warnings, CancellationToken token)
+    private async Task<SourceDownload> DownloadCnb(IReadOnlyList<PriceTarget> targets, DateOnly today, List<string> warnings, CancellationToken token)
     {
         var currencies = targets.FindAll(static target => target.Source == PriceSource.Cnb);
 
@@ -189,7 +189,7 @@ internal sealed class PriceDownloadService(
         return new SourceDownload(newRows, succeeded);
     }
 
-    private async Task<SourceDownload> DownloadYahoo(List<PriceTarget> targets, DateOnly today, List<string> warnings, CancellationToken token)
+    private async Task<SourceDownload> DownloadYahoo(IReadOnlyList<PriceTarget> targets, DateOnly today, List<string> warnings, CancellationToken token)
     {
         var newRows = 0;
         var succeeded = 0;
