@@ -5,6 +5,7 @@ using EvilBrains.EvilStock.Api.Contract.Portu;
 using EvilBrains.EvilStock.Business.Investments;
 using EvilBrains.EvilStock.Data;
 using EvilBrains.EvilStock.Data.Entities;
+using EvilBrains.EvilStock.Data.Locks;
 using EvilBrains.EvilStock.Domain.Investments;
 using EvilBrains.EvilStock.Domain.Portu;
 using Microsoft.EntityFrameworkCore;
@@ -12,13 +13,8 @@ using Microsoft.Extensions.Logging;
 
 namespace EvilBrains.EvilStock.Business.Portu;
 
-internal sealed class PortuImportService(ApplicationDbContext dbContext, TimeProvider clock, ILogger<PortuImportService> logger) : IPortuImportService
+internal sealed class PortuImportService(ApplicationDbContext dbContext, IDistributedLock locks, TimeProvider clock, ILogger<PortuImportService> logger) : IPortuImportService
 {
-    /// <summary>
-    /// The transaction lock every Portu import takes: the imports of all Portu accounts pair transfers together.
-    /// </summary>
-    public const long LockKey = 0x4576696C53746B49;
-
     public async Task<PortuImportResult> ImportPortu(Guid accountId, Stream content, CancellationToken token)
     {
         var platform = await dbContext.Accounts
@@ -43,7 +39,8 @@ internal sealed class PortuImportService(ApplicationDbContext dbContext, TimePro
 
             await using var transaction = await dbContext.Database.BeginTransactionAsync(token);
 
-            await dbContext.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock({LockKey})", token);
+            // The imports of all Portu accounts pair transfers together, so they take turns.
+            await locks.AcquireForTransaction(LockName.PortuImport, token);
 
             var item = await this.Import(accountId, rows, started, token);
 

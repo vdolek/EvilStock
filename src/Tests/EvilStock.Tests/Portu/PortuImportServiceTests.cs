@@ -2,6 +2,7 @@ using System.Text;
 using EvilBrains.EvilStock.Api.Contract.Portu;
 using EvilBrains.EvilStock.Business.Portu;
 using EvilBrains.EvilStock.Data.Entities;
+using EvilBrains.EvilStock.Data.Locks;
 using EvilBrains.EvilStock.Domain.Investments;
 using EvilBrains.EvilStock.Domain.Portu;
 using EvilBrains.EvilStock.Tests.Data;
@@ -207,7 +208,9 @@ public class PortuImportServiceTests
 
     private PortuImportService Service()
     {
-        return new PortuImportService(TestDatabase.CreateContext(this.connectionString), TimeProvider.System, NullLogger<PortuImportService>.Instance);
+        var context = TestDatabase.CreateContext(this.connectionString);
+
+        return new PortuImportService(context, new PostgresDistributedLock(context), TimeProvider.System, NullLogger<PortuImportService>.Instance);
     }
 
     private async Task<PortuImportItem> Import(Guid accountId, params string[] rows)

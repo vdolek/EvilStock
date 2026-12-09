@@ -8,4 +8,6 @@ public enum LockName
     UserSeed = 1,
 
     PriceDownload = 2,
+
+    PortuImport = 3,
 }
