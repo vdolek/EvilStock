@@ -1,6 +1,6 @@
 using EvilBrains.EvilStock.Domain.Investments;
 
-namespace EvilBrains.EvilStock.Api.Contract.Investments;
+namespace EvilBrains.EvilStock.Api.Contract.Accounts;
 
 public sealed record AccountItem
 {

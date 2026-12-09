@@ -1,4 +1,4 @@
-namespace EvilBrains.EvilStock.Business.Investments;
+namespace EvilBrains.EvilStock.Business.Accounts;
 
 public enum AccountCreateFailure
 {

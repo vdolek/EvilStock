@@ -1,4 +1,4 @@
-using EvilBrains.EvilStock.Api.Contract.Investments;
+using EvilBrains.EvilStock.Api.Contract.Accounts;
 using EvilBrains.EvilStock.Data;
 using EvilBrains.EvilStock.Data.Entities;
 using EvilBrains.EvilStock.Domain.Investments;
@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Npgsql;
 
-namespace EvilBrains.EvilStock.Business.Investments;
+namespace EvilBrains.EvilStock.Business.Accounts;
 
 internal sealed class AccountService(ApplicationDbContext dbContext, ILogger<AccountService> logger) : IAccountService
 {

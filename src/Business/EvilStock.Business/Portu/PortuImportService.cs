@@ -111,19 +111,12 @@ internal sealed class PortuImportService(ApplicationDbContext dbContext, IDistri
 
         var known = await dbContext.Transactions
             .Where(transaction => transaction.Portfolio!.AccountId == accountId && transaction.DedupeKey != null)
-            .Select(static transaction => new { transaction.PortfolioId, transaction.DedupeKey })
+            .Select(static transaction => new KnownRow(transaction.PortfolioId, transaction.DedupeKey!))
             .ToListAsync(token);
 
-        var knownKeys = known
-            .Select(static transaction => (transaction.PortfolioId, transaction.DedupeKey!))
-            .ToHashSet();
-
-        var newRows = rows
-            .Where(row => !knownKeys.Contains((portfolios[row.Portfolio], row.DedupeKey)))
-            .ToList();
+        var newRows = PortuImport.NewRows(rows, portfolios, known);
 
         this.AddTransactions(newRows, portfolios, assets, run);
-        await this.AddTradePrices(newRows, assets, token);
         await dbContext.SaveChangesAsync(token);
         dbContext.ChangeTracker.Clear();
 
@@ -194,18 +187,11 @@ internal sealed class PortuImportService(ApplicationDbContext dbContext, IDistri
 
         var existing = await dbContext.Portfolios
             .Where(portfolio => portfolio.Account!.Platform == Platform.Portu && names.Contains(portfolio.Name))
-            .Select(static portfolio => new { portfolio.Id, portfolio.AccountId, portfolio.Name })
+            .Select(static portfolio => new PortuPortfolio(portfolio.Id, portfolio.AccountId, portfolio.Name))
             .ToListAsync(token);
 
-        if (existing.Find(portfolio => portfolio.AccountId != accountId) is { } foreign)
-        {
-            var line = rows.First(row => string.Equals(row.Portfolio, foreign.Name, StringComparison.Ordinal)).Line;
-
-            throw new PortuFormatException(line, "Portfolio tohoto názvu patří jinému účtu Portu.");
-        }
-
+        var created = PortuImport.MissingPortfolios(accountId, rows, existing);
         var ids = existing.ToDictionary(static portfolio => portfolio.Name, static portfolio => portfolio.Id, StringComparer.Ordinal);
-        var created = names.FindAll(name => !ids.ContainsKey(name));
 
         foreach (var name in created)
         {
@@ -273,38 +259,7 @@ internal sealed class PortuImportService(ApplicationDbContext dbContext, IDistri
     }
 
     /// <summary>
-    /// A fund no source prices takes the price of its trades on the days that have none.
-    /// </summary>
-    private async Task AddTradePrices(List<PortuRow> rows, Dictionary<AssetKey, Asset> assets, CancellationToken token)
-    {
-        var trades = rows
-            .Where(row => row is { Symbol: { } symbol, Quantity: { }, Price: { } }
-                && assets[new AssetKey(AssetKind.Fund, symbol)] is { PriceSource: PriceSource.None } fund
-                && fund.QuoteAssetId == assets[new AssetKey(AssetKind.Currency, row.Currency)].Id)
-            .Select(row => new Price { AssetId = assets[new AssetKey(AssetKind.Fund, row.Symbol!)].Id, Day = row.Day, Close = row.Price!.Value })
-            .DistinctBy(static price => (price.AssetId, price.Day))
-            .ToList();
-
-        var assetIds = trades
-            .Select(static price => price.AssetId)
-            .Distinct()
-            .ToList();
-
-        var stored = await dbContext.Prices
-            .Where(price => assetIds.Contains(price.AssetId))
-            .Select(static price => new { price.AssetId, price.Day })
-            .ToListAsync(token);
-
-        var storedDays = stored
-            .Select(static price => (price.AssetId, price.Day))
-            .ToHashSet();
-
-        dbContext.Prices.AddRange(trades.Where(price => !storedDays.Contains((price.AssetId, price.Day))));
-    }
-
-    /// <summary>
-    /// Pairs a transfer out with a transfer in of the same day, asset and opposite quantity whose portfolios name each
-    /// other; answers the pairs made and the transfers left.
+    /// Pairs the transfers of every Portu account; answers the pairs made and the transfers left.
     /// </summary>
     private async Task<TransferPairing> PairTransfers(CancellationToken token)
     {
@@ -314,45 +269,27 @@ internal sealed class PortuImportService(ApplicationDbContext dbContext, IDistri
                 || (transaction.Kind == TransactionKind.TransferOut && !dbContext.Transactions.Any(other => other.TransferOutTransactionId == transaction.Id)))
             .OrderBy(static transaction => transaction.Day)
             .ThenBy(static transaction => transaction.Id)
-            .Select(static transaction => new { transaction.Id, transaction.Kind, transaction.Day, transaction.Note, Portfolio = transaction.Portfolio!.Name })
+            .Select(static transaction => new PortuTransfer(
+                transaction.Id,
+                transaction.Kind,
+                transaction.Day,
+                transaction.Portfolio!.Name,
+                transaction.Note,
+                transaction.Entries
+                    .Select(static entry => new HistoryEntry(entry.AssetId, entry.Quantity))
+                    .ToList()))
             .ToListAsync(token);
 
-        var transferIds = transfers.ConvertAll(static transfer => transfer.Id);
+        var pairs = PortuTransfers.Pair(transfers);
 
-        var transferEntries = await dbContext.Entries
-            .Where(entry => transferIds.Contains(entry.TransactionId))
-            .ToListAsync(token);
-
-        // An import writes a transfer of one asset; another shape is left unpaired.
-        var entries = transferEntries
-            .GroupBy(static entry => entry.TransactionId)
-            .Where(static group => group
-                .Take(2)
-                .Count() == 1)
-            .ToDictionary(static group => group.Key, static group => group.Single());
-
-        // An in is found by its day, asset, quantity and the two portfolios.
-        var ins = transfers
-            .Where(transfer => transfer.Kind == TransactionKind.TransferIn && entries.ContainsKey(transfer.Id))
-            .GroupBy(transfer => (transfer.Day, entries[transfer.Id].AssetId, entries[transfer.Id].Quantity, From: PortuCsv.CounterpartyOrDefault(transfer.Note ?? ""), To: transfer.Portfolio))
-            .ToDictionary(static group => group.Key, static group => new Queue<Guid>(group.Select(static transfer => transfer.Id)));
-        var paired = 0;
-
-        foreach (var transferOut in transfers.Where(transfer => transfer.Kind == TransactionKind.TransferOut && entries.ContainsKey(transfer.Id)))
+        foreach (var pair in pairs)
         {
-            var key = (transferOut.Day, entries[transferOut.Id].AssetId, -entries[transferOut.Id].Quantity, From: (string?)transferOut.Portfolio, To: PortuCsv.CounterpartyOrDefault(transferOut.Note ?? "") ?? "");
-
-            if (!ins.TryGetValue(key, out var candidates) || !candidates.TryDequeue(out var transferInId))
-                continue;
-
-            paired++;
-
             await dbContext.Transactions
-                .Where(transaction => transaction.Id == transferInId)
-                .ExecuteUpdateAsync(setters => setters.SetProperty(static transaction => transaction.TransferOutTransactionId, transferOut.Id), token);
+                .Where(transaction => transaction.Id == pair.TransferInId)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(static transaction => transaction.TransferOutTransactionId, pair.TransferOutId), token);
         }
 
-        return new TransferPairing(paired, transfers.Count - (2 * paired));
+        return new TransferPairing(pairs.Count, transfers.Count - (2 * pairs.Count));
     }
 
     /// <summary>
@@ -364,29 +301,10 @@ internal sealed class PortuImportService(ApplicationDbContext dbContext, IDistri
         var changes = await dbContext.Entries
             .Where(entry => entry.Transaction!.Portfolio!.AccountId == accountId && entry.Asset!.Kind != AssetKind.Currency)
             .GroupBy(static entry => new { Portfolio = entry.Transaction!.Portfolio!.Name, entry.AssetId, entry.Asset!.Symbol, entry.Transaction.Day })
-            .Select(static group => new { group.Key.Portfolio, group.Key.AssetId, group.Key.Symbol, group.Key.Day, Quantity = group.Sum(static entry => entry.Quantity) })
+            .Select(static group => new HoldingChange(group.Key.Portfolio, group.Key.AssetId, group.Key.Symbol, group.Key.Day, group.Sum(static entry => entry.Quantity)))
             .ToListAsync(token);
 
-        var warnings = new List<string>();
-
-        foreach (var holding in changes.GroupBy(static change => (change.Portfolio, change.Symbol, change.AssetId)).OrderBy(static holding => holding.Key))
-        {
-            var balance = 0m;
-
-            foreach (var change in holding.OrderBy(static change => change.Day))
-            {
-                balance += change.Quantity;
-
-                if (balance < 0)
-                {
-                    warnings.Add(string.Create(CultureInfo.InvariantCulture, $"{holding.Key.Portfolio}: {holding.Key.Symbol} je {change.Day:yyyy-MM-dd} v mínusu"));
-
-                    break;
-                }
-            }
-        }
-
-        return warnings;
+        return PortuBalances.Negative(changes);
     }
 
     private readonly record struct AssetKey(AssetKind Kind, string Symbol);
