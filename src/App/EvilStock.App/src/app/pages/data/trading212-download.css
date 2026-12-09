@@ -41,15 +41,11 @@ app-card {
 
 .note app-icon {
   flex: none;
-  margin-top: 0.1em;
+  color: var(--color-warning);
 }
 
 .note.problem {
   color: var(--color-warning-text);
-}
-
-.note app-icon {
-  color: var(--color-warning);
 }
 
 .next {

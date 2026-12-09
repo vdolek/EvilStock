@@ -287,13 +287,14 @@ describe('Data', () => {
     expect(within(card).queryByRole('button', { name: 'Stáhnout teď' })).toBeNull();
   });
 
-  it('asks for a Trading 212 download, follows it and reloads the runs and prices once it ends', async () => {
+  it('asks for a Trading 212 download, follows it until a newer run and reloads the prices and runs', async () => {
     await setup([classic], [], trading212On);
     const card = screen.getByRole('region', { name: 'Trading 212' });
 
     await userEvent.setup().click(within(card).getByRole('button', { name: 'Stáhnout teď' }));
     await respond('POST', '/api/trading212-downloads', null, 202);
-    await respond('GET', '/api/trading212-downloads', { ...trading212On, running: true });
+    // Another instance may have taken the request; the card waits for a newer run.
+    await respond('GET', '/api/trading212-downloads', trading212On);
 
     expect(await within(card).findByText(/Stahuji účet Trading 212/)).toBeTruthy();
 
@@ -301,10 +302,8 @@ describe('Data', () => {
     const poll = await waitFor(() => controller.expectOne({ method: 'GET', url: '/api/trading212-downloads' }), {
       timeout: 4000,
     });
-    poll.flush(trading212On);
-    await respond('GET', '/api/import-runs', [trading212Run]);
+    poll.flush({ ...trading212On, lastRun: { ...trading212Run, id: '0193a000-0000-7000-8000-000000000021' } });
     await respond('GET', '/api/price-downloads', state);
-    // The price download the new assets started has ended too.
     await respond('GET', '/api/import-runs', [trading212Run]);
 
     await waitFor(() => {

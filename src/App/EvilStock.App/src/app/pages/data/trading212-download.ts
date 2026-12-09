@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, inject, output, signal } from '@angular/core';
+import { Component, inject, output, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { Trading212DownloadsService, getTrading212DownloadStateResource } from '../../api/generated';
 import { Alert } from '../../ui/alert/alert';
@@ -12,6 +12,14 @@ import { followPendingDownload } from './pending-download';
 import { outcomeLabel, runNote } from './run-labels';
 
 type RequestOutcome = 'not-configured' | 'failed';
+
+interface RequestedDownload {
+  lastRunId: string | undefined;
+  at: number;
+}
+
+/** How long a requested download may take to start; another instance holding the lock drops the request. */
+const awaitMilliseconds = 3 * 60_000;
 
 @Component({
   selector: 'app-trading212-download',
@@ -28,19 +36,17 @@ export class Trading212Download {
   protected readonly state = getTrading212DownloadStateResource();
   protected readonly requesting = signal(false);
   protected readonly outcome = signal<RequestOutcome | undefined>(undefined);
+  /** A requested download not yet seen to end: until a newer run, as any instance may take it. */
+  private readonly requested = signal<RequestedDownload | undefined>(undefined);
   private readonly follow = followPendingDownload(
     this.state,
-    (value) => value.running,
+    (value) => value.running || this.awaiting(value.lastRun?.id),
     () => {
+      this.requested.set(undefined);
       this.downloaded.emit();
     },
   );
   protected readonly running = this.follow.pending;
-
-  protected readonly subtitle = computed(() => {
-    const name = this.state.hasValue() ? this.state.value().lastRun?.accountName : undefined;
-    return name ? `Účet ${name}` : undefined;
-  });
 
   protected readonly outcomeLabel = outcomeLabel;
   protected readonly runNote = runNote;
@@ -56,15 +62,26 @@ export class Trading212Download {
     return `${formatCount(count)} ${plural(count, 'nová transakce', 'nové transakce', 'nových transakcí')}`;
   }
 
+  private awaiting(lastRunId: string | undefined): boolean {
+    const requested = this.requested();
+    return (
+      requested !== undefined && requested.lastRunId === lastRunId && Date.now() - requested.at < awaitMilliseconds
+    );
+  }
+
   protected async download(): Promise<void> {
     this.requesting.set(true);
     this.outcome.set(undefined);
+    const lastRunId = this.state.hasValue() ? this.state.value().lastRun?.id : undefined;
     try {
       await firstValueFrom(this.downloads.createTrading212Download());
+      this.requested.set({ lastRunId, at: Date.now() });
       this.follow.expect();
       this.state.reload();
     } catch (error) {
-      this.outcome.set(error instanceof HttpErrorResponse && error.status === 409 ? 'not-configured' : 'failed');
+      const notConfigured = error instanceof HttpErrorResponse && error.status === 409;
+      this.outcome.set(notConfigured ? 'not-configured' : 'failed');
+      if (notConfigured) this.state.reload();
     } finally {
       this.requesting.set(false);
     }

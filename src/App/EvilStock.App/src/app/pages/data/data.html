@@ -4,7 +4,7 @@
   <div class="columns">
     <app-portu-upload class="main" (uploaded)="reloadRuns(); prices.refresh()" />
     <div class="side">
-      <app-trading212-download (downloaded)="reloadRuns(); prices.refresh()" />
+      <app-trading212-download (downloaded)="prices.refresh()" />
       <app-price-sources #prices (downloaded)="reloadRuns()" />
     </div>
   </div>
