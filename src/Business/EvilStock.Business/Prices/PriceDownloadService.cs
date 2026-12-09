@@ -23,8 +23,6 @@ internal sealed class PriceDownloadService(
 {
     private static readonly TimeSpan MinPause = TimeSpan.FromMinutes(1);
 
-    private static readonly TimeSpan RunRetention = TimeSpan.FromDays(90);
-
     public async Task<PriceDownloadItem> DownloadPrices(CancellationToken token)
     {
         await using var held = await locks.TryAcquire(LockName.PriceDownload, token);
@@ -45,10 +43,6 @@ internal sealed class PriceDownloadService(
 
             return new PriceDownloadItem { Skipped = true, Sources = [] };
         }
-
-        await dbContext.ImportRuns
-            .Where(run => run.Source <= DataSource.Yahoo && run.Started < now - RunRetention)
-            .ExecuteDeleteAsync(token);
 
         var targets = await this.ListTargets(token);
         var today = PragueCalendar.Today(clock);
