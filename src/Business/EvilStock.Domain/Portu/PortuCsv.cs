@@ -222,5 +222,5 @@ public static class PortuCsv
     /// <summary>
     /// The kind of a row and the other portfolio of a transfer.
     /// </summary>
-    private sealed record RowKind(TransactionKind Kind, string? Counterparty);
+    private readonly record struct RowKind(TransactionKind Kind, string? Counterparty);
 }
