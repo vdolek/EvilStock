@@ -50,11 +50,13 @@ public static class InvestmentHistory
             if (day <= dayBefore)
                 continue;
 
-            // The day's return is cleared of its flows; a day with next to nothing to grow from, or valued without a price, has none.
+            // The day's return is cleared of its flows; a day with next to nothing to grow from or to end with,
+            // or valued without a price, has none.
             var denominator = previousValue + inflow;
+            var numerator = value + outflow;
 
-            if (denominator > 0 && denominator >= peak * MinBaseShare && complete && previousComplete)
-                timeWeighted *= (double)((value + outflow) / denominator);
+            if (denominator > 0 && numerator > 0 && denominator >= peak * MinBaseShare && complete && previousComplete)
+                timeWeighted *= (double)(numerator / denominator);
 
             if (inflow != outflow)
                 flows.Add((day.DayNumber - dayBefore.DayNumber, inflow - outflow));

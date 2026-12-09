@@ -48,6 +48,12 @@ public class PortuCsvTests
     }
 
     [Test]
+    public void ATransferNamesTheOtherPortfolioTrimmed()
+    {
+        Assert.That(PortuCsv.CounterpartyOrDefault("Převod do  Old (DIP)  – ABC GY – 2 kusy"), Is.EqualTo("Old (DIP)"), "pairing compares the name as stored");
+    }
+
+    [Test]
     public void IdenticalRowsOfADayGetTheirOwnKeys()
     {
         const string fee = "05.01.2026;Main;Poplatek – leden 2026;;;;leden 2026;;-10,00;CZK;;";

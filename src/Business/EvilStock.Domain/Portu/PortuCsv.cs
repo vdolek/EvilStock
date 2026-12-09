@@ -100,17 +100,18 @@ public static class PortuCsv
     }
 
     /// <summary>
-    /// The other portfolio a transfer names in its type, or <see langword="null"/> for any other type.
+    /// The other portfolio a transfer names in its type, trimmed; <see langword="null"/> for any other type or a blank
+    /// name.
     /// </summary>
     public static string? CounterpartyOrDefault(string type)
     {
         var head = type.Split(TypeSeparator)[0];
 
         if (head.StartsWith(TransferOutPrefix, StringComparison.Ordinal))
-            return head[TransferOutPrefix.Length..];
+            return InvestmentName.ParseOrDefault(head[TransferOutPrefix.Length..]);
 
         if (head.StartsWith(TransferInPrefix, StringComparison.Ordinal))
-            return head[TransferInPrefix.Length..];
+            return InvestmentName.ParseOrDefault(head[TransferInPrefix.Length..]);
 
         return null;
     }
@@ -160,7 +161,7 @@ public static class PortuCsv
         if (Kinds.TryGetValue(head, out var kind))
             return new RowKind(kind, Counterparty: null);
 
-        var counterparty = InvestmentName.ParseOrDefault(CounterpartyOrDefault(type) ?? "")
+        var counterparty = CounterpartyOrDefault(type)
             ?? throw new PortuFormatException(line, "Neznámý typ transakce.");
 
         return new RowKind(head.StartsWith(TransferOutPrefix, StringComparison.Ordinal) ? TransactionKind.TransferOut : TransactionKind.TransferIn, counterparty);

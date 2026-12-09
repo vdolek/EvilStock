@@ -164,7 +164,10 @@ internal sealed class PortuImportService(ApplicationDbContext dbContext, IDistri
     {
         foreach (var row in rows)
         {
-            var content = JsonSerializer.Serialize(PortuCsv.Columns.Zip(row.Columns).ToDictionary(static pair => pair.First, static pair => pair.Second, StringComparer.Ordinal));
+            var columns = PortuCsv.Columns
+                .Zip(row.Columns)
+                .ToDictionary(static pair => pair.First, static pair => pair.Second, StringComparer.Ordinal);
+            var content = JsonSerializer.Serialize(columns);
 
             dbContext.Transactions.Add(new Transaction
             {
@@ -323,7 +326,9 @@ internal sealed class PortuImportService(ApplicationDbContext dbContext, IDistri
         // An import writes a transfer of one asset; another shape is left unpaired.
         var entries = transferEntries
             .GroupBy(static entry => entry.TransactionId)
-            .Where(static group => group.Take(2).Count() == 1)
+            .Where(static group => group
+                .Take(2)
+                .Count() == 1)
             .ToDictionary(static group => group.Key, static group => group.Single());
 
         // An in is found by its day, asset, quantity and the two portfolios.

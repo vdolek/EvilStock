@@ -62,7 +62,12 @@ internal sealed class InvestmentLedger
             .Where(price => price.Day <= to)
             .ToLookup(price => indexOfAsset[price.AssetId]);
 
-        this.priceRows = [.. assets.Select((_, asset) => priceLookup[asset].OrderBy(static price => price.Day).ToArray())];
+        this.priceRows =
+        [
+            .. assets.Select((_, asset) => priceLookup[asset]
+                .OrderBy(static price => price.Day)
+                .ToArray()),
+        ];
         this.pricePointers = new int[assets.Count];
         this.closes = new decimal?[assets.Count];
         this.czkPrices = new decimal?[assets.Count];
@@ -321,17 +326,14 @@ internal sealed class InvestmentLedger
 
     /// <summary>
     /// The transactions up to <paramref name="to"/> by day. Both sides of a transfer pair are booked on the earlier
-    /// one's day, so nothing is in transit.
+    /// one's day, so nothing is in transit, also where the later one lies after <paramref name="to"/>.
     /// </summary>
     private static List<HistoryTransaction> Booked(IReadOnlyList<HistoryTransaction> transactions, DateOnly to)
     {
-        var booked = transactions
-            .Where(transaction => transaction.Day <= to)
-            .ToList();
-        var transferOutDays = booked
+        var transferOutDays = transactions
             .Where(static transaction => transaction.Kind == TransactionKind.TransferOut)
             .ToDictionary(static transaction => transaction.Id, static transaction => transaction.Day);
-        var pairDays = booked
+        var pairDays = transactions
             .Where(transaction => transaction.Kind == TransactionKind.TransferIn
                 && transaction.TransferOutTransactionId is { } transferOutTransactionId
                 && transferOutDays.ContainsKey(transferOutTransactionId))
@@ -341,8 +343,9 @@ internal sealed class InvestmentLedger
 
         return
         [
-            .. booked
+            .. transactions
                 .Select(transaction => pairDays.TryGetValue(transaction.TransferOutTransactionId ?? transaction.Id, out var pairDay) ? transaction with { Day = pairDay } : transaction)
+                .Where(transaction => transaction.Day <= to)
                 .OrderBy(static transaction => transaction.Day),
         ];
     }

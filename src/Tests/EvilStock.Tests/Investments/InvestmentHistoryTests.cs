@@ -91,6 +91,40 @@ public class InvestmentHistoryTests
     }
 
     [Test]
+    public void ATransferWhoseLaterSideFallsAfterTheLastDayStaysATransfer()
+    {
+        var transferOut = Transaction(Source, "2026-01-06", TransactionKind.TransferOut, (Czk, -1000));
+        var transferIn = Transaction(Target, "2026-01-08", TransactionKind.TransferIn, (Czk, 1000)) with { TransferOutTransactionId = transferOut.Id };
+        HistoryTransaction[] transactions = [Deposit(Source, "2026-01-05", 1000), transferOut, transferIn];
+
+        var cut = Calculate([], transactions, [Source], from: null, to: "2026-01-07");
+        var whole = Calculate([], transactions, [Source], from: null, to: "2026-01-08");
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(cut.UnpairedTransfers, Is.Zero);
+            Assert.That(cut.Days, Is.EqualTo(whole.Days.Take(cut.Days.Count)), "a past day does not depend on the last day");
+        }
+    }
+
+    [Test]
+    public void ADayEndingBelowZeroHasNoReturn()
+    {
+        var history = Calculate(
+            [Price(Fund, "2026-01-05", 50)],
+            [Deposit(Source, "2026-01-05", 1000), Buy(Source, "2026-01-06", Fund, 10, 2000)],
+            [Source],
+            from: null,
+            to: "2027-01-10");
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(history.Days[1].Value, Is.Negative);
+            Assert.That(history.Period.TimeWeightedReturnAnnual, Is.Not.NaN, "a negative day factor would make the annual return undefined");
+        }
+    }
+
+    [Test]
     public void AnAssetPassedOnTheDayItArrivesKeepsItsCost()
     {
         var third = Guid.CreateVersion7();
