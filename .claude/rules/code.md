@@ -33,7 +33,7 @@ paths:
   `DbContext`, exceptions, DTO and options records, static helpers.
 - A project with services registers them in its `Bootstrap.cs` through `AddEvilStock…`, and
   maps its endpoints through `MapEvilStock…`; `Program.cs` calls them.
-- One type per file.
+- One type per file, except a private record nested in its class. A tuple never leaves a method.
 - Required beats nullable; a property is nullable only where the domain allows its absence.
 - A member carries a block body; an arrow body only for a property or indexer on one line.
 - A chain of two or more calls puts every call on its own line; the first shares the opening line
