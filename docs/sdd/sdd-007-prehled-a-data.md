@@ -24,10 +24,11 @@ nebo účtu zaškrtne vše pod ním; platforma a účet ukazují, že je pod nim
 Na mobilu výběr otevírá tlačítko se shrnutím výběru; změna platí po potvrzení. Bez zaškrtnutého
 portfolia Přehled nic nepočítá a vyzve k výběru.
 
-Den „Ke dni“ je výchozí dnešek. Období je Od začátku, Letos, 12 měsíců nebo Vlastní; výchozí je
-Od začátku. Od začátku začíná první transakcí výběru, Letos prvním dnem roku, 12 měsíců rok před
-dnem „Ke dni“; všechna tři končí dnem „Ke dni“. Vlastní má pole Od a Do pro libovolný rozsah
-dní; den Do je zároveň dnem „Ke dni“.
+Den „Ke dni“ je výchozí dnešek. Období je Od začátku, Letos, 12 měsíců, Měsíc nebo Vlastní;
+výchozí je Od začátku. Od začátku začíná první transakcí výběru, Letos prvním dnem roku,
+12 měsíců rok před dnem „Ke dni“, Měsíc 30 dní před ním; všechna čtyři končí dnem „Ke dni“.
+Vlastní má pole Od a Do pro libovolný rozsah dní; den Do je zároveň dnem „Ke dni“. Den se píše
+i ukazuje ve tvaru 9. 12. 2026.
 
 ### Přehled: ukazatele
 

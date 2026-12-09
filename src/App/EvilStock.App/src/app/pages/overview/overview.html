@@ -74,39 +74,27 @@
           <app-segmented label="Období" [options]="periods" [value]="period()" (valueChange)="choosePeriod($event)" />
           <div class="days">
             @if (period() === 'custom') {
-              <label class="day">
-                <app-input-frame icon="calendar">
-                  <span class="day-label">Od</span>
-                  <input
-                    #fromInput
-                    type="date"
-                    aria-label="Od"
-                    [min]="firstDay"
-                    [max]="to()"
-                    [value]="customFrom()"
-                    [attr.aria-invalid]="!!rangeError() || null"
-                    aria-describedby="range-error"
-                    (change)="customFrom.set(fromInput.value)"
-                  />
-                </app-input-frame>
-              </label>
+              <app-date-input
+                class="day"
+                label="Od"
+                [min]="firstDay"
+                [max]="to()"
+                [value]="customFrom()"
+                [invalid]="!!rangeError()"
+                [describedBy]="rangeError() ? 'range-error' : undefined"
+                (valueChange)="customFrom.set($event)"
+              />
             }
-            <label class="day">
-              <app-input-frame icon="calendar">
-                <span class="day-label">{{ period() === 'custom' ? 'Do' : 'Ke dni' }}</span>
-                <input
-                  #toInput
-                  type="date"
-                  [attr.aria-label]="period() === 'custom' ? 'Do' : 'Ke dni'"
-                  [min]="firstDay"
-                  [max]="today"
-                  [value]="to()"
-                  [attr.aria-invalid]="!!rangeError() || null"
-                  aria-describedby="range-error"
-                  (change)="to.set(toInput.value)"
-                />
-              </app-input-frame>
-            </label>
+            <app-date-input
+              class="day"
+              [label]="period() === 'custom' ? 'Do' : 'Ke dni'"
+              [min]="firstDay"
+              [max]="today"
+              [value]="to()"
+              [invalid]="!!rangeError()"
+              [describedBy]="rangeError() ? 'range-error' : undefined"
+              (valueChange)="to.set($event)"
+            />
           </div>
         </div>
         @if (rangeError(); as error) {

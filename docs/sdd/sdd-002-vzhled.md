@@ -53,7 +53,9 @@ Obrazovka se skládá z komponent v `src/app/ui/`. Vlastní styl stránky jen ro
 - `app-page-header` — nadpis stránky, volitelný podnadpis a akce vpravo.
 - `app-field` — popisek, ovládací prvek a pod ním nápověda, kterou při neplatné hodnotě nahradí
   chyba s ikonou. Povinné pole značí hvězdička.
-- `app-input-frame` — rámeček pole s ikonou na začátku a volitelným tlačítkem na konci.
+- `app-input-frame` — rámeček pole s volitelnou ikonou na začátku a volitelným tlačítkem na konci.
+- `app-date-input` — pole dne ve tvaru 9. 12. 2026 bez ohledu na jazyk prohlížeče; tlačítko
+  s kalendářem otevře výběr dne prohlížeče.
 - `app-password-toggle` — tlačítko na konci pole s heslem, které heslo ukáže a znovu skryje.
 - `app-alert` — hláška v tónu chyba, varování, úspěch nebo informace, s ikonou tónu. Chybu čtečka
   oznámí hned, ostatní tóny zdvořile.

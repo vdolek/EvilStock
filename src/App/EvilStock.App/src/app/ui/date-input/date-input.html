@@ -1,0 +1,38 @@
+<app-input-frame>
+  <label class="label" [for]="id">{{ label() }}</label>
+  <input
+    #field
+    [id]="id"
+    type="text"
+    inputmode="decimal"
+    autocomplete="off"
+    placeholder="d. m. rrrr"
+    [value]="text()"
+    [attr.aria-invalid]="invalid() || null"
+    [attr.aria-describedby]="describedBy() ?? null"
+    (change)="typed(field.value)"
+  />
+  <span inputEnd class="end">
+    <button
+      appButton
+      type="button"
+      variant="ghost"
+      icon="calendar"
+      [iconOnly]="true"
+      [small]="true"
+      [attr.aria-label]="'Vybrat den ' + label()"
+      (click)="openPicker()"
+    ></button>
+    <input
+      #picker
+      class="picker"
+      type="date"
+      tabindex="-1"
+      aria-hidden="true"
+      [min]="min() ?? ''"
+      [max]="max() ?? ''"
+      [value]="value()"
+      (change)="picked(picker.value)"
+    />
+  </span>
+</app-input-frame>

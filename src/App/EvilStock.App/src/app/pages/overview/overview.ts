@@ -20,6 +20,7 @@ import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
 import { CheckTree, CheckTreeNode, leafIds } from '../../ui/check-tree/check-tree';
 import { DataList } from '../../ui/data-list/data-list';
+import { DateInput } from '../../ui/date-input/date-input';
 import { EmptyState } from '../../ui/empty-state/empty-state';
 import {
   formatAnnualPercent,
@@ -34,7 +35,6 @@ import {
   plural,
 } from '../../ui/format';
 import { Icon } from '../../ui/icon/icon';
-import { InputFrame } from '../../ui/input-frame/input-frame';
 import { ChartSeries, ChartTooltipRow, LineChart } from '../../ui/line-chart/line-chart';
 import { PageHeader } from '../../ui/page-header/page-header';
 import { Segmented, SegmentedOption } from '../../ui/segmented/segmented';
@@ -56,6 +56,7 @@ const periodNames: Record<Period, string> = {
   start: 'od začátku',
   year: 'letos',
   months12: 'za 12 měsíců',
+  month: 'za měsíc',
   custom: 'za období',
 };
 
@@ -91,9 +92,9 @@ function selectionTree(accounts: readonly AccountItem[]): CheckTreeNode[] {
     Card,
     CheckTree,
     DataList,
+    DateInput,
     EmptyState,
     Icon,
-    InputFrame,
     LineChart,
     PageHeader,
     RouterLink,
@@ -115,6 +116,7 @@ export class Overview {
     { value: 'start', label: 'Od začátku' },
     { value: 'year', label: 'Letos' },
     { value: 'months12', label: '12 měsíců' },
+    { value: 'month', label: 'Měsíc' },
     { value: 'custom', label: 'Vlastní' },
   ];
 

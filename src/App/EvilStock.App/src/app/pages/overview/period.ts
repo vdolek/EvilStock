@@ -1,4 +1,4 @@
-export type Period = 'start' | 'year' | 'months12' | 'custom';
+export type Period = 'start' | 'year' | 'months12' | 'month' | 'custom';
 
 /** The query range: no `from` starts at the selection's first transaction. */
 export interface Range {
@@ -22,6 +22,11 @@ export function yearBefore(day: string): string {
   return `${String(year - 1)}-${String(month).padStart(2, '0')}-${String(Math.min(date, lastOfMonth)).padStart(2, '0')}`;
 }
 
+/** The day `days` days before `day`. */
+function daysBefore(day: string, days: number): string {
+  return new Date(Date.parse(day) - days * 86_400_000).toISOString().slice(0, 10);
+}
+
 /** The range of a period ending on `to`; a custom period starts on `customFrom`. */
 export function periodRange(period: Period, to: string, customFrom: string): Range {
   switch (period) {
@@ -31,6 +36,10 @@ export function periodRange(period: Period, to: string, customFrom: string): Ran
       return { from: `${to.slice(0, 4)}-01-01`, to };
     case 'months12': {
       const from = yearBefore(to);
+      return { from: from < firstDay ? firstDay : from, to };
+    }
+    case 'month': {
+      const from = daysBefore(to, 30);
       return { from: from < firstDay ? firstDay : from, to };
     }
     case 'custom':
