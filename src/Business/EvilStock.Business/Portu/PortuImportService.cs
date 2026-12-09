@@ -123,7 +123,6 @@ internal sealed class PortuImportService(ApplicationDbContext dbContext, IDistri
             .ToList();
 
         this.AddTransactions(newRows, portfolios, assets, run);
-        await this.AddTradePrices(newRows, assets, token);
         await dbContext.SaveChangesAsync(token);
         dbContext.ChangeTracker.Clear();
 
@@ -270,36 +269,6 @@ internal sealed class PortuImportService(ApplicationDbContext dbContext, IDistri
         }
 
         return new ResolvedAssets(assets, created);
-    }
-
-    /// <summary>
-    /// A fund no source prices takes the price of its trades on the days that have none.
-    /// </summary>
-    private async Task AddTradePrices(List<PortuRow> rows, Dictionary<AssetKey, Asset> assets, CancellationToken token)
-    {
-        var trades = rows
-            .Where(row => row is { Symbol: { } symbol, Quantity: { }, Price: { } }
-                && assets[new AssetKey(AssetKind.Fund, symbol)] is { PriceSource: PriceSource.None } fund
-                && fund.QuoteAssetId == assets[new AssetKey(AssetKind.Currency, row.Currency)].Id)
-            .Select(row => new Price { AssetId = assets[new AssetKey(AssetKind.Fund, row.Symbol!)].Id, Day = row.Day, Close = row.Price!.Value })
-            .DistinctBy(static price => (price.AssetId, price.Day))
-            .ToList();
-
-        var assetIds = trades
-            .Select(static price => price.AssetId)
-            .Distinct()
-            .ToList();
-
-        var stored = await dbContext.Prices
-            .Where(price => assetIds.Contains(price.AssetId))
-            .Select(static price => new { price.AssetId, price.Day })
-            .ToListAsync(token);
-
-        var storedDays = stored
-            .Select(static price => (price.AssetId, price.Day))
-            .ToHashSet();
-
-        dbContext.Prices.AddRange(trades.Where(price => !storedDays.Contains((price.AssetId, price.Day))));
     }
 
     /// <summary>

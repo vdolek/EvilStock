@@ -64,9 +64,6 @@ public class PortuImportServiceTests
             .Where(static transaction => transaction.Note!.StartsWith("Nákup – ABC"))
             .Select(static transaction => new { Entries = transaction.Entries.Select(static entry => entry.Quantity).Order().ToList(), transaction.RawRecord!.Line })
             .SingleAsync();
-        var prices = await context.Prices
-            .Select(static price => new { price.Asset!.Symbol, price.Day, price.Close })
-            .ToListAsync();
 
         using (Assert.EnterMultipleScope())
         {
@@ -77,19 +74,7 @@ public class PortuImportServiceTests
             Assert.That(assets[2], Is.EqualTo(new { Symbol = "XYZ CP", PriceSource = PriceSource.None, PriceSymbol = (string?)null, Quote = "CZK" }));
             Assert.That(buy.Entries, Is.EqualTo([-16m, 2m]), "a buy pays the value and adds the units");
             Assert.That(buy.Line, Is.EqualTo(5));
-            Assert.That(prices, Has.Count.EqualTo(1), "only a fund no source prices takes the price of its trade");
-            Assert.That(prices[0], Is.EqualTo(new { Symbol = "XYZ CP", Day = new DateOnly(2026, 1, 6), Close = 400m }));
         }
-    }
-
-    [Test]
-    public async Task ACashRowWithAPriceOfAFundOutsideTheFileIsNoTrade()
-    {
-        var accountId = await this.CreateAccount(Platform.Portu, "Classic");
-
-        var item = await this.Import(accountId, "05.01.2026;Main;Dividenda – XYZ CP;XYZ CP;CZ0000000001;;;400,0000;1,00;CZK;;");
-
-        Assert.That(item.NewTransactions, Is.EqualTo(1));
     }
 
     [Test]
