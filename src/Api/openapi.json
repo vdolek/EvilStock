@@ -392,6 +392,27 @@
           }
         }
       }
+    },
+    "/api/price-downloads": {
+      "post": {
+        "tags": [
+          "PriceDownloads"
+        ],
+        "summary": "Downloads now and answers per source; skipped while another instance is downloading or within a minute of the last download.",
+        "operationId": "CreatePriceDownload",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PriceDownloadItem"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -441,6 +462,12 @@
           }
         }
       },
+      "DataSource": {
+        "enum": [
+          "Cnb",
+          "Yahoo"
+        ]
+      },
       "GreetingCreate": {
         "required": [
           "text"
@@ -474,6 +501,13 @@
             "format": "date-time"
           }
         }
+      },
+      "ImportOutcome": {
+        "enum": [
+          "Succeeded",
+          "SucceededWithWarnings",
+          "Failed"
+        ]
       },
       "InvestmentDayItem": {
         "required": [
@@ -670,6 +704,53 @@
           }
         }
       },
+      "PriceDownloadItem": {
+        "required": [
+          "skipped",
+          "sources"
+        ],
+        "type": "object",
+        "properties": {
+          "skipped": {
+            "type": "boolean",
+            "description": "Another instance was downloading, or the last download started less than a minute ago; nothing ran."
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PriceDownloadSourceItem"
+            }
+          }
+        }
+      },
+      "PriceDownloadSourceItem": {
+        "required": [
+          "source",
+          "outcome",
+          "newRows",
+          "warnings"
+        ],
+        "type": "object",
+        "properties": {
+          "source": {
+            "$ref": "#/components/schemas/DataSource"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/ImportOutcome"
+          },
+          "newRows": {
+            "type": "integer",
+            "description": "Days that had no price before.",
+            "format": "int32"
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "ProblemDetails": {
         "type": "object",
         "properties": {
@@ -782,6 +863,9 @@
     },
     {
       "name": "InvestmentHistory"
+    },
+    {
+      "name": "PriceDownloads"
     }
   ]
 }

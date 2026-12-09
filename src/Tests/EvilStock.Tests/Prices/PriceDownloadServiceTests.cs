@@ -1,0 +1,238 @@
+using EvilBrains.EvilStock.Api.Contract.Prices;
+using EvilBrains.EvilStock.Business.Lock;
+using EvilBrains.EvilStock.Business.Prices;
+using EvilBrains.EvilStock.Data.Entities;
+using EvilBrains.EvilStock.Domain.Investments;
+using EvilBrains.EvilStock.Domain.Prices;
+using EvilBrains.EvilStock.Domain.Prices.Cnb;
+using EvilBrains.EvilStock.Tests.Data;
+using EvilBrains.EvilStock.Tests.Prices.Cnb;
+using EvilBrains.EvilStock.Tests.Prices.Yahoo;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace EvilBrains.EvilStock.Tests.Prices;
+
+public class PriceDownloadServiceTests
+{
+    private const string FundSymbol = "EXW1.DE";
+
+    private static readonly DateOnly FirstEntry = new(2026, 3, 10);
+
+    private static readonly DateOnly Today = new(2026, 3, 11);
+
+    private string connectionString = null!;
+
+    private Guid fundId;
+
+    private FakeCnbClient cnb = null!;
+
+    private FakeYahooClient yahoo = null!;
+
+    private FixedClock clock = null!;
+
+    [OneTimeSetUp]
+    public async Task CreateDatabase()
+    {
+        this.connectionString = await TestDatabase.CreateMigratedDatabase("price_download");
+
+        await using var context = TestDatabase.CreateContext(this.connectionString);
+
+        var fund = new Asset { Kind = AssetKind.Fund, Symbol = "SX5EEX GY", QuoteAssetId = Asset.EurId, PriceSource = PriceSource.Yahoo, PriceSymbol = FundSymbol };
+        var portfolio = new Portfolio { Name = "Main", Account = new Account { Platform = Platform.Portu, Name = "Main" } };
+
+        context.Assets.AddRange(fund, new Asset { Kind = AssetKind.Fund, Symbol = "UNHELD", QuoteAssetId = Asset.UsdId, PriceSource = PriceSource.Yahoo });
+        context.Transactions.Add(new Transaction
+        {
+            Portfolio = portfolio,
+            Day = FirstEntry,
+            Kind = TransactionKind.Buy,
+            Entries = [new Entry { AssetId = Asset.EurId, Quantity = -100 }, new Entry { Asset = fund, Quantity = 2 }],
+        });
+
+        await context.SaveChangesAsync();
+
+        this.fundId = fund.Id;
+    }
+
+    [SetUp]
+    public async Task ClearPrices()
+    {
+        await using var context = TestDatabase.CreateContext(this.connectionString);
+        await context.Prices.ExecuteDeleteAsync();
+        await context.ImportRuns.ExecuteDeleteAsync();
+
+        this.cnb = new FakeCnbClient();
+        this.cnb.Rates.AddRange(Enumerable.Range(0, 11).Select(static day => new CnbRate("EUR", new DateOnly(2026, 3, 1).AddDays(day), 25)));
+        this.cnb.Rates.Add(new CnbRate("USD", new DateOnly(2026, 3, 10), 21));
+
+        this.clock = new FixedClock(new DateTimeOffset(2026, 3, 11, 12, 0, 0, TimeSpan.Zero));
+        this.yahoo = new FakeYahooClient();
+        this.yahoo.Charts[FundSymbol] = Chart("EUR", 50);
+    }
+
+    [Test]
+    public async Task ADownloadStoresEverySourceAndRecordsItsRuns()
+    {
+        var item = await this.Download();
+
+        await using var context = TestDatabase.CreateContext(this.connectionString);
+        var runs = await context.ImportRuns
+            .OrderBy(static run => run.Source)
+            .Select(static run => new { run.Source, run.Outcome, run.NewRows })
+            .ToListAsync();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(this.cnb.Years, Is.EqualTo([2026]));
+            Assert.That(runs.Select(static run => (run.Source, run.Outcome, run.NewRows)), Is.EqualTo([(DataSource.Cnb, ImportOutcome.Succeeded, 9), (DataSource.Yahoo, ImportOutcome.Succeeded, 2)]));
+            Assert.That(item.Skipped, Is.False);
+        }
+    }
+
+    [Test]
+    public async Task TodaysPriceIsReplacedByTheNextDownload()
+    {
+        await this.Download();
+
+        this.yahoo.Charts[FundSymbol] = Chart("EUR", 51);
+
+        var item = await this.Download();
+
+        await using var context = TestDatabase.CreateContext(this.connectionString);
+        var close = await context.Prices
+            .Where(price => price.AssetId == this.fundId && price.Day == Today)
+            .Select(static price => price.Close)
+            .SingleAsync();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(close, Is.EqualTo(51m));
+            Assert.That(item.Sources.Single(static source => source.Source == DataSource.Yahoo).NewRows, Is.Zero, "the days were stored before");
+        }
+    }
+
+    [Test]
+    public async Task APriceInAnotherCurrencyIsNotStored()
+    {
+        this.yahoo.Charts[FundSymbol] = Chart("USD", 50);
+
+        var item = await this.Download();
+
+        await using var context = TestDatabase.CreateContext(this.connectionString);
+        var stored = await context.Prices.AnyAsync(price => price.AssetId == this.fundId);
+        var yahooRun = item.Sources.Single(static source => source.Source == DataSource.Yahoo);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(stored, Is.False);
+            Assert.That(yahooRun.Outcome, Is.EqualTo(ImportOutcome.Failed));
+            Assert.That(yahooRun.Warnings, Has.Count.EqualTo(1));
+        }
+    }
+
+    [Test]
+    public async Task OnlyAScheduledDownloadWithinAMinuteOfTheLastIsSkipped()
+    {
+        await this.Download();
+
+        this.clock.Now -= TimeSpan.FromMinutes(59.5);
+
+        var manual = await this.Download(PriceDownloadTrigger.Manual);
+
+        this.clock.Now -= TimeSpan.FromMinutes(59.5);
+
+        var scheduled = await this.Download(PriceDownloadTrigger.Scheduled);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(manual.Skipped, Is.False);
+            Assert.That(scheduled.Skipped, Is.True);
+        }
+    }
+
+    [Test]
+    public async Task ADownloadWhileAnotherRunsIsSkipped()
+    {
+        await using var other = TestDatabase.CreateContext(this.connectionString);
+        await using var held = await new PostgresDistributedLock(other).TryAcquire(LockName.PriceDownload, CancellationToken.None);
+
+        var item = await this.Download();
+
+        await using var context = TestDatabase.CreateContext(this.connectionString);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(item.Skipped, Is.True);
+            Assert.That(this.yahoo.Requests, Is.Empty);
+            Assert.That(await context.ImportRuns.AnyAsync(), Is.False, "a skipped run leaves no record");
+        }
+    }
+
+    [Test]
+    public async Task ASplitKeepsTheStoredClosesBeforeIt()
+    {
+        await this.Download();
+
+        this.yahoo.Charts[FundSymbol] = new PriceChart("EUR", [new DayClose(FirstEntry, 24.5m), new DayClose(Today, 25)], SplitDay: Today);
+
+        var item = await this.Download();
+
+        await using var context = TestDatabase.CreateContext(this.connectionString);
+        var closes = await context.Prices
+            .Where(price => price.AssetId == this.fundId)
+            .OrderBy(static price => price.Day)
+            .Select(static price => price.Close)
+            .ToListAsync();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(closes, Is.EqualTo([49m, 25m]), "the day before the split keeps its unadjusted close");
+            Assert.That(item.Sources.Single(static source => source.Source == DataSource.Yahoo).Warnings, Has.Count.EqualTo(1));
+        }
+    }
+
+    [Test]
+    public async Task AnUnexpectedFailureOfOneSourceIsRecordedAndTheOtherStillRuns()
+    {
+        this.cnb.Failure = new NotSupportedException("unexpected");
+
+        var item = await this.Download();
+
+        await using var context = TestDatabase.CreateContext(this.connectionString);
+        var cnbRun = await context.ImportRuns.SingleAsync(static run => run.Source == DataSource.Cnb);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That((cnbRun.Outcome, cnbRun.Error), Is.EqualTo((ImportOutcome.Failed, nameof(NotSupportedException))));
+            Assert.That(item.Sources.Single(static source => source.Source == DataSource.Yahoo).Outcome, Is.EqualTo(ImportOutcome.Succeeded));
+        }
+    }
+
+    [Test]
+    public async Task ACurrencyTheCnbDoesNotListIsAWarning()
+    {
+        this.cnb.Rates.RemoveAll(static rate => string.Equals(rate.CurrencyCode, "EUR", StringComparison.Ordinal));
+
+        var item = await this.Download();
+
+        Assert.That(item.Sources.Single(static source => source.Source == DataSource.Cnb).Warnings, Is.EqualTo(["ČNB nevede kurz EUR"]));
+    }
+
+    private static PriceChart Chart(string currency, decimal todaysClose)
+    {
+        return new PriceChart(currency, [new DayClose(FirstEntry, 49), new DayClose(Today, todaysClose)], SplitDay: null);
+    }
+
+    private async Task<PriceDownloadItem> Download(PriceDownloadTrigger trigger = PriceDownloadTrigger.Scheduled)
+    {
+        await using var context = TestDatabase.CreateContext(this.connectionString);
+        var service = new PriceDownloadService(context, new PostgresDistributedLock(context), this.cnb, this.yahoo, this.clock, NullLogger<PriceDownloadService>.Instance);
+
+        var item = await service.DownloadPrices(trigger, CancellationToken.None);
+
+        this.clock.Now += TimeSpan.FromHours(1);
+
+        return item;
+    }
+}

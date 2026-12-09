@@ -398,8 +398,11 @@ internal sealed class InvestmentLedger
         {
             decimal? czkPrice = this.cash[asset] || this.quote[asset] >= 0 ? 1 : null;
 
-            for (var current = asset; this.quote[current] >= 0; current = this.quote[current])
-                czkPrice *= this.closes[current];
+            // A fund, its currency, the koruna; a longer chain is a cycle and has no price.
+            var depth = 0;
+
+            for (var current = asset; this.quote[current] >= 0 && czkPrice is not null; current = this.quote[current])
+                czkPrice = ++depth > 2 ? null : czkPrice * this.closes[current];
 
             this.czkPrices[asset] = czkPrice;
         }

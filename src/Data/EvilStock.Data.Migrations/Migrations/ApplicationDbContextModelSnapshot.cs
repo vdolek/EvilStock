@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261208214711_InvestmentTracking";
+    public override string LastMigrationId => "20261208221521_ImportRuns";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -171,6 +171,40 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id");
 
                 b.ToTable("Greetings");
+            });
+
+        modelBuilder.Entity("EvilBrains.EvilStock.Data.Entities.ImportRun", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Error")
+                    .HasMaxLength(2000)
+                    .HasColumnType("character varying(2000)");
+
+                b.Property<DateTime>("Finished")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<int>("NewRows")
+                    .HasColumnType("integer");
+
+                b.Property<int>("Outcome")
+                    .HasColumnType("integer");
+
+                b.Property<int>("Source")
+                    .HasColumnType("integer");
+
+                b.Property<DateTime>("Started")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("Warnings")
+                    .HasMaxLength(4000)
+                    .HasColumnType("character varying(4000)");
+
+                b.HasKey("Id");
+
+                b.ToTable("ImportRuns");
             });
 
         modelBuilder.Entity("EvilBrains.EvilStock.Data.Entities.LoginFailure", b =>

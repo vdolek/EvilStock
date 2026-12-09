@@ -51,6 +51,8 @@ if (!generatingOpenApi)
     builder.Services
         .AddOptions<AuthOptions>()
         .ValidateOnStart();
+
+    builder.Services.AddEvilStockPriceDownloads();
 }
 
 builder.Services.AddEvilStockBusiness();
