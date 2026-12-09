@@ -68,10 +68,11 @@ internal sealed class Trading212Store(
         await dbContext.SaveChangesAsync(token);
         dbContext.ChangeTracker.Clear();
 
-        if (read.Pies is not null)
-            await this.RenamePies(read.Pies, portfolios, token);
+        if (read.Pies is not null && account is not null)
+            await this.RenamePies(read.Pies, await this.ListPortfolios(account.Id, token), token);
 
-        if (account is not null)
+        // Fills left for the next run are already in the account's state.
+        if (account is not null && !read.Unsettled)
         {
             warnings.AddRange(Trading212Reconciliation.Compare(new Trading212ReconciliationInput(
                 await this.ListBalances(account.Id, tickersByAsset, token),
@@ -187,32 +188,47 @@ internal sealed class Trading212Store(
     }
 
     /// <summary>
-    /// The stock or fund of each instrument found by its ISIN and the currency it is priced in.
+    /// The stock or fund of each instrument: the one named by its ticker and found by its ISIN and the currency it is
+    /// priced in, else another found so, else the one named by its ticker. An asset serves one ticker.
     /// </summary>
     private async Task<Dictionary<string, Asset>> FindAssets(IEnumerable<Trading212Instrument> instruments, CancellationToken token)
     {
         var list = instruments.ToList();
         var isins = list.ConvertAll(static instrument => instrument.Isin);
+        var tickers = list.ConvertAll(static instrument => instrument.Ticker);
 
         var candidates = await dbContext.Assets
             .AsNoTracking()
             .Include(static asset => asset.QuoteAsset)
-            .Where(asset => asset.Kind != AssetKind.Currency && asset.Isin != null && isins.Contains(asset.Isin))
+            .Where(asset => asset.Kind != AssetKind.Currency && ((asset.Isin != null && isins.Contains(asset.Isin)) || tickers.Contains(asset.Symbol)))
             .OrderBy(static asset => asset.Created)
             .ThenBy(static asset => asset.Id)
             .ToListAsync(token);
 
         var found = new Dictionary<string, Asset>(StringComparer.Ordinal);
 
-        foreach (var instrument in list)
-        {
-            var quote = QuoteCurrency(instrument.Currency);
+        Func<Trading212Instrument, Asset, bool>[] rules =
+        [
+            static (instrument, asset) => Matches(instrument, asset) && string.Equals(asset.Symbol, instrument.Ticker, StringComparison.Ordinal),
+            Matches,
+            static (instrument, asset) => string.Equals(asset.Symbol, instrument.Ticker, StringComparison.Ordinal),
+        ];
 
-            if (candidates.Find(asset => string.Equals(asset.Isin, instrument.Isin, StringComparison.Ordinal) && string.Equals(asset.QuoteAsset?.Symbol, quote, StringComparison.Ordinal)) is { } asset)
-                found[instrument.Ticker] = asset;
+        foreach (var rule in rules)
+        {
+            foreach (var instrument in list.Where(instrument => !found.ContainsKey(instrument.Ticker)))
+            {
+                if (candidates.Find(asset => rule(instrument, asset) && !found.ContainsValue(asset)) is { } asset)
+                    found[instrument.Ticker] = asset;
+            }
         }
 
         return found;
+
+        static bool Matches(Trading212Instrument instrument, Asset asset)
+        {
+            return string.Equals(asset.Isin, instrument.Isin, StringComparison.Ordinal) && string.Equals(asset.QuoteAsset?.Symbol, QuoteCurrency(instrument.Currency), StringComparison.Ordinal);
+        }
     }
 
     /// <summary>
@@ -372,6 +388,7 @@ internal sealed class Trading212Store(
         var ids = new Dictionary<long, Guid>();
         var names = portfolios
             .Select(static portfolio => portfolio.Name)
+            .Append(settings.CashPortfolioName)
             .ToHashSet(StringComparer.Ordinal);
 
         foreach (var pieId in planned.Select(static transaction => transaction.PieId ?? -1).Distinct())
@@ -406,6 +423,7 @@ internal sealed class Trading212Store(
     {
         var names = portfolios
             .Select(static portfolio => portfolio.Name)
+            .Append(options.Value.CashPortfolioName)
             .ToHashSet(StringComparer.Ordinal);
 
         foreach (var portfolio in portfolios)

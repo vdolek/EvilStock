@@ -133,6 +133,71 @@ public class Trading212DownloadServiceTests
         }
     }
 
+    [Test]
+    public async Task TwoTickersOfOneIsinKeepTheirOwnAssets()
+    {
+        var milan = new Trading212Instrument("AAAm_EQ", Stock.Isin, Stock.Currency);
+
+        this.client.Pies[0] = new Trading212PieDetail([new Trading212PieInstrument(Stock.Ticker, 2), new Trading212PieInstrument(milan.Ticker, 1)], new Trading212PieSettings(PieId, "Growth"));
+        this.client.Positions.Add(new Trading212Position(milan, 1, 1));
+        this.client.Instruments.Add(new Trading212TradableInstrument(milan.Ticker, "ETF", milan.Isin, milan.Currency));
+        this.client.Summary = new Trading212Summary("CZK", new Trading212Cash(3500, 0, 0));
+        var milanBuy = new Trading212OrderItem(
+            new Trading212Order(2, "BUY", milan),
+            new Trading212Fill(12, new DateTimeOffset(2026, 3, 10, 10, 1, 0, TimeSpan.Zero), 1, "TRADE", new Trading212WalletImpact("CZK", 500)));
+
+        this.client.Histories["orders"].Insert(0, milanBuy);
+
+        await this.Download();
+        await this.Download();
+
+        await using var context = TestDatabase.CreateContext(this.connectionString);
+        var outcomes = await context.ImportRuns.Select(static run => run.Outcome).ToListAsync();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(outcomes, Is.All.EqualTo(ImportOutcome.Succeeded), "a run after the first finds an asset for each ticker");
+            Assert.That(await context.Assets.CountAsync(static asset => asset.Isin == Stock.Isin), Is.EqualTo(2));
+        }
+    }
+
+    [Test]
+    public async Task AYoungFillWaitsWithoutADifference()
+    {
+        var youngBuy = new Trading212OrderItem(
+            new Trading212Order(3, "BUY", Stock),
+            new Trading212Fill(13, new DateTimeOffset(2026, 3, 11, 11, 55, 0, TimeSpan.Zero), 1, "TRADE", new Trading212WalletImpact("CZK", 500)));
+
+        this.client.Histories["orders"].Insert(0, youngBuy);
+
+        this.client.Positions[0] = new Trading212Position(Stock, 3, 3);
+        this.client.Pies[0] = new Trading212PieDetail([new Trading212PieInstrument(Stock.Ticker, 3)], new Trading212PieSettings(PieId, "Growth"));
+        this.client.Summary = new Trading212Summary("CZK", new Trading212Cash(3500, 0, 0));
+
+        await this.Download();
+
+        await using var context = TestDatabase.CreateContext(this.connectionString);
+        var run = await context.ImportRuns.SingleAsync();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(run.Outcome, Is.EqualTo(ImportOutcome.Succeeded), run.Warnings);
+            Assert.That(run.NewRows, Is.EqualTo(2), "the fill of the last 15 minutes waits for the next run");
+        }
+    }
+
+    [Test]
+    public async Task APieNamedAsTheCashPortfolioGetsItsId()
+    {
+        this.client.Pies[0] = this.client.Pies[0] with { Settings = new Trading212PieSettings(PieId, "Mimo Pies") };
+
+        await this.Download();
+
+        await using var context = TestDatabase.CreateContext(this.connectionString);
+
+        Assert.That(await context.Portfolios.Where(static portfolio => portfolio.ExternalId == "7").Select(static portfolio => portfolio.Name).SingleAsync(), Is.EqualTo("Mimo Pies (7)"));
+    }
+
     private async Task Download()
     {
         await using var context = TestDatabase.CreateContext(this.connectionString);

@@ -280,7 +280,7 @@ internal sealed class PriceDownloadService(
             }
 
             // The pieces change only by a transaction of the account.
-            foreach (var split in chart.Splits.Where(split => split.Day >= target.From))
+            foreach (var split in chart.Splits.Where(split => split.Day >= target.From).DistinctBy(static split => split.Day))
                 warnings.Add(string.Create(CultureInfo.InvariantCulture, $"{target.PriceSymbol ?? target.Symbol}: dělení akcií {split.Day:yyyy-MM-dd} v poměru {split.Ratio:0.######}"));
 
             newRows += await this.SavePrices(target.AssetId, [.. chart.Closes.Where(close => close.Day >= target.From && close.Day <= today)], token);
@@ -345,7 +345,10 @@ internal sealed class PriceDownloadService(
             .Where(split => split.AssetId == assetId && days.Contains(split.Day))
             .ExecuteDeleteAsync(token);
 
-        dbContext.Splits.AddRange(splits.Select(split => new Split { AssetId = assetId, Day = split.Day, Ratio = split.Ratio }));
+        // One split a day; the source may repeat one.
+        dbContext.Splits.AddRange(splits
+            .GroupBy(static split => split.Day)
+            .Select(group => new Split { AssetId = assetId, Day = group.Key, Ratio = group.Last().Ratio }));
         await dbContext.SaveChangesAsync(token);
         await transaction.CommitAsync(token);
 

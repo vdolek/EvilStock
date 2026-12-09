@@ -262,7 +262,7 @@ public class PriceDownloadServiceTests
     [Test]
     public async Task ASplitInTheRangeIsStoredAndAWarning()
     {
-        this.yahoo.Charts[FundSymbol] = Chart("EUR", 25) with { Splits = [new StockSplit(Today, 2)] };
+        this.yahoo.Charts[FundSymbol] = Chart("EUR", 25) with { Splits = [new StockSplit(Today, 2), new StockSplit(Today, 2)] };
 
         var item = await this.Download();
 

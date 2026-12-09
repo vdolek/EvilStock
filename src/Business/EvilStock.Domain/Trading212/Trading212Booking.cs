@@ -137,7 +137,7 @@ public static class Trading212Booking
     }
 
     /// <summary>
-    /// A payout is shared by the pieces each portfolio holds the day before it; the largest share takes the rounding,
+    /// A payout is shared by the pieces each portfolio holds on its day; the largest share takes the rounding,
     /// and a payout nobody holds goes outside Pies.
     /// </summary>
     private static void BookDividends(Trading212BookingInput input, List<Trading212Holding> holdings, List<PlannedTransaction> transactions)
@@ -148,7 +148,7 @@ public static class Trading212Booking
             var day = PragueCalendar.Day(dividend.PaidOn);
             var kind = dividend.Type.Contains("RETURN_OF_CAPITAL", StringComparison.Ordinal) ? TransactionKind.CapitalReturn : TransactionKind.Dividend;
             var key = $"dividend:{dividend.Reference}";
-            var holders = HeldBefore(holdings, ticker, day);
+            var holders = HeldBefore(holdings, ticker, day.AddDays(1));
             var total = holders.Sum(static holder => holder.Held);
 
             var shares = holders.Count == 0
@@ -565,9 +565,6 @@ public static class Trading212Booking
     private sealed record PieTicker(long PieId, string Ticker);
 
     /// <summary>
-    /// The groups, the Pies each could belong to, and what decides between them.
-    /// </summary>
-    /// <summary>
     /// The Pies a tied group, or a fill on its own, may belong to.
     /// </summary>
     private sealed record Decision(int GroupIndex, Trading212OrderItem? Item, List<long> Candidates);
@@ -579,5 +576,8 @@ public static class Trading212Booking
 
     private sealed record PlacedFill(long FillId, string Ticker, decimal Pieces, long? PieId);
 
+    /// <summary>
+    /// The groups, the Pies each could belong to, and what decides between them.
+    /// </summary>
     private sealed record Ties(List<OrderGroup> Groups, List<List<long>> Candidates, Trading212BookingInput Input, List<Trading212Holding> Holdings);
 }

@@ -203,7 +203,8 @@ internal sealed class Trading212DownloadService(
                     .Where(static item => !item.Known)
                     .DistinctBy(static item => item.Value.Reference, StringComparer.Ordinal),
             ],
-            [.. transactions.Select(static item => item.Value)]);
+            [.. transactions.Select(static item => item.Value)],
+            orders.Exists(item => !item.Known && item.Value.Fill!.FilledAt > settled));
 
         async Task<List<Trading212Item<T>>> ReadHistory<T>(string kind, Func<T, bool> isKnown, CancellationToken cancellation)
         {

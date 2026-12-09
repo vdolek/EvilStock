@@ -90,13 +90,14 @@ public class Trading212BookingTests
     }
 
     [Test]
-    public void ADividendIsSharedByThePiecesHeldTheDayBeforeAndAddsUpExactly()
+    public void ADividendIsSharedByThePiecesHeldOnItsDayAndAddsUpExactly()
     {
         Trading212Holding[] holdings =
         [
             new(Growth, "SHARED_US_EQ", new DateOnly(2026, 3, 1), 1),
-            new(Income, "SHARED_US_EQ", new DateOnly(2026, 3, 1), 2),
-            new(Growth, "SHARED_US_EQ", new DateOnly(2026, 3, 10), 5),
+            new(Income, "SHARED_US_EQ", new DateOnly(2026, 3, 1), 1),
+            new(Growth, "SHARED_US_EQ", new DateOnly(2026, 3, 10), 1),
+            new(Growth, "SHARED_US_EQ", new DateOnly(2026, 3, 11), 5),
         ];
 
         var result = Book(dividends: [Dividend("SHARED_US_EQ", "2026-03-10T15:00:00Z", 10)], holdings: holdings);
@@ -107,7 +108,7 @@ public class Trading212BookingTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(shares, Is.EqualTo([((long?)Growth, 3.33m), (Income, 6.67m)]), "the pieces bought on the day of the payout do not count");
+            Assert.That(shares, Is.EqualTo([((long?)Growth, 6.67m), (Income, 3.33m)]), "the pieces bought after the day of the payout do not count");
             Assert.That(result.Transactions.Count(static transaction => transaction.Kind == TransactionKind.TransferIn && transaction.PieId is null), Is.EqualTo(2));
         }
     }
