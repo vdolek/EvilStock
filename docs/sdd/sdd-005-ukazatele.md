@@ -25,7 +25,8 @@ Hodnota aktiva ke dni je množství krát závěrečná cena dne krát kurz ČNB
 kurzu, tedy víkend a svátek, má poslední známou. Aktivum bez jakékoli ceny má hodnotu nula
 a přehled na ně upozorní.
 
-Závěrečná cena akcie a fondu je uzávěrka burzy, na které se obchoduje, neupravená o dividendy.
+Závěrečná cena akcie a fondu je uzávěrka burzy, na které se obchoduje, neupravená o dividendy
+ani o pozdější dělení akcií.
 Kryptoměna se obchoduje nepřetržitě; její závěrečná cena je cena o půlnoci světového času (UTC),
 kterou den končí.
 
@@ -59,7 +60,7 @@ Oba výnosy se uvádějí za období a u období delšího než rok také ročn�
 
 Pořizovací cena aktiva v portfoliu je průměrná a vede se v korunách. Nákup ji zvýší o zaplacenou
 částku v kurzu dne. Prodej a přesun ven ji sníží poměrně k množství. Aktivum získané jako odměna
-nebo dividenda má pořizovací cenu nula.
+nebo dividenda má pořizovací cenu nula. Dělení akcií ji nemění.
 
 ### Přesun
 
