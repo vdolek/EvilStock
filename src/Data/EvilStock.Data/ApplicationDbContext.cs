@@ -1,4 +1,5 @@
 using EvilBrains.EvilStock.Data.Entities;
+using EvilBrains.EvilStock.Domain.Investments;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
 
@@ -8,17 +9,59 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
 {
     private const string CreatedProperty = "Created";
 
+    public DbSet<Account> Accounts => this.Set<Account>();
+
+    public DbSet<Asset> Assets => this.Set<Asset>();
+
+    public DbSet<Entry> Entries => this.Set<Entry>();
+
     public DbSet<Greeting> Greetings => this.Set<Greeting>();
 
     public DbSet<LoginFailure> LoginFailures => this.Set<LoginFailure>();
 
+    public DbSet<Portfolio> Portfolios => this.Set<Portfolio>();
+
+    public DbSet<Price> Prices => this.Set<Price>();
+
     public DbSet<RefreshToken> RefreshTokens => this.Set<RefreshToken>();
 
+    public DbSet<Transaction> Transactions => this.Set<Transaction>();
+
     public DbSet<User> Users => this.Set<User>();
+
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+    {
+        base.ConfigureConventions(configurationBuilder);
+
+        // Amounts, quantities and prices alike.
+        configurationBuilder
+            .Properties<decimal>()
+            .HavePrecision(38, 18);
+    }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+
+        // An asset in use is never deleted with its quote or its entries.
+        modelBuilder
+            .Entity<Asset>()
+            .HasOne(static asset => asset.QuoteAsset)
+            .WithMany()
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder
+            .Entity<Entry>()
+            .HasOne(static entry => entry.Asset)
+            .WithMany()
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder
+            .Entity<Asset>()
+            .HasData(
+                new Asset { Id = Asset.CzkId, Kind = AssetKind.Currency, Symbol = "CZK", PriceSource = PriceSource.None },
+                new Asset { Id = Asset.EurId, Kind = AssetKind.Currency, Symbol = "EUR", QuoteAssetId = Asset.CzkId, PriceSource = PriceSource.Cnb, PriceSymbol = "EUR" },
+                new Asset { Id = Asset.UsdId, Kind = AssetKind.Currency, Symbol = "USD", QuoteAssetId = Asset.CzkId, PriceSource = PriceSource.Cnb, PriceSymbol = "USD" });
 
         // The database stamps Created: a write sends none and reads back what the database wrote.
         var properties = modelBuilder.Model

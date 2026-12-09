@@ -1,0 +1,41 @@
+using System.ComponentModel.DataAnnotations;
+using EvilBrains.EvilStock.Domain.Investments;
+using Microsoft.EntityFrameworkCore;
+
+namespace EvilBrains.EvilStock.Data.Entities;
+
+/// <summary>
+/// One event in one portfolio on one day in Prague. A transfer in names the transfer out it pairs with.
+/// </summary>
+[Index(nameof(PortfolioId), nameof(DedupeKey), IsUnique = true)]
+[Index(nameof(TransferOutTransactionId), IsUnique = true)]
+public sealed record Transaction
+{
+    [Key]
+    public Guid Id { get; init; }
+
+    public Guid PortfolioId { get; init; }
+
+    public Portfolio? Portfolio { get; init; }
+
+    public DateOnly Day { get; init; }
+
+    public TransactionKind Kind { get; init; }
+
+    [MaxLength(200)]
+    public string? Note { get; init; }
+
+    /// <summary>
+    /// What the source identifies the transaction by, so its second delivery adds nothing.
+    /// </summary>
+    [MaxLength(80)]
+    public string? DedupeKey { get; init; }
+
+    public Guid? TransferOutTransactionId { get; init; }
+
+    public Transaction? TransferOutTransaction { get; init; }
+
+    public ICollection<Entry> Entries { get; init; } = [];
+
+    public DateTime Created { get; init; }
+}
