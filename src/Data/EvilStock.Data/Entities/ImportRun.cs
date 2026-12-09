@@ -43,4 +43,9 @@ public sealed record ImportRun
     /// </summary>
     [MaxLength(WarningsMaxLength)]
     public string? Warnings { get; init; }
+
+    /// <summary>
+    /// When the user took the upload back; its transactions are gone.
+    /// </summary>
+    public DateTime? Deleted { get; init; }
 }

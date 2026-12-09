@@ -102,7 +102,7 @@ describe('Data', () => {
     expect(within(row).getByText('Řádek 214: Neznámý typ transakce.')).toBeTruthy();
   });
 
-  it('deletes the latest upload of an account after a confirmation and reloads the runs and the state', async () => {
+  it('deletes the latest upload of an account after a confirmation and shows it as Smazáno', async () => {
     const latest: ImportRunItem = { ...run, outcome: 'Succeeded', newRows: 12, error: null, deletable: true };
     await setup([classic], [latest]);
     const user = userEvent.setup();
@@ -111,10 +111,11 @@ describe('Data', () => {
     expect(screen.getByText('Smazat import a vše, co přidal?')).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Smazat' }));
     await respond('DELETE', `/api/import-runs/${latest.id}`, null, 204);
-    await respond('GET', '/api/import-runs', []);
+    await respond('GET', '/api/import-runs', [{ ...latest, deleted: '2026-12-09T19:50:00Z', deletable: false }]);
     await respond('GET', '/api/price-downloads', state);
 
-    expect(await screen.findByText('Zatím neproběhlo žádné nahrání ani stažení.')).toBeTruthy();
+    expect(await screen.findByText('Smazáno')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Smazat import/ })).toBeNull();
   });
 
   it('uploads the file to the chosen account, shows the result and reloads the runs', async () => {

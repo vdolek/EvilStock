@@ -13,6 +13,7 @@ internal sealed class ImportRunService(
     ApplicationDbContext dbContext,
     IDistributedLock locks,
     PortuTransferPairing pairing,
+    TimeProvider clock,
     ILogger<ImportRunService> logger) : IImportRunService
 {
     private const int Count = 20;
@@ -60,9 +61,10 @@ internal sealed class ImportRunService(
 
         var transactions = await imported.ExecuteDeleteAsync(token);
 
+        // The run and its rows as they came stay; the list shows the run as deleted.
         await dbContext.ImportRuns
             .Where(run => run.Id == id)
-            .ExecuteDeleteAsync(token);
+            .ExecuteUpdateAsync(setters => setters.SetProperty(static run => run.Deleted, clock.GetUtcNow().UtcDateTime), token);
 
         var portfolios = await dbContext.Portfolios
             .Where(portfolio => portfolio.AccountId == accountId && !dbContext.Transactions.Any(other => other.PortfolioId == portfolio.Id))
@@ -81,12 +83,15 @@ internal sealed class ImportRunService(
     }
 
     /// <summary>
-    /// The latest successful upload of each account.
+    /// The latest successful upload of each account that is not deleted.
     /// </summary>
     private IQueryable<ImportRun> DeletableRuns()
     {
         return dbContext.ImportRuns
-            .Where(static run => run.AccountId != null && run.Outcome != ImportOutcome.Failed)
-            .Where(run => !dbContext.ImportRuns.Any(later => later.AccountId == run.AccountId && later.Outcome != ImportOutcome.Failed && later.Started > run.Started));
+            .Where(static run => run.AccountId != null && run.Outcome != ImportOutcome.Failed && run.Deleted == null)
+            .Where(run => !dbContext.ImportRuns.Any(later => later.AccountId == run.AccountId
+                && later.Outcome != ImportOutcome.Failed
+                && later.Deleted == null
+                && later.Started > run.Started));
     }
 }

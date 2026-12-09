@@ -121,7 +121,8 @@ public class ImportRunServiceTests
             Assert.That(outcome, Is.EqualTo(ImportRunDeleteOutcome.Deleted));
             Assert.That(after, Is.EqualTo(before), "the portfolios the upload created go with its transactions");
             Assert.That(await context.Prices.CountAsync(), Is.EqualTo(1), "assets and their prices stay");
-            Assert.That(runs.Single().Deletable, Is.True, "the upload before it can be taken back next");
+            Assert.That(runs[0].Deleted, Is.Not.Null, "the deleted run stays in the list");
+            Assert.That(runs.Select(static run => run.Deletable), Is.EqualTo([false, true]), "the upload before it can be taken back next");
         }
     }
 
@@ -180,7 +181,7 @@ public class ImportRunServiceTests
     {
         var context = this.CreateContext();
 
-        return new ImportRunService(context, new PostgresDistributedLock(context), new PortuTransferPairing(context), NullLogger<ImportRunService>.Instance);
+        return new ImportRunService(context, new PostgresDistributedLock(context), new PortuTransferPairing(context), TimeProvider.System, NullLogger<ImportRunService>.Instance);
     }
 
     private async Task<PortuImportItem> Import(Guid accountId, params string[] rows)

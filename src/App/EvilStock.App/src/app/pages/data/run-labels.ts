@@ -8,8 +8,12 @@ export interface OutcomeLabel {
   text: string;
 }
 
-/** The badge of a run: an upload the server refused is Odmítnuto, a download that failed Selhalo. */
+/**
+ * The badge of a run: an upload the server refused is Odmítnuto, a download that failed Selhalo, an upload the user
+ * took back Smazáno.
+ */
 export function outcomeLabel(run: ImportRunItem): OutcomeLabel {
+  if (run.deleted) return { tone: 'info', text: 'Smazáno' };
   switch (run.outcome) {
     case ImportOutcome.Succeeded:
       return { tone: 'success', text: 'V pořádku' };

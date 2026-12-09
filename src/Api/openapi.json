@@ -652,6 +652,14 @@
               "type": "string"
             }
           },
+          "deleted": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When the user took the upload back.",
+            "format": "date-time"
+          },
           "deletable": {
             "type": "boolean",
             "description": "The latest successful upload of its account, which a delete takes back."

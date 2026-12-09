@@ -109,7 +109,7 @@ internal sealed class PriceDownloadService(
             .Where(run => run.Source == DataSource.Cnb && run.Started <= lastYahoo)
             .MaxAsync(static run => (DateTime?)run.Started, token);
 
-        return await dbContext.ImportRuns.AnyAsync(run => run.Source > DataSource.Yahoo && run.NewRows > 0 && (lastDownload == null || run.Finished > lastDownload), token);
+        return await dbContext.ImportRuns.AnyAsync(run => run.Source > DataSource.Yahoo && run.NewRows > 0 && run.Deleted == null && (lastDownload == null || run.Finished > lastDownload), token);
     }
 
     private static bool IsSourceFailure(Exception exception)
