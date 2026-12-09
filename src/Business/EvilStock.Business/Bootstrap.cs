@@ -2,6 +2,7 @@ using EvilBrains.EvilStock.Business.Accounts;
 using EvilBrains.EvilStock.Business.Auth;
 using EvilBrains.EvilStock.Business.Greetings;
 using EvilBrains.EvilStock.Business.Investments;
+using EvilBrains.EvilStock.Business.Lock;
 using EvilBrains.EvilStock.Business.Prices;
 using EvilBrains.EvilStock.Business.Prices.Cnb;
 using EvilBrains.EvilStock.Business.Prices.Yahoo;
@@ -23,6 +24,8 @@ public static class Bootstrap
             .BindConfiguration(AuthOptions.Section, static options => options.ErrorOnUnknownConfiguration = true);
 
         services.AddSingleton<IValidateOptions<AuthOptions>, AuthOptionsValidator>();
+
+        services.AddScoped<IDistributedLock, PostgresDistributedLock>();
 
         services.AddScoped<IAccountService, AccountService>();
         services.AddScoped<IAuthService, AuthService>();

@@ -1,6 +1,7 @@
+using EvilBrains.EvilStock.Data;
 using Microsoft.EntityFrameworkCore;
 
-namespace EvilBrains.EvilStock.Data.Locks;
+namespace EvilBrains.EvilStock.Business.Lock;
 
 /// <summary>
 /// A PostgreSQL advisory lock keyed by the application and the <see cref="LockName"/>.
