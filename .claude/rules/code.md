@@ -21,9 +21,9 @@ paths:
   genuine sync/async pair on one surface, and names not ours to choose (`SendAsync`,
   `DisposeAsync`).
 - A name says the thing itself; no `Application` prefix outside the `ApplicationDbContext` types.
-- An identifier names its entity: `greetingId`, never bare `id`, `entityId` if generic; `Id` on
+- An identifier names its entity: `portfolioId`, never bare `id`, `entityId` if generic; `Id` on
   the entity itself.
-- A method name carries its entity: `ListGreetings`, `CreateGreeting`. A static class already
+- A method name carries its entity: `ListPortfolios`, `CreatePortfolio`. A static class already
   naming it keeps the short name.
 - `Parse` throws on invalid input; `ParseOrDefault` returns the default.
 - A switch over an enum of ours names every member; the default arm throws `UnreachableException`.

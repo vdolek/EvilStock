@@ -33,8 +33,8 @@ pwsh .claude/skills/run-app/Start-EvilStock.ps1 -Stop -Port 41449
 
 - `curl -sk $url/health/ready` → `Healthy` with the `database` check; `503` is an unreachable
   database, and `/health/live` answers even then.
-- `curl -sk $url/api/greetings` → a JSON array; `POST` with `{"text":"…"}` → `201`, blank text
-  `400` with `ValidationProblemDetails`.
+- `curl -sk $url/api/accounts` → `401` without a sign-in.
 - `GET /api/nope` → `404` as `application/problem+json`, never the app's HTML.
-- `$url` shows the greetings page. A browser check launches Playwright's Chromium with
-  `ignoreHTTPSErrors`, and `executablePath` from `E2E_CHROMIUM_PATH` where it is set.
+- `$url` shows the sign-in page; the seed of `appsettings.Development.json` signs in to Přehled.
+  A browser check launches Playwright's Chromium with `ignoreHTTPSErrors`, and `executablePath`
+  from `E2E_CHROMIUM_PATH` where it is set.

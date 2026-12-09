@@ -12,7 +12,7 @@ TypeScript and templates. A page lives in `src/app/pages/<name>/`, is loaded laz
 - State lives in signals (`signal`, `computed`, `linkedSignal`); a component takes `input()`,
   `output()` and `model()`, and gets dependencies through `inject()`.
 - Templates use `@if`, `@for` and `@switch`. Forms are Signal Forms (`@angular/forms/signals`).
-- A file is named per the Angular style guide, without a type suffix: `hello.ts`, `hello.spec.ts`.
+- A file is named per the Angular style guide, without a type suffix: `overview.ts`, `overview.spec.ts`.
 - No `any`, no `@ts-ignore`, no `NgZone`, no inline lint configuration.
 - No styling or UI component library. A chart library sits behind a component in `src/app/ui/`.
 
