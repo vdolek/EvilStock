@@ -71,13 +71,15 @@ public class InvestmentsApiTests
         using var bad = await this.client.PostAsync(imports, PortuForm("05.01.2026;Uploaded;Úrok;;;;;;1,00;CZK;;"));
 
         var item = await good.Content.ReadFromJsonAsync<PortuImportItem>(Json);
+        using var problem = JsonDocument.Parse(await bad.Content.ReadAsStringAsync());
 
         using (Assert.EnterMultipleScope())
         {
             Assert.That(good.StatusCode, Is.EqualTo(HttpStatusCode.Created));
             Assert.That(item?.NewTransactions, Is.EqualTo(1));
             Assert.That(bad.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
-            Assert.That(await bad.Content.ReadAsStringAsync(), Does.Contain("Řádek 2"), "the answer names the refused line");
+            Assert.That(bad.Content.Headers.ContentType?.MediaType, Is.EqualTo("application/problem+json"));
+            Assert.That(problem.RootElement.GetProperty("errors").GetProperty("file")[0].GetString(), Does.StartWith("Řádek 2"), "the problem names the refused line under the file");
         }
     }
 

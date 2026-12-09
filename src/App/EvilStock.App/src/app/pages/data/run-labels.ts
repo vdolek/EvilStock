@@ -1,6 +1,7 @@
 import type { ImportRunItem } from '../../api/generated/model';
 import { DataSource, ImportOutcome } from '../../api/generated/model';
 import type { BadgeTone } from '../../ui/badge/badge';
+import { plural } from '../../ui/format';
 
 export interface OutcomeLabel {
   tone: BadgeTone;
@@ -34,5 +35,7 @@ export function sourceLabel(run: ImportRunItem): string {
 export function runNote(run: ImportRunItem): string {
   if (run.error) return run.source === DataSource.Portu ? run.error : 'Zdroj neodpověděl nebo odpověděl nečekaně.';
   const [first = '', ...rest] = run.warnings;
-  return rest.length === 0 ? first : `${first} (a ${String(rest.length)} další)`;
+  return rest.length === 0
+    ? first
+    : `${first} (a ${String(rest.length)} ${plural(rest.length, 'další', 'další', 'dalších')})`;
 }

@@ -6,18 +6,18 @@ using Microsoft.Extensions.Options;
 namespace EvilBrains.EvilStock.Business.Prices;
 
 /// <summary>
-/// Downloads prices shortly after the start and then at every interval; every instance runs it, the database lock
-/// lets one download.
+/// Asks for a scheduled download every minute; the download runs once the last one of any instance started an
+/// interval ago. Every instance runs it, the database lock lets one download.
 /// </summary>
 internal sealed class PriceDownloadWorker(IServiceScopeFactory scopes, IOptions<DownloadOptions> options, TimeProvider clock, ILogger<PriceDownloadWorker> logger) : BackgroundService
 {
     private static readonly TimeSpan StartDelay = TimeSpan.FromMinutes(1);
 
+    private static readonly TimeSpan CheckInterval = TimeSpan.FromMinutes(1);
+
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        var settings = options.Value;
-
-        if (!settings.Enabled)
+        if (!options.Value.Enabled)
             return;
 
         await Task.Delay(StartDelay, clock, stoppingToken);
@@ -33,11 +33,11 @@ internal sealed class PriceDownloadWorker(IServiceScopeFactory scopes, IOptions<
             }
             catch (Exception exception) when (!stoppingToken.IsCancellationRequested)
             {
-                // The next interval tries again.
+                // The next check tries again.
                 logger.LogError(exception, "Price download failed");
             }
 
-            await Task.Delay(settings.Interval, clock, stoppingToken);
+            await Task.Delay(CheckInterval, clock, stoppingToken);
         }
     }
 }

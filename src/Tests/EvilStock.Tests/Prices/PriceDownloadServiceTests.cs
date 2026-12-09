@@ -135,22 +135,27 @@ public class PriceDownloadServiceTests
     }
 
     [Test]
-    public async Task OnlyAScheduledDownloadWithinAMinuteOfTheLastIsSkipped()
+    public async Task OnlyAScheduledDownloadWithinAnIntervalOfTheLastIsSkipped()
     {
         await this.Download();
 
-        this.clock.Now -= TimeSpan.FromMinutes(59.5);
+        this.clock.Now -= TimeSpan.FromMinutes(30);
 
         var manual = await this.Download(PriceDownloadTrigger.Manual);
 
-        this.clock.Now -= TimeSpan.FromMinutes(59.5);
+        this.clock.Now -= TimeSpan.FromMinutes(1);
 
-        var scheduled = await this.Download(PriceDownloadTrigger.Scheduled);
+        var early = await this.Download(PriceDownloadTrigger.Scheduled);
+
+        this.clock.Now -= TimeSpan.FromMinutes(59);
+
+        var due = await this.Download(PriceDownloadTrigger.Scheduled);
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(manual.Skipped, Is.False);
-            Assert.That(scheduled.Skipped, Is.True);
+            Assert.That(manual.Skipped, Is.False, "a manual download runs whenever asked");
+            Assert.That(early.Skipped, Is.True, "59 minutes after the manual download");
+            Assert.That(due.Skipped, Is.False, "an hour after the manual download");
         }
     }
 

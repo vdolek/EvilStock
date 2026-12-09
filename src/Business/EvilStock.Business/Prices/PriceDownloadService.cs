@@ -24,8 +24,6 @@ internal sealed class PriceDownloadService(
     TimeProvider clock,
     ILogger<PriceDownloadService> logger) : IPriceDownloadService
 {
-    private static readonly TimeSpan MinPause = TimeSpan.FromMinutes(1);
-
     public async Task<PriceDownloadItem> DownloadPrices(PriceDownloadTrigger trigger, CancellationToken token)
     {
         await using var held = await locks.TryAcquire(LockName.PriceDownload, token);
@@ -39,10 +37,10 @@ internal sealed class PriceDownloadService(
 
         var now = clock.GetUtcNow().UtcDateTime;
 
-        // Replicas starting together download once.
-        if (trigger == PriceDownloadTrigger.Scheduled && await dbContext.ImportRuns.AnyAsync(run => run.Source <= DataSource.Yahoo && run.Started > now - MinPause, token))
+        // The schedule follows the last download of any instance and trigger, so replicas download once an interval.
+        if (trigger == PriceDownloadTrigger.Scheduled && await dbContext.ImportRuns.AnyAsync(run => run.Source <= DataSource.Yahoo && run.Started > now - options.Value.Interval, token))
         {
-            logger.LogInformation("Price download skipped: the last one ran less than a minute ago");
+            logger.LogDebug("Price download skipped: the last one started less than an interval ago");
 
             return new PriceDownloadItem { Skipped = true, Sources = [] };
         }

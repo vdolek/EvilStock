@@ -78,10 +78,8 @@
         </section>
       }
 
-      @for (symbol of saved.item.newAssetsWithoutPriceSource; track symbol) {
-        <app-alert tone="warning"
-          >Fond {{ symbol }} nemá zdroj ceny. Oceňuje se cenou vlastních nákupů a prodejů.</app-alert
-        >
+      @if (withoutPriceSource(); as sentence) {
+        <app-alert tone="warning">{{ sentence }}</app-alert>
       }
       @for (warning of saved.item.warnings; track $index) {
         <app-alert tone="warning">{{ warning }}</app-alert>

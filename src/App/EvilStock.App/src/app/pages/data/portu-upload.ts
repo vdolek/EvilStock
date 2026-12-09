@@ -80,6 +80,7 @@ export class PortuUpload {
           } catch (error) {
             const reason = problemOf(error);
             this.upload.set(reason === undefined ? { kind: 'failed' } : { kind: 'rejected', reason });
+            if (!(error instanceof HttpErrorResponse && error.status > 0)) return undefined;
           }
 
           this.uploaded.emit();

@@ -33,13 +33,19 @@ export class PriceSources {
     const minutes = this.state.hasValue() ? this.state.value().intervalMinutes : undefined;
     if (minutes === undefined) return undefined;
     if (minutes === null) return 'Stahují se jen ručně';
-    return minutes === 60 ? 'Stahují se samy každou hodinu' : `Stahují se samy každých ${formatCount(minutes)} minut`;
+    if (minutes === 60) return 'Stahují se samy každou hodinu';
+    return `Stahují se samy ${plural(minutes, 'každou', 'každé', 'každých')} ${formatCount(minutes)} ${plural(minutes, 'minutu', 'minuty', 'minut')}`;
   });
 
   protected readonly outcomeLabel = outcomeLabel;
   protected readonly runNote = runNote;
   protected readonly formatDateTime = formatDateTime;
   protected readonly formatTime = formatTime;
+
+  /** Whether the next scheduled download is due already; the worker checks every minute. */
+  protected due(next: string): boolean {
+    return new Date(next).getTime() <= Date.now();
+  }
 
   protected async download(): Promise<void> {
     this.downloading.set(true);
