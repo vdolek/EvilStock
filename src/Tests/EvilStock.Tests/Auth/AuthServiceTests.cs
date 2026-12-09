@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using EvilBrains.EvilStock.Api.Contract.Auth;
 using EvilBrains.EvilStock.Business.Auth;
+using EvilBrains.EvilStock.Data.Locks;
 using EvilBrains.EvilStock.Data;
 using EvilBrains.EvilStock.Tests.Data;
 using EvilBrains.EvilStock.Tests.Hosting;
@@ -349,6 +350,6 @@ public class AuthServiceTests
             Seed = new() { Email = Email, Password = Password },
         };
 
-        return new AuthService(context, Options.Create(options), this.clock, NullLogger<AuthService>.Instance);
+        return new AuthService(context, new PostgresDistributedLock(context), Options.Create(options), this.clock, NullLogger<AuthService>.Instance);
     }
 }

@@ -3,6 +3,7 @@ using System.Text;
 using EvilBrains.EvilStock.Api.Contract.Auth;
 using EvilBrains.EvilStock.Data;
 using EvilBrains.EvilStock.Data.Entities;
+using EvilBrains.EvilStock.Data.Locks;
 using EvilBrains.EvilStock.Domain.Users;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -15,6 +16,7 @@ namespace EvilBrains.EvilStock.Business.Auth;
 
 internal sealed class AuthService(
     ApplicationDbContext dbContext,
+    IDistributedLock locks,
     IOptions<AuthOptions> options,
     TimeProvider timeProvider,
     ILogger<AuthService> logger) : IAuthService
@@ -33,8 +35,6 @@ internal sealed class AuthService(
     /// The partition that counts an e-mail's failures from every client; no client partition looks like it.
     /// </summary>
     private const string EveryClient = "*";
-
-    private const long SeedLockKey = 0x45_76_69_6C_53_65_65_64;
 
     /// <summary>
     /// Verified against when the e-mail is unknown, so the response time does not tell known e-mails from unknown ones.
@@ -203,7 +203,7 @@ internal sealed class AuthService(
         await using var transaction = await dbContext.Database.BeginTransactionAsync(token);
 
         // Replicas starting together seed one at a time; the later ones find the user.
-        await dbContext.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock({SeedLockKey})", token);
+        await locks.AcquireForTransaction(LockName.UserSeed, token);
 
         // Any user, not this e-mail: the seed must never bring back a user that was changed or removed.
         if (await dbContext.Users.AnyAsync(token))
