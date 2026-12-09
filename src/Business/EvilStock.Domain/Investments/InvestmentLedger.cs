@@ -374,5 +374,5 @@ internal sealed class InvestmentLedger
     /// <summary>
     /// The market value of the entries in CZK and the cost a transfer carried with them.
     /// </summary>
-    private sealed record BookedEntries(decimal Market, decimal CostMoved);
+    private readonly record struct BookedEntries(decimal Market, decimal CostMoved);
 }
