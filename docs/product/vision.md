@@ -34,8 +34,8 @@ odpoví, kolik majetek měl, kolik do něj bylo vloženo a jak se jeho hodnota v
 
 ## Soukromí
 
-Repozitář je soukromý. Reálná data — pozice, částky, čísla účtů ani adresy peněženek — do něj
-přesto nepatří; příklady a testy jsou syntetické.
+Repozitář je veřejný. Reálná data — pozice, částky, čísla účtů ani adresy peněženek — do něj
+nepatří; příklady a testy jsou syntetické.
 
 ## Otevřené otázky
 
