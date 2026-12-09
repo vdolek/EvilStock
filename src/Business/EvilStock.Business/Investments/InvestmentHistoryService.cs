@@ -14,11 +14,8 @@ internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, T
         var today = PragueCalendar.Today(clock);
         var lastDay = to ?? today;
 
-        if (from < FirstDay || lastDay > today)
-            return InvestmentHistoryFailure.OutOfRange;
-
-        if (from > lastDay)
-            return InvestmentHistoryFailure.FromAfterTo;
+        if (RangeFailure(from, lastDay, today) is { } failure)
+            return failure;
 
         var selection = portfolioIds is { Count: > 0 }
             ? [.. portfolioIds]
@@ -35,13 +32,12 @@ internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, T
             .Select(static price => new HistoryPrice(price.AssetId, price.Day, price.Close))
             .ToListAsync(token);
 
+        // A transfer pair may end after the last day; the ledger pairs before it cuts.
         var transactions = await dbContext.Transactions
-            .Where(transaction => transaction.Day <= lastDay)
             .Select(static transaction => new { transaction.Id, transaction.PortfolioId, transaction.Day, transaction.Kind, transaction.TransferOutTransactionId })
             .ToListAsync(token);
 
         var entries = await dbContext.Entries
-            .Where(entry => entry.Transaction!.Day <= lastDay)
             .Select(static entry => new { entry.TransactionId, Entry = new HistoryEntry(entry.AssetId, entry.Quantity) })
             .ToListAsync(token);
 
@@ -61,9 +57,25 @@ internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, T
         {
             Days = [.. history.Days.Select(DayItem)],
             Period = PeriodItem(history.Period),
-            AssetsWithoutPrice = [.. history.AssetsWithoutPrice.Select(assetId => symbols[assetId]).Order(StringComparer.Ordinal)],
+            AssetsWithoutPrice =
+            [
+                .. history.AssetsWithoutPrice
+                    .Select(assetId => symbols[assetId])
+                    .Order(StringComparer.Ordinal),
+            ],
             UnpairedTransfers = history.UnpairedTransfers,
         };
+    }
+
+    private static InvestmentHistoryFailure? RangeFailure(DateOnly? from, DateOnly lastDay, DateOnly today)
+    {
+        if (from < FirstDay)
+            return InvestmentHistoryFailure.FromOutOfRange;
+
+        if (lastDay < FirstDay || lastDay > today)
+            return InvestmentHistoryFailure.ToOutOfRange;
+
+        return from > lastDay ? InvestmentHistoryFailure.FromAfterTo : null;
     }
 
     private static InvestmentDayItem DayItem(HistoryDay day)
