@@ -325,15 +325,15 @@ internal sealed class InvestmentLedger
     }
 
     /// <summary>
-    /// The source's prices, and on a day the source has none for an asset, the price of its trade that day: the cash
-    /// paid or received in the asset's quote currency per piece.
+    /// The source's prices, and on a day the source has none for an asset, the price of its trades that day: the cash
+    /// paid or received in the asset's quote currency per piece, over all of them.
     /// </summary>
     private static List<HistoryPrice> WithTradePrices(IReadOnlyList<HistoryPrice> prices, IReadOnlyList<HistoryTransaction> transactions, IReadOnlyList<HistoryAsset> assets, Dictionary<Guid, int> indexOfAsset)
     {
         var sourceDays = prices
             .Select(static price => (price.AssetId, price.Day))
             .ToHashSet();
-        var tradePrices = new List<HistoryPrice>();
+        var trades = new Dictionary<(Guid AssetId, DateOnly Day), (decimal Cash, decimal Pieces)>();
 
         foreach (var transaction in transactions.Where(static transaction => transaction.Kind is TransactionKind.Buy or TransactionKind.Sell))
         {
@@ -342,16 +342,17 @@ internal sealed class InvestmentLedger
 
             var (piece, cash) = assets[indexOfAsset[first.AssetId]].Kind == AssetKind.Currency ? (second, first) : (first, second);
             var asset = assets[indexOfAsset[piece.AssetId]];
+            var priced = asset.Kind != AssetKind.Currency && asset.QuoteAssetId == cash.AssetId && piece.Quantity != 0 && cash.Quantity != 0;
+            var key = (piece.AssetId, transaction.Day);
 
-            var priced = asset.Kind != AssetKind.Currency && asset.QuoteAssetId == cash.AssetId && piece.Quantity != 0;
-
-            if (!priced || !sourceDays.Add((piece.AssetId, transaction.Day)))
+            if (!priced || sourceDays.Contains(key))
                 continue;
 
-            tradePrices.Add(new HistoryPrice(piece.AssetId, transaction.Day, Math.Abs(cash.Quantity / piece.Quantity)));
+            var (paid, pieces) = trades.GetValueOrDefault(key);
+            trades[key] = (paid + Math.Abs(cash.Quantity), pieces + Math.Abs(piece.Quantity));
         }
 
-        return [.. prices, .. tradePrices];
+        return [.. prices, .. trades.Select(static trade => new HistoryPrice(trade.Key.AssetId, trade.Key.Day, trade.Value.Cash / trade.Value.Pieces))];
     }
 
     /// <summary>

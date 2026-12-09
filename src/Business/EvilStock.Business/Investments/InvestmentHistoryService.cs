@@ -24,7 +24,7 @@ internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, T
                 .ToHashSetAsync(token);
 
         var assets = await dbContext.Assets
-            .Select(static asset => new HistoryAsset(asset.Id, asset.Kind, asset.QuoteAssetId))
+            .Select(static asset => new HistoryAsset(asset.Id, asset.Kind, asset.QuoteAssetId, asset.Symbol))
             .ToListAsync(token);
 
         var prices = await dbContext.Prices
@@ -32,8 +32,13 @@ internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, T
             .Select(static price => new HistoryPrice(price.AssetId, price.Day, price.Close))
             .ToListAsync(token);
 
-        // A transfer pair may end after the last day; the ledger pairs before it cuts.
+        // The ledger pairs a transfer before it cuts at the last day, so a pair's later side comes along.
         var transactions = await dbContext.Transactions
+            .Where(transaction => transaction.Day <= lastDay
+                || (transaction.TransferOutTransaction != null && transaction.TransferOutTransaction.Day <= lastDay)
+                || dbContext.Transactions.Any(other => other.TransferOutTransactionId == transaction.Id && other.Day <= lastDay))
+            .OrderBy(static transaction => transaction.Day)
+            .ThenBy(static transaction => transaction.Id)
             .Select(static transaction => new HistoryTransaction(
                 transaction.Id,
                 transaction.PortfolioId,
@@ -47,16 +52,18 @@ internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, T
 
         var history = InvestmentHistory.Calculate(assets, prices, transactions, selection, from, lastDay);
 
-        var withoutPrice = await dbContext.Assets
-            .Where(asset => history.AssetsWithoutPrice.Contains(asset.Id))
-            .Select(static asset => asset.Symbol)
-            .ToListAsync(token);
+        var symbols = assets.ToDictionary(static asset => asset.Id, static asset => asset.Symbol);
 
         return new InvestmentHistoryItem
         {
             Days = [.. history.Days.Select(DayItem)],
             Period = PeriodItem(history.Period),
-            AssetsWithoutPrice = [.. withoutPrice.Order(StringComparer.Ordinal)],
+            AssetsWithoutPrice =
+            [
+                .. history.AssetsWithoutPrice
+                    .Select(assetId => symbols[assetId])
+                    .Order(StringComparer.Ordinal),
+            ],
             UnpairedTransfers = history.UnpairedTransfers,
         };
     }
