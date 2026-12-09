@@ -61,11 +61,12 @@ internal sealed class Trading212Store(
         var kinds = await this.FindKinds(read, assets, token);
         var booking = await this.Book(account, read, portfolios, tickersByAsset, kinds, token);
 
-        if (account is not null)
-            warnings.AddRange(await this.ListUnstoredWarnings(account.Id, token));
+        var remembered = account is null ? [] : await this.ListUnstoredWarnings(account.Id, token);
 
         warnings.AddRange(booking.Warnings);
-        warnings.AddRange(booking.Unstored.Select(static unstored => unstored.Warning));
+        warnings.AddRange(booking.Unstored
+            .DistinctBy(static unstored => unstored.RawKey, StringComparer.Ordinal)
+            .Select(static unstored => unstored.Warning));
 
         if (booking.Transactions.Count > 0 || booking.Unstored.Count > 0)
         {
@@ -97,15 +98,26 @@ internal sealed class Trading212Store(
         }
 
         // A row is an item of a history or a split; the cash moves of a Pie come with it.
-        var newRows = booking.Transactions
-            .Where(static transaction => transaction.RawKey is not null || transaction.Kind == TransactionKind.StockSplit)
-            .Select(static transaction => transaction.DedupeKey)
-            .Distinct(StringComparer.Ordinal)
-            .Count();
+        // The repeated warnings come last, so the run's own fit first.
+        warnings.AddRange(remembered);
+
+        var newRows = NewRows(booking);
 
         await this.FinishRun(run.Id, account?.Id, newRows, warnings, token);
 
         return new Trading212Saved(run.Id, newRows, warnings.Count);
+    }
+
+    /// <summary>
+    /// The items of a history and the splits stored; the cash moves of a Pie come with them.
+    /// </summary>
+    private static int NewRows(Trading212BookingResult booking)
+    {
+        return booking.Transactions
+            .Where(static transaction => transaction.RawKey is not null || transaction.Kind == TransactionKind.StockSplit)
+            .Select(static transaction => transaction.DedupeKey)
+            .Distinct(StringComparer.Ordinal)
+            .Count();
     }
 
     private async Task FinishRun(Guid importRunId, Guid? accountId, int newRows, List<string> warnings, CancellationToken token)
