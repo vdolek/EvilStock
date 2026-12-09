@@ -1,5 +1,9 @@
+using EvilBrains.EvilStock.Data.Entities;
 using EvilBrains.EvilStock.Data.Migrations;
+using EvilBrains.EvilStock.Domain.Investments;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
 
 namespace EvilBrains.EvilStock.Tests.Data;
 
@@ -16,6 +20,36 @@ public class MigrationTests
         var applied = await context.Database.GetAppliedMigrationsAsync();
 
         Assert.That(applied, Is.EqualTo(context.Database.GetMigrations()), "every migration applies, in order");
+    }
+
+    [Test]
+    public async Task ExistingRunsAreOrderedByTheirStart()
+    {
+        var connectionString = await TestDatabase.CreateDatabase("migrations_run_sequence");
+
+        await using var context = TestDatabase.CreateContext(connectionString);
+        var migrator = context.GetService<IMigrator>();
+
+        await migrator.MigrateAsync("RemoveGreetings");
+
+        // Stored in the reverse order of their start.
+        foreach (var hour in new[] { 10, 9, 8 })
+        {
+            await context.Database.ExecuteSqlAsync(
+                $"""INSERT INTO "ImportRuns" ("Id", "Source", "Started", "Finished", "Outcome", "NewRows") VALUES ({Guid.CreateVersion7()}, 1, {new DateTime(2026, 12, 1, hour, 0, 0, DateTimeKind.Utc)}, {new DateTime(2026, 12, 1, hour, 0, 0, DateTimeKind.Utc)}, 0, 0)""");
+        }
+
+        await migrator.MigrateAsync();
+
+        context.ImportRuns.Add(new ImportRun { Source = DataSource.Cnb, Started = new DateTime(2026, 12, 1, 7, 0, 0, DateTimeKind.Utc), Finished = new DateTime(2026, 12, 1, 7, 0, 0, DateTimeKind.Utc) });
+        await context.SaveChangesAsync();
+
+        var hours = await context.ImportRuns
+            .OrderBy(static run => run.Sequence)
+            .Select(static run => run.Started.Hour)
+            .ToListAsync();
+
+        Assert.That(hours, Is.EqualTo([8, 9, 10, 7]), "existing runs follow their start and a new run comes after them");
     }
 
     [Test]

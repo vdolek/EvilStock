@@ -1,3 +1,4 @@
+using System.Data;
 using EvilBrains.EvilStock.Api.Contract.ImportRuns;
 using EvilBrains.EvilStock.Business.Lock;
 using EvilBrains.EvilStock.Business.Portu;
@@ -20,6 +21,9 @@ internal sealed class ImportRunService(
 
     public async Task<IReadOnlyList<ImportRunItem>> ListImportRuns(CancellationToken token)
     {
+        // Both reads see one state.
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+
         var runs = await dbContext.ImportRuns
             .OrderByDescending(static run => run.Started)
             .ThenByDescending(static run => run.Id)
@@ -92,6 +96,6 @@ internal sealed class ImportRunService(
             .Where(run => !dbContext.ImportRuns.Any(later => later.AccountId == run.AccountId
                 && later.Outcome != ImportOutcome.Failed
                 && later.Deleted == null
-                && later.Started > run.Started));
+                && later.Sequence > run.Sequence));
     }
 }

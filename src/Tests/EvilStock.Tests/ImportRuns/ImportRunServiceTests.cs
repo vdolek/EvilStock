@@ -63,17 +63,21 @@ public class ImportRunServiceTests
         {
             var account = new Account { Platform = Platform.Portu, Name = "Classic" };
 
-            context.ImportRuns.AddRange(Enumerable.Range(0, 22).Select(hour => new ImportRun
+            // One by one, so the database stores them in the order of their start.
+            foreach (var hour in Enumerable.Range(0, 22))
             {
-                Source = hour % 2 == 0 ? DataSource.Cnb : DataSource.Portu,
-                Account = hour % 2 == 0 ? null : account,
-                Started = start.AddHours(hour),
-                Finished = start.AddHours(hour),
-                Outcome = ImportOutcome.SucceededWithWarnings,
-                Warnings = "First\nSecond",
-            }));
+                context.ImportRuns.Add(new ImportRun
+                {
+                    Source = hour % 2 == 0 ? DataSource.Cnb : DataSource.Portu,
+                    Account = hour % 2 == 0 ? null : account,
+                    Started = start.AddHours(hour),
+                    Finished = start.AddHours(hour),
+                    Outcome = ImportOutcome.SucceededWithWarnings,
+                    Warnings = "First\nSecond",
+                });
 
-            await context.SaveChangesAsync();
+                await context.SaveChangesAsync();
+            }
         }
 
         var runs = await this.Service().ListImportRuns(CancellationToken.None);

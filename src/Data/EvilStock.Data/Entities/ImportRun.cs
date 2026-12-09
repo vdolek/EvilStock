@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 using EvilBrains.EvilStock.Domain.Investments;
 
 namespace EvilBrains.EvilStock.Data.Entities;
@@ -14,6 +15,12 @@ public sealed record ImportRun
 
     [Key]
     public Guid Id { get; init; }
+
+    /// <summary>
+    /// The order in which the database stored the runs; an upload stores its run under the import lock.
+    /// </summary>
+    [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+    public long Sequence { get; init; }
 
     public DataSource Source { get; init; }
 

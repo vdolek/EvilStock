@@ -35,8 +35,12 @@ export function sourceLabel(run: ImportRunItem): string {
   }
 }
 
-/** The error of a run, or its warnings; a download keeps only the type of its error, so it gets a sentence. */
+/**
+ * The error of a run, or its warnings; a download keeps only the type of its error, so it gets a sentence. The warnings
+ * of a deleted upload are gone with its transactions.
+ */
 export function runNote(run: ImportRunItem): string {
+  if (run.deleted) return '';
   if (run.error) return run.source === DataSource.Portu ? run.error : 'Zdroj neodpověděl nebo odpověděl nečekaně.';
   const [first = '', ...rest] = run.warnings;
   return rest.length === 0

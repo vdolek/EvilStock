@@ -12,8 +12,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace EvilBrains.EvilStock.Data.Migrations.Migrations;
 
 [DbContext(typeof(ApplicationDbContext))]
-[Migration("20261209194824_ImportRunDeleted")]
-partial class ImportRunDeleted
+[Migration("20261209195455_ImportRunDelete")]
+partial class ImportRunDelete
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -174,6 +174,12 @@ partial class ImportRunDeleted
 
                 b.Property<int>("Outcome")
                     .HasColumnType("integer");
+
+                var sequence = b.Property<long>("Sequence")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bigint");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(sequence);
 
                 b.Property<int>("Source")
                     .HasColumnType("integer");

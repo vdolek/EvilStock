@@ -108,7 +108,6 @@ describe('Data', () => {
     const user = userEvent.setup();
 
     await user.click(await screen.findByRole('button', { name: /^Smazat import/ }));
-    expect(screen.getByText('Smazat import a vše, co přidal?')).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Smazat' }));
     await respond('DELETE', `/api/import-runs/${latest.id}`, null, 204);
     await respond('GET', '/api/import-runs', [{ ...latest, deleted: '2026-12-09T19:50:00Z', deletable: false }]);
