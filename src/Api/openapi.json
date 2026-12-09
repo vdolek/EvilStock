@@ -393,6 +393,73 @@
         }
       }
     },
+    "/api/accounts/{accountId}/portu-imports": {
+      "post": {
+        "tags": [
+          "PortuImports"
+        ],
+        "summary": "Imports the transaction export of the Portu account; a row it does not understand refuses the whole file.",
+        "operationId": "CreatePortuImport",
+        "parameters": [
+          {
+            "name": "accountId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "$ref": "#/components/schemas/IFormFile"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortuImportItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/price-downloads": {
       "post": {
         "tags": [
@@ -465,7 +532,8 @@
       "DataSource": {
         "enum": [
           "Cnb",
-          "Yahoo"
+          "Yahoo",
+          "Portu"
         ]
       },
       "GreetingCreate": {
@@ -501,6 +569,10 @@
             "format": "date-time"
           }
         }
+      },
+      "IFormFile": {
+        "type": "string",
+        "format": "binary"
       },
       "ImportOutcome": {
         "enum": [
@@ -704,6 +776,66 @@
           }
         }
       },
+      "PortuImportItem": {
+        "required": [
+          "importRunId",
+          "outcome",
+          "newTransactions",
+          "knownTransactions",
+          "newPortfolios",
+          "newAssets",
+          "pairedTransfers",
+          "unpairedTransfers",
+          "warnings"
+        ],
+        "type": "object",
+        "properties": {
+          "importRunId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/ImportOutcome"
+          },
+          "newTransactions": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "knownTransactions": {
+            "type": "integer",
+            "description": "Rows an earlier upload already brought.",
+            "format": "int32"
+          },
+          "newPortfolios": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "newAssets": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The symbols of the currencies and funds the file brought first."
+          },
+          "pairedTransfers": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "unpairedTransfers": {
+            "type": "integer",
+            "description": "Transfers of every Portu account still waiting for the other side, which may come with another account's file.",
+            "format": "int32"
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "PriceDownloadItem": {
         "required": [
           "skipped",
@@ -863,6 +995,9 @@
     },
     {
       "name": "InvestmentHistory"
+    },
+    {
+      "name": "PortuImports"
     },
     {
       "name": "PriceDownloads"

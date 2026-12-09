@@ -3,6 +3,7 @@ using EvilBrains.EvilStock.Business.Auth;
 using EvilBrains.EvilStock.Business.Greetings;
 using EvilBrains.EvilStock.Business.Investments;
 using EvilBrains.EvilStock.Business.Lock;
+using EvilBrains.EvilStock.Business.Portu;
 using EvilBrains.EvilStock.Business.Prices;
 using EvilBrains.EvilStock.Business.Prices.Cnb;
 using EvilBrains.EvilStock.Business.Prices.Yahoo;
@@ -31,6 +32,7 @@ public static class Bootstrap
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IGreetingService, GreetingService>();
         services.AddScoped<IInvestmentHistoryService, InvestmentHistoryService>();
+        services.AddScoped<IPortuImportService, PortuImportService>();
         services.AddScoped<IPriceDownloadService, PriceDownloadService>();
 
         services.AddHttpClient<ICnbClient, CnbClient>(static http =>

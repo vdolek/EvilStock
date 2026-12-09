@@ -25,6 +25,8 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
 
     public DbSet<Price> Prices => this.Set<Price>();
 
+    public DbSet<RawRecord> RawRecords => this.Set<RawRecord>();
+
     public DbSet<RefreshToken> RefreshTokens => this.Set<RefreshToken>();
 
     public DbSet<Transaction> Transactions => this.Set<Transaction>();

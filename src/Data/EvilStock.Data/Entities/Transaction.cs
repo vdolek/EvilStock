@@ -35,6 +35,13 @@ public sealed record Transaction
 
     public Transaction? TransferOutTransaction { get; init; }
 
+    /// <summary>
+    /// The row of the file the transaction was imported from.
+    /// </summary>
+    public Guid? RawRecordId { get; init; }
+
+    public RawRecord? RawRecord { get; init; }
+
     public ICollection<Entry> Entries { get; init; } = [];
 
     public DateTime Created { get; init; }
