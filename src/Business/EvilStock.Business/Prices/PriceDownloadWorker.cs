@@ -33,8 +33,9 @@ internal sealed class PriceDownloadWorker(IServiceScopeFactory scopes, IOptions<
             }
             catch (Exception exception) when (!stoppingToken.IsCancellationRequested)
             {
-                // The next check tries again.
+                // A download that could not record its run waits an interval, not a check.
                 logger.LogError(exception, "Price download failed");
+                await Task.Delay(options.Value.Interval, clock, stoppingToken);
             }
 
             await Task.Delay(CheckInterval, clock, stoppingToken);

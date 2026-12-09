@@ -26,6 +26,10 @@ internal sealed class PriceDownloadService(
 {
     public async Task<PriceDownloadItem> DownloadPrices(PriceDownloadTrigger trigger, CancellationToken token)
     {
+        // A scheduled check takes the lock only when due, so a manual download rarely meets it.
+        if (trigger == PriceDownloadTrigger.Scheduled && await this.DownloadedWithinInterval(token))
+            return new PriceDownloadItem { Skipped = true, Sources = [] };
+
         await using var held = await locks.TryAcquire(LockName.PriceDownload, token);
 
         if (held is null)
@@ -35,15 +39,9 @@ internal sealed class PriceDownloadService(
             return new PriceDownloadItem { Skipped = true, Sources = [] };
         }
 
-        var now = clock.GetUtcNow().UtcDateTime;
-
-        // The schedule follows the last download of any instance and trigger, so replicas download once an interval.
-        if (trigger == PriceDownloadTrigger.Scheduled && await dbContext.ImportRuns.AnyAsync(run => run.Source <= DataSource.Yahoo && run.Started > now - options.Value.Interval, token))
-        {
-            logger.LogDebug("Price download skipped: the last one started less than an interval ago");
-
+        // Another instance may have finished a download since the check.
+        if (trigger == PriceDownloadTrigger.Scheduled && await this.DownloadedWithinInterval(token))
             return new PriceDownloadItem { Skipped = true, Sources = [] };
-        }
 
         var targets = await this.ListTargets(token);
         var today = PragueCalendar.Today(clock);
@@ -80,6 +78,16 @@ internal sealed class PriceDownloadService(
             IntervalMinutes = settings.Enabled ? (int)settings.Interval.TotalMinutes : null,
             NextDownload = settings.Enabled ? lastStarted + settings.Interval : null,
         };
+    }
+
+    /// <summary>
+    /// Whether the last download of any instance and trigger started less than an interval ago; the schedule follows it.
+    /// </summary>
+    private async Task<bool> DownloadedWithinInterval(CancellationToken token)
+    {
+        var since = clock.GetUtcNow().UtcDateTime - options.Value.Interval;
+
+        return await dbContext.ImportRuns.AnyAsync(run => run.Source <= DataSource.Yahoo && run.Started > since, token);
     }
 
     private static bool IsSourceFailure(Exception exception)

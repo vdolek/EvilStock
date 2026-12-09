@@ -68,7 +68,7 @@ internal sealed class PortuImportService(ApplicationDbContext dbContext, IDistri
                 Started = started,
                 Finished = clock.GetUtcNow().UtcDateTime,
                 Outcome = ImportOutcome.Failed,
-                Error = exception.Message[..Math.Min(exception.Message.Length, ImportRun.ErrorMaxLength)],
+                Error = string.Create(CultureInfo.InvariantCulture, $"Řádek {exception.Line}: {exception.Reason}"),
             });
 
             await dbContext.SaveChangesAsync(token);

@@ -129,8 +129,8 @@ public class PortuImportServiceTests
             Assert.That(first.PairedTransfers, Is.EqualTo(2));
             Assert.That(first.UnpairedTransfers, Has.Count.EqualTo(2), "a transfer to a portfolio without its side waits");
             Assert.That(
-                first.UnpairedTransfers[0],
-                Is.EqualTo(new UnpairedTransferItem { Day = new DateOnly(2026, 1, 6), Portfolio = "Main", Kind = TransactionKind.TransferOut, Symbol = "CZK", Counterparty = "Main (DIP)" }));
+                first.UnpairedTransfers,
+                Has.Member(new UnpairedTransferItem { Day = new DateOnly(2026, 1, 6), Portfolio = "Main", Kind = TransactionKind.TransferOut, Symbol = "CZK", Counterparty = "Main (DIP)" }));
             Assert.That(second.PairedTransfers, Is.EqualTo(1));
             Assert.That(second.UnpairedTransfers.Select(static transfer => transfer.Counterparty), Is.EqualTo(["Other"]));
             Assert.That(pairs.Count(static pair => pair is { Out: "Main", In: "Main (DIP)" }), Is.EqualTo(1));

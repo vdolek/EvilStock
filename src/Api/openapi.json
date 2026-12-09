@@ -447,7 +447,7 @@
         "tags": [
           "PriceDownloads"
         ],
-        "summary": "Downloads now and answers per source; skipped while another instance is downloading or within a minute of the last download.",
+        "summary": "Downloads now and answers per source; skipped while another instance is downloading.",
         "operationId": "CreatePriceDownload",
         "responses": {
           "200": {
