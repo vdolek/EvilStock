@@ -2,8 +2,8 @@
   <app-page-header heading="Data" subtitle="Nahrání exportů a stahování cen." />
 
   <div class="columns">
-    <app-portu-upload class="main" (uploaded)="runs.reload()" />
-    <app-price-sources class="side" (downloaded)="runs.reload()" />
+    <app-portu-upload class="main" (uploaded)="runs.reload(); prices.refresh()" />
+    <app-price-sources #prices class="side" (downloaded)="runs.reload()" />
   </div>
 
   <app-card heading="Poslední běhy" icon="list" [flush]="true">
