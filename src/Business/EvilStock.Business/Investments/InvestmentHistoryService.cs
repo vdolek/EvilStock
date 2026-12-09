@@ -24,7 +24,7 @@ internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, T
                 .ToHashSetAsync(token);
 
         var assets = await dbContext.Assets
-            .Select(static asset => new { asset.Id, asset.Kind, asset.QuoteAssetId, asset.Symbol })
+            .Select(static asset => new HistoryAsset(asset.Id, asset.Kind, asset.QuoteAssetId))
             .ToListAsync(token);
 
         var prices = await dbContext.Prices
@@ -34,35 +34,29 @@ internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, T
 
         // A transfer pair may end after the last day; the ledger pairs before it cuts.
         var transactions = await dbContext.Transactions
-            .Select(static transaction => new { transaction.Id, transaction.PortfolioId, transaction.Day, transaction.Kind, transaction.TransferOutTransactionId })
+            .Select(static transaction => new HistoryTransaction(
+                transaction.Id,
+                transaction.PortfolioId,
+                transaction.Day,
+                transaction.Kind,
+                transaction.TransferOutTransactionId,
+                transaction.Entries
+                    .Select(static entry => new HistoryEntry(entry.AssetId, entry.Quantity))
+                    .ToList()))
             .ToListAsync(token);
 
-        var entries = await dbContext.Entries
-            .Select(static entry => new { entry.TransactionId, Entry = new HistoryEntry(entry.AssetId, entry.Quantity) })
+        var history = InvestmentHistory.Calculate(assets, prices, transactions, selection, from, lastDay);
+
+        var withoutPrice = await dbContext.Assets
+            .Where(asset => history.AssetsWithoutPrice.Contains(asset.Id))
+            .Select(static asset => asset.Symbol)
             .ToListAsync(token);
-
-        var entriesByTransaction = entries.ToLookup(static entry => entry.TransactionId, static entry => entry.Entry);
-
-        var history = InvestmentHistory.Calculate(
-            [.. assets.Select(static asset => new HistoryAsset(asset.Id, asset.Kind, asset.QuoteAssetId))],
-            prices,
-            [.. transactions.Select(transaction => new HistoryTransaction(transaction.Id, transaction.PortfolioId, transaction.Day, transaction.Kind, transaction.TransferOutTransactionId, [.. entriesByTransaction[transaction.Id]]))],
-            selection,
-            from,
-            lastDay);
-
-        var symbols = assets.ToDictionary(static asset => asset.Id, static asset => asset.Symbol);
 
         return new InvestmentHistoryItem
         {
             Days = [.. history.Days.Select(DayItem)],
             Period = PeriodItem(history.Period),
-            AssetsWithoutPrice =
-            [
-                .. history.AssetsWithoutPrice
-                    .Select(assetId => symbols[assetId])
-                    .Order(StringComparer.Ordinal),
-            ],
+            AssetsWithoutPrice = [.. withoutPrice.Order(StringComparer.Ordinal)],
             UnpairedTransfers = history.UnpairedTransfers,
         };
     }

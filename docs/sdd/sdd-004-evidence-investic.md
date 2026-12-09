@@ -17,8 +17,8 @@ Investice se člení na platformu, účet a portfolio. Platforma je místo, kde 
 Trading 212, Revolut, Trezor a IBI se zaměstnaneckými akciemi. Účet je účet u platformy. Portfolio je
 nejmenší celek s vlastními pozicemi a vlastní hotovostí; každá transakce patří právě jednomu.
 
-Platformy zná aplikace předem. Účty a portfolia zakládá uživatel nebo import. Účet bez dalšího
-dělení má jedno portfolio.
+Platformy zná aplikace předem. Účty zakládá uživatel nebo import. Portfolio vzniká s prvními daty,
+která do něj patří.
 
 ### Aktiva
 
@@ -32,8 +32,9 @@ ubere hotovost a přidá kusy. Druhy: vklad, výběr, nákup, prodej, směna mě
 dividenda, navrácení kapitálu, úrok, odměna, poplatek, daň, přesun ven, přesun dovnitř,
 přidělení akcií a oprava.
 
-Transakce patří dni podle pražského času. Stav se vyhodnocuje ke konci dne; pořadí transakcí
-uvnitř dne ho nemění. Transakce vzniká importem, stažením nebo ručním zápisem.
+Transakce patří dni podle pražského času; obě strany přesunu patří dni té dřívější. Stav se
+vyhodnocuje ke konci dne; pořadí transakcí uvnitř dne ho nemění. Transakce vzniká importem, stažením
+nebo ručním zápisem.
 
 ### Vklad a výběr
 

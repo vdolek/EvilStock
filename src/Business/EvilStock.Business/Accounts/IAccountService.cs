@@ -1,6 +1,6 @@
-using EvilBrains.EvilStock.Api.Contract.Investments;
+using EvilBrains.EvilStock.Api.Contract.Accounts;
 
-namespace EvilBrains.EvilStock.Business.Investments;
+namespace EvilBrains.EvilStock.Business.Accounts;
 
 public interface IAccountService
 {

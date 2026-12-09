@@ -1,6 +1,6 @@
 using System.Diagnostics;
-using EvilBrains.EvilStock.Api.Contract.Investments;
-using EvilBrains.EvilStock.Business.Investments;
+using EvilBrains.EvilStock.Api.Contract.Accounts;
+using EvilBrains.EvilStock.Business.Accounts;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 

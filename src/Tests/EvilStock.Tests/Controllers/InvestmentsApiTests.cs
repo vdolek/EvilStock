@@ -1,7 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using EvilBrains.EvilStock.Api.Contract.Investments;
+using EvilBrains.EvilStock.Api.Contract.Accounts;
 using EvilBrains.EvilStock.Api.Contract.Portu;
 using EvilBrains.EvilStock.Domain.Portu;
 using EvilBrains.EvilStock.Tests.Data;
