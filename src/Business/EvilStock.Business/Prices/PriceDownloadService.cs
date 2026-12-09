@@ -284,6 +284,7 @@ internal sealed class PriceDownloadService(
                 warnings.Add(string.Create(CultureInfo.InvariantCulture, $"{target.PriceSymbol ?? target.Symbol}: dělení akcií {split.Day:yyyy-MM-dd} v poměru {split.Ratio:0.######}"));
 
             newRows += await this.SavePrices(target.AssetId, [.. chart.Closes.Where(close => close.Day >= target.From && close.Day <= today)], token);
+            await this.SaveSplits(target.AssetId, chart.Splits, token);
             succeeded++;
         }
 
@@ -324,6 +325,31 @@ internal sealed class PriceDownloadService(
         warnings.Add($"{target.Symbol}: Yahoo symbol v {target.QuoteSymbol} nenašlo");
 
         return null;
+    }
+
+    /// <summary>
+    /// Overwrites the asset's splits of the given days.
+    /// </summary>
+    private async Task SaveSplits(Guid assetId, IReadOnlyList<StockSplit> splits, CancellationToken token)
+    {
+        if (splits.Count == 0)
+            return;
+
+        var days = splits
+            .Select(static split => split.Day)
+            .ToList();
+
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(token);
+
+        await dbContext.Splits
+            .Where(split => split.AssetId == assetId && days.Contains(split.Day))
+            .ExecuteDeleteAsync(token);
+
+        dbContext.Splits.AddRange(splits.Select(split => new Split { AssetId = assetId, Day = split.Day, Ratio = split.Ratio }));
+        await dbContext.SaveChangesAsync(token);
+        await transaction.CommitAsync(token);
+
+        dbContext.ChangeTracker.Clear();
     }
 
     /// <summary>

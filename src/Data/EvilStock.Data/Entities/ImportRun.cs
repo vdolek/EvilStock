@@ -25,7 +25,7 @@ public sealed record ImportRun
     public DataSource Source { get; init; }
 
     /// <summary>
-    /// The account an uploaded file belongs to; a download has none.
+    /// The account the run brought transactions into; a price download has none.
     /// </summary>
     public Guid? AccountId { get; init; }
 

@@ -5,8 +5,11 @@ using Microsoft.EntityFrameworkCore;
 namespace EvilBrains.EvilStock.Data.Entities;
 
 [Index(nameof(AccountId), nameof(Name), IsUnique = true)]
+[Index(nameof(AccountId), nameof(ExternalId), IsUnique = true)]
 public sealed record Portfolio
 {
+    public const int ExternalIdMaxLength = 32;
+
     [Key]
     public Guid Id { get; init; }
 
@@ -16,6 +19,12 @@ public sealed record Portfolio
 
     [MaxLength(InvestmentName.MaxLength)]
     public required string Name { get; init; }
+
+    /// <summary>
+    /// What the source names the portfolio by, such as the id of a Trading 212 Pie.
+    /// </summary>
+    [MaxLength(ExternalIdMaxLength)]
+    public string? ExternalId { get; init; }
 
     public DateTime Created { get; init; }
 }

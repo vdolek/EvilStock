@@ -27,6 +27,8 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
 
     public DbSet<RefreshToken> RefreshTokens => this.Set<RefreshToken>();
 
+    public DbSet<Split> Splits => this.Set<Split>();
+
     public DbSet<Transaction> Transactions => this.Set<Transaction>();
 
     public DbSet<User> Users => this.Set<User>();
