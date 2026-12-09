@@ -40,6 +40,10 @@ public class InvestmentHistoryServiceTests
             Transaction(funds, TransactionKind.Buy, (Asset.CzkId, -500), (fund.Id, 5)),
             Transaction(funds, TransactionKind.TransferIn, (unpriced.Id, 1)));
 
+        // The in lies after the last day of every history asked here.
+        var transferOut = Transaction(cash, TransactionKind.TransferOut, (Asset.CzkId, -100)) with { Day = Tuesday };
+        context.Transactions.AddRange(transferOut, Transaction(funds, TransactionKind.TransferIn, (Asset.CzkId, 100)) with { Day = Tuesday.AddDays(1), TransferOutTransaction = transferOut });
+
         await context.SaveChangesAsync();
 
         this.cashPortfolioId = cash.Id;
@@ -53,9 +57,9 @@ public class InvestmentHistoryServiceTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(item.Days.Select(static day => day.Value), Is.EqualTo([1000m, 1000m]));
+            Assert.That(item.Days.Select(static day => day.Value), Is.EqualTo([1000m, 900m]));
             Assert.That(item.AssetsWithoutPrice, Is.Empty);
-            Assert.That(item.UnpairedTransfers, Is.Zero);
+            Assert.That(item.UnpairedTransfers, Is.Zero, "a pair whose in lies after the last day is loaded whole");
         }
     }
 

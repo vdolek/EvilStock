@@ -20,10 +20,10 @@ public class InvestmentHistoryTests
 
     private static readonly HistoryAsset[] Assets =
     [
-        new(Czk, AssetKind.Currency, QuoteAssetId: null),
-        new(Eur, AssetKind.Currency, Czk),
-        new(Fund, AssetKind.Fund, Czk),
-        new(EuroFund, AssetKind.Fund, Eur),
+        new(Czk, AssetKind.Currency, QuoteAssetId: null, "CZK"),
+        new(Eur, AssetKind.Currency, Czk, "EUR"),
+        new(Fund, AssetKind.Fund, Czk, "FUND"),
+        new(EuroFund, AssetKind.Fund, Eur, "EUROFUND"),
     ];
 
     [Test]
@@ -62,12 +62,12 @@ public class InvestmentHistoryTests
     {
         var history = Calculate(
             [Price(Fund, "2026-01-05", 100), Price(Fund, "2026-01-06", 90)],
-            [.. Bought(Source, "2026-01-05", 10, 120), Buy(Source, "2026-01-06", Fund, 1, 95), Buy(Source, "2026-01-07", Fund, 1, 130)],
+            [.. Bought(Source, "2026-01-05", 10, 120), Buy(Source, "2026-01-06", Fund, 1, 95), Buy(Source, "2026-01-07", Fund, 1, 130), Buy(Source, "2026-01-07", Fund, 1, 110)],
             [Source],
             from: null,
             to: "2026-01-08");
 
-        Assert.That(history.Days.Select(static day => day.Value), Is.EqualTo([1000m, 990m - 95m, 1560m - 95m - 130m, 1560m - 95m - 130m]), "the source wins on its days, a trade fills the others");
+        Assert.That(history.Days.Select(static day => day.Value), Is.EqualTo([1000m, 990m - 95m, 1560m - 95m - 240m, 1560m - 95m - 240m]), "the source wins on its days, the trades of a day fill the others");
     }
 
     [Test]
@@ -171,7 +171,7 @@ public class InvestmentHistoryTests
         var orphan = Guid.CreateVersion7();
 
         var history = InvestmentHistory.Calculate(
-            [.. Assets, new HistoryAsset(orphan, AssetKind.Fund, QuoteAssetId: null)],
+            [.. Assets, new HistoryAsset(orphan, AssetKind.Fund, QuoteAssetId: null, "ORPHAN")],
             [],
             [Transaction(Source, "2026-01-05", TransactionKind.TransferIn, (orphan, 10))],
             new HashSet<Guid> { Source },
