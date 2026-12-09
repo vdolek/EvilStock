@@ -17,6 +17,10 @@ describe('periodRange', () => {
     expect(periodRange('months12', '2000-06-01', '')).toEqual({ from: '2000-01-01', to: '2000-06-01' });
   });
 
+  it('starts a month thirty days before the end day', () => {
+    expect(periodRange('month', '2026-03-10', '')).toEqual({ from: '2026-02-08', to: '2026-03-10' });
+  });
+
   it('starts a custom period on its own day', () => {
     expect(periodRange('custom', '2026-12-08', '2026-06-01')).toEqual({ from: '2026-06-01', to: '2026-12-08' });
   });

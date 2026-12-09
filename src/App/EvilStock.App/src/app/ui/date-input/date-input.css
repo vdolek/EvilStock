@@ -1,0 +1,40 @@
+:host {
+  display: flex;
+}
+
+app-input-frame {
+  flex: 1 1 auto;
+  min-height: var(--control-height-small);
+  padding-left: var(--space-3);
+}
+
+.label {
+  font-size: var(--font-size-label);
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+input[type='text'] {
+  width: 12ch;
+  min-width: 0;
+  flex: 1 1 auto;
+  font-family: var(--font-family-numeric);
+  font-size: var(--font-size-label);
+}
+
+.end {
+  position: relative;
+  display: flex;
+}
+
+.picker {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}

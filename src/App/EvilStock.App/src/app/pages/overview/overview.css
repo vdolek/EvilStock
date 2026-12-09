@@ -36,21 +36,6 @@
   gap: var(--space-2);
 }
 
-.day app-input-frame {
-  min-height: var(--control-height-small);
-}
-
-.day-label {
-  font-size: var(--font-size-label);
-  color: var(--color-text-muted);
-  white-space: nowrap;
-}
-
-.day input {
-  font-family: var(--font-family-numeric);
-  font-size: var(--font-size-label);
-}
-
 .range-error {
   display: flex;
   align-items: center;

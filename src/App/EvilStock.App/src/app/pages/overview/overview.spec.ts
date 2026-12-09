@@ -154,7 +154,7 @@ describe('Overview', () => {
     await respondHistory();
     const from = screen.getByLabelText('Od');
     await user.clear(from);
-    await user.type(from, '2099-01-01');
+    await user.type(from, '1. 1. 2099');
     from.dispatchEvent(new Event('change'));
 
     expect(await screen.findByText('Den Od musí být nejpozději v den Do.')).toBeTruthy();
@@ -205,7 +205,7 @@ describe('Overview', () => {
     const day = screen.getByLabelText('Ke dni');
 
     await userEvent.setup().clear(day);
-    await userEvent.setup().type(day, '2001-01-05');
+    await userEvent.setup().type(day, '5. 1. 2001');
     day.dispatchEvent(new Event('change'));
     await respondHistory();
 

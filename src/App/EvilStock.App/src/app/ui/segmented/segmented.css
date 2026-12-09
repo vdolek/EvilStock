@@ -32,3 +32,17 @@ button[aria-pressed='true'] {
   color: var(--color-text);
   font-weight: var(--font-weight-semibold);
 }
+
+@media (max-width: 40rem) {
+  :host {
+    padding: var(--space-1);
+  }
+
+  button {
+    flex-basis: 0;
+    min-width: 0;
+    padding: var(--space-1);
+    white-space: normal;
+    line-height: var(--line-height-tight);
+  }
+}
