@@ -1,0 +1,75 @@
+app-card {
+  display: block;
+}
+
+.sources {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.source {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-4) 0;
+  border-bottom: var(--border-width) solid var(--color-divider);
+}
+
+.source:first-child {
+  padding-top: 0;
+}
+
+.source-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.source-name {
+  display: flex;
+  flex-direction: column;
+}
+
+.scope,
+.run,
+.loading {
+  font-size: var(--font-size-caption);
+  color: var(--color-text-muted);
+}
+
+.run,
+.note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  --icon-size: var(--icon-size-small);
+}
+
+.note {
+  font-size: var(--font-size-caption);
+  color: var(--color-text-secondary);
+}
+
+.note.problem {
+  color: var(--color-warning-text);
+}
+
+.note app-icon {
+  color: var(--color-warning);
+}
+
+.next {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+}
+
+.download {
+  width: 100%;
+}

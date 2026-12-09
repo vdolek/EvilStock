@@ -1,6 +1,6 @@
 # EvilStock
 
-A personal application for tracking assets over time: stocks, funds and accounts. Built so far — the architecture with one sample feature (greetings: a list and a form to add one) across the database, the API and the Angular frontend.
+A personal application for tracking assets over time: stocks, funds and accounts. Built so far: the Portu export upload, ČNB and Yahoo price downloads and the Data page that runs them.
 
 > **Proprietary — all rights reserved.** No right to run, copy, modify or distribute the software is granted; see [LICENSE.txt](LICENSE.txt) and ask before you use anything.
 

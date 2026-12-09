@@ -1,8 +1,8 @@
 using System.Reflection;
-using EvilBrains.EvilStock.Api.Contract.Greetings;
+using EvilBrains.EvilStock.Api.Contract.Accounts;
 using EvilBrains.EvilStock.Data;
 using EvilBrains.EvilStock.Data.Migrations;
-using EvilBrains.EvilStock.Domain.Greetings;
+using EvilBrains.EvilStock.Domain.Investments;
 
 namespace EvilBrains.EvilStock.Tests.Architecture;
 
@@ -16,11 +16,11 @@ public class LayerTests
 
     private static readonly Assembly Api = typeof(Api.Bootstrap).Assembly;
 
-    private static readonly Assembly Contract = typeof(GreetingItem).Assembly;
+    private static readonly Assembly Contract = typeof(AccountItem).Assembly;
 
     private static readonly Assembly Business = typeof(Business.Bootstrap).Assembly;
 
-    private static readonly Assembly Domain = typeof(GreetingText).Assembly;
+    private static readonly Assembly Domain = typeof(InvestmentName).Assembly;
 
     private static readonly Assembly Data = typeof(ApplicationDbContext).Assembly;
 

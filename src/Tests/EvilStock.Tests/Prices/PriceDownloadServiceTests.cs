@@ -1,6 +1,8 @@
+using EvilBrains.EvilStock.Api.Contract.ImportRuns;
 using EvilBrains.EvilStock.Api.Contract.Prices;
 using EvilBrains.EvilStock.Business.Lock;
 using EvilBrains.EvilStock.Business.Prices;
+using EvilBrains.EvilStock.Data;
 using EvilBrains.EvilStock.Data.Entities;
 using EvilBrains.EvilStock.Domain.Investments;
 using EvilBrains.EvilStock.Domain.Prices;
@@ -10,6 +12,7 @@ using EvilBrains.EvilStock.Tests.Prices.Cnb;
 using EvilBrains.EvilStock.Tests.Prices.Yahoo;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 
 namespace EvilBrains.EvilStock.Tests.Prices;
 
@@ -132,22 +135,27 @@ public class PriceDownloadServiceTests
     }
 
     [Test]
-    public async Task OnlyAScheduledDownloadWithinAMinuteOfTheLastIsSkipped()
+    public async Task OnlyAScheduledDownloadWithinAnIntervalOfTheLastIsSkipped()
     {
         await this.Download();
 
-        this.clock.Now -= TimeSpan.FromMinutes(59.5);
+        this.clock.Now -= TimeSpan.FromMinutes(30);
 
         var manual = await this.Download(PriceDownloadTrigger.Manual);
 
-        this.clock.Now -= TimeSpan.FromMinutes(59.5);
+        this.clock.Now -= TimeSpan.FromMinutes(1);
 
-        var scheduled = await this.Download(PriceDownloadTrigger.Scheduled);
+        var early = await this.Download(PriceDownloadTrigger.Scheduled);
+
+        this.clock.Now -= TimeSpan.FromMinutes(59);
+
+        var due = await this.Download(PriceDownloadTrigger.Scheduled);
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(manual.Skipped, Is.False);
-            Assert.That(scheduled.Skipped, Is.True);
+            Assert.That(manual.Skipped, Is.False, "a manual download runs whenever asked");
+            Assert.That(early.Skipped, Is.True, "59 minutes after the manual download");
+            Assert.That(due.Skipped, Is.False, "an hour after the manual download");
         }
     }
 
@@ -219,6 +227,38 @@ public class PriceDownloadServiceTests
         Assert.That(item.Sources.Single(static source => source.Source == DataSource.Cnb).Warnings, Is.EqualTo(["ČNB nevede kurz EUR"]));
     }
 
+    [Test]
+    public async Task TheStateBeforeAnyDownloadHasNoRunAndNoNextDownload()
+    {
+        var state = await this.State();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(state.Sources.Select(static source => (source.Source, source.AssetCount, source.LastRun)), Is.EqualTo([(DataSource.Cnb, 1, (ImportRunItem?)null), (DataSource.Yahoo, 1, null)]), "only held assets and their currencies count");
+            Assert.That(state.IntervalMinutes, Is.EqualTo(60));
+            Assert.That(state.NextDownload, Is.Null);
+        }
+    }
+
+    [Test]
+    public async Task TheStateNamesTheLastRunOfEachSourceAndTheNextDownload()
+    {
+        var started = this.clock.Now.UtcDateTime;
+
+        this.yahoo.Charts[FundSymbol] = Chart("USD", 50);
+        await this.Download();
+
+        var state = await this.State();
+        var yahooRun = state.Sources.Single(static source => source.Source == DataSource.Yahoo).LastRun;
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(yahooRun?.Outcome, Is.EqualTo(ImportOutcome.Failed));
+            Assert.That(yahooRun?.Warnings, Has.Count.EqualTo(1));
+            Assert.That(state.NextDownload, Is.EqualTo(started + TimeSpan.FromHours(1)));
+        }
+    }
+
     private static PriceChart Chart(string currency, decimal todaysClose)
     {
         return new PriceChart(currency, [new DayClose(FirstEntry, 49), new DayClose(Today, todaysClose)], SplitDay: null);
@@ -227,12 +267,22 @@ public class PriceDownloadServiceTests
     private async Task<PriceDownloadItem> Download(PriceDownloadTrigger trigger = PriceDownloadTrigger.Scheduled)
     {
         await using var context = TestDatabase.CreateContext(this.connectionString);
-        var service = new PriceDownloadService(context, new PostgresDistributedLock(context), this.cnb, this.yahoo, this.clock, NullLogger<PriceDownloadService>.Instance);
-
-        var item = await service.DownloadPrices(trigger, CancellationToken.None);
+        var item = await this.Service(context).DownloadPrices(trigger, CancellationToken.None);
 
         this.clock.Now += TimeSpan.FromHours(1);
 
         return item;
+    }
+
+    private async Task<PriceDownloadStateItem> State()
+    {
+        await using var context = TestDatabase.CreateContext(this.connectionString);
+
+        return await this.Service(context).GetPriceDownloadState(CancellationToken.None);
+    }
+
+    private PriceDownloadService Service(ApplicationDbContext context)
+    {
+        return new PriceDownloadService(context, new PostgresDistributedLock(context), this.cnb, this.yahoo, Options.Create(new DownloadOptions()), this.clock, NullLogger<PriceDownloadService>.Instance);
     }
 }

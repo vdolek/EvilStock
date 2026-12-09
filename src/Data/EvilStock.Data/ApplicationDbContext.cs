@@ -15,8 +15,6 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
 
     public DbSet<Entry> Entries => this.Set<Entry>();
 
-    public DbSet<Greeting> Greetings => this.Set<Greeting>();
-
     public DbSet<ImportRun> ImportRuns => this.Set<ImportRun>();
 
     public DbSet<LoginFailure> LoginFailures => this.Set<LoginFailure>();

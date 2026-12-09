@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
+using EvilBrains.EvilStock.Api.Contract.Investments;
 using EvilBrains.EvilStock.Api.Contract.Portu;
 using EvilBrains.EvilStock.Business.Investments;
 using EvilBrains.EvilStock.Business.Lock;
@@ -67,7 +68,7 @@ internal sealed class PortuImportService(ApplicationDbContext dbContext, IDistri
                 Started = started,
                 Finished = clock.GetUtcNow().UtcDateTime,
                 Outcome = ImportOutcome.Failed,
-                Error = exception.Message[..Math.Min(exception.Message.Length, ImportRun.ErrorMaxLength)],
+                Error = string.Create(CultureInfo.InvariantCulture, $"Řádek {exception.Line}: {exception.Reason}"),
             });
 
             await dbContext.SaveChangesAsync(token);
@@ -120,7 +121,8 @@ internal sealed class PortuImportService(ApplicationDbContext dbContext, IDistri
         await dbContext.SaveChangesAsync(token);
         dbContext.ChangeTracker.Clear();
 
-        var (paired, unpaired) = await this.PairTransfers(token);
+        var paired = await this.PairTransfers(token);
+        var unpaired = await this.ListUnpairedTransfers(token);
         var warnings = await this.FindNegativeBalances(accountId, token);
         var outcome = warnings.Count == 0 ? ImportOutcome.Succeeded : ImportOutcome.SucceededWithWarnings;
         var joined = new StringBuilder();
@@ -146,7 +148,13 @@ internal sealed class PortuImportService(ApplicationDbContext dbContext, IDistri
             NewTransactions = newRows.Count,
             KnownTransactions = rows.Count - newRows.Count,
             NewPortfolios = newPortfolios,
-            NewAssets = newAssets,
+            NewAssets = newAssets.ConvertAll(static asset => asset.Symbol),
+            NewAssetsWithoutPriceSource =
+            [
+                .. newAssets
+                    .Where(static asset => asset.PriceSource == PriceSource.None)
+                    .Select(static asset => asset.Symbol),
+            ],
             PairedTransfers = paired,
             UnpairedTransfers = unpaired,
             Warnings = warnings,
@@ -227,21 +235,23 @@ internal sealed class PortuImportService(ApplicationDbContext dbContext, IDistri
             .ToListAsync(token);
 
         var assets = existing.ToDictionary(static asset => new AssetKey(asset.Kind, asset.Symbol));
-        var created = new List<string>();
+        var created = new List<Asset>();
 
         foreach (var currency in currencies.Where(currency => !assets.ContainsKey(new AssetKey(AssetKind.Currency, currency))))
         {
-            assets[new AssetKey(AssetKind.Currency, currency)] = dbContext.Assets
+            var asset = dbContext.Assets
                 .Add(new Asset { Kind = AssetKind.Currency, Symbol = currency, QuoteAssetId = Asset.CzkId, PriceSource = PriceSource.Cnb, PriceSymbol = currency })
                 .Entity;
-            created.Add(currency);
+
+            assets[new AssetKey(AssetKind.Currency, currency)] = asset;
+            created.Add(asset);
         }
 
         foreach (var fund in funds.Where(fund => !assets.ContainsKey(new AssetKey(AssetKind.Fund, fund.Symbol!))))
         {
             var yahoo = PortuSymbols.YahooSymbolOrDefault(fund.Symbol!);
 
-            assets[new AssetKey(AssetKind.Fund, fund.Symbol!)] = dbContext.Assets
+            var asset = dbContext.Assets
                 .Add(new Asset
                 {
                     Kind = AssetKind.Fund,
@@ -252,21 +262,20 @@ internal sealed class PortuImportService(ApplicationDbContext dbContext, IDistri
                     PriceSymbol = yahoo,
                 })
                 .Entity;
-            created.Add(fund.Symbol!);
+
+            assets[new AssetKey(AssetKind.Fund, fund.Symbol!)] = asset;
+            created.Add(asset);
         }
 
         return new ResolvedAssets(assets, created);
     }
 
     /// <summary>
-    /// Pairs the transfers of every Portu account; answers the pairs made and the transfers left.
+    /// Pairs the transfers of every Portu account; answers the pairs made.
     /// </summary>
-    private async Task<TransferPairing> PairTransfers(CancellationToken token)
+    private async Task<int> PairTransfers(CancellationToken token)
     {
-        var transfers = await dbContext.Transactions
-            .Where(static transaction => transaction.Portfolio!.Account!.Platform == Platform.Portu)
-            .Where(transaction => (transaction.Kind == TransactionKind.TransferIn && transaction.TransferOutTransactionId == null)
-                || (transaction.Kind == TransactionKind.TransferOut && !dbContext.Transactions.Any(other => other.TransferOutTransactionId == transaction.Id)))
+        var transfers = await this.UnpairedPortuTransfers()
             .OrderBy(static transaction => transaction.Day)
             .ThenBy(static transaction => transaction.Id)
             .Select(static transaction => new PortuTransfer(
@@ -289,7 +298,38 @@ internal sealed class PortuImportService(ApplicationDbContext dbContext, IDistri
                 .ExecuteUpdateAsync(setters => setters.SetProperty(static transaction => transaction.TransferOutTransactionId, pair.TransferOutId), token);
         }
 
-        return new TransferPairing(pairs.Count, transfers.Count - (2 * pairs.Count));
+        return pairs.Count;
+    }
+
+    private async Task<List<UnpairedTransferItem>> ListUnpairedTransfers(CancellationToken token)
+    {
+        // A Portu transfer moves one asset.
+        var transfers = await this.UnpairedPortuTransfers()
+            .OrderBy(static transaction => transaction.Day)
+            .ThenBy(static transaction => transaction.Id)
+            .Select(static transaction => new UnpairedTransferItem
+            {
+                Day = transaction.Day,
+                Portfolio = transaction.Portfolio!.Name,
+                Kind = transaction.Kind,
+                Symbol = transaction.Entries
+                    .Select(static entry => entry.Asset!.Symbol)
+                    .First(),
+                Counterparty = transaction.Note,
+            })
+            .ToListAsync(token);
+
+        // The note is the type of the row, which names the counterparty.
+
+        return transfers.ConvertAll(static transfer => transfer with { Counterparty = PortuCsv.CounterpartyOrDefault(transfer.Counterparty ?? "") });
+    }
+
+    private IQueryable<Transaction> UnpairedPortuTransfers()
+    {
+        return dbContext.Transactions
+            .Where(static transaction => transaction.Portfolio!.Account!.Platform == Platform.Portu)
+            .Where(transaction => (transaction.Kind == TransactionKind.TransferIn && transaction.TransferOutTransactionId == null)
+                || (transaction.Kind == TransactionKind.TransferOut && !dbContext.Transactions.Any(other => other.TransferOutTransactionId == transaction.Id)));
     }
 
     /// <summary>
@@ -311,10 +351,5 @@ internal sealed class PortuImportService(ApplicationDbContext dbContext, IDistri
 
     private sealed record ResolvedPortfolios(Dictionary<string, Guid> Ids, List<string> Created);
 
-    private sealed record ResolvedAssets(Dictionary<AssetKey, Asset> Assets, List<string> Created);
-
-    /// <summary>
-    /// The pairs made and the transfers of every Portu account left without a pair.
-    /// </summary>
-    private sealed record TransferPairing(int Paired, int Unpaired);
+    private sealed record ResolvedAssets(Dictionary<AssetKey, Asset> Assets, List<Asset> Created);
 }

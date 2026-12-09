@@ -1,0 +1,47 @@
+@if (file(); as file) {
+  <div class="chosen">
+    <app-icon class="file-icon" name="file" />
+    <div class="file">
+      <span class="name">{{ file.name }}</span>
+      <span class="size numeric">{{ formatBytes(file.size) }}</span>
+    </div>
+    <button
+      appButton
+      type="button"
+      variant="ghost"
+      icon="x"
+      aria-label="Odebrat soubor"
+      [small]="true"
+      [iconOnly]="true"
+      (click)="remove()"
+    ></button>
+  </div>
+} @else {
+  <div
+    class="zone"
+    [class.dragging]="dragging()"
+    (dragover)="dragOver($event)"
+    (dragleave)="dragging.set(false)"
+    (drop)="dropped($event)"
+  >
+    <span class="mark"><app-icon name="upload" /></span>
+    <span class="drop-text">{{ dropText() }}</span>
+    <span class="pick-text">{{ pickText() }}</span>
+    <label class="button secondary small pick">
+      <app-icon name="file" />Vybrat soubor
+      <input
+        type="file"
+        class="input"
+        [id]="inputId()"
+        [accept]="accept()"
+        [attr.aria-invalid]="!!(tooLarge() ?? error())"
+        [attr.aria-describedby]="inputId() + '-message'"
+        (change)="picked($event)"
+      />
+    </label>
+    <span class="hint">{{ hint() }}</span>
+  </div>
+}
+@if (tooLarge() ?? error(); as problem) {
+  <p class="error" [id]="inputId() + '-message'"><app-icon name="alert-circle" />{{ problem }}</p>
+}

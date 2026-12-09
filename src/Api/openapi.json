@@ -272,12 +272,13 @@
         }
       }
     },
-    "/api/greetings": {
+    "/api/import-runs": {
       "get": {
         "tags": [
-          "Greetings"
+          "ImportRuns"
         ],
-        "operationId": "ListGreetings",
+        "summary": "The 20 latest uploads and downloads, newest first.",
+        "operationId": "ListImportRuns",
         "responses": {
           "200": {
             "description": "OK",
@@ -286,46 +287,8 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/GreetingItem"
+                    "$ref": "#/components/schemas/ImportRunItem"
                   }
-                }
-              }
-            }
-          }
-        }
-      },
-      "post": {
-        "tags": [
-          "Greetings"
-        ],
-        "operationId": "CreateGreeting",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/GreetingCreate"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "description": "Created",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GreetingItem"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ValidationProblemDetails"
                 }
               }
             }
@@ -461,11 +424,30 @@
       }
     },
     "/api/price-downloads": {
+      "get": {
+        "tags": [
+          "PriceDownloads"
+        ],
+        "summary": "The last run of each source and the next scheduled download.",
+        "operationId": "GetPriceDownloadState",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PriceDownloadStateItem"
+                }
+              }
+            }
+          }
+        }
+      },
       "post": {
         "tags": [
           "PriceDownloads"
         ],
-        "summary": "Downloads now and answers per source; skipped while another instance is downloading or within a minute of the last download.",
+        "summary": "Downloads now and answers per source; skipped while another instance is downloading.",
         "operationId": "CreatePriceDownload",
         "responses": {
           "200": {
@@ -536,40 +518,6 @@
           "Portu"
         ]
       },
-      "GreetingCreate": {
-        "required": [
-          "text"
-        ],
-        "type": "object",
-        "properties": {
-          "text": {
-            "maxLength": 200,
-            "minLength": 0,
-            "type": "string"
-          }
-        }
-      },
-      "GreetingItem": {
-        "required": [
-          "id",
-          "text",
-          "created"
-        ],
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "text": {
-            "type": "string"
-          },
-          "created": {
-            "type": "string",
-            "format": "date-time"
-          }
-        }
-      },
       "IFormFile": {
         "type": "string",
         "format": "binary"
@@ -580,6 +528,70 @@
           "SucceededWithWarnings",
           "Failed"
         ]
+      },
+      "ImportRunItem": {
+        "required": [
+          "id",
+          "source",
+          "started",
+          "finished",
+          "outcome",
+          "newRows",
+          "warnings"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "source": {
+            "$ref": "#/components/schemas/DataSource"
+          },
+          "accountId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The account of an uploaded file; a download has none.",
+            "format": "uuid"
+          },
+          "accountName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "started": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "finished": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/ImportOutcome"
+          },
+          "newRows": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "error": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "What stopped the run."
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "description": "One upload or download."
       },
       "InvestmentDayItem": {
         "required": [
@@ -784,6 +796,7 @@
           "knownTransactions",
           "newPortfolios",
           "newAssets",
+          "newAssetsWithoutPriceSource",
           "pairedTransfers",
           "unpairedTransfers",
           "warnings"
@@ -819,14 +832,23 @@
             },
             "description": "The symbols of the currencies and funds the file brought first."
           },
+          "newAssetsWithoutPriceSource": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The new funds no source prices; trades of the funds price them."
+          },
           "pairedTransfers": {
             "type": "integer",
             "format": "int32"
           },
           "unpairedTransfers": {
-            "type": "integer",
-            "description": "Transfers of every Portu account still waiting for the other side, which may come with another account's file.",
-            "format": "int32"
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UnpairedTransferItem"
+            },
+            "description": "Transfers of every Portu account still waiting for the other side, which may come with another account's file;\nby day."
           },
           "warnings": {
             "type": "array",
@@ -845,7 +867,7 @@
         "properties": {
           "skipped": {
             "type": "boolean",
-            "description": "Another instance was downloading, or the last download started less than a minute ago; nothing ran."
+            "description": "Another instance was downloading; nothing ran."
           },
           "sources": {
             "type": "array",
@@ -880,6 +902,64 @@
             "items": {
               "type": "string"
             }
+          }
+        }
+      },
+      "PriceDownloadStateItem": {
+        "required": [
+          "sources"
+        ],
+        "type": "object",
+        "properties": {
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PriceSourceStateItem"
+            },
+            "description": "ČNB, then Yahoo."
+          },
+          "intervalMinutes": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "How often the downloads run; none while scheduled downloads are off.",
+            "format": "int32"
+          },
+          "nextDownload": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The start of the last download plus the interval; none while scheduled downloads are off or before the first download.",
+            "format": "date-time"
+          }
+        }
+      },
+      "PriceSourceStateItem": {
+        "required": [
+          "source",
+          "assetCount"
+        ],
+        "type": "object",
+        "properties": {
+          "source": {
+            "$ref": "#/components/schemas/DataSource"
+          },
+          "assetCount": {
+            "type": "integer",
+            "description": "The held assets the source prices.",
+            "format": "int32"
+          },
+          "lastRun": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ImportRunItem"
+              }
+            ]
           }
         }
       },
@@ -936,6 +1016,53 @@
           }
         }
       },
+      "TransactionKind": {
+        "enum": [
+          "Deposit",
+          "Withdrawal",
+          "Buy",
+          "Sell",
+          "CurrencyExchange",
+          "Dividend",
+          "CapitalReturn",
+          "Fee",
+          "TransferOut",
+          "TransferIn"
+        ]
+      },
+      "UnpairedTransferItem": {
+        "required": [
+          "day",
+          "portfolio",
+          "kind",
+          "symbol"
+        ],
+        "type": "object",
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date"
+          },
+          "portfolio": {
+            "type": "string"
+          },
+          "kind": {
+            "description": "TransactionKind.TransferOut or TransactionKind.TransferIn.",
+            "$ref": "#/components/schemas/TransactionKind"
+          },
+          "symbol": {
+            "type": "string"
+          },
+          "counterparty": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The portfolio on the other side, where the row names it."
+          }
+        },
+        "description": "A transfer whose other side has not been brought yet."
+      },
       "ValidationProblemDetails": {
         "type": "object",
         "properties": {
@@ -991,7 +1118,7 @@
       "name": "Auth"
     },
     {
-      "name": "Greetings"
+      "name": "ImportRuns"
     },
     {
       "name": "InvestmentHistory"
