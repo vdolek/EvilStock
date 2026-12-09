@@ -1010,7 +1010,8 @@
       },
       "PriceDownloadStateItem": {
         "required": [
-          "sources"
+          "sources",
+          "pending"
         ],
         "type": "object",
         "properties": {
@@ -1036,6 +1037,10 @@
             ],
             "description": "The start of the last download plus the interval; none while scheduled downloads are off or before the first download.",
             "format": "date-time"
+          },
+          "pending": {
+            "type": "boolean",
+            "description": "Whether an import added transactions after the last download started, so a download is about to run or running;\nnever while scheduled downloads are off."
           }
         }
       },

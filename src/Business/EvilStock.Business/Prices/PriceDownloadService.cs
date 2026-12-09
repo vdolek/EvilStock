@@ -27,7 +27,7 @@ internal sealed class PriceDownloadService(
     public async Task<PriceDownloadItem> DownloadPrices(PriceDownloadTrigger trigger, CancellationToken token)
     {
         // A scheduled check takes the lock only when due, so a manual download rarely meets it.
-        if (trigger == PriceDownloadTrigger.Scheduled && await this.DownloadedWithinInterval(token))
+        if (trigger == PriceDownloadTrigger.Scheduled && !await this.IsDue(token))
             return new PriceDownloadItem { Skipped = true, Sources = [] };
 
         await using var held = await locks.TryAcquire(LockName.PriceDownload, token);
@@ -40,7 +40,7 @@ internal sealed class PriceDownloadService(
         }
 
         // Another instance may have finished a download since the check.
-        if (trigger == PriceDownloadTrigger.Scheduled && await this.DownloadedWithinInterval(token))
+        if (trigger == PriceDownloadTrigger.Scheduled && !await this.IsDue(token))
             return new PriceDownloadItem { Skipped = true, Sources = [] };
 
         var targets = await this.ListTargets(token);
@@ -77,17 +77,37 @@ internal sealed class PriceDownloadService(
             Sources = sources,
             IntervalMinutes = settings.Enabled ? (int)settings.Interval.TotalMinutes : null,
             NextDownload = settings.Enabled ? lastStarted + settings.Interval : null,
+            Pending = settings.Enabled && await this.ImportedSinceLastDownload(token),
         };
     }
 
     /// <summary>
-    /// Whether the last download of any instance and trigger started less than an interval ago; the schedule follows it.
+    /// Whether the last download of any instance and trigger started an interval ago, or an import added transactions
+    /// since the last download started.
     /// </summary>
-    private async Task<bool> DownloadedWithinInterval(CancellationToken token)
+    private async Task<bool> IsDue(CancellationToken token)
     {
         var since = clock.GetUtcNow().UtcDateTime - options.Value.Interval;
 
-        return await dbContext.ImportRuns.AnyAsync(run => run.Source <= DataSource.Yahoo && run.Started > since, token);
+        return !await dbContext.ImportRuns.AnyAsync(run => run.Source <= DataSource.Yahoo && run.Started > since, token)
+            || await this.ImportedSinceLastDownload(token);
+    }
+
+    /// <summary>
+    /// Whether an import added transactions after the start of the last download that ran every source.
+    /// </summary>
+    private async Task<bool> ImportedSinceLastDownload(CancellationToken token)
+    {
+        // Yahoo runs last; its run is saved once the download ends.
+        var lastYahoo = await dbContext.ImportRuns
+            .Where(static run => run.Source == DataSource.Yahoo)
+            .MaxAsync(static run => (DateTime?)run.Started, token);
+
+        var lastDownload = await dbContext.ImportRuns
+            .Where(run => run.Source == DataSource.Cnb && run.Started <= lastYahoo)
+            .MaxAsync(static run => (DateTime?)run.Started, token);
+
+        return await dbContext.ImportRuns.AnyAsync(run => run.Source > DataSource.Yahoo && run.NewRows > 0 && (lastDownload == null || run.Finished > lastDownload), token);
     }
 
     private static bool IsSourceFailure(Exception exception)
