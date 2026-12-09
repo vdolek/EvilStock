@@ -1,4 +1,4 @@
-namespace EvilBrains.EvilStock.Domain.Prices;
+namespace EvilBrains.EvilStock.Domain.Prices.Yahoo;
 
 public static class YahooChart
 {

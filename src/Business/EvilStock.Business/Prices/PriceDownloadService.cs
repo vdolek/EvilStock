@@ -1,10 +1,13 @@
 using System.Text.Json;
 using EvilBrains.EvilStock.Api.Contract.Prices;
+using EvilBrains.EvilStock.Business.Prices.Cnb;
+using EvilBrains.EvilStock.Business.Prices.Yahoo;
 using EvilBrains.EvilStock.Data;
 using EvilBrains.EvilStock.Data.Entities;
 using EvilBrains.EvilStock.Data.Locks;
 using EvilBrains.EvilStock.Domain.Investments;
 using EvilBrains.EvilStock.Domain.Prices;
+using EvilBrains.EvilStock.Domain.Prices.Cnb;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 

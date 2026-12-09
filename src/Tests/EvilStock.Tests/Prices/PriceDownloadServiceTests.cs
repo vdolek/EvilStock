@@ -4,7 +4,10 @@ using EvilBrains.EvilStock.Data.Entities;
 using EvilBrains.EvilStock.Data.Locks;
 using EvilBrains.EvilStock.Domain.Investments;
 using EvilBrains.EvilStock.Domain.Prices;
+using EvilBrains.EvilStock.Domain.Prices.Cnb;
 using EvilBrains.EvilStock.Tests.Data;
+using EvilBrains.EvilStock.Tests.Prices.Cnb;
+using EvilBrains.EvilStock.Tests.Prices.Yahoo;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 

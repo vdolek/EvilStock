@@ -1,4 +1,4 @@
-namespace EvilBrains.EvilStock.Domain.Prices;
+namespace EvilBrains.EvilStock.Domain.Prices.Yahoo;
 
 /// <summary>
 /// A bar without a close has <see langword="null"/>.

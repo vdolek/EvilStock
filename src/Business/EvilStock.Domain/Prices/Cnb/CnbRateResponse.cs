@@ -1,4 +1,4 @@
-namespace EvilBrains.EvilStock.Domain.Prices;
+namespace EvilBrains.EvilStock.Domain.Prices.Cnb;
 
 /// <summary>
 /// CZK for <c>Amount</c> units of the currency.

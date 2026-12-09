@@ -1,7 +1,8 @@
 using System.Text.Json;
 using EvilBrains.EvilStock.Domain.Prices;
+using EvilBrains.EvilStock.Domain.Prices.Yahoo;
 
-namespace EvilBrains.EvilStock.Business.Prices;
+namespace EvilBrains.EvilStock.Business.Prices.Yahoo;
 
 internal sealed class YahooClient(HttpClient http, TimeProvider clock) : IYahooClient
 {

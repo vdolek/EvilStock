@@ -1,6 +1,6 @@
-using EvilBrains.EvilStock.Domain.Prices;
+using EvilBrains.EvilStock.Domain.Prices.Cnb;
 
-namespace EvilBrains.EvilStock.Business.Prices;
+namespace EvilBrains.EvilStock.Business.Prices.Cnb;
 
 public interface ICnbClient
 {

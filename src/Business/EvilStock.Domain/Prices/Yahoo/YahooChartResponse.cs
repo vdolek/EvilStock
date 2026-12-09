@@ -1,4 +1,4 @@
-namespace EvilBrains.EvilStock.Domain.Prices;
+namespace EvilBrains.EvilStock.Domain.Prices.Yahoo;
 
 /// <summary>
 /// The answer of <c>query1.finance.yahoo.com/v8/finance/chart</c>.

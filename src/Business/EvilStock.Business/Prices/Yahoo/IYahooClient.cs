@@ -1,6 +1,6 @@
 using EvilBrains.EvilStock.Domain.Prices;
 
-namespace EvilBrains.EvilStock.Business.Prices;
+namespace EvilBrains.EvilStock.Business.Prices.Yahoo;
 
 public interface IYahooClient
 {
