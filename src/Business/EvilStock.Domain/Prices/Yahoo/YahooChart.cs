@@ -4,10 +4,16 @@ public static class YahooChart
 {
     private const decimal MaxClose = 1_000_000_000_000m;
 
+    private const decimal MaxRatio = 1_000_000m;
+
+    // Yahoo quotes some exchanges in the hundredth of the currency.
+    private static readonly Dictionary<string, string> MinorUnits = new(StringComparer.Ordinal) { ["GBp"] = "GBP", ["GBX"] = "GBP", ["ZAc"] = "ZAR", ["ILA"] = "ILS" };
+
     /// <summary>
     /// A bar's day is its timestamp in the exchange's time zone, or at its current offset where the zone is unknown;
-    /// a day keeps its last bar. The close is unadjusted for dividends and rounded to six places; a bar without a close
-    /// is left out. Throws a <see cref="FormatException"/> on a close that is no price or a currency that is no code.
+    /// a day keeps its last bar. The close is unadjusted for dividends and for the splits of the range, and rounded to six
+    /// places; a bar without a close is left out. A hundredth of a currency becomes the currency. Throws a
+    /// <see cref="FormatException"/> on a close that is no price, a split that is no ratio or a currency that is no code.
     /// </summary>
     public static PriceChart Read(YahooChartResponse response)
     {
@@ -15,6 +21,19 @@ public static class YahooChart
         var zone = TimeZoneInfo.TryFindSystemTimeZoneById(result.Meta.ExchangeTimezoneName ?? "", out var found)
             ? found
             : TimeZoneInfo.CreateCustomTimeZone("exchange", TimeSpan.FromSeconds(result.Meta.GmtOffset ?? throw new FormatException("The answer has neither a zone nor an offset.")), "exchange", "exchange");
+
+        if (result.Meta.Currency is not { Length: > 0 and <= 8 } currency)
+            throw new FormatException("The currency is not a currency code.");
+
+        var (code, divisor) = MinorUnits.TryGetValue(currency, out var major) ? (major, 100m) : (currency, 1m);
+
+        var splits = (result.Events?.Splits?.Values ?? [])
+            .Select(split => split is { Numerator: > 0 and < MaxRatio, Denominator: > 0 and < MaxRatio }
+                ? new StockSplit(Day(split.Date, zone), split.Numerator / split.Denominator)
+                : throw new FormatException("A split is not a ratio."))
+            .OrderBy(static split => split.Day)
+            .ToList();
+
         var closes = new Dictionary<DateOnly, decimal>();
         var timestamps = result.Timestamp ?? [];
         var values = result.Indicators.Quote[0].Close ?? [];
@@ -24,22 +43,22 @@ public static class YahooChart
             if (values[index] is not { } close)
                 continue;
 
-            var value = Math.Round(close, 6, MidpointRounding.AwayFromZero);
+            var day = Day(timestamps[index], zone);
+
+            // Yahoo divides a close by every later split.
+            var ratio = splits
+                .Where(split => split.Day > day)
+                .Aggregate(1m, static (product, split) => product * split.Ratio);
+
+            var value = Math.Round(close * ratio / divisor, 6, MidpointRounding.AwayFromZero);
 
             if (value is <= 0 or >= MaxClose)
                 throw new FormatException("A close is not a price.");
 
-            closes[Day(timestamps[index], zone)] = value;
+            closes[day] = value;
         }
 
-        DateOnly? splitDay = result.Events?.Splits is { Count: > 0 } splits
-            ? splits.Values.Max(split => Day(split.Date, zone))
-            : null;
-
-        if (result.Meta.Currency is not { Length: > 0 and <= 8 })
-            throw new FormatException("The currency is not a currency code.");
-
-        return new PriceChart(result.Meta.Currency, [.. closes.Select(static close => new DayClose(close.Key, close.Value))], splitDay);
+        return new PriceChart(code, [.. closes.Select(static close => new DayClose(close.Key, close.Value))], splits);
     }
 
     private static DateOnly Day(long timestamp, TimeZoneInfo zone)

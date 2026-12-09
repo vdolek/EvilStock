@@ -21,4 +21,8 @@ public enum TransactionKind
     TransferOut = 9,
 
     TransferIn = 10,
+
+    Interest = 11,
+
+    StockSplit = 12,
 }

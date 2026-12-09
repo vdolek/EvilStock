@@ -1193,7 +1193,9 @@
           "CapitalReturn",
           "Fee",
           "TransferOut",
-          "TransferIn"
+          "TransferIn",
+          "Interest",
+          "StockSplit"
         ]
       },
       "UnpairedTransferItem": {

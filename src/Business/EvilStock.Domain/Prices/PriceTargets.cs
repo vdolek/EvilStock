@@ -42,9 +42,9 @@ public static class PriceTargets
                     // History missing before the first stored day is downloaded whole.
                     var from = storedById.TryGetValue(pair.Key, out var range) && range.First <= pair.Value ? range.Last : pair.Value;
 
-                    return new PriceTarget(asset.Id, asset.PriceSource, asset.PriceSymbol, asset.QuoteSymbol, from.AddDays(-OverlapDays));
+                    return new PriceTarget(asset.Id, asset.PriceSource, asset.PriceSymbol, asset.Symbol, asset.Isin, asset.QuoteSymbol, from.AddDays(-OverlapDays));
                 })
-                .OrderBy(static target => target.PriceSymbol, StringComparer.Ordinal),
+                .OrderBy(static target => target.PriceSymbol ?? target.Symbol, StringComparer.Ordinal),
         ];
     }
 }

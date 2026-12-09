@@ -1,3 +1,4 @@
+using System.Net;
 using System.Text.Json;
 using EvilBrains.EvilStock.Api.Contract.Prices;
 using EvilBrains.EvilStock.Business.ImportRuns;
@@ -9,6 +10,7 @@ using EvilBrains.EvilStock.Data.Entities;
 using EvilBrains.EvilStock.Domain.Investments;
 using EvilBrains.EvilStock.Domain.Prices;
 using EvilBrains.EvilStock.Domain.Prices.Cnb;
+using EvilBrains.EvilStock.Domain.Prices.Yahoo;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -144,7 +146,9 @@ internal sealed class PriceDownloadService(
                 asset.Id,
                 asset.QuoteAssetId,
                 asset.PriceSource,
-                asset.PriceSymbol ?? asset.Symbol,
+                asset.PriceSymbol,
+                asset.Symbol,
+                asset.Isin,
                 asset.QuoteAsset == null ? null : asset.QuoteAsset.Symbol))
             .ToListAsync(token);
 
@@ -227,15 +231,16 @@ internal sealed class PriceDownloadService(
 
         foreach (var currency in currencies)
         {
+            var code = currency.PriceSymbol ?? currency.Symbol;
             var closes = rates
-                .Where(rate => string.Equals(rate.CurrencyCode, currency.PriceSymbol, StringComparison.Ordinal) && rate.Day >= currency.From && rate.Day <= today)
+                .Where(rate => string.Equals(rate.CurrencyCode, code, StringComparison.Ordinal) && rate.Day >= currency.From && rate.Day <= today)
                 .Select(static rate => new DayClose(rate.Day, rate.Rate))
                 .ToList();
 
-            if (succeeded > 0 && !rates.Exists(rate => string.Equals(rate.CurrencyCode, currency.PriceSymbol, StringComparison.Ordinal)))
-                warnings.Add($"ČNB nevede kurz {currency.PriceSymbol}");
+            if (succeeded > 0 && !rates.Exists(rate => string.Equals(rate.CurrencyCode, code, StringComparison.Ordinal)))
+                warnings.Add($"ČNB nevede kurz {code}");
 
-            newRows += await this.SavePrices(currency.AssetId, closes, protectBefore: null, token);
+            newRows += await this.SavePrices(currency.AssetId, closes, token);
         }
 
         return new SourceDownload(newRows, succeeded);
@@ -249,18 +254,23 @@ internal sealed class PriceDownloadService(
         // One request at a time.
         foreach (var target in targets.Where(static target => target.Source == PriceSource.Yahoo))
         {
-            PriceChart chart;
+            PriceChart? chart;
 
             try
             {
-                chart = await yahoo.GetChart(target.PriceSymbol, target.From, token);
+                chart = target.PriceSymbol is { } symbol
+                    ? await yahoo.GetChart(symbol, target.From, token)
+                    : await this.FindChart(target, warnings, token);
             }
             catch (Exception exception) when (IsSourceFailure(exception))
             {
-                warnings.Add($"{target.PriceSymbol}: {exception.GetType().Name}");
+                warnings.Add($"{target.PriceSymbol ?? target.Symbol}: {exception.GetType().Name}");
 
                 continue;
             }
+
+            if (chart is null)
+                continue;
 
             if (!string.Equals(chart.Currency, target.QuoteSymbol, StringComparison.Ordinal))
             {
@@ -269,10 +279,11 @@ internal sealed class PriceDownloadService(
                 continue;
             }
 
-            if (chart.SplitDay is { } splitDay)
-                warnings.Add(string.Create(CultureInfo.InvariantCulture, $"{target.PriceSymbol}: split {splitDay:yyyy-MM-dd}, uložené ceny před ním se nepřepisují; ověřit proti kusům"));
+            // The pieces change only by a transaction of the account.
+            foreach (var split in chart.Splits.Where(split => split.Day >= target.From))
+                warnings.Add(string.Create(CultureInfo.InvariantCulture, $"{target.PriceSymbol ?? target.Symbol}: dělení akcií {split.Day:yyyy-MM-dd} v poměru {split.Ratio:0.######}"));
 
-            newRows += await this.SavePrices(target.AssetId, [.. chart.Closes.Where(close => close.Day >= target.From && close.Day <= today)], chart.SplitDay, token);
+            newRows += await this.SavePrices(target.AssetId, [.. chart.Closes.Where(close => close.Day >= target.From && close.Day <= today)], token);
             succeeded++;
         }
 
@@ -280,23 +291,47 @@ internal sealed class PriceDownloadService(
     }
 
     /// <summary>
-    /// Overwrites the asset's rows of the given days, except a stored day before <paramref name="protectBefore"/>;
-    /// answers how many days had none.
+    /// The chart of the first candidate symbol in the asset's currency with a close, whose symbol the asset keeps;
+    /// without one, a warning and <see langword="null"/>. Any failure but an unknown symbol ends the search unsaved.
     /// </summary>
-    private async Task<int> SavePrices(Guid assetId, List<DayClose> closes, DateOnly? protectBefore, CancellationToken token)
+    private async Task<PriceChart?> FindChart(PriceTarget target, List<string> warnings, CancellationToken token)
+    {
+        var offers = target.Isin is { } isin ? await yahoo.SearchIsin(isin, token) : [];
+
+        foreach (var candidate in YahooSymbols.Candidates(target.Symbol, offers).Where(static candidate => candidate.Length <= Asset.SymbolMaxLength))
+        {
+            PriceChart chart;
+
+            try
+            {
+                chart = await yahoo.GetChart(candidate, target.From, token);
+            }
+            catch (HttpRequestException exception) when (exception.StatusCode == HttpStatusCode.NotFound)
+            {
+                continue;
+            }
+
+            if (!string.Equals(chart.Currency, target.QuoteSymbol, StringComparison.Ordinal) || chart.Closes.Count == 0)
+                continue;
+
+            await dbContext.Assets
+                .Where(asset => asset.Id == target.AssetId)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(static asset => asset.PriceSymbol, candidate), token);
+
+            return chart;
+        }
+
+        warnings.Add($"{target.Symbol}: Yahoo symbol v {target.QuoteSymbol} nenašlo");
+
+        return null;
+    }
+
+    /// <summary>
+    /// Overwrites the asset's rows of the given days; answers how many days had none.
+    /// </summary>
+    private async Task<int> SavePrices(Guid assetId, List<DayClose> closes, CancellationToken token)
     {
         await using var transaction = await dbContext.Database.BeginTransactionAsync(token);
-
-        // Closes before a split come adjusted for it; a stored unadjusted one stays.
-        if (protectBefore is { } splitDay)
-        {
-            var protectedDays = await dbContext.Prices
-                .Where(price => price.AssetId == assetId && price.Day < splitDay)
-                .Select(static price => price.Day)
-                .ToHashSetAsync(token);
-
-            closes = closes.FindAll(close => !protectedDays.Contains(close.Day));
-        }
 
         // A day keeps its last close.
         closes =

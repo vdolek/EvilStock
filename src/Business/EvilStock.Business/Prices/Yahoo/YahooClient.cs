@@ -18,4 +18,13 @@ internal sealed class YahooClient(HttpClient http, TimeProvider clock) : IYahooC
 
         return YahooChart.Read(response ?? throw new JsonException("The answer is empty."));
     }
+
+    public async Task<List<string>> SearchIsin(string isin, CancellationToken token)
+    {
+        var path = $"v1/finance/search?q={Uri.EscapeDataString(isin)}&quotesCount=10&newsCount=0";
+
+        var response = await http.GetFromJsonAsync<YahooSearchResponse>(new Uri(path, UriKind.Relative), SourceJson.Options, token);
+
+        return [.. (response ?? throw new JsonException("The answer is empty.")).Quotes.Select(static quote => quote.Symbol)];
+    }
 }

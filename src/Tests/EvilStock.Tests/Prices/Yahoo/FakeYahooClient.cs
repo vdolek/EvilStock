@@ -1,14 +1,19 @@
+using System.Net;
 using EvilBrains.EvilStock.Business.Prices.Yahoo;
 using EvilBrains.EvilStock.Domain.Prices;
 
 namespace EvilBrains.EvilStock.Tests.Prices.Yahoo;
 
 /// <summary>
-/// Answers the chart set for a symbol; any other symbol is not found.
+/// Answers the chart set for a symbol and the offers set for an ISIN; any other symbol is not found.
 /// </summary>
 internal sealed class FakeYahooClient : IYahooClient
 {
     public Dictionary<string, PriceChart> Charts { get; } = [];
+
+    public Dictionary<string, List<string>> IsinOffers { get; } = [];
+
+    public Dictionary<string, Exception> Failures { get; } = [];
 
     public List<ChartRequest> Requests { get; } = [];
 
@@ -18,6 +23,16 @@ internal sealed class FakeYahooClient : IYahooClient
 
         await Task.CompletedTask;
 
-        return this.Charts.TryGetValue(symbol, out var chart) ? chart : throw new HttpRequestException("Not Found");
+        if (this.Failures.TryGetValue(symbol, out var failure))
+            throw failure;
+
+        return this.Charts.TryGetValue(symbol, out var chart) ? chart : throw new HttpRequestException("Not Found", inner: null, HttpStatusCode.NotFound);
+    }
+
+    public async Task<List<string>> SearchIsin(string isin, CancellationToken token)
+    {
+        await Task.CompletedTask;
+
+        return this.IsinOffers.GetValueOrDefault(isin, []);
     }
 }
