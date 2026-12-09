@@ -1,10 +1,5 @@
-using System.Text.Json;
-
 namespace EvilBrains.EvilStock.Domain.Prices;
 
-/// <summary>
-/// The answer of <c>query1.finance.yahoo.com/v8/finance/chart</c> at a daily interval.
-/// </summary>
 public static class YahooChart
 {
     private const decimal MaxClose = 1_000_000_000_000m;
@@ -12,63 +7,43 @@ public static class YahooChart
     /// <summary>
     /// A bar's day is its timestamp in the exchange's time zone, or at its current offset where the zone is unknown;
     /// a day keeps its last bar. The close is unadjusted for dividends and rounded to six places; a bar without a close
-    /// is left out. Throws on an answer of another shape.
+    /// is left out. Throws a <see cref="FormatException"/> on a close that is no price or a currency that is no code.
     /// </summary>
-    public static PriceChart Parse(string json)
+    public static PriceChart Read(YahooChartResponse response)
     {
-        using var document = JsonDocument.Parse(json);
-
-        var result = document.RootElement
-            .GetProperty("chart")
-            .GetProperty("result")[0];
-        var meta = result.GetProperty("meta");
-        var zone = meta.TryGetProperty("exchangeTimezoneName", out var zoneName) && TimeZoneInfo.TryFindSystemTimeZoneById(zoneName.GetString() ?? "", out var found)
+        var result = response.Chart.Result[0];
+        var zone = TimeZoneInfo.TryFindSystemTimeZoneById(result.Meta.ExchangeTimezoneName ?? "", out var found)
             ? found
-            : TimeZoneInfo.CreateCustomTimeZone("exchange", TimeSpan.FromSeconds(meta.GetProperty("gmtoffset").GetInt64()), "exchange", "exchange");
+            : TimeZoneInfo.CreateCustomTimeZone("exchange", TimeSpan.FromSeconds(result.Meta.GmtOffset), "exchange", "exchange");
         var closes = new Dictionary<DateOnly, decimal>();
+        var timestamps = result.Timestamp ?? [];
+        var values = result.Indicators.Quote[0].Close ?? [];
 
-        // A range without trading has no timestamps at all.
-        if (result.TryGetProperty("timestamp", out var timestamps))
+        for (var index = 0; index < timestamps.Count; index++)
         {
-            var values = result
-                .GetProperty("indicators")
-                .GetProperty("quote")[0]
-                .GetProperty("close");
+            if (values[index] is not { } close)
+                continue;
 
-            for (var index = 0; index < timestamps.GetArrayLength(); index++)
-            {
-                var close = values[index];
+            var value = Math.Round(close, 6, MidpointRounding.AwayFromZero);
 
-                if (close.ValueKind == JsonValueKind.Null)
-                    continue;
+            if (value is <= 0 or >= MaxClose)
+                throw new FormatException("A close is not a price.");
 
-                var moment = TimeZoneInfo.ConvertTime(DateTimeOffset.FromUnixTimeSeconds(timestamps[index].GetInt64()), zone);
-
-                var value = Math.Round(close.GetDecimal(), 6, MidpointRounding.AwayFromZero);
-
-                if (value is <= 0 or >= MaxClose)
-                    throw new FormatException("A close is not a price.");
-
-                closes[DateOnly.FromDateTime(moment.DateTime)] = value;
-            }
+            closes[Day(timestamps[index], zone)] = value;
         }
 
-        DateOnly? splitDay = null;
+        DateOnly? splitDay = result.Events?.Splits is { Count: > 0 } splits
+            ? splits.Values.Max(split => Day(split.Date, zone))
+            : null;
 
-        if (result.TryGetProperty("events", out var events) && events.TryGetProperty("splits", out var splits))
-        {
-            splitDay = splits
-                .EnumerateObject()
-                .Max(split => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(DateTimeOffset.FromUnixTimeSeconds(split.Value.GetProperty("date").GetInt64()), zone).DateTime));
-        }
-
-        var currency = meta
-            .GetProperty("currency")
-            .GetString();
-
-        if (currency is not { Length: > 0 and <= 8 })
+        if (result.Meta.Currency is not { Length: > 0 and <= 8 })
             throw new FormatException("The currency is not a currency code.");
 
-        return new PriceChart(currency, [.. closes.Select(static close => new DayClose(close.Key, close.Value))], splitDay);
+        return new PriceChart(result.Meta.Currency, [.. closes.Select(static close => new DayClose(close.Key, close.Value))], splitDay);
+    }
+
+    private static DateOnly Day(long timestamp, TimeZoneInfo zone)
+    {
+        return DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(DateTimeOffset.FromUnixTimeSeconds(timestamp), zone).DateTime);
     }
 }
