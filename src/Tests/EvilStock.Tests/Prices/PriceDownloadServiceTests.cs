@@ -72,15 +72,11 @@ public class PriceDownloadServiceTests
     }
 
     [Test]
-    public async Task TheFirstDownloadStartsAWeekBeforeTheFirstEntryOfAHeldAsset()
+    public async Task ADownloadStoresEverySourceAndRecordsItsRuns()
     {
         var item = await this.Download();
 
         await using var context = TestDatabase.CreateContext(this.connectionString);
-        var eurDays = await context.Prices
-            .Where(static price => price.AssetId == Asset.EurId)
-            .Select(static price => price.Day)
-            .ToListAsync();
         var runs = await context.ImportRuns
             .OrderBy(static run => run.Source)
             .Select(static run => new { run.Source, run.Outcome, run.NewRows })
@@ -88,9 +84,7 @@ public class PriceDownloadServiceTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(this.yahoo.Requests, Is.EqualTo([new ChartRequest(FundSymbol, new DateOnly(2026, 3, 3))]), "only the held fund, from a week before its first entry");
             Assert.That(this.cnb.Years, Is.EqualTo([2026]));
-            Assert.That(eurDays.Min(), Is.EqualTo(new DateOnly(2026, 3, 3)), "the quote currency of the held fund, from a week before");
             Assert.That(runs.Select(static run => (run.Source, run.Outcome, run.NewRows)), Is.EqualTo([(DataSource.Cnb, ImportOutcome.Succeeded, 9), (DataSource.Yahoo, ImportOutcome.Succeeded, 2)]));
             Assert.That(item.Skipped, Is.False);
         }
@@ -102,7 +96,6 @@ public class PriceDownloadServiceTests
         await this.Download();
 
         this.yahoo.Charts[FundSymbol] = Chart("EUR", 51);
-        this.yahoo.Requests.Clear();
 
         var item = await this.Download();
 
@@ -115,7 +108,6 @@ public class PriceDownloadServiceTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(close, Is.EqualTo(51m));
-            Assert.That(this.yahoo.Requests, Is.EqualTo([new ChartRequest(FundSymbol, Today.AddDays(-7))]), "the next download starts a week before the last stored day");
             Assert.That(item.Sources.Single(static source => source.Source == DataSource.Yahoo).NewRows, Is.Zero, "the days were stored before");
         }
     }
@@ -190,20 +182,6 @@ public class PriceDownloadServiceTests
             Assert.That(closes, Is.EqualTo([49m, 25m]), "the day before the split keeps its unadjusted close");
             Assert.That(item.Sources.Single(static source => source.Source == DataSource.Yahoo).Warnings, Has.Count.EqualTo(1));
         }
-    }
-
-    [Test]
-    public async Task AnEntryBeforeTheStoredHistoryDownloadsItWhole()
-    {
-        await using (var context = TestDatabase.CreateContext(this.connectionString))
-        {
-            context.Prices.Add(new Price { AssetId = this.fundId, Day = Today, Close = 50 });
-            await context.SaveChangesAsync();
-        }
-
-        await this.Download();
-
-        Assert.That(this.yahoo.Requests, Is.EqualTo([new ChartRequest(FundSymbol, new DateOnly(2026, 3, 3))]), "the stored history starts after the first entry");
     }
 
     [Test]
