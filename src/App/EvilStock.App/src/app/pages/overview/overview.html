@@ -114,6 +114,10 @@
           <app-card>
             <app-empty-state icon="filter" text="Vyberte alespoň jedno portfolio." />
           </app-card>
+        } @else if (rangeError()) {
+          <app-card>
+            <app-empty-state icon="calendar" text="Upravte den a přehled se spočítá znovu." />
+          </app-card>
         } @else if (history.error()) {
           <app-alert tone="error">
             Přehled se nepodařilo načíst.
@@ -143,7 +147,7 @@
               </div>
               @if (expanded().has('prices')) {
                 <ul class="warning-list">
-                  @for (asset of data.assetsWithoutPrice; track asset.symbol + asset.portfolio) {
+                  @for (asset of data.assetsWithoutPrice; track $index) {
                     <li>{{ asset.symbol }} v portfoliu {{ asset.portfolio }}</li>
                   }
                 </ul>

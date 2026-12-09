@@ -1,4 +1,4 @@
-import { daysBetween, periodRange, yearBefore } from './period';
+import { daysBetween, periodRange, pragueDay, yearBefore } from './period';
 
 describe('periodRange', () => {
   it('starts at the first transaction from the start', () => {
@@ -11,6 +11,10 @@ describe('periodRange', () => {
 
   it('starts twelve months a year before the end day', () => {
     expect(periodRange('months12', '2026-12-08', '')).toEqual({ from: '2025-12-08', to: '2026-12-08' });
+  });
+
+  it('starts twelve months no earlier than the first day the API takes', () => {
+    expect(periodRange('months12', '2000-06-01', '')).toEqual({ from: '2000-01-01', to: '2000-06-01' });
   });
 
   it('starts a custom period on its own day', () => {
@@ -27,5 +31,11 @@ describe('yearBefore', () => {
 describe('daysBetween', () => {
   it('counts whole days across a change of time', () => {
     expect(daysBetween('2026-03-20', '2026-04-03')).toBe(14);
+  });
+});
+
+describe('pragueDay', () => {
+  it('is the day in Prague, not in the browser', () => {
+    expect(pragueDay(new Date('2026-12-08T23:30:00Z'))).toBe('2026-12-09');
   });
 });

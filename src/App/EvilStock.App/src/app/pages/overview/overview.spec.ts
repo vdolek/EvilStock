@@ -8,7 +8,7 @@ import { userEvent } from '@testing-library/user-event';
 import type { AccountItem, InvestmentHistoryItem, InvestmentPortfolioItem } from '../../api/generated/model';
 import { LineChart } from '../../ui/line-chart/line-chart';
 import { Overview } from './overview';
-import { isoDay } from './period';
+import { pragueDay } from './period';
 
 /** Stands in for the chart, which needs a canvas. */
 @Component({ selector: 'app-line-chart', template: '' })
@@ -31,7 +31,7 @@ const classic: AccountItem = {
   ],
 };
 
-const today = isoDay(new Date());
+const today = pragueDay(new Date());
 
 function portfolio(name: string, dataAsOf: string | null): InvestmentPortfolioItem {
   return {
@@ -159,6 +159,57 @@ describe('Overview', () => {
 
     expect(await screen.findByText('Den Od musí být nejpozději v den Do.')).toBeTruthy();
     http.expectNone((request) => request.url === '/api/investment-history');
+  });
+
+  it('starts a custom period where the period before it started', async () => {
+    await setup();
+    await respondHistory();
+    const user = userEvent.setup();
+
+    await user.click(screen.getByRole('button', { name: '12 měsíců' }));
+    const twelveMonths = await respondHistory();
+    await user.click(screen.getByRole('button', { name: 'Vlastní' }));
+
+    expect((await historyRequest()).params.get('from')).toBe(twelveMonths.params.get('from'));
+  });
+
+  it('says so when another download runs', async () => {
+    await setup();
+    await respondHistory();
+
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Stáhnout ceny' }));
+    const download = await waitFor(() => http.expectOne({ method: 'POST', url: '/api/price-downloads' }));
+    download.flush({ skipped: true, sources: [] });
+
+    expect(await screen.findByText(/Právě běží jiné stažení/)).toBeTruthy();
+  });
+
+  it('lists the unpaired transfers by day, portfolio, direction and asset on showing them', async () => {
+    await setup();
+    await respondHistory(
+      history({
+        unpairedTransfers: [
+          { day: '2025-03-14', portfolio: 'Akciové', kind: 'TransferOut', symbol: 'CZK', counterparty: 'DIP' },
+        ],
+      }),
+    );
+
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Zobrazit' }));
+
+    expect(screen.getByText('14. 3. 2025 · Akciové · odchod CZK')).toBeTruthy();
+  });
+
+  it('dates the value by the chosen day before today', async () => {
+    await setup();
+    await respondHistory();
+    const day = screen.getByLabelText('Ke dni');
+
+    await userEvent.setup().clear(day);
+    await userEvent.setup().type(day, '2001-01-05');
+    day.dispatchEvent(new Event('change'));
+    await respondHistory();
+
+    expect(await screen.findByText('Ke dni 5. 1. 2001')).toBeTruthy();
   });
 
   it('warns about an account whose data are more than seven days older than the day', async () => {

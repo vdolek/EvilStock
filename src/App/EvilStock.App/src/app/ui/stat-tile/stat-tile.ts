@@ -12,8 +12,9 @@ import { Trend } from '../trend/trend';
   imports: [Icon, Trend],
   template: `
     <span class="label">{{ label() }}</span>
-    @if (trend(); as trend) {
-      <app-trend class="value" [value]="trend" [text]="value()" />
+    @let trendValue = trend();
+    @if (trendValue !== undefined) {
+      <app-trend class="value" [value]="trendValue" [text]="value()" />
     } @else {
       <span class="value numeric">{{ value() }}</span>
     }
@@ -24,8 +25,9 @@ import { Trend } from '../trend/trend';
         }
         {{ detail }}
         @if (detailValue(); as detailValue) {
-          @if (detailTrend(); as detailTrend) {
-            <app-trend [value]="detailTrend" [text]="detailValue" />
+          @let detailTrendValue = detailTrend();
+          @if (detailTrendValue !== undefined) {
+            <app-trend [value]="detailTrendValue" [text]="detailValue" />
           } @else {
             <span class="numeric">{{ detailValue }}</span>
           }

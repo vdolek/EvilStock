@@ -14,6 +14,8 @@ public class InvestmentHistoryServiceTests
 
     private static readonly DateTime UploadEnd = new(2026, 1, 5, 23, 30, 0, DateTimeKind.Utc);
 
+    private static readonly DateTime PricesEnd = UploadEnd.AddHours(-3);
+
     private string connectionString = null!;
 
     private Guid cashPortfolioId;
@@ -50,6 +52,11 @@ public class InvestmentHistoryServiceTests
         context.ImportRuns.AddRange(
             new ImportRun { Source = DataSource.Portu, Account = account, Started = UploadEnd, Finished = UploadEnd, Outcome = ImportOutcome.Succeeded },
             new ImportRun { Source = DataSource.Portu, Account = account, Started = UploadEnd.AddDays(1), Finished = UploadEnd.AddDays(1), Outcome = ImportOutcome.Failed });
+
+        // Prices come from the last download that did not fail, never from an upload.
+        context.ImportRuns.AddRange(
+            new ImportRun { Source = DataSource.Cnb, Started = PricesEnd, Finished = PricesEnd, Outcome = ImportOutcome.SucceededWithWarnings },
+            new ImportRun { Source = DataSource.Yahoo, Started = PricesEnd.AddHours(1), Finished = PricesEnd.AddHours(1), Outcome = ImportOutcome.Failed });
 
         await context.SaveChangesAsync();
 
@@ -108,6 +115,14 @@ public class InvestmentHistoryServiceTests
         var item = await this.History([this.cashPortfolioId]);
 
         Assert.That(item.Portfolios.Single().DataAsOf, Is.EqualTo(Tuesday));
+    }
+
+    [Test]
+    public async Task PricesAreAsOfTheEndOfTheLastDownloadThatDidNotFail()
+    {
+        var item = await this.History([]);
+
+        Assert.That(item.PricesAsOf, Is.EqualTo(PricesEnd));
     }
 
     [Test]

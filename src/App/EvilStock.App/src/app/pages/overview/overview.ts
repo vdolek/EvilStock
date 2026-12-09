@@ -36,7 +36,7 @@ import { Segmented, SegmentedOption } from '../../ui/segmented/segmented';
 import { Sheet } from '../../ui/sheet/sheet';
 import { StatTile } from '../../ui/stat-tile/stat-tile';
 import { Trend } from '../../ui/trend/trend';
-import { Period, daysBetween, firstDay, isoDay, periodRange } from './period';
+import { Period, daysBetween, firstDay, periodRange, pragueDay } from './period';
 
 const platformNames: Record<Platform, string> = {
   [Platform.Portu]: 'Portu',
@@ -102,7 +102,7 @@ function selectionTree(accounts: readonly AccountItem[]): CheckTreeNode[] {
 export class Overview {
   private readonly downloads = inject(PriceDownloadsService);
 
-  protected readonly today = isoDay(new Date());
+  protected readonly today = pragueDay(new Date());
   protected readonly emptySet: ReadonlySet<string> = new Set();
   protected readonly firstDay = firstDay;
   protected readonly periods: readonly SegmentedOption<Period>[] = [
@@ -263,7 +263,7 @@ export class Overview {
     if (this.to() !== this.today) return `Ke dni ${formatDay(this.to())}`;
     if (!history.pricesAsOf) return 'Ceny se zatím nestáhly';
     const pricesAsOf = new Date(history.pricesAsOf);
-    return isoDay(pricesAsOf) === this.today
+    return pragueDay(pricesAsOf) === this.today
       ? `Dnešní ceny z ${formatTime(history.pricesAsOf)}`
       : `Ceny z ${formatDateTime(pricesAsOf)}`;
   }

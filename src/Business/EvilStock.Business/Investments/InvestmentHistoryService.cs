@@ -110,7 +110,7 @@ internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, T
         {
             HashSet<Guid> one = [portfolio.Id];
             var period = inputs.Calculate(one, firstDay, lastDay);
-            var last = inputs.Calculate(one, from: null, lastDay).Days[^1];
+            var last = period.Days[^1];
 
             rows.Portfolios.Add(new InvestmentPortfolioItem
             {
@@ -144,9 +144,7 @@ internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, T
                 Day = transaction.Day,
                 Portfolio = transaction.Portfolio!.Name,
                 Kind = transaction.Kind,
-                Symbol = transaction.Entries
-                    .Select(static entry => entry.Asset!.Symbol)
-                    .First(),
+                Symbol = transaction.Entries.Min(static entry => entry.Asset!.Symbol) ?? "",
                 Counterparty = transaction.Note,
             })
             .ToListAsync(token);

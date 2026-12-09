@@ -8,11 +8,11 @@ export interface Range {
 
 export const firstDay = '2000-01-01';
 
-/** The local calendar day of a moment as the API writes it: `2026-12-08`. */
-export function isoDay(moment: Date): string {
-  const month = String(moment.getMonth() + 1).padStart(2, '0');
-  const date = String(moment.getDate()).padStart(2, '0');
-  return `${String(moment.getFullYear())}-${month}-${date}`;
+const prague = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Prague' });
+
+/** The day of a moment in Prague, where the server counts days, as the API writes it: `2026-12-08`. */
+export function pragueDay(moment: Date): string {
+  return prague.format(moment);
 }
 
 /** The same day a year earlier; 29 February goes to 28 February. */
@@ -29,8 +29,10 @@ export function periodRange(period: Period, to: string, customFrom: string): Ran
       return { to };
     case 'year':
       return { from: `${to.slice(0, 4)}-01-01`, to };
-    case 'months12':
-      return { from: yearBefore(to), to };
+    case 'months12': {
+      const from = yearBefore(to);
+      return { from: from < firstDay ? firstDay : from, to };
+    }
     case 'custom':
       return { from: customFrom, to };
   }
