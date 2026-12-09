@@ -25,7 +25,7 @@ internal sealed class PriceDownloadWorker(
         if (!options.Value.Enabled)
             return;
 
-        await Task.Delay(StartDelay, clock, stoppingToken);
+        await signal.Wait(StartDelay, clock, stoppingToken);
 
         while (!stoppingToken.IsCancellationRequested)
         {
