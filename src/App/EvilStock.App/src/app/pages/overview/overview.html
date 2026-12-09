@@ -38,6 +38,9 @@
       </button>
     </app-page-header>
 
+    @if (pricesPending()) {
+      <app-alert tone="info">Stahuji ceny nově nahraných transakcí. Přehled se pak sám obnoví.</app-alert>
+    }
     @switch (downloadOutcome()) {
       @case ('skipped') {
         <app-alert tone="info">Právě běží jiné stažení. Přehled obnovte za chvíli.</app-alert>

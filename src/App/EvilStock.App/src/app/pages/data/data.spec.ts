@@ -26,6 +26,7 @@ const state: PriceDownloadStateItem = {
   ],
   intervalMinutes: 60,
   nextDownload: null,
+  pending: false,
 };
 
 const run: ImportRunItem = {
@@ -107,6 +108,9 @@ describe('Data', () => {
     await userEvent.setup().click(screen.getByRole('button', { name: 'Nahrát' }));
     const upload = await respond('POST', `/api/accounts/${classic.id}/portu-imports`, imported, 201);
     await respond('GET', '/api/import-runs', []);
+    await respond('GET', '/api/price-downloads', state);
+    // A download that ended before the state loaded reloads the runs too.
+    await respond('GET', '/api/import-runs', []);
 
     expect((upload.request.body as FormData).get('file')).toBeInstanceOf(File);
     const result = await screen.findByRole('region', { name: 'Výsledek nahrání' });
@@ -115,6 +119,29 @@ describe('Data', () => {
     expect(within(result).getByText('14. 3. 2025: převod CZK z Akciové do DIP')).toBeTruthy();
     expect(within(result).getByText(/Fond XYZW nemá zdroj ceny/)).toBeTruthy();
   });
+
+  it('follows the download an upload started and reloads the runs once it ends', async () => {
+    await setup();
+    await chooseFile();
+
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Nahrát' }));
+    await respond('POST', `/api/accounts/${classic.id}/portu-imports`, imported, 201);
+    await respond('GET', '/api/import-runs', []);
+    await respond('GET', '/api/price-downloads', { ...state, pending: true });
+
+    expect(await screen.findByText(/Stahuji ceny nově nahraných transakcí/)).toBeTruthy();
+
+    const controller = TestBed.inject(HttpTestingController);
+    const poll = await waitFor(() => controller.expectOne({ method: 'GET', url: '/api/price-downloads' }), {
+      timeout: 4000,
+    });
+    poll.flush(state);
+    await respond('GET', '/api/import-runs', []);
+
+    await waitFor(() => {
+      expect(screen.queryByText(/Stahuji ceny nově nahraných transakcí/)).toBeNull();
+    });
+  }, 10_000);
 
   it('shows the reason of a refused file', async () => {
     await setup();
@@ -127,6 +154,8 @@ describe('Data', () => {
       { errors: { file: ['Řádek 3: Neznámý typ transakce.'] } },
       400,
     );
+    await respond('GET', '/api/import-runs', [run]);
+    await respond('GET', '/api/price-downloads', state);
     await respond('GET', '/api/import-runs', [run]);
 
     expect((await screen.findByRole('alert')).textContent).toContain('Řádek 3: Neznámý typ transakce.');

@@ -5,6 +5,7 @@ using EvilBrains.EvilStock.Api.Contract.Investments;
 using EvilBrains.EvilStock.Api.Contract.Portu;
 using EvilBrains.EvilStock.Business.Investments;
 using EvilBrains.EvilStock.Business.Lock;
+using EvilBrains.EvilStock.Business.Prices;
 using EvilBrains.EvilStock.Data;
 using EvilBrains.EvilStock.Data.Entities;
 using EvilBrains.EvilStock.Domain.Investments;
@@ -14,7 +15,12 @@ using Microsoft.Extensions.Logging;
 
 namespace EvilBrains.EvilStock.Business.Portu;
 
-internal sealed class PortuImportService(ApplicationDbContext dbContext, IDistributedLock locks, TimeProvider clock, ILogger<PortuImportService> logger) : IPortuImportService
+internal sealed class PortuImportService(
+    ApplicationDbContext dbContext,
+    IDistributedLock locks,
+    PriceDownloadSignal priceDownloads,
+    TimeProvider clock,
+    ILogger<PortuImportService> logger) : IPortuImportService
 {
     public async Task<PortuImportResult> ImportPortu(Guid accountId, Stream content, CancellationToken token)
     {
@@ -47,6 +53,9 @@ internal sealed class PortuImportService(ApplicationDbContext dbContext, IDistri
 
             await transaction.CommitAsync(token);
 
+            if (item.NewTransactions > 0)
+                await this.AnnounceNewTransactions(item.ImportRunId, token);
+
             logger.LogInformation(
                 "Portu import {ImportRunId} into account {AccountId}: {NewTransactions} new, {KnownTransactions} known, {WarningCount} warnings",
                 item.ImportRunId,
@@ -59,23 +68,7 @@ internal sealed class PortuImportService(ApplicationDbContext dbContext, IDistri
         }
         catch (PortuFormatException exception)
         {
-            // The reason names the line and the rule, never the content.
-            dbContext.ChangeTracker.Clear();
-            dbContext.ImportRuns.Add(new ImportRun
-            {
-                Source = DataSource.Portu,
-                AccountId = accountId,
-                Started = started,
-                Finished = clock.GetUtcNow().UtcDateTime,
-                Outcome = ImportOutcome.Failed,
-                Error = string.Create(CultureInfo.InvariantCulture, $"Řádek {exception.Line}: {exception.Reason}"),
-            });
-
-            await dbContext.SaveChangesAsync(token);
-
-            logger.LogWarning("Portu import into account {AccountId} refused at line {Line}", accountId, exception.Line);
-
-            return new PortuImportRejection(exception.Line, exception.Reason);
+            return await this.Reject(accountId, started, exception, token);
         }
     }
 
@@ -181,6 +174,42 @@ internal sealed class PortuImportService(ApplicationDbContext dbContext, IDistri
                 Entries = CreateEntries(row, assets),
             });
         }
+    }
+
+    /// <summary>
+    /// Wakes the price download; the run ends after the commit, so a download that listed its assets before is not
+    /// taken for one that saw them.
+    /// </summary>
+    private async Task AnnounceNewTransactions(Guid importRunId, CancellationToken token)
+    {
+        await dbContext.ImportRuns
+            .Where(run => run.Id == importRunId)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(static run => run.Finished, clock.GetUtcNow().UtcDateTime), token);
+
+        priceDownloads.Notify();
+    }
+
+    /// <summary>
+    /// Records the refused file; the reason names the line and the rule, never the content.
+    /// </summary>
+    private async Task<PortuImportRejection> Reject(Guid accountId, DateTime started, PortuFormatException exception, CancellationToken token)
+    {
+        dbContext.ChangeTracker.Clear();
+        dbContext.ImportRuns.Add(new ImportRun
+        {
+            Source = DataSource.Portu,
+            AccountId = accountId,
+            Started = started,
+            Finished = clock.GetUtcNow().UtcDateTime,
+            Outcome = ImportOutcome.Failed,
+            Error = string.Create(CultureInfo.InvariantCulture, $"Řádek {exception.Line}: {exception.Reason}"),
+        });
+
+        await dbContext.SaveChangesAsync(token);
+
+        logger.LogWarning("Portu import into account {AccountId} refused at line {Line}", accountId, exception.Line);
+
+        return new PortuImportRejection(exception.Line, exception.Reason);
     }
 
     /// <summary>

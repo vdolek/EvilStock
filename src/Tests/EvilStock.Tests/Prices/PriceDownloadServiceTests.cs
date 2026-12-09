@@ -160,6 +160,57 @@ public class PriceDownloadServiceTests
     }
 
     [Test]
+    public async Task AnImportAddingTransactionsMakesTheScheduledDownloadDueUntilOneRuns()
+    {
+        var downloaded = this.clock.Now;
+
+        await this.Download();
+
+        this.clock.Now = downloaded + TimeSpan.FromMinutes(10);
+        await this.AddImportRun(newRows: 0);
+
+        var nothingNew = await this.Download();
+
+        this.clock.Now = downloaded + TimeSpan.FromMinutes(20);
+        await this.AddImportRun(newRows: 5);
+
+        var pending = (await this.State()).Pending;
+        var afterImport = await this.Download();
+
+        this.clock.Now = downloaded + TimeSpan.FromMinutes(30);
+
+        var pendingAfter = (await this.State()).Pending;
+        var again = await this.Download();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(nothingNew.Skipped, Is.True, "an import without new transactions changes nothing");
+            Assert.That(pending, Is.True, "an import with new transactions leaves the state pending");
+            Assert.That(afterImport.Skipped, Is.False, "an import with new transactions makes the download due");
+            Assert.That(pendingAfter, Is.False, "the download after the import clears pending");
+            Assert.That(again.Skipped, Is.True, "the download after the import satisfied it");
+        }
+    }
+
+    [Test]
+    public async Task AnImportFinishedDuringADownloadStaysPending()
+    {
+        var start = this.clock.Now.UtcDateTime;
+
+        await using (var context = TestDatabase.CreateContext(this.connectionString))
+        {
+            context.ImportRuns.AddRange(
+                new ImportRun { Source = DataSource.Cnb, Started = start, Finished = start.AddSeconds(5), Outcome = ImportOutcome.Succeeded },
+                new ImportRun { Source = DataSource.Portu, Started = start, Finished = start.AddSeconds(10), Outcome = ImportOutcome.Succeeded, NewRows = 5 },
+                new ImportRun { Source = DataSource.Yahoo, Started = start.AddSeconds(20), Finished = start.AddSeconds(30), Outcome = ImportOutcome.Succeeded });
+
+            await context.SaveChangesAsync();
+        }
+
+        Assert.That((await this.State()).Pending, Is.True, "the download listed its assets before the import ended");
+    }
+
+    [Test]
     public async Task ADownloadWhileAnotherRunsIsSkipped()
     {
         await using var other = TestDatabase.CreateContext(this.connectionString);
@@ -272,6 +323,15 @@ public class PriceDownloadServiceTests
         this.clock.Now += TimeSpan.FromHours(1);
 
         return item;
+    }
+
+    private async Task AddImportRun(int newRows)
+    {
+        await using var context = TestDatabase.CreateContext(this.connectionString);
+        var now = this.clock.Now.UtcDateTime;
+
+        context.ImportRuns.Add(new ImportRun { Source = DataSource.Portu, Started = now, Finished = now, Outcome = ImportOutcome.Succeeded, NewRows = newRows });
+        await context.SaveChangesAsync();
     }
 
     private async Task<PriceDownloadStateItem> State()

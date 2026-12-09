@@ -6,10 +6,15 @@ using Microsoft.Extensions.Options;
 namespace EvilBrains.EvilStock.Business.Prices;
 
 /// <summary>
-/// Asks for a scheduled download every minute; the download runs once the last one of any instance started an
-/// interval ago. Every instance runs it, the database lock lets one download.
+/// Asks for a scheduled download every minute, and at once when an import of this instance added transactions; the
+/// download runs once due. Every instance runs it, the database lock lets one download.
 /// </summary>
-internal sealed class PriceDownloadWorker(IServiceScopeFactory scopes, IOptions<DownloadOptions> options, TimeProvider clock, ILogger<PriceDownloadWorker> logger) : BackgroundService
+internal sealed class PriceDownloadWorker(
+    IServiceScopeFactory scopes,
+    PriceDownloadSignal signal,
+    IOptions<DownloadOptions> options,
+    TimeProvider clock,
+    ILogger<PriceDownloadWorker> logger) : BackgroundService
 {
     private static readonly TimeSpan StartDelay = TimeSpan.FromMinutes(1);
 
@@ -20,7 +25,7 @@ internal sealed class PriceDownloadWorker(IServiceScopeFactory scopes, IOptions<
         if (!options.Value.Enabled)
             return;
 
-        await Task.Delay(StartDelay, clock, stoppingToken);
+        await signal.Wait(StartDelay, clock, stoppingToken);
 
         while (!stoppingToken.IsCancellationRequested)
         {
@@ -38,7 +43,7 @@ internal sealed class PriceDownloadWorker(IServiceScopeFactory scopes, IOptions<
                 await Task.Delay(options.Value.Interval, clock, stoppingToken);
             }
 
-            await Task.Delay(CheckInterval, clock, stoppingToken);
+            await signal.Wait(CheckInterval, clock, stoppingToken);
         }
     }
 }

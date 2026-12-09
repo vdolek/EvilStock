@@ -9,6 +9,7 @@ import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
 import { Icon } from '../../ui/icon/icon';
 import { formatCount, formatDateTime, formatTime, plural } from '../../ui/format';
+import { followPendingDownload } from './pending-download';
 import { outcomeLabel, runNote } from './run-labels';
 
 type DownloadOutcome = 'skipped' | 'failed';
@@ -28,6 +29,10 @@ export class PriceSources {
   protected readonly state = getPriceDownloadStateResource();
   protected readonly downloading = signal(false);
   protected readonly outcome = signal<DownloadOutcome | undefined>(undefined);
+  private readonly follow = followPendingDownload(this.state, () => {
+    this.downloaded.emit();
+  });
+  protected readonly pending = this.follow.pending;
 
   protected readonly subtitle = computed(() => {
     const minutes = this.state.hasValue() ? this.state.value().intervalMinutes : undefined;
@@ -45,6 +50,12 @@ export class PriceSources {
   /** Whether the next scheduled download is due already; the worker checks every minute. */
   protected due(next: string): boolean {
     return new Date(next).getTime() <= Date.now();
+  }
+
+  /** Follows the download an upload may have started, even one that ends before the state loads. */
+  refresh(): void {
+    this.follow.expect();
+    this.state.reload();
   }
 
   protected async download(): Promise<void> {

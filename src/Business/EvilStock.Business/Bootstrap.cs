@@ -27,6 +27,7 @@ public static class Bootstrap
         services.AddSingleton<IValidateOptions<AuthOptions>, AuthOptionsValidator>();
 
         services.AddScoped<IDistributedLock, PostgresDistributedLock>();
+        services.AddSingleton<PriceDownloadSignal>();
 
         services.AddScoped<IAccountService, AccountService>();
         services.AddScoped<IAuthService, AuthService>();

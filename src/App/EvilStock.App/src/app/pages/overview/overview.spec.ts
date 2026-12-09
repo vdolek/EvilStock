@@ -240,4 +240,19 @@ describe('Overview', () => {
 
     await respondHistory();
   });
+
+  it('reloads the overview once a download of imported data ends', async () => {
+    await setup();
+    await respondHistory();
+    const state = await waitFor(() => http.expectOne('/api/price-downloads'));
+    state.flush({ sources: [], intervalMinutes: 60, nextDownload: null, pending: true });
+
+    expect(await screen.findByText(/Stahuji ceny nově nahraných transakcí/)).toBeTruthy();
+
+    const poll = await waitFor(() => http.expectOne('/api/price-downloads'), { timeout: 4000 });
+    poll.flush({ sources: [], intervalMinutes: 60, nextDownload: null, pending: false });
+
+    await respondHistory();
+    expect(screen.queryByText(/Stahuji ceny nově nahraných transakcí/)).toBeNull();
+  }, 10_000);
 });

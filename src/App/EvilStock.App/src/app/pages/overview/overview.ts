@@ -1,7 +1,12 @@
 import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { PriceDownloadsService, getInvestmentHistoryResource, listAccountsResource } from '../../api/generated';
+import {
+  PriceDownloadsService,
+  getInvestmentHistoryResource,
+  getPriceDownloadStateResource,
+  listAccountsResource,
+} from '../../api/generated';
 import type {
   AccountItem,
   GetInvestmentHistoryParams,
@@ -36,6 +41,7 @@ import { Segmented, SegmentedOption } from '../../ui/segmented/segmented';
 import { Sheet } from '../../ui/sheet/sheet';
 import { StatTile } from '../../ui/stat-tile/stat-tile';
 import { Trend } from '../../ui/trend/trend';
+import { followPendingDownload } from '../data/pending-download';
 import { Period, daysBetween, firstDay, periodRange, pragueDay } from './period';
 
 const platformNames: Record<Platform, string> = {
@@ -181,6 +187,11 @@ export class Overview {
     };
   });
   protected readonly downloading = signal(false);
+  private readonly priceState = getPriceDownloadStateResource();
+  /** A download of newly imported data; the history reloads once it ends. */
+  protected readonly pricesPending = followPendingDownload(this.priceState, () => {
+    this.history.reload();
+  }).pending;
   protected readonly downloadOutcome = signal<'skipped' | 'failed' | undefined>(undefined);
   protected readonly expanded = signal<ReadonlySet<'prices' | 'transfers'>>(new Set());
 

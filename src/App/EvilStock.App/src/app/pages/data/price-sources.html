@@ -37,7 +37,9 @@
     </ul>
 
     <div class="next">
-      @if (state.value().nextDownload; as next) {
+      @if (pending()) {
+        <p class="run" role="status"><app-icon name="clock" />Stahuji ceny nově nahraných transakcí…</p>
+      } @else if (state.value().nextDownload; as next) {
         <p class="run">
           @if (due(next)) {
             <app-icon name="clock" />Další stažení do minuty

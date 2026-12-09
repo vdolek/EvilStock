@@ -3,6 +3,7 @@ using EvilBrains.EvilStock.Api.Contract.Investments;
 using EvilBrains.EvilStock.Api.Contract.Portu;
 using EvilBrains.EvilStock.Business.Lock;
 using EvilBrains.EvilStock.Business.Portu;
+using EvilBrains.EvilStock.Business.Prices;
 using EvilBrains.EvilStock.Data.Entities;
 using EvilBrains.EvilStock.Domain.Investments;
 using EvilBrains.EvilStock.Domain.Portu;
@@ -18,6 +19,8 @@ public class PortuImportServiceTests
 
     private const string Fee = "06.01.2026;Main;Poplatek – leden 2026;;;;leden 2026;;-10,00;CZK;;";
 
+    private PriceDownloadSignal signal = null!;
+
     private string connectionString = null!;
 
     [OneTimeSetUp]
@@ -29,6 +32,8 @@ public class PortuImportServiceTests
     [SetUp]
     public async Task ClearAccounts()
     {
+        this.signal = new PriceDownloadSignal();
+
         await using var context = TestDatabase.CreateContext(this.connectionString);
         await context.Entries.ExecuteDeleteAsync();
         await context.Transactions.ExecuteDeleteAsync();
@@ -186,6 +191,26 @@ public class PortuImportServiceTests
         }
     }
 
+    [Test]
+    public async Task OnlyAnImportAddingTransactionsWakesThePriceDownload()
+    {
+        var accountId = await this.CreateAccount(Platform.Portu, "Classic");
+
+        await this.Import(accountId, Deposit);
+
+        var added = await this.signal.Wait(TimeSpan.FromSeconds(1), TimeProvider.System, CancellationToken.None);
+
+        await this.Import(accountId, Deposit);
+
+        var known = await this.signal.Wait(TimeSpan.FromMilliseconds(100), TimeProvider.System, CancellationToken.None);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(added, Is.True, "an import with new transactions wakes the download");
+            Assert.That(known, Is.False, "an import of known transactions does not");
+        }
+    }
+
     private static MemoryStream Stream(params string[] rows)
     {
         return new MemoryStream(Encoding.UTF8.GetBytes("﻿" + PortuCsv.Header + "\r\n" + string.Join("\r\n", rows) + "\r\n"));
@@ -195,7 +220,7 @@ public class PortuImportServiceTests
     {
         var context = TestDatabase.CreateContext(this.connectionString);
 
-        return new PortuImportService(context, new PostgresDistributedLock(context), TimeProvider.System, NullLogger<PortuImportService>.Instance);
+        return new PortuImportService(context, new PostgresDistributedLock(context), this.signal, TimeProvider.System, NullLogger<PortuImportService>.Instance);
     }
 
     private async Task<PortuImportItem> Import(Guid accountId, params string[] rows)
