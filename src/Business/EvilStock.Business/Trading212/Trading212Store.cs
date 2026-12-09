@@ -82,7 +82,9 @@ internal sealed class Trading212Store(
                 settings.CashPortfolioName)));
         }
 
+        // A row is an item of a history or a split; the cash moves of a Pie come with it.
         var newRows = booking.Transactions
+            .Where(static transaction => transaction.RawKey is not null || transaction.Kind == TransactionKind.StockSplit)
             .Select(static transaction => transaction.DedupeKey)
             .Distinct(StringComparer.Ordinal)
             .Count();
