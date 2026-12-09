@@ -111,16 +111,10 @@ internal sealed class PortuImportService(ApplicationDbContext dbContext, IDistri
 
         var known = await dbContext.Transactions
             .Where(transaction => transaction.Portfolio!.AccountId == accountId && transaction.DedupeKey != null)
-            .Select(static transaction => new { transaction.PortfolioId, transaction.DedupeKey })
+            .Select(static transaction => new KnownRow(transaction.PortfolioId, transaction.DedupeKey!))
             .ToListAsync(token);
 
-        var knownKeys = known
-            .Select(static transaction => (transaction.PortfolioId, transaction.DedupeKey!))
-            .ToHashSet();
-
-        var newRows = rows
-            .Where(row => !knownKeys.Contains((portfolios[row.Portfolio], row.DedupeKey)))
-            .ToList();
+        var newRows = PortuImport.NewRows(rows, portfolios, known);
 
         this.AddTransactions(newRows, portfolios, assets, run);
         await dbContext.SaveChangesAsync(token);
@@ -193,18 +187,11 @@ internal sealed class PortuImportService(ApplicationDbContext dbContext, IDistri
 
         var existing = await dbContext.Portfolios
             .Where(portfolio => portfolio.Account!.Platform == Platform.Portu && names.Contains(portfolio.Name))
-            .Select(static portfolio => new { portfolio.Id, portfolio.AccountId, portfolio.Name })
+            .Select(static portfolio => new PortuPortfolio(portfolio.Id, portfolio.AccountId, portfolio.Name))
             .ToListAsync(token);
 
-        if (existing.Find(portfolio => portfolio.AccountId != accountId) is { } foreign)
-        {
-            var line = rows.First(row => string.Equals(row.Portfolio, foreign.Name, StringComparison.Ordinal)).Line;
-
-            throw new PortuFormatException(line, "Portfolio tohoto názvu patří jinému účtu Portu.");
-        }
-
+        var created = PortuImport.MissingPortfolios(accountId, rows, existing);
         var ids = existing.ToDictionary(static portfolio => portfolio.Name, static portfolio => portfolio.Id, StringComparer.Ordinal);
-        var created = names.FindAll(name => !ids.ContainsKey(name));
 
         foreach (var name in created)
         {
