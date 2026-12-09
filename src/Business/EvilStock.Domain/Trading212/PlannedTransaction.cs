@@ -1,0 +1,12 @@
+using EvilBrains.EvilStock.Domain.Investments;
+
+namespace EvilBrains.EvilStock.Domain.Trading212;
+
+/// <summary>
+/// A transaction to store in a Pie's portfolio, or with no <c>PieId</c> in the portfolio outside Pies. <c>RawKey</c> names
+/// the item of the source it comes from; a transfer in names the transfer out it pairs with.
+/// </summary>
+public sealed record PlannedTransaction(long? PieId, DateOnly Day, TransactionKind Kind, string DedupeKey, string Note, string? RawKey, IReadOnlyList<PlannedEntry> Entries)
+{
+    public PlannedTransaction? TransferOut { get; init; }
+}

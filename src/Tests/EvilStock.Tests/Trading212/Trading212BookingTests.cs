@@ -1,0 +1,215 @@
+using EvilBrains.EvilStock.Domain.Investments;
+using EvilBrains.EvilStock.Domain.Trading212;
+
+namespace EvilBrains.EvilStock.Tests.Trading212;
+
+public class Trading212BookingTests
+{
+    private const long Growth = 1;
+
+    private const long Income = 2;
+
+    private static readonly Trading212PieComposition[] Pies =
+    [
+        new(Growth, new HashSet<string>(StringComparer.Ordinal) { "AAA_US_EQ", "BBB_US_EQ", "SHARED_US_EQ" }),
+        new(Income, new HashSet<string>(StringComparer.Ordinal) { "CCC_US_EQ", "DDD_US_EQ", "SHARED_US_EQ" }),
+    ];
+
+    [Test]
+    public void ABuyInAPieMovesItsCashFromOutsidePiesAndASaleMovesItBack()
+    {
+        var result = Book(orders: [Fill(1, "AAA_US_EQ", "BUY", "2026-03-10T10:00:00Z", 2, 100), Fill(2, "AAA_US_EQ", "SELL", "2026-03-12T10:00:00Z", -1, 60)]);
+
+        (long?, TransactionKind, decimal)[] expected =
+        [
+            (null, TransactionKind.TransferOut, -100m),
+            (Growth, TransactionKind.TransferIn, 100m),
+            (Growth, TransactionKind.Buy, -100m),
+            (Growth, TransactionKind.Sell, 60m),
+            (Growth, TransactionKind.TransferOut, -60m),
+            (null, TransactionKind.TransferIn, 60m),
+        ];
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result.Transactions.Select(static transaction => (transaction.PieId, transaction.Kind, transaction.Entries[0].Quantity)), Is.EqualTo(expected));
+            Assert.That(result.Transactions[1].TransferOut, Is.SameAs(result.Transactions[0]));
+            Assert.That(result.Transactions[3].Entries[1].Quantity, Is.EqualTo(-1m), "a sale takes pieces whatever sign the source gives");
+            Assert.That(result.Warnings, Is.Empty);
+        }
+    }
+
+    [Test]
+    public void AnInstrumentInTwoPiesFollowsThePieOfItsGroup()
+    {
+        Trading212OrderItem[] orders =
+        [
+            Fill(1, "AAA_US_EQ", "BUY", "2026-03-10T10:00:00Z", 1, 10),
+            Fill(2, "BBB_US_EQ", "BUY", "2026-03-10T10:04:00Z", 1, 10),
+            Fill(3, "SHARED_US_EQ", "BUY", "2026-03-10T10:08:00Z", 1, 10),
+            Fill(4, "CCC_US_EQ", "BUY", "2026-03-10T10:30:00Z", 1, 10),
+            Fill(5, "SHARED_US_EQ", "BUY", "2026-03-10T10:31:00Z", 1, 10),
+        ];
+
+        var result = Book(orders);
+
+        Assert.That(Trades(result), Is.EqualTo([("AAA_US_EQ", (long?)Growth), ("BBB_US_EQ", Growth), ("SHARED_US_EQ", Growth), ("CCC_US_EQ", Income), ("SHARED_US_EQ", Income)]));
+    }
+
+    [Test]
+    public void AnInstrumentOfAGroupWithoutAPieGoesToItsOnlyPieOrOutsidePies()
+    {
+        Trading212OrderItem[] orders =
+        [
+            Fill(1, "AAA_US_EQ", "BUY", "2026-03-10T10:00:00Z", 1, 10),
+            Fill(2, "CCC_US_EQ", "BUY", "2026-03-10T10:01:00Z", 1, 10),
+            Fill(3, "SHARED_US_EQ", "BUY", "2026-03-10T10:02:00Z", 1, 10),
+            Fill(4, "ZZZ_US_EQ", "BUY", "2026-03-11T10:00:00Z", 1, 10),
+        ];
+
+        var result = Book(orders);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(Trades(result), Is.EqualTo([("AAA_US_EQ", (long?)Growth), ("CCC_US_EQ", Income), ("SHARED_US_EQ", null), ("ZZZ_US_EQ", null)]));
+            Assert.That(result.Warnings, Has.Count.EqualTo(2));
+        }
+    }
+
+    [Test]
+    public void AFillOfAnotherTypeOrInstrumentIsAWarningAndNoTransaction()
+    {
+        var split = Fill(1, "AAA_US_EQ", "BUY", "2026-03-10T10:00:00Z", 1, 0) with { Fill = Fill(1, "AAA_US_EQ", "BUY", "2026-03-10T10:00:00Z", 1, 0).Fill! with { Type = "STOCK_SPLIT" } };
+        var result = Book(orders: [split, Fill(2, "WARRANT_US_EQ", "BUY", "2026-03-10T10:00:00Z", 1, 1)], unsupported: ["WARRANT_US_EQ"]);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result.Transactions, Is.Empty);
+            Assert.That(result.Warnings, Has.Count.EqualTo(2));
+        }
+    }
+
+    [Test]
+    public void ADividendIsSharedByThePiecesHeldTheDayBeforeAndAddsUpExactly()
+    {
+        Trading212Holding[] holdings =
+        [
+            new(Growth, "SHARED_US_EQ", new DateOnly(2026, 3, 1), 1),
+            new(Income, "SHARED_US_EQ", new DateOnly(2026, 3, 1), 2),
+            new(Growth, "SHARED_US_EQ", new DateOnly(2026, 3, 10), 5),
+        ];
+
+        var result = Book(dividends: [Dividend("SHARED_US_EQ", "2026-03-10T15:00:00Z", 10)], holdings: holdings);
+        var shares = result.Transactions
+            .Where(static transaction => transaction.Kind == TransactionKind.Dividend)
+            .Select(static transaction => (transaction.PieId, transaction.Entries[0].Quantity))
+            .ToList();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(shares, Is.EqualTo([((long?)Growth, 3.33m), (Income, 6.67m)]), "the pieces bought on the day of the payout do not count");
+            Assert.That(result.Transactions.Count(static transaction => transaction.Kind == TransactionKind.TransferIn && transaction.PieId is null), Is.EqualTo(2));
+        }
+    }
+
+    [Test]
+    public void ADividendNobodyHoldsGoesOutsidePies()
+    {
+        var result = Book(dividends: [Dividend("AAA_US_EQ", "2026-03-10T15:00:00Z", 4)]);
+
+        Assert.That(result.Transactions.Select(static transaction => (transaction.PieId, transaction.Kind)), Is.EqualTo([((long?)null, TransactionKind.Dividend)]));
+    }
+
+    [Test]
+    public void ASplitAddsToEveryPortfolioHoldingTheInstrument()
+    {
+        Trading212Holding[] holdings = [new(Growth, "SHARED_US_EQ", new DateOnly(2026, 3, 1), 1.5m), new(Income, "SHARED_US_EQ", new DateOnly(2026, 3, 1), 2)];
+
+        var result = Book(holdings: holdings, splits: [new Trading212Split("SHARED_US_EQ", new DateOnly(2026, 3, 5), 3)]);
+
+        Assert.That(
+            result.Transactions.Select(static transaction => (transaction.PieId, transaction.Kind, transaction.Entries[0].Quantity)),
+            Is.EqualTo([((long?)Growth, TransactionKind.StockSplit, 3m), (Income, TransactionKind.StockSplit, 4m)]));
+    }
+
+    [Test]
+    public void CashMovesKeepTheirSignAndATaxCorrectionIsADividend()
+    {
+        Trading212CashTransaction[] transactions =
+        [
+            Cash("a", "DEPOSIT", 1000, "2026-03-10T10:00:10Z"),
+            Cash("b", "FEE", -7, "2026-03-10T10:00:40Z"),
+            Cash("c", "DEPOSIT", 12.34m, "2026-03-11T10:00:00Z"),
+            Cash("d", "INTEREST_ON_FREE_CASH", 0.5m, "2026-03-11T23:30:00Z"),
+            Cash("e", "TRANSFER", -200, "2026-03-12T10:00:00Z"),
+            Cash("f", "WITHDRAW", -300, "2026-03-12T11:00:00Z"),
+            Cash("g", "SOMETHING_NEW", 1, "2026-03-12T12:00:00Z"),
+        ];
+
+        var result = Book(transactions: transactions);
+
+        (TransactionKind, DateOnly, decimal)[] expected =
+        [
+            (TransactionKind.Deposit, new DateOnly(2026, 3, 10), 1000m),
+            (TransactionKind.Fee, new DateOnly(2026, 3, 10), -7m),
+            (TransactionKind.Dividend, new DateOnly(2026, 3, 11), 12.34m),
+            (TransactionKind.Interest, new DateOnly(2026, 3, 12), 0.5m),
+            (TransactionKind.Withdrawal, new DateOnly(2026, 3, 12), -200m),
+            (TransactionKind.Withdrawal, new DateOnly(2026, 3, 12), -300m),
+        ];
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result.Transactions.Select(static transaction => (transaction.Kind, transaction.Day, transaction.Entries[0].Quantity)), Is.EqualTo(expected), "23:30 UTC is the next day in Prague");
+            Assert.That(result.Warnings, Has.Count.EqualTo(1));
+        }
+    }
+
+    private static Trading212BookingResult Book(
+        IReadOnlyList<Trading212OrderItem>? orders = null,
+        IReadOnlyList<Trading212Dividend>? dividends = null,
+        IReadOnlyList<Trading212CashTransaction>? transactions = null,
+        IReadOnlyList<Trading212Holding>? holdings = null,
+        IReadOnlyList<Trading212Split>? splits = null,
+        IReadOnlyList<string>? unsupported = null)
+    {
+        return Trading212Booking.Book(new Trading212BookingInput(
+            orders ?? [],
+            dividends ?? [],
+            transactions ?? [],
+            transactions ?? [],
+            Pies,
+            holdings ?? [],
+            splits ?? [],
+            (unsupported ?? []).ToHashSet(StringComparer.Ordinal)));
+    }
+
+    private static List<(string Ticker, long? PieId)> Trades(Trading212BookingResult result)
+    {
+        return
+        [
+            .. result.Transactions
+                .Where(static transaction => transaction.Kind == TransactionKind.Buy)
+                .Select(static transaction => (transaction.Note, transaction.PieId)),
+        ];
+    }
+
+    private static Trading212OrderItem Fill(long fillId, string ticker, string side, string filledAt, decimal quantity, decimal netValue)
+    {
+        var instrument = new Trading212Instrument(ticker, "US0000000001", "USD");
+
+        return new Trading212OrderItem(
+            new Trading212Order(fillId, side, instrument),
+            new Trading212Fill(fillId, DateTimeOffset.Parse(filledAt, CultureInfo.InvariantCulture), quantity, "TRADE", new Trading212WalletImpact("CZK", netValue)));
+    }
+
+    private static Trading212Dividend Dividend(string ticker, string paidOn, decimal amount)
+    {
+        return new Trading212Dividend("ref-" + ticker, amount, "CZK", DateTimeOffset.Parse(paidOn, CultureInfo.InvariantCulture), "DIVIDEND", new Trading212Instrument(ticker, "US0000000001", "USD"));
+    }
+
+    private static Trading212CashTransaction Cash(string reference, string type, decimal amount, string dateTime)
+    {
+        return new Trading212CashTransaction(reference, type, amount, "CZK", DateTimeOffset.Parse(dateTime, CultureInfo.InvariantCulture));
+    }
+}
