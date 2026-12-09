@@ -24,9 +24,10 @@ nebo účtu zaškrtne vše pod ním; platforma a účet ukazují, že je pod nim
 Na mobilu výběr otevírá tlačítko se shrnutím výběru; změna platí po potvrzení. Bez zaškrtnutého
 portfolia Přehled nic nepočítá a vyzve k výběru.
 
-Den „Ke dni“ je výchozí dnešek. Období je Od začátku, Letos, 12 měsíců nebo Vlastní a vždy končí
-dnem „Ke dni“. Od začátku začíná první transakcí výběru, Letos prvním dnem roku, 12 měsíců rok
-před dnem „Ke dni“, Vlastní dnem, který uživatel zadá. Výchozí je Od začátku.
+Den „Ke dni“ je výchozí dnešek. Období je Od začátku, Letos, 12 měsíců nebo Vlastní; výchozí je
+Od začátku. Od začátku začíná první transakcí výběru, Letos prvním dnem roku, 12 měsíců rok před
+dnem „Ke dni“; všechna tři končí dnem „Ke dni“. Vlastní má pole Od a Do pro libovolný rozsah
+dní; den Do je zároveň dnem „Ke dni“.
 
 ### Přehled: ukazatele
 
@@ -95,8 +96,8 @@ po nahrání, po stažení a tlačítkem Obnovit.
 
 ## Rozhodnutí
 
-- Konec období: vlastní den / den „Ke dni“. Platí den „Ke dni“; stránka má jeden den, ke kterému
-  se vše vztahuje.
+- Konec období: vlastní den / den „Ke dni“. Platí den „Ke dni“, u vlastního období zadaný polem
+  Do; stránka má jeden den, ke kterému se vše vztahuje.
 - Dlaždice zisku a výnosů: jen období / období a celá historie. Platí obojí, období velkým číslem.
 - Den dat portfolia: den poslední transakce / den posledního úspěšného nahrání nebo stažení.
   Platí nahrání nebo stažení; portfolio bez pohybu není zastaralé.
