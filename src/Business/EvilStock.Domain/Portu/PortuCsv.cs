@@ -153,17 +153,17 @@ public static class PortuCsv
         return row;
     }
 
-    private static (TransactionKind Kind, string? Counterparty) Kind(int line, string type)
+    private static RowKind Kind(int line, string type)
     {
         var head = type.Split(TypeSeparator)[0];
 
         if (Kinds.TryGetValue(head, out var kind))
-            return (kind, null);
+            return new RowKind(kind, Counterparty: null);
 
         var counterparty = InvestmentName.ParseOrDefault(CounterpartyOrDefault(type) ?? "")
             ?? throw new PortuFormatException(line, "Neznámý typ transakce.");
 
-        return (head.StartsWith(TransferOutPrefix, StringComparison.Ordinal) ? TransactionKind.TransferOut : TransactionKind.TransferIn, counterparty);
+        return new RowKind(head.StartsWith(TransferOutPrefix, StringComparison.Ordinal) ? TransactionKind.TransferOut : TransactionKind.TransferIn, counterparty);
     }
 
     /// <summary>
@@ -218,4 +218,9 @@ public static class PortuCsv
 
         return number;
     }
+
+    /// <summary>
+    /// The kind of a row and the other portfolio of a transfer.
+    /// </summary>
+    private sealed record RowKind(TransactionKind Kind, string? Counterparty);
 }

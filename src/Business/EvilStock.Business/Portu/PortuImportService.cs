@@ -78,14 +78,14 @@ internal sealed class PortuImportService(ApplicationDbContext dbContext, IDistri
         }
     }
 
-    private static List<Entry> CreateEntries(PortuRow row, Dictionary<(AssetKind Kind, string Symbol), Asset> assets)
+    private static List<Entry> CreateEntries(PortuRow row, Dictionary<AssetKey, Asset> assets)
     {
-        var cash = new Entry { AssetId = assets[(AssetKind.Currency, row.Currency)].Id, Quantity = row.Value };
+        var cash = new Entry { AssetId = assets[new AssetKey(AssetKind.Currency, row.Currency)].Id, Quantity = row.Value };
 
         if (row is not { Symbol: { } symbol, Quantity: { } quantity })
             return [cash];
 
-        var fund = assets[(AssetKind.Fund, symbol)].Id;
+        var fund = assets[new AssetKey(AssetKind.Fund, symbol)].Id;
 
         // A transfer moves units and leaves the cash where it is.
         return row.Kind switch
@@ -160,7 +160,7 @@ internal sealed class PortuImportService(ApplicationDbContext dbContext, IDistri
         };
     }
 
-    private void AddTransactions(List<PortuRow> rows, Dictionary<string, Guid> portfolios, Dictionary<(AssetKind Kind, string Symbol), Asset> assets, ImportRun run)
+    private void AddTransactions(List<PortuRow> rows, Dictionary<string, Guid> portfolios, Dictionary<AssetKey, Asset> assets, ImportRun run)
     {
         foreach (var row in rows)
         {
@@ -182,7 +182,7 @@ internal sealed class PortuImportService(ApplicationDbContext dbContext, IDistri
     /// <summary>
     /// A portfolio is found by its name among every Portu account; one of another account refuses the file.
     /// </summary>
-    private async Task<(Dictionary<string, Guid> Ids, List<string> Created)> ResolvePortfolios(Guid accountId, IReadOnlyList<PortuRow> rows, CancellationToken token)
+    private async Task<ResolvedPortfolios> ResolvePortfolios(Guid accountId, IReadOnlyList<PortuRow> rows, CancellationToken token)
     {
         var names = rows
             .Select(static row => row.Portfolio)
@@ -212,13 +212,13 @@ internal sealed class PortuImportService(ApplicationDbContext dbContext, IDistri
             ids[name] = portfolio.Id;
         }
 
-        return (ids, created);
+        return new ResolvedPortfolios(ids, created);
     }
 
     /// <summary>
     /// A new currency is priced by ČNB; a new fund in the currency of its first trade, by Yahoo where Yahoo carries it.
     /// </summary>
-    private async Task<(Dictionary<(AssetKind Kind, string Symbol), Asset> Assets, List<string> Created)> ResolveAssets(IReadOnlyList<PortuRow> rows, CancellationToken token)
+    private async Task<ResolvedAssets> ResolveAssets(IReadOnlyList<PortuRow> rows, CancellationToken token)
     {
         var currencies = rows
             .Select(static row => row.Currency)
@@ -237,28 +237,28 @@ internal sealed class PortuImportService(ApplicationDbContext dbContext, IDistri
             .Where(asset => (asset.Kind == AssetKind.Currency && currencies.Contains(asset.Symbol)) || (asset.Kind == AssetKind.Fund && symbols.Contains(asset.Symbol)))
             .ToListAsync(token);
 
-        var assets = existing.ToDictionary(static asset => (asset.Kind, asset.Symbol));
+        var assets = existing.ToDictionary(static asset => new AssetKey(asset.Kind, asset.Symbol));
         var created = new List<string>();
 
-        foreach (var currency in currencies.Where(currency => !assets.ContainsKey((AssetKind.Currency, currency))))
+        foreach (var currency in currencies.Where(currency => !assets.ContainsKey(new AssetKey(AssetKind.Currency, currency))))
         {
-            assets[(AssetKind.Currency, currency)] = dbContext.Assets
+            assets[new AssetKey(AssetKind.Currency, currency)] = dbContext.Assets
                 .Add(new Asset { Kind = AssetKind.Currency, Symbol = currency, QuoteAssetId = Asset.CzkId, PriceSource = PriceSource.Cnb, PriceSymbol = currency })
                 .Entity;
             created.Add(currency);
         }
 
-        foreach (var fund in funds.Where(fund => !assets.ContainsKey((AssetKind.Fund, fund.Symbol!))))
+        foreach (var fund in funds.Where(fund => !assets.ContainsKey(new AssetKey(AssetKind.Fund, fund.Symbol!))))
         {
             var yahoo = PortuSymbols.YahooSymbolOrDefault(fund.Symbol!);
 
-            assets[(AssetKind.Fund, fund.Symbol!)] = dbContext.Assets
+            assets[new AssetKey(AssetKind.Fund, fund.Symbol!)] = dbContext.Assets
                 .Add(new Asset
                 {
                     Kind = AssetKind.Fund,
                     Symbol = fund.Symbol!,
                     Isin = fund.Isin,
-                    QuoteAssetId = assets[(AssetKind.Currency, fund.Currency)].Id,
+                    QuoteAssetId = assets[new AssetKey(AssetKind.Currency, fund.Currency)].Id,
                     PriceSource = yahoo is null ? PriceSource.None : PriceSource.Yahoo,
                     PriceSymbol = yahoo,
                 })
@@ -266,19 +266,19 @@ internal sealed class PortuImportService(ApplicationDbContext dbContext, IDistri
             created.Add(fund.Symbol!);
         }
 
-        return (assets, created);
+        return new ResolvedAssets(assets, created);
     }
 
     /// <summary>
     /// A fund no source prices takes the price of its trades on the days that have none.
     /// </summary>
-    private async Task AddTradePrices(List<PortuRow> rows, Dictionary<(AssetKind Kind, string Symbol), Asset> assets, CancellationToken token)
+    private async Task AddTradePrices(List<PortuRow> rows, Dictionary<AssetKey, Asset> assets, CancellationToken token)
     {
         var trades = rows
             .Where(row => row is { Symbol: { } symbol, Quantity: { }, Price: { } }
-                && assets[(AssetKind.Fund, symbol)] is { PriceSource: PriceSource.None } fund
-                && fund.QuoteAssetId == assets[(AssetKind.Currency, row.Currency)].Id)
-            .Select(row => new Price { AssetId = assets[(AssetKind.Fund, row.Symbol!)].Id, Day = row.Day, Close = row.Price!.Value })
+                && assets[new AssetKey(AssetKind.Fund, symbol)] is { PriceSource: PriceSource.None } fund
+                && fund.QuoteAssetId == assets[new AssetKey(AssetKind.Currency, row.Currency)].Id)
+            .Select(row => new Price { AssetId = assets[new AssetKey(AssetKind.Fund, row.Symbol!)].Id, Day = row.Day, Close = row.Price!.Value })
             .DistinctBy(static price => (price.AssetId, price.Day))
             .ToList();
 
@@ -303,7 +303,7 @@ internal sealed class PortuImportService(ApplicationDbContext dbContext, IDistri
     /// Pairs a transfer out with a transfer in of the same day, asset and opposite quantity whose portfolios name each
     /// other; answers the pairs made and the transfers left.
     /// </summary>
-    private async Task<(int Paired, int Unpaired)> PairTransfers(CancellationToken token)
+    private async Task<TransferPairing> PairTransfers(CancellationToken token)
     {
         var transfers = await dbContext.Transactions
             .Where(static transaction => transaction.Portfolio!.Account!.Platform == Platform.Portu)
@@ -347,7 +347,7 @@ internal sealed class PortuImportService(ApplicationDbContext dbContext, IDistri
                 .ExecuteUpdateAsync(setters => setters.SetProperty(static transaction => transaction.TransferOutTransactionId, transferOut.Id), token);
         }
 
-        return (paired, transfers.Count - (2 * paired));
+        return new TransferPairing(paired, transfers.Count - (2 * paired));
     }
 
     /// <summary>
@@ -383,4 +383,15 @@ internal sealed class PortuImportService(ApplicationDbContext dbContext, IDistri
 
         return warnings;
     }
+
+    private sealed record AssetKey(AssetKind Kind, string Symbol);
+
+    private sealed record ResolvedPortfolios(Dictionary<string, Guid> Ids, List<string> Created);
+
+    private sealed record ResolvedAssets(Dictionary<AssetKey, Asset> Assets, List<string> Created);
+
+    /// <summary>
+    /// The pairs made and the transfers of every Portu account left without a pair.
+    /// </summary>
+    private sealed record TransferPairing(int Paired, int Unpaired);
 }
