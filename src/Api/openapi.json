@@ -970,7 +970,7 @@
         "properties": {
           "skipped": {
             "type": "boolean",
-            "description": "Another instance was downloading, or the last download started less than a minute ago; nothing ran."
+            "description": "Another instance was downloading; nothing ran."
           },
           "sources": {
             "type": "array",
