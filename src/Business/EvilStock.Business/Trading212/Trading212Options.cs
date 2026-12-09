@@ -2,9 +2,9 @@ namespace EvilBrains.EvilStock.Business.Trading212;
 
 /// <summary>
 /// Without the key and the secret the source is off. Blank counts as unset: compose's <c>${VAR:-}</c> hands over an
-/// empty string.
+/// empty string. A class, so no generated text prints the secret.
 /// </summary>
-public sealed record Trading212Options
+public sealed class Trading212Options
 {
     public const string Section = "EvilBrains:EvilStock:Trading212";
 

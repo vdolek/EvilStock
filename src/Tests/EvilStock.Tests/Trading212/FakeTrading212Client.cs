@@ -24,6 +24,13 @@ internal sealed class FakeTrading212Client : ITrading212Client
 
     public Exception? PositionsFailure { get; set; }
 
+    public Exception? PiesFailure { get; set; }
+
+    /// <summary>
+    /// Every page names the same next page.
+    /// </summary>
+    public bool Endless { get; set; }
+
     public List<string> PageRequests { get; } = [];
 
     public async Task<Trading212Summary> GetSummary(CancellationToken token)
@@ -37,7 +44,7 @@ internal sealed class FakeTrading212Client : ITrading212Client
     {
         await Task.CompletedTask;
 
-        return this.Pies.ConvertAll(static pie => new Trading212Pie(pie.Settings.Id));
+        return this.PiesFailure is { } failure ? throw failure : this.Pies.ConvertAll(static pie => new Trading212Pie(pie.Settings.Id));
     }
 
     public async Task<Trading212PieDetail> GetPie(long pieId, CancellationToken token)
@@ -75,7 +82,8 @@ internal sealed class FakeTrading212Client : ITrading212Client
             .Select(static item => JsonSerializer.SerializeToElement(item, item.GetType(), SourceJson.Options))
             .ToList();
 
-        var next = (index + 1) * this.PageSize < items.Count ? (index + 1).ToString(CultureInfo.InvariantCulture) : null;
+        var last = (index + 1) * this.PageSize >= items.Count;
+        var next = this.Endless || !last ? (this.Endless ? 1 : index + 1).ToString(CultureInfo.InvariantCulture) : null;
 
         return new Trading212Page<JsonElement>(page, next);
     }

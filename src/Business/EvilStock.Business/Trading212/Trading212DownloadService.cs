@@ -1,3 +1,4 @@
+using System.Net;
 using System.Text.Json;
 using EvilBrains.EvilStock.Api.Contract.Trading212;
 using EvilBrains.EvilStock.Business.ImportRuns;
@@ -26,6 +27,9 @@ internal sealed class Trading212DownloadService(
 {
     // A Pie's order fills its instruments within minutes; a younger fill waits, so the order is never split.
     private static readonly TimeSpan SettleTime = TimeSpan.FromMinutes(15);
+
+    // Far beyond any account's history; a source that pages on is broken.
+    private const int MaxPages = 10_000;
 
     public async Task DownloadTrading212(Trading212DownloadTrigger trigger, CancellationToken token)
     {
@@ -92,8 +96,9 @@ internal sealed class Trading212DownloadService(
 
     private static bool IsSourceFailure(Exception exception)
     {
-        // An unreachable or slow source, or an answer of another shape.
+        // An unreachable or slow source, or an answer of another shape or out of the stored ranges.
         return exception is HttpRequestException
+            or DbUpdateException
             or TaskCanceledException { InnerException: TimeoutException }
             or JsonException
             or FormatException
@@ -175,13 +180,13 @@ internal sealed class Trading212DownloadService(
         var pies = await this.ReadPies(warnings, token);
         var settled = clock.GetUtcNow() - SettleTime;
 
-        var orders = await ReadHistory<Trading212OrderItem>(
+        var orders = await this.ReadHistory<Trading212OrderItem>(
             "orders",
             item => item.Fill is not { } fill || known.Contains($"order:{fill.Id.ToString(CultureInfo.InvariantCulture)}"),
             token);
 
-        var dividends = await ReadHistory<Trading212Dividend>("dividends", item => known.Contains($"dividend:{item.Reference}"), token);
-        var transactions = await ReadHistory<Trading212CashTransaction>("transactions", item => known.Contains($"transaction:{item.Reference}"), token);
+        var dividends = await this.ReadHistory<Trading212Dividend>("dividends", item => known.Contains($"dividend:{item.Reference}"), token);
+        var transactions = await this.ReadHistory<Trading212CashTransaction>("transactions", item => known.Contains($"transaction:{item.Reference}"), token);
         var positions = await client.ListPositions(token);
 
         return new Trading212Read(
@@ -205,29 +210,36 @@ internal sealed class Trading212DownloadService(
             ],
             [.. transactions.Select(static item => item.Value)],
             orders.Exists(item => !item.Known && item.Value.Fill!.FilledAt > settled));
+    }
 
-        async Task<List<Trading212Item<T>>> ReadHistory<T>(string kind, Func<T, bool> isKnown, CancellationToken cancellation)
+    /// <summary>
+    /// A history from the newest until a page holds only stored items.
+    /// </summary>
+    private async Task<List<Trading212Item<T>>> ReadHistory<T>(string kind, Func<T, bool> isKnown, CancellationToken token)
+    {
+        var items = new List<Trading212Item<T>>();
+        var visited = new HashSet<string>(StringComparer.Ordinal);
+        string? next = null;
+
+        do
         {
-            var items = new List<Trading212Item<T>>();
-            string? next = null;
+            if (next is not null && (!visited.Add(next) || visited.Count > MaxPages))
+                throw new FormatException($"The {kind} history pages on without end.");
 
-            do
-            {
-                var page = await client.GetHistoryPage(kind, next, cancellation);
-                var pageItems = page.Items.Select(static element => new Trading212Item<T>(Deserialize<T>(element), element.GetRawText())).ToList();
+            var page = await client.GetHistoryPage(kind, next, token);
+            var pageItems = page.Items.Select(static element => new Trading212Item<T>(Deserialize<T>(element), element.GetRawText())).ToList();
 
-                foreach (var item in pageItems)
-                    items.Add(item with { Known = isKnown(item.Value) });
+            foreach (var item in pageItems)
+                items.Add(item with { Known = isKnown(item.Value) });
 
-                if (items.TakeLast(pageItems.Count).All(static item => item.Known))
-                    break;
+            if (items.TakeLast(pageItems.Count).All(static item => item.Known))
+                break;
 
-                next = page.NextPagePath;
-            }
-            while (next is not null);
-
-            return items;
+            next = page.NextPagePath;
         }
+        while (next is not null);
+
+        return items;
     }
 
     /// <summary>
@@ -245,9 +257,9 @@ internal sealed class Trading212DownloadService(
 
             return details;
         }
-        catch (HttpRequestException exception)
+        catch (HttpRequestException exception) when (exception.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
         {
-            warnings.Add($"Pies nejde načíst: {exception.GetType().Name}");
+            warnings.Add("Pies nejde načíst: klíč nemá oprávnění ke čtení Pies");
 
             return null;
         }

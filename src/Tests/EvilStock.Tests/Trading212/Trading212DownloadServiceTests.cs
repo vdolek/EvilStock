@@ -198,6 +198,35 @@ public class Trading212DownloadServiceTests
         Assert.That(await context.Portfolios.Where(static portfolio => portfolio.ExternalId == "7").Select(static portfolio => portfolio.Name).SingleAsync(), Is.EqualTo("Mimo Pies (7)"));
     }
 
+    [TestCase(HttpStatusCode.ServiceUnavailable, ImportOutcome.Failed)]
+    [TestCase(HttpStatusCode.TooManyRequests, ImportOutcome.Failed)]
+    [TestCase(HttpStatusCode.Forbidden, ImportOutcome.SucceededWithWarnings)]
+    public async Task OnlyAMissingPermissionLeavesThePiesOut(HttpStatusCode status, ImportOutcome outcome)
+    {
+        this.client.PiesFailure = new HttpRequestException("pies", inner: null, status);
+
+        await this.Download();
+
+        await using var context = TestDatabase.CreateContext(this.connectionString);
+
+        Assert.That(await context.ImportRuns.Select(static run => run.Outcome).SingleAsync(), Is.EqualTo(outcome), "a passing failure must not book the trades outside Pies for good");
+    }
+
+    [Test]
+    public async Task AHistoryPagingOnWithoutEndFailsTheRun()
+    {
+        this.client.PageSize = 1;
+        this.client.Endless = true;
+        this.client.Histories["transactions"].Add(new Trading212CashTransaction("d0", "DEPOSIT", 100, "CZK", new DateTimeOffset(2026, 2, 1, 9, 0, 0, TimeSpan.Zero)));
+
+        await this.Download();
+
+        await using var context = TestDatabase.CreateContext(this.connectionString);
+        var run = await context.ImportRuns.SingleAsync();
+
+        Assert.That(run.Error, Is.EqualTo(nameof(FormatException)));
+    }
+
     private async Task Download()
     {
         await using var context = TestDatabase.CreateContext(this.connectionString);

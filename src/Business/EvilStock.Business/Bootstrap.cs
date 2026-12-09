@@ -77,7 +77,8 @@ public static class Bootstrap
             http.Timeout = SourceTimeout;
             http.MaxResponseContentBufferSize = Trading212MaxResponse;
             http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Basic", credentials);
-        });
+        })
+            .ConfigurePrimaryHttpMessageHandler(static () => new SocketsHttpHandler { AllowAutoRedirect = false });
 
         return services;
     }
