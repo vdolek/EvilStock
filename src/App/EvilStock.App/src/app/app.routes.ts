@@ -16,8 +16,13 @@ export const routes: Routes = [
     children: [
       {
         path: '',
-        title: 'Pozdravy · EvilStock',
-        loadComponent: () => import('./pages/hello/hello').then((m) => m.Hello),
+        title: 'Přehled · EvilStock',
+        loadComponent: () => import('./pages/overview/overview').then((m) => m.Overview),
+      },
+      {
+        path: 'data',
+        title: 'Data · EvilStock',
+        loadComponent: () => import('./pages/data/data').then((m) => m.Data),
       },
       {
         path: 'settings',

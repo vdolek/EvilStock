@@ -1,0 +1,91 @@
+<app-card heading="Výsledek nahrání">
+  @if (saved(); as saved) {
+    <span cardActions class="finished numeric">{{ formatDateTime(saved.finished) }}</span>
+  }
+  @if (rejected(); as reason) {
+    <app-alert tone="error">
+      <span><strong>Soubor odmítnut, nic se neuložilo.</strong> {{ reason }}</span>
+    </app-alert>
+  } @else if (upload().kind === 'failed') {
+    <app-alert tone="error">Soubor se nepodařilo nahrát. Zkuste to znovu.</app-alert>
+  }
+
+  @if (saved(); as saved) {
+    <div class="result">
+      <app-alert tone="success">
+        <span
+          ><strong>Soubor uložen.</strong> Data účtu {{ saved.account }} jsou k {{ formatDate(saved.finished) }}.</span
+        >
+      </app-alert>
+
+      <div class="counts">
+        <app-stat-tile label="Nové transakce" [value]="formatCount(saved.item.newTransactions)" [compact]="true" />
+        <app-stat-tile
+          label="Už známé"
+          detail="přeskočeny"
+          [value]="formatCount(saved.item.knownTransactions)"
+          [compact]="true"
+        />
+        <app-stat-tile
+          label="Nová portfolia"
+          [value]="formatCount(saved.item.newPortfolios.length)"
+          [detail]="saved.item.newPortfolios.join(', ')"
+          [compact]="true"
+        />
+        <app-stat-tile
+          label="Nová aktiva"
+          [value]="formatCount(saved.item.newAssets.length)"
+          [detail]="saved.item.newAssets.join(', ')"
+          [compact]="true"
+        />
+      </div>
+
+      @if (saved.item.pairedTransfers > 0 || saved.item.unpairedTransfers.length > 0) {
+        <section class="transfers" aria-labelledby="transfers-heading">
+          <h3 id="transfers-heading"><app-icon name="arrows-left-right" />Přesuny</h3>
+          @if (saved.item.pairedTransfers > 0) {
+            <p class="paired">
+              <app-icon name="circle-check" />{{ saved.item.pairedTransfers }}
+              {{ plural(saved.item.pairedTransfers, 'přesun spárován', 'přesuny spárovány', 'přesunů spárováno') }}
+            </p>
+          }
+          @if (saved.item.unpairedTransfers.length > 0) {
+            <app-alert tone="warning">
+              <div class="unpaired">
+                <p>
+                  {{ saved.item.unpairedTransfers.length }}
+                  {{ plural(saved.item.unpairedTransfers.length, 'přesun čeká', 'přesuny čekají', 'přesunů čeká') }}
+                  na druhou stranu. Do spárování se odchod počítá jako výběr a příchod jako vklad.
+                </p>
+                <ul>
+                  @for (transfer of saved.item.unpairedTransfers; track $index) {
+                    <li>{{ describeTransfer(transfer) }}</li>
+                  }
+                </ul>
+              </div>
+              <button
+                appButton
+                type="button"
+                icon="upload"
+                variant="ghost"
+                [small]="true"
+                (click)="uploadAnother.emit()"
+              >
+                Nahrát druhý účet
+              </button>
+            </app-alert>
+          }
+        </section>
+      }
+
+      @for (symbol of saved.item.newAssetsWithoutPriceSource; track symbol) {
+        <app-alert tone="warning"
+          >Fond {{ symbol }} nemá zdroj ceny. Oceňuje se cenou vlastních nákupů a prodejů.</app-alert
+        >
+      }
+      @for (warning of saved.item.warnings; track $index) {
+        <app-alert tone="warning">{{ warning }}</app-alert>
+      }
+    </div>
+  }
+</app-card>

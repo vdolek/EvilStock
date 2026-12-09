@@ -16,6 +16,8 @@ Předlohy jsou statické a data v nich jsou smyšlená. Otevři je v prohlíže�
 | [`zmena-hesla.html`](zmena-hesla.html) | Nastavení se změnou hesla, lišta s uživatelem a odhlášením |
 | [`zmena-hesla-mobil.html`](zmena-hesla-mobil.html) | Změna hesla na mobilu s chybou současného hesla a spodní navigací |
 | [`spodni-menu-mobil.html`](spodni-menu-mobil.html) | Spodní navigace na mobilu |
+| [`data.html`](data.html) | Data: nahrání exportu Portu s výsledkem a chybou, ceny a kurzy, poslední běhy |
+| [`data-mobil.html`](data-mobil.html) | Data na mobilu |
 
 Zdrojem předloh je návrhové plátno v Claude; tyhle soubory jsou jeho vyexportovaná podoba.
 Změna vzhledu vymění předlohu celou a upraví SDD-002 ve stejném pull requestu. Obsah stránek

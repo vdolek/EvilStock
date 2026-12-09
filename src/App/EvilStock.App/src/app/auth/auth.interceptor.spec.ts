@@ -4,7 +4,7 @@ import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { GreetingsService } from '../api/generated';
+import { AccountsService } from '../api/generated';
 import { authInterceptor } from './auth.interceptor';
 import { Session } from './session';
 
@@ -21,7 +21,7 @@ function setup() {
       provideRouter([{ path: '**', component: Blank }]),
     ],
   });
-  return { greetings: TestBed.inject(GreetingsService), controller: TestBed.inject(HttpTestingController) };
+  return { accounts: TestBed.inject(AccountsService), controller: TestBed.inject(HttpTestingController) };
 }
 
 function flush(controller: HttpTestingController, url: string, status: number, body: object | null = null) {
@@ -30,12 +30,12 @@ function flush(controller: HttpTestingController, url: string, status: number, b
 
 describe('authInterceptor', () => {
   it('refreshes an expired session once and repeats the request', async () => {
-    const { greetings, controller } = setup();
-    const result = firstValueFrom(greetings.listGreetings());
+    const { accounts, controller } = setup();
+    const result = firstValueFrom(accounts.listAccounts());
 
-    flush(controller, '/api/greetings', 401);
+    flush(controller, '/api/accounts', 401);
     flush(controller, '/api/auth/refresh', 200, user);
-    flush(controller, '/api/greetings', 200, []);
+    flush(controller, '/api/accounts', 200, []);
 
     expect(await result).toEqual([]);
     expect(TestBed.inject(Session).user()).toEqual(user);
@@ -43,57 +43,57 @@ describe('authInterceptor', () => {
   });
 
   it('shares one refresh among requests that fail together', async () => {
-    const { greetings, controller } = setup();
+    const { accounts, controller } = setup();
     const results = Promise.all([
-      firstValueFrom(greetings.listGreetings()),
-      firstValueFrom(greetings.createGreeting({ text: 'Ahoj' })),
+      firstValueFrom(accounts.listAccounts()),
+      firstValueFrom(accounts.createAccount({ platform: 'Portu', name: 'Klasický' })),
     ]);
 
-    controller.match('/api/greetings').forEach((request) => {
+    controller.match('/api/accounts').forEach((request) => {
       request.flush(null, { status: 401, statusText: '401' });
     });
     flush(controller, '/api/auth/refresh', 200, user);
-    const [list, create] = controller.match('/api/greetings');
+    const [list, create] = controller.match('/api/accounts');
     list.flush([]);
-    create.flush({ text: 'Ahoj' });
+    create.flush({ name: 'Klasický' });
 
-    expect(await results).toEqual([[], { text: 'Ahoj' }]);
+    expect(await results).toEqual([[], { name: 'Klasický' }]);
     controller.verify();
   });
 
   it('repeats the request when another tab rotated the session first', async () => {
-    const { greetings, controller } = setup();
-    const result = firstValueFrom(greetings.listGreetings());
+    const { accounts, controller } = setup();
+    const result = firstValueFrom(accounts.listAccounts());
 
-    flush(controller, '/api/greetings', 401);
+    flush(controller, '/api/accounts', 401);
     flush(controller, '/api/auth/refresh', 409);
-    flush(controller, '/api/greetings', 200, []);
+    flush(controller, '/api/accounts', 200, []);
 
     expect(await result).toEqual([]);
     controller.verify();
   });
 
   it('refreshes again when the cookie of the tab that won the refresh had not arrived yet', async () => {
-    const { greetings, controller } = setup();
-    const result = firstValueFrom(greetings.listGreetings());
+    const { accounts, controller } = setup();
+    const result = firstValueFrom(accounts.listAccounts());
 
-    flush(controller, '/api/greetings', 401);
+    flush(controller, '/api/accounts', 401);
     flush(controller, '/api/auth/refresh', 409);
-    flush(controller, '/api/greetings', 401);
+    flush(controller, '/api/accounts', 401);
     flush(controller, '/api/auth/refresh', 200, user);
-    flush(controller, '/api/greetings', 200, []);
+    flush(controller, '/api/accounts', 200, []);
 
     expect(await result).toEqual([]);
     controller.verify();
   });
 
   it('gives up when the repeated request is refused after a refresh', async () => {
-    const { greetings, controller } = setup();
-    const result = firstValueFrom(greetings.listGreetings());
+    const { accounts, controller } = setup();
+    const result = firstValueFrom(accounts.listAccounts());
 
-    flush(controller, '/api/greetings', 401);
+    flush(controller, '/api/accounts', 401);
     flush(controller, '/api/auth/refresh', 200, user);
-    flush(controller, '/api/greetings', 401);
+    flush(controller, '/api/accounts', 401);
 
     await expect(result).rejects.toMatchObject({ status: 401 });
     expect(TestBed.inject(Session).user()).toBeNull();
@@ -101,7 +101,7 @@ describe('authInterceptor', () => {
   });
 
   it('opens the sign-in page with the way back when the session ended', async () => {
-    const { greetings, controller } = setup();
+    const { accounts, controller } = setup();
     const router = TestBed.inject(Router);
     await router.navigateByUrl('/settings');
     const session = TestBed.inject(Session);
@@ -109,8 +109,8 @@ describe('authInterceptor', () => {
     flush(controller, '/api/auth/me', 200, user);
     await signedIn;
 
-    const result = firstValueFrom(greetings.listGreetings());
-    flush(controller, '/api/greetings', 401);
+    const result = firstValueFrom(accounts.listAccounts());
+    flush(controller, '/api/accounts', 401);
     flush(controller, '/api/auth/refresh', 401);
 
     await expect(result).rejects.toMatchObject({ status: 401 });

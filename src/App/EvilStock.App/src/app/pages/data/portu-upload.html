@@ -1,0 +1,130 @@
+<app-card heading="Nahrát export Portu" icon="upload" subtitle="Portfolia a fondy se založí podle souboru">
+  <div class="fields">
+    <app-field
+      for="portu-account"
+      label="Účet"
+      [required]="true"
+      [error]="
+        form.accountId().touched() && form.accountId().invalid() ? form.accountId().errors()[0]?.message : undefined
+      "
+    >
+      <div class="account">
+        <app-select class="account-select" icon="wallet">
+          <select
+            #accountSelect
+            id="portu-account"
+            [formField]="form.accountId"
+            [attr.aria-invalid]="form.accountId().touched() && form.accountId().invalid()"
+            [attr.aria-describedby]="
+              form.accountId().touched() && form.accountId().invalid() ? 'portu-account-message' : null
+            "
+          >
+            @if (portuAccounts().length === 0) {
+              <option value="">Nejdřív založte účet</option>
+            }
+            @for (account of portuAccounts(); track account.id) {
+              <option [value]="account.id">{{ accountLabel(account) }}</option>
+            }
+          </select>
+        </app-select>
+        <button
+          appButton
+          type="button"
+          icon="plus"
+          aria-label="Nový účet"
+          [collapseOnMobile]="true"
+          [attr.aria-expanded]="addingAccount()"
+          aria-controls="new-account"
+          (click)="addingAccount.set(!addingAccount())"
+        >
+          <span class="collapsible">Nový účet</span>
+        </button>
+      </div>
+    </app-field>
+
+    @if (accounts.error()) {
+      <app-alert tone="error">
+        Účty se nepodařilo načíst.
+        <button appButton type="button" icon="refresh" variant="ghost" [small]="true" (click)="accounts.reload()">
+          Zkusit znovu
+        </button>
+      </app-alert>
+    }
+  </div>
+
+  @if (addingAccount()) {
+    <form id="new-account" class="new-account" [formRoot]="accountForm">
+      <app-field
+        for="account-name"
+        label="Název nového účtu Portu"
+        [required]="true"
+        [error]="
+          accountForm.name().touched() && accountForm.name().invalid()
+            ? accountForm.name().errors()[0]?.message
+            : undefined
+        "
+      >
+        <app-input-frame icon="wallet">
+          <input
+            id="account-name"
+            type="text"
+            autocomplete="off"
+            [formField]="accountForm.name"
+            [attr.aria-invalid]="accountForm.name().touched() && accountForm.name().invalid()"
+            [attr.aria-describedby]="
+              accountForm.name().touched() && accountForm.name().invalid() ? 'account-name-message' : null
+            "
+          />
+        </app-input-frame>
+      </app-field>
+      <div class="new-account-actions">
+        <button
+          appButton
+          type="submit"
+          variant="primary"
+          icon="plus"
+          [small]="true"
+          [busy]="accountForm().submitting()"
+          [disabled]="accountForm().submitting()"
+        >
+          Založit účet
+        </button>
+        <button appButton type="button" variant="ghost" icon="x" [small]="true" (click)="addingAccount.set(false)">
+          Zrušit
+        </button>
+      </div>
+    </form>
+  }
+
+  <form class="fields" [formRoot]="form">
+    <app-field for="portu-file" label="Soubor" [required]="true">
+      <app-file-drop
+        inputId="portu-file"
+        accept=".csv,text/csv"
+        dropText="Přetáhněte sem export transakcí z Portu"
+        pickText="Vyberte export transakcí z Portu"
+        hint="CSV za jeden účet, nejvýš 5 MB. Opakované nahrání nic nezdvojí."
+        [maxBytes]="maxFileBytes"
+        [file]="form.file().value() ?? undefined"
+        [error]="form.file().touched() && form.file().invalid() ? form.file().errors()[0]?.message : undefined"
+        (fileChange)="chooseFile($event)"
+      />
+    </app-field>
+
+    <button
+      appButton
+      class="submit"
+      type="submit"
+      variant="primary"
+      icon="upload"
+      [busy]="form().submitting()"
+      [disabled]="form().submitting()"
+    >
+      Nahrát
+    </button>
+  </form>
+</app-card>
+
+@if (upload(); as upload) {
+  <app-upload-result [upload]="upload" (uploadAnother)="uploadAnother()" />
+}

@@ -1,0 +1,61 @@
+<div class="page">
+  <app-page-header heading="Data" subtitle="Nahrání exportů a stahování cen." />
+
+  <div class="columns">
+    <app-portu-upload class="main" (uploaded)="runs.reload()" />
+    <app-price-sources class="side" (downloaded)="runs.reload()" />
+  </div>
+
+  <app-card heading="Poslední běhy" icon="list" [flush]="true">
+    <button
+      cardActions
+      appButton
+      type="button"
+      variant="ghost"
+      icon="refresh"
+      [small]="true"
+      [busy]="runs.isLoading()"
+      (click)="runs.reload()"
+    >
+      Obnovit
+    </button>
+
+    @if (runs.error()) {
+      <app-alert class="runs-problem" tone="error">
+        Poslední běhy se nepodařilo načíst.
+        <button appButton type="button" icon="refresh" variant="ghost" [small]="true" (click)="runs.reload()">
+          Zkusit znovu
+        </button>
+      </app-alert>
+    } @else if (runs.hasValue()) {
+      @if (runs.value().length === 0) {
+        <app-empty-state icon="list" text="Zatím neproběhlo žádné nahrání ani stažení." />
+      } @else {
+        <table appDataList class="runs" aria-label="Poslední běhy">
+          <thead>
+            <tr>
+              <th scope="col">Čas</th>
+              <th scope="col">Zdroj</th>
+              <th scope="col">Výsledek</th>
+              <th scope="col" class="end">Nové řádky</th>
+              <th scope="col">Poznámka</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (run of runs.value(); track run.id) {
+              <tr>
+                <td class="time numeric">{{ formatDateTime(run.started) }}</td>
+                <th scope="row" class="source">{{ sourceLabel(run) }}</th>
+                <td class="outcome">
+                  <app-badge [tone]="outcomeLabel(run).tone">{{ outcomeLabel(run).text }}</app-badge>
+                </td>
+                <td class="rows end numeric">{{ formatCount(run.newRows) }}</td>
+                <td class="note">{{ runNote(run) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    }
+  </app-card>
+</div>

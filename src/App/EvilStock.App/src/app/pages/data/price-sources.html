@@ -1,0 +1,69 @@
+<app-card heading="Ceny a kurzy" icon="coins" [subtitle]="subtitle()">
+  @if (state.error()) {
+    <app-alert tone="error">
+      Stav cen se nepodařilo načíst.
+      <button appButton type="button" icon="refresh" variant="ghost" [small]="true" (click)="state.reload()">
+        Zkusit znovu
+      </button>
+    </app-alert>
+  } @else if (state.hasValue()) {
+    <ul class="sources">
+      @for (source of state.value().sources; track source.source) {
+        <li class="source">
+          <div class="source-head">
+            <div class="source-name">
+              <strong>{{ sourceName(source) }}</strong>
+              <span class="scope">{{ sourceScope(source) }}</span>
+            </div>
+            @if (source.lastRun; as run) {
+              <app-badge [tone]="outcomeLabel(run).tone">{{ outcomeLabel(run).text }}</app-badge>
+            }
+          </div>
+          @if (source.lastRun; as run) {
+            <p class="run">
+              <app-icon name="clock" /><span class="numeric">{{ formatDateTime(run.finished) }}</span>
+              <span>{{ newRows(run.newRows) }}</span>
+            </p>
+            @if (runNote(run); as note) {
+              <p class="note" [class.problem]="run.outcome !== 'Succeeded'">
+                <app-icon name="alert-triangle" />{{ note }}
+              </p>
+            }
+          } @else {
+            <p class="run"><app-icon name="clock" />Zatím nestaženo</p>
+          }
+        </li>
+      }
+    </ul>
+
+    <div class="next">
+      @if (state.value().nextDownload; as next) {
+        <p class="run">
+          <app-icon name="clock" />Další stažení ve <span class="numeric">{{ formatTime(next) }}</span>
+        </p>
+      }
+      <button
+        appButton
+        class="download"
+        type="button"
+        variant="primary"
+        icon="download"
+        [busy]="downloading()"
+        [disabled]="downloading()"
+        (click)="download()"
+      >
+        {{ downloading() ? 'Stahuji…' : 'Stáhnout teď' }}
+      </button>
+      @switch (outcome()) {
+        @case ('skipped') {
+          <app-alert tone="info">Právě běží jiné stažení. Výsledek uvidíte za chvíli v posledních bězích.</app-alert>
+        }
+        @case ('failed') {
+          <app-alert tone="error">Stažení se nepodařilo spustit. Zkuste to znovu.</app-alert>
+        }
+      }
+    </div>
+  } @else {
+    <p class="loading" role="status">Načítám stav cen…</p>
+  }
+</app-card>

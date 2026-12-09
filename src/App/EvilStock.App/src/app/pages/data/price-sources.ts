@@ -1,0 +1,73 @@
+import { Component, computed, inject, output, signal } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+import { PriceDownloadsService, getPriceDownloadStateResource } from '../../api/generated';
+import type { PriceSourceStateItem } from '../../api/generated/model';
+import { DataSource } from '../../api/generated/model';
+import { Alert } from '../../ui/alert/alert';
+import { Badge } from '../../ui/badge/badge';
+import { Button } from '../../ui/button/button';
+import { Card } from '../../ui/card/card';
+import { Icon } from '../../ui/icon/icon';
+import { formatCount, formatDateTime, formatTime, plural } from '../../ui/format';
+import { outcomeLabel, runNote } from './run-labels';
+
+type DownloadOutcome = 'skipped' | 'failed';
+
+@Component({
+  selector: 'app-price-sources',
+  imports: [Alert, Badge, Button, Card, Icon],
+  templateUrl: './price-sources.html',
+  styleUrl: './price-sources.css',
+})
+export class PriceSources {
+  private readonly downloads = inject(PriceDownloadsService);
+
+  /** After every download that reached the server. */
+  readonly downloaded = output();
+
+  protected readonly state = getPriceDownloadStateResource();
+  protected readonly downloading = signal(false);
+  protected readonly outcome = signal<DownloadOutcome | undefined>(undefined);
+
+  protected readonly subtitle = computed(() => {
+    const minutes = this.state.hasValue() ? this.state.value().intervalMinutes : undefined;
+    if (minutes === undefined) return undefined;
+    if (minutes === null) return 'Stahují se jen ručně';
+    return minutes === 60 ? 'Stahují se samy každou hodinu' : `Stahují se samy každých ${formatCount(minutes)} minut`;
+  });
+
+  protected readonly outcomeLabel = outcomeLabel;
+  protected readonly runNote = runNote;
+  protected readonly formatDateTime = formatDateTime;
+  protected readonly formatTime = formatTime;
+
+  protected async download(): Promise<void> {
+    this.downloading.set(true);
+    this.outcome.set(undefined);
+    try {
+      const item = await firstValueFrom(this.downloads.createPriceDownload());
+      if (item.skipped) this.outcome.set('skipped');
+      this.state.reload();
+      this.downloaded.emit();
+    } catch {
+      this.outcome.set('failed');
+    } finally {
+      this.downloading.set(false);
+    }
+  }
+
+  protected sourceName(source: PriceSourceStateItem): string {
+    return source.source === DataSource.Cnb ? 'ČNB' : 'Yahoo Finance';
+  }
+
+  protected sourceScope(source: PriceSourceStateItem): string {
+    const count = source.assetCount;
+    return source.source === DataSource.Cnb
+      ? `Kurzy ${formatCount(count)} ${plural(count, 'měny', 'měn', 'měn')}`
+      : `Ceny ${formatCount(count)} ${plural(count, 'aktiva', 'aktiv', 'aktiv')}`;
+  }
+
+  protected newRows(count: number): string {
+    return `${formatCount(count)} ${plural(count, 'nový řádek', 'nové řádky', 'nových řádků')}`;
+  }
+}

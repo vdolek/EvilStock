@@ -1,0 +1,21 @@
+:host {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+app-icon {
+  position: absolute;
+  pointer-events: none;
+  color: var(--color-icon);
+}
+
+.lead {
+  left: var(--space-3);
+  --icon-size: var(--icon-size-large);
+}
+
+.chevron {
+  right: var(--space-3);
+}

@@ -10,6 +10,7 @@
   --color-border: #222a39;
   --color-border-strong: #2a3344;
   --color-divider: #1b2230;
+  --color-border-dashed: #3a4458;
 
   --color-text: #e7ecf3;
   --color-text-secondary: #b7c0ce;
@@ -80,6 +81,7 @@
 
   --radius-small: 0.4375rem;
   --radius-control: 0.625rem;
+  --radius-drop: 0.75rem;
   --radius-card: 0.875rem;
   --radius-pill: 999px;
   --border-width: 1px;
@@ -100,9 +102,13 @@
   --brand-mark-size: 1.875rem;
   --brand-mark-size-large: 2.75rem;
   --empty-mark-size: 2.75rem;
+  --card-mark-size: 2.25rem;
+  --badge-height: 1.5rem;
   --content-width: 72rem;
   --sign-in-width: 25rem;
   --form-width: 35rem;
+  --column-main: 35rem;
+  --column-side: 21rem;
   --grid-size: 3rem;
   --input-min-width: 16rem;
 

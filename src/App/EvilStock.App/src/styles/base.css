@@ -122,3 +122,11 @@ app-input-frame input:focus-visible {
     animation: none;
   }
 }
+
+/* The select inside app-select leaves room for its icon and chevron. */
+app-select > select {
+  appearance: none;
+  padding-right: calc(var(--space-3) * 2 + var(--icon-size));
+  padding-left: calc(var(--space-3) * 2 + var(--icon-size-large));
+  cursor: pointer;
+}

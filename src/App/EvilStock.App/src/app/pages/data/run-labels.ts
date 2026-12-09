@@ -1,0 +1,38 @@
+import type { ImportRunItem } from '../../api/generated/model';
+import { DataSource, ImportOutcome } from '../../api/generated/model';
+import type { BadgeTone } from '../../ui/badge/badge';
+
+export interface OutcomeLabel {
+  tone: BadgeTone;
+  text: string;
+}
+
+/** The badge of a run: an upload the server refused is Odmítnuto, a download that failed Selhalo. */
+export function outcomeLabel(run: ImportRunItem): OutcomeLabel {
+  switch (run.outcome) {
+    case ImportOutcome.Succeeded:
+      return { tone: 'success', text: 'V pořádku' };
+    case ImportOutcome.SucceededWithWarnings:
+      return { tone: 'warning', text: 'S varováním' };
+    case ImportOutcome.Failed:
+      return { tone: 'error', text: run.source === DataSource.Portu ? 'Odmítnuto' : 'Selhalo' };
+  }
+}
+
+export function sourceLabel(run: ImportRunItem): string {
+  switch (run.source) {
+    case DataSource.Cnb:
+      return 'ČNB';
+    case DataSource.Yahoo:
+      return 'Yahoo Finance';
+    case DataSource.Portu:
+      return run.accountName ? `Portu · ${run.accountName}` : 'Portu';
+  }
+}
+
+/** The error of a run, or its warnings; a download keeps only the type of its error, so it gets a sentence. */
+export function runNote(run: ImportRunItem): string {
+  if (run.error) return run.source === DataSource.Portu ? run.error : 'Zdroj neodpověděl nebo odpověděl nečekaně.';
+  const [first = '', ...rest] = run.warnings;
+  return rest.length === 0 ? first : `${first} (a ${String(rest.length)} další)`;
+}

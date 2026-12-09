@@ -1,14 +1,30 @@
 import { Component, input } from '@angular/core';
+import { Icon } from '../icon/icon';
+import { IconName } from '../icon/icons';
 
 let nextCardId = 0;
 
-/** A surface; with a heading it is a named region, and `[cardActions]` content sits right of the heading. */
+/**
+ * A surface; with a heading it is a named region, with an optional icon and subtitle beside the heading, and
+ * `[cardActions]` content sits right of the heading.
+ */
 @Component({
   selector: 'app-card',
+  imports: [Icon],
   template: `
     @if (heading(); as heading) {
       <header class="header">
-        <h2 [id]="headingId">{{ heading }}</h2>
+        <div class="title">
+          @if (icon(); as icon) {
+            <span class="mark"><app-icon [name]="icon" /></span>
+          }
+          <div class="titles">
+            <h2 [id]="headingId">{{ heading }}</h2>
+            @if (subtitle(); as subtitle) {
+              <p class="subtitle">{{ subtitle }}</p>
+            }
+          </div>
+        </div>
         <div class="actions"><ng-content select="[cardActions]" /></div>
       </header>
     }
@@ -22,6 +38,8 @@ let nextCardId = 0;
 })
 export class Card {
   readonly heading = input<string>();
+  readonly icon = input<IconName>();
+  readonly subtitle = input<string>();
   /** The body without padding, for rows that reach the edges. */
   readonly flush = input(false);
 

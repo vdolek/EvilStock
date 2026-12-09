@@ -1,0 +1,32 @@
+:host {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--badge-height);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-semibold);
+  white-space: nowrap;
+  --icon-size: var(--icon-size-small);
+}
+
+:host(.success) {
+  background: var(--color-gain-background);
+  color: var(--color-gain);
+}
+
+:host(.warning) {
+  background: var(--color-warning-background);
+  color: var(--color-warning);
+}
+
+:host(.error) {
+  background: var(--color-loss-background);
+  color: var(--color-loss);
+}
+
+:host(.info) {
+  background: var(--color-info-background);
+  color: var(--color-info);
+}
