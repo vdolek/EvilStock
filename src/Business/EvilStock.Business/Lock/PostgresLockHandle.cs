@@ -1,6 +1,7 @@
+using EvilBrains.EvilStock.Data;
 using Microsoft.EntityFrameworkCore;
 
-namespace EvilBrains.EvilStock.Data.Locks;
+namespace EvilBrains.EvilStock.Business.Lock;
 
 internal sealed class PostgresLockHandle(ApplicationDbContext dbContext, int applicationKey, int lockKey) : IAsyncDisposable
 {

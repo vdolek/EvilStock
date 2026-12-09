@@ -1,6 +1,7 @@
-using EvilBrains.EvilStock.Data.Locks;
+using EvilBrains.EvilStock.Business.Lock;
+using EvilBrains.EvilStock.Tests.Data;
 
-namespace EvilBrains.EvilStock.Tests.Data;
+namespace EvilBrains.EvilStock.Tests.Lock;
 
 public class DistributedLockTests
 {
