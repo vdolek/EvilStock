@@ -64,6 +64,7 @@ public class PriceDownloadServiceTests
     {
         await using var context = TestDatabase.CreateContext(this.connectionString);
         await context.Prices.ExecuteDeleteAsync();
+        await context.Splits.ExecuteDeleteAsync();
         await context.ImportRuns.ExecuteDeleteAsync();
         await context.Transactions.Where(static transaction => transaction.Entries.Any(static entry => entry.Asset!.Kind == AssetKind.Stock)).ExecuteDeleteAsync();
         await context.Assets.Where(static asset => asset.Kind == AssetKind.Stock).ExecuteDeleteAsync();
@@ -259,13 +260,20 @@ public class PriceDownloadServiceTests
     }
 
     [Test]
-    public async Task ASplitInTheRangeIsAWarning()
+    public async Task ASplitInTheRangeIsStoredAndAWarning()
     {
-        this.yahoo.Charts[FundSymbol] = Chart("EUR", 25) with { Splits = [new StockSplit(Today, 2)] };
+        this.yahoo.Charts[FundSymbol] = Chart("EUR", 25) with { Splits = [new StockSplit(Today, 2), new StockSplit(Today, 2)] };
 
         var item = await this.Download();
 
-        Assert.That(item.Sources.Single(static source => source.Source == DataSource.Yahoo).Warnings, Is.EqualTo([$"{FundSymbol}: dělení akcií 2026-03-11 v poměru 2"]));
+        await using var context = TestDatabase.CreateContext(this.connectionString);
+        var split = await context.Splits.SingleAsync();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(item.Sources.Single(static source => source.Source == DataSource.Yahoo).Warnings, Is.EqualTo([$"{FundSymbol}: dělení akcií 2026-03-11 v poměru 2"]));
+            Assert.That(new { split.AssetId, split.Day, split.Ratio }, Is.EqualTo(new { AssetId = this.fundId, Day = Today, Ratio = 2m }));
+        }
     }
 
     [Test]

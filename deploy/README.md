@@ -44,9 +44,12 @@ Settings come from `appsettings.json`, overridden by environment variables with 
 - `Auth__Jwt__AccessTokenExpiration`, `Auth__RefreshToken__*`, `Auth__Lockout__*` — the sign-in lifetimes and the lockout; `appsettings.json` holds the defaults.
 - `Downloads__Enabled` (default `true`), `Downloads__Interval` (default `01:00:00`, a minute to an hour) — the background download of rates and prices. Every replica checks each minute, from a minute after the start, and downloads once the last download of any replica or a manual one started an interval ago; a PostgreSQL session advisory lock lets one download at a time. A connection pooler in front of PostgreSQL runs in session mode.
 
+- `Trading212__ApiKey`, `Trading212__ApiSecret` (no default, secret) — the API key of the Trading 212 Invest account; without both the download is off. The key needs only the read permissions `account`, `history:orders`, `history:dividends`, `history:transactions`, `metadata`, `portfolio` and `pies:read`, never `orders:execute` or `pies:write`, and is restricted to the server's IP address. It is created in the Trading 212 app under Settings → API (Beta).
+- `Trading212__BaseUrl` (default `https://live.trading212.com/`, or `https://demo.trading212.com/`), `Trading212__AccountName` (default `Invest`), `Trading212__CashPortfolioName` (default `Mimo Pies`), `Trading212__Interval` (default `01:00:00`, 15 minutes to a day) — the account and portfolio names the download creates, and how often it runs. Every replica checks each minute and downloads once the last run started an interval ago, under its own advisory lock; a manual download starts within a minute.
+
 ## Outbound access
 
-The container reaches `https://api.cnb.cz` for exchange rates and `https://query1.finance.yahoo.com` for prices.
+The container reaches `https://api.cnb.cz` for exchange rates, `https://query1.finance.yahoo.com` for prices, and `https://live.trading212.com` for the Trading 212 account.
 
 ## Reverse proxy
 

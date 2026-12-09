@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261209205119_UnadjustedPrices";
+    public override string LastMigrationId => "20261209220854_UnstoredItems";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -240,12 +240,19 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp with time zone")
                     .HasDefaultValueSql("now()");
 
+                b.Property<string>("ExternalId")
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)");
+
                 b.Property<string>("Name")
                     .IsRequired()
                     .HasMaxLength(100)
                     .HasColumnType("character varying(100)");
 
                 b.HasKey("Id");
+
+                b.HasIndex("AccountId", "ExternalId")
+                    .IsUnique();
 
                 b.HasIndex("AccountId", "Name")
                     .IsUnique();
@@ -285,6 +292,14 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<int>("Line")
                     .HasColumnType("integer");
+
+                b.Property<string>("SourceKey")
+                    .HasMaxLength(80)
+                    .HasColumnType("character varying(80)");
+
+                b.Property<string>("UnstoredWarning")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)");
 
                 b.HasKey("Id");
 
@@ -345,6 +360,23 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("UserId");
 
                 b.ToTable("RefreshTokens");
+            });
+
+        modelBuilder.Entity("EvilBrains.EvilStock.Data.Entities.Split", b =>
+            {
+                b.Property<Guid>("AssetId")
+                    .HasColumnType("uuid");
+
+                b.Property<DateOnly>("Day")
+                    .HasColumnType("date");
+
+                b.Property<decimal>("Ratio")
+                    .HasPrecision(38, 18)
+                    .HasColumnType("numeric(38,18)");
+
+                b.HasKey("AssetId", "Day");
+
+                b.ToTable("Splits");
             });
 
         modelBuilder.Entity("EvilBrains.EvilStock.Data.Entities.Transaction", b =>
@@ -503,6 +535,17 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
 
                 b.Navigation("User");
+            });
+
+        modelBuilder.Entity("EvilBrains.EvilStock.Data.Entities.Split", b =>
+            {
+                b.HasOne("EvilBrains.EvilStock.Data.Entities.Asset", "Asset")
+                    .WithMany()
+                    .HasForeignKey("AssetId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Asset");
             });
 
         modelBuilder.Entity("EvilBrains.EvilStock.Data.Entities.Transaction", b =>

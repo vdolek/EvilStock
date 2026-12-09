@@ -7,4 +7,6 @@ public enum DataSource
     Yahoo = 2,
 
     Portu = 3,
+
+    Trading212 = 4,
 }

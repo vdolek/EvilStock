@@ -155,6 +155,21 @@ public class ImportRunServiceTests
     }
 
     [Test]
+    public async Task ADownloadIsNotDeletable()
+    {
+        var accountId = await this.CreateAccount("Invest");
+        await using var context = TestDatabase.CreateContext(this.connectionString);
+        var run = new ImportRun { Source = DataSource.Trading212, AccountId = accountId, Started = DateTime.UtcNow, Finished = DateTime.UtcNow, Outcome = ImportOutcome.Succeeded, NewRows = 1 };
+
+        context.ImportRuns.Add(run);
+        await context.SaveChangesAsync();
+
+        var outcome = await this.Service().DeleteImportRun(run.Id, CancellationToken.None);
+
+        Assert.That(outcome, Is.EqualTo(ImportRunDeleteOutcome.NotDeletable));
+    }
+
+    [Test]
     public async Task DeletingAnUploadUnpairsTheTransfersOfAnotherAccount()
     {
         var classicId = await this.CreateAccount("Classic");

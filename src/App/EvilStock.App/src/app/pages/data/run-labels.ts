@@ -32,6 +32,8 @@ export function sourceLabel(run: ImportRunItem): string {
       return 'Yahoo Finance';
     case DataSource.Portu:
       return run.accountName ? `Portu · ${run.accountName}` : 'Portu';
+    case DataSource.Trading212:
+      return run.accountName ? `Trading 212 · ${run.accountName}` : 'Trading 212';
   }
 }
 

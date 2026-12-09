@@ -12,7 +12,7 @@ public sealed record ImportRunItem
     public required DataSource Source { get; init; }
 
     /// <summary>
-    /// The account of an uploaded file; a download has none.
+    /// The account the run brought transactions into; a price download has none.
     /// </summary>
     public Guid? AccountId { get; init; }
 

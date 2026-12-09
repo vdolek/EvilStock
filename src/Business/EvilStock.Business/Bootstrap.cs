@@ -1,3 +1,5 @@
+using System.Net.Http.Headers;
+using System.Text;
 using EvilBrains.EvilStock.Business.Accounts;
 using EvilBrains.EvilStock.Business.Auth;
 using EvilBrains.EvilStock.Business.ImportRuns;
@@ -7,6 +9,7 @@ using EvilBrains.EvilStock.Business.Portu;
 using EvilBrains.EvilStock.Business.Prices;
 using EvilBrains.EvilStock.Business.Prices.Cnb;
 using EvilBrains.EvilStock.Business.Prices.Yahoo;
+using EvilBrains.EvilStock.Business.Trading212;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
@@ -15,6 +18,8 @@ namespace EvilBrains.EvilStock.Business;
 public static class Bootstrap
 {
     private const int SourceMaxResponse = 10 * 1024 * 1024;
+
+    private const int Trading212MaxResponse = 32 * 1024 * 1024;
 
     private static readonly TimeSpan SourceTimeout = TimeSpan.FromSeconds(30);
 
@@ -28,6 +33,13 @@ public static class Bootstrap
 
         services.AddScoped<IDistributedLock, PostgresDistributedLock>();
         services.AddSingleton<PriceDownloadSignal>();
+        services.AddSingleton<Trading212DownloadSignal>();
+
+        services
+            .AddOptions<Trading212Options>()
+            .BindConfiguration(Trading212Options.Section, static options => options.ErrorOnUnknownConfiguration = true);
+
+        services.AddSingleton<IValidateOptions<Trading212Options>, Trading212OptionsValidator>();
 
         services.AddScoped<IAccountService, AccountService>();
         services.AddScoped<IAuthService, AuthService>();
@@ -36,6 +48,8 @@ public static class Bootstrap
         services.AddScoped<IPortuImportService, PortuImportService>();
         services.AddScoped<PortuTransferPairing>();
         services.AddScoped<IPriceDownloadService, PriceDownloadService>();
+        services.AddScoped<ITrading212DownloadService, Trading212DownloadService>();
+        services.AddScoped<Trading212Store>();
 
         services.AddHttpClient<ICnbClient, CnbClient>(static http =>
         {
@@ -53,11 +67,24 @@ public static class Bootstrap
             http.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0");
         });
 
+        // Only the configured host gets the key; the answers are read in full, the instruments run to megabytes.
+        services.AddHttpClient<ITrading212Client, Trading212Client>(static (provider, http) =>
+        {
+            var settings = provider.GetRequiredService<IOptions<Trading212Options>>().Value;
+            var credentials = Convert.ToBase64String(Encoding.UTF8.GetBytes($"{settings.ApiKey}:{settings.ApiSecret}"));
+
+            http.BaseAddress = settings.BaseUrl;
+            http.Timeout = SourceTimeout;
+            http.MaxResponseContentBufferSize = Trading212MaxResponse;
+            http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Basic", credentials);
+        })
+            .ConfigurePrimaryHttpMessageHandler(static () => new SocketsHttpHandler { AllowAutoRedirect = false });
+
         return services;
     }
 
     /// <summary>
-    /// The background download; the build-time OpenAPI generation leaves it out.
+    /// The background downloads; the build-time OpenAPI generation leaves it out.
     /// </summary>
     public static IServiceCollection AddEvilStockPriceDownloads(this IServiceCollection services)
     {
@@ -70,6 +97,12 @@ public static class Bootstrap
             .ValidateOnStart();
 
         services.AddHostedService<PriceDownloadWorker>();
+
+        services
+            .AddOptions<Trading212Options>()
+            .ValidateOnStart();
+
+        services.AddHostedService<Trading212DownloadWorker>();
 
         return services;
     }

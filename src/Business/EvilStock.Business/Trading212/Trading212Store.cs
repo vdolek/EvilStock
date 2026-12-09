@@ -1,0 +1,606 @@
+using System.Text;
+using EvilBrains.EvilStock.Data;
+using EvilBrains.EvilStock.Data.Entities;
+using EvilBrains.EvilStock.Domain.Investments;
+using EvilBrains.EvilStock.Domain.Trading212;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+
+namespace EvilBrains.EvilStock.Business.Trading212;
+
+/// <summary>
+/// Stores what a download read into the Trading 212 account and checks the result against the source; the caller
+/// holds a database transaction.
+/// </summary>
+internal sealed class Trading212Store(
+    ApplicationDbContext dbContext,
+    ITrading212Client client,
+    IOptions<Trading212Options> options,
+    TimeProvider clock)
+{
+    // London quotes in pence; the asset is priced in pounds.
+    private const string Pence = "GBX";
+
+    public async Task<Account?> FindAccount(string name, CancellationToken token)
+    {
+        return await dbContext.Accounts
+            .AsNoTracking()
+            .SingleOrDefaultAsync(account => account.Platform == Platform.Trading212 && account.Name == name, token);
+    }
+
+    /// <summary>
+    /// The keys of the items stored, and of those remembered as not stored.
+    /// </summary>
+    public async Task<HashSet<string>> ListDedupeKeys(Guid accountId, CancellationToken token)
+    {
+        var keys = await dbContext.Transactions
+            .Where(transaction => transaction.Portfolio!.AccountId == accountId && transaction.DedupeKey != null)
+            .Select(static transaction => transaction.DedupeKey!)
+            .ToListAsync(token);
+
+        var unstored = await this.UnstoredRecords(accountId)
+            .Select(static record => record.SourceKey!)
+            .ToListAsync(token);
+
+        return keys
+            .Concat(unstored)
+            .ToHashSet(StringComparer.Ordinal);
+    }
+
+    public async Task<Trading212Saved> Save(Account? account, Trading212Read read, DateTime started, List<string> warnings, CancellationToken token)
+    {
+        var settings = options.Value;
+        var run = new ImportRun { Source = DataSource.Trading212, AccountId = account?.Id, Started = started, Finished = started, Outcome = ImportOutcome.Failed };
+
+        dbContext.ImportRuns.Add(run);
+
+        var instruments = Instruments(read);
+        var assets = await this.FindAssets(instruments.Values, token);
+        var tickersByAsset = assets.ToDictionary(static pair => pair.Value.Id, static pair => pair.Key);
+        var portfolios = account is null ? [] : await this.ListPortfolios(account.Id, token);
+        var kinds = await this.FindKinds(read, assets, token);
+        var booking = await this.Book(account, read, portfolios, tickersByAsset, kinds, token);
+
+        var remembered = account is null ? [] : await this.ListUnstoredWarnings(account.Id, token);
+
+        warnings.AddRange(booking.Warnings);
+        warnings.AddRange(booking.Unstored
+            .DistinctBy(static unstored => unstored.RawKey, StringComparer.Ordinal)
+            .Select(static unstored => unstored.Warning));
+
+        if (booking.Transactions.Count > 0 || booking.Unstored.Count > 0)
+        {
+            if (account is null)
+            {
+                account = new Account { Platform = Platform.Trading212, Name = settings.AccountName };
+                dbContext.Accounts.Add(account);
+            }
+
+            await this.AddTransactions(account.Id, booking, read, run, portfolios, new ResolvedInstruments(assets, instruments, kinds), token);
+        }
+
+        await dbContext.SaveChangesAsync(token);
+        dbContext.ChangeTracker.Clear();
+
+        if (read.Pies is not null && account is not null)
+            await this.RenamePies(read.Pies, await this.ListPortfolios(account.Id, token), token);
+
+        // Fills left for the next run are already in the account's state.
+        if (account is not null && !read.Unsettled)
+        {
+            warnings.AddRange(Trading212Reconciliation.Compare(new Trading212ReconciliationInput(
+                await this.ListBalances(account.Id, tickersByAsset, token),
+                read.Pies ?? [],
+                read.Pies is not null,
+                read.Positions,
+                read.Summary,
+                settings.CashPortfolioName)));
+        }
+
+        // A row is an item of a history or a split; the cash moves of a Pie come with it.
+        // The repeated warnings come last, so the run's own fit first.
+        warnings.AddRange(remembered);
+
+        var newRows = NewRows(booking);
+
+        await this.FinishRun(run.Id, account?.Id, newRows, warnings, token);
+
+        return new Trading212Saved(run.Id, newRows, warnings.Count);
+    }
+
+    /// <summary>
+    /// The items of a history and the splits stored; the cash moves of a Pie come with them.
+    /// </summary>
+    private static int NewRows(Trading212BookingResult booking)
+    {
+        return booking.Transactions
+            .Where(static transaction => transaction.RawKey is not null || transaction.Kind == TransactionKind.StockSplit)
+            .Select(static transaction => transaction.DedupeKey)
+            .Distinct(StringComparer.Ordinal)
+            .Count();
+    }
+
+    private async Task FinishRun(Guid importRunId, Guid? accountId, int newRows, List<string> warnings, CancellationToken token)
+    {
+        var joined = new StringBuilder();
+
+        // Whole warnings that fit.
+        foreach (var warning in warnings.TakeWhile(warning => joined.Length + warning.Length + 1 <= ImportRun.WarningsMaxLength))
+            joined.Append(warning).Append('\n');
+
+        await dbContext.ImportRuns
+            .Where(importRun => importRun.Id == importRunId)
+            .ExecuteUpdateAsync(
+                setters => setters
+                    .SetProperty(static importRun => importRun.AccountId, accountId)
+                    .SetProperty(static importRun => importRun.Finished, clock.GetUtcNow().UtcDateTime)
+                    .SetProperty(static importRun => importRun.Outcome, warnings.Count == 0 ? ImportOutcome.Succeeded : ImportOutcome.SucceededWithWarnings)
+                    .SetProperty(static importRun => importRun.NewRows, newRows)
+                    .SetProperty(static importRun => importRun.Warnings, warnings.Count == 0 ? null : joined.ToString().TrimEnd('\n')),
+                token);
+    }
+
+    private async Task<Trading212BookingResult> Book(Account? account, Trading212Read read, List<PortfolioRow> portfolios, Dictionary<Guid, string> tickersByAsset, Dictionary<string, AssetKind?> kinds, CancellationToken token)
+    {
+        var holdings = account is null ? [] : await this.ListHoldings(account.Id, portfolios, tickersByAsset, token);
+        var known = account is null ? [] : await this.ListDedupeKeys(account.Id, token);
+        var unsupported = kinds
+            .Where(static pair => pair.Value is null)
+            .Select(static pair => pair.Key)
+            .ToHashSet(StringComparer.Ordinal);
+
+        return Trading212Booking.Book(new Trading212BookingInput(
+            [.. read.Orders.Select(static item => item.Value)],
+            [.. read.Dividends.Select(static item => item.Value)],
+            [.. read.Transactions.Select(static item => item.Value)],
+            read.ReadTransactions,
+            Compositions(read.Pies, holdings),
+            holdings,
+            await this.ListSplits(tickersByAsset, known, token),
+            unsupported));
+    }
+
+    /// <summary>
+    /// Every instrument the read names, by ticker.
+    /// </summary>
+    private static Dictionary<string, Trading212Instrument> Instruments(Trading212Read read)
+    {
+        return read.Orders
+            .Select(static item => item.Value.Order.Instrument)
+            .Concat(read.Dividends.Select(static item => item.Value.Instrument))
+            .Concat(read.Positions.Select(static position => position.Instrument))
+            .DistinctBy(static instrument => instrument.Ticker, StringComparer.Ordinal)
+            .ToDictionary(static instrument => instrument.Ticker, StringComparer.Ordinal);
+    }
+
+    private static string QuoteCurrency(string currency)
+    {
+        return string.Equals(currency, Pence, StringComparison.Ordinal) ? "GBP" : currency;
+    }
+
+    /// <summary>
+    /// The composition the source reports, with what each Pie's portfolio holds.
+    /// </summary>
+    private static List<Trading212PieComposition> Compositions(IReadOnlyList<Trading212PieDetail>? pies, List<Trading212Holding> holdings)
+    {
+        var reported = (pies ?? []).SelectMany(static pie => pie.Instruments.Select(instrument => new PieTicker(pie.Settings.Id, instrument.Ticker)));
+
+        var held = holdings
+            .Where(static holding => holding.PieId is not null)
+            .GroupBy(static holding => new PieTicker(holding.PieId!.Value, holding.Ticker))
+            .Where(static group => group.Sum(static holding => holding.Quantity) > 0)
+            .Select(static group => group.Key);
+
+        return
+        [
+            .. reported
+                .Concat(held)
+                .GroupBy(static pair => pair.PieId)
+                .OrderBy(static group => group.Key)
+                .Select(group => Composition(group.Key, group.Select(static pair => pair.Ticker), pies?.FirstOrDefault(pie => pie.Settings.Id == group.Key))),
+        ];
+    }
+
+    private static Trading212PieComposition Composition(long pieId, IEnumerable<string> tickers, Trading212PieDetail? reported)
+    {
+        var created = reported?.Settings.CreationDate is { } seconds ? DateTimeOffset.FromUnixTimeMilliseconds((long)(seconds * 1000)) : (DateTimeOffset?)null;
+
+        var owned = reported?.Instruments
+            .GroupBy(static instrument => instrument.Ticker, StringComparer.Ordinal)
+            .ToDictionary(static group => group.Key, static group => group.Sum(static instrument => instrument.OwnedQuantity), StringComparer.Ordinal);
+
+        return new Trading212PieComposition(pieId, tickers.ToHashSet(StringComparer.Ordinal), created, owned);
+    }
+
+    /// <summary>
+    /// The stock or fund of each instrument: the one named by its ticker and found by its ISIN and the currency it is
+    /// priced in, else another found so, else the one named by its ticker. An asset serves one ticker.
+    /// </summary>
+    private async Task<Dictionary<string, Asset>> FindAssets(IEnumerable<Trading212Instrument> instruments, CancellationToken token)
+    {
+        var list = instruments.ToList();
+        var isins = list.ConvertAll(static instrument => instrument.Isin);
+        var tickers = list.ConvertAll(static instrument => instrument.Ticker);
+
+        var candidates = await dbContext.Assets
+            .AsNoTracking()
+            .Include(static asset => asset.QuoteAsset)
+            .Where(asset => asset.Kind != AssetKind.Currency && ((asset.Isin != null && isins.Contains(asset.Isin)) || tickers.Contains(asset.Symbol)))
+            .OrderBy(static asset => asset.Created)
+            .ThenBy(static asset => asset.Id)
+            .ToListAsync(token);
+
+        var found = new Dictionary<string, Asset>(StringComparer.Ordinal);
+
+        Func<Trading212Instrument, Asset, bool>[] rules =
+        [
+            static (instrument, asset) => Matches(instrument, asset) && string.Equals(asset.Symbol, instrument.Ticker, StringComparison.Ordinal),
+            Matches,
+            static (instrument, asset) => string.Equals(asset.Symbol, instrument.Ticker, StringComparison.Ordinal),
+        ];
+
+        foreach (var rule in rules)
+        {
+            foreach (var instrument in list.Where(instrument => !found.ContainsKey(instrument.Ticker)))
+            {
+                if (candidates.Find(asset => rule(instrument, asset) && !found.ContainsValue(asset)) is { } asset)
+                    found[instrument.Ticker] = asset;
+            }
+        }
+
+        return found;
+
+        static bool Matches(Trading212Instrument instrument, Asset asset)
+        {
+            return string.Equals(asset.Isin, instrument.Isin, StringComparison.Ordinal) && string.Equals(asset.QuoteAsset?.Symbol, QuoteCurrency(instrument.Currency), StringComparison.Ordinal);
+        }
+    }
+
+    /// <summary>
+    /// The kind of each traded instrument without an asset as the source lists it; none where it is neither a stock nor
+    /// an ETF.
+    /// </summary>
+    private async Task<Dictionary<string, AssetKind?>> FindKinds(Trading212Read read, Dictionary<string, Asset> assets, CancellationToken token)
+    {
+        var missing = read.Orders
+            .Select(static item => item.Value.Order.Instrument.Ticker)
+            .Where(ticker => !assets.ContainsKey(ticker))
+            .ToHashSet(StringComparer.Ordinal);
+
+        if (missing.Count == 0)
+            return [];
+
+        var listed = await client.ListInstruments(token);
+        var types = listed
+            .Where(instrument => missing.Contains(instrument.Ticker))
+            .DistinctBy(static instrument => instrument.Ticker, StringComparer.Ordinal)
+            .ToDictionary(static instrument => instrument.Ticker, static instrument => instrument.Type, StringComparer.Ordinal);
+
+        return missing.ToDictionary(
+            static ticker => ticker,
+            ticker => types.GetValueOrDefault(ticker) switch
+            {
+                "STOCK" => AssetKind.Stock,
+                "ETF" => (AssetKind?)AssetKind.Fund,
+                _ => null,
+            },
+            StringComparer.Ordinal);
+    }
+
+    private async Task<List<PortfolioRow>> ListPortfolios(Guid accountId, CancellationToken token)
+    {
+        return await dbContext.Portfolios
+            .Where(portfolio => portfolio.AccountId == accountId)
+            .OrderBy(static portfolio => portfolio.Name)
+            .Select(static portfolio => new PortfolioRow(portfolio.Id, portfolio.Name, portfolio.ExternalId))
+            .ToListAsync(token);
+    }
+
+    /// <summary>
+    /// The stored changes of pieces of the instruments the read names.
+    /// </summary>
+    private async Task<List<Trading212Holding>> ListHoldings(Guid accountId, List<PortfolioRow> portfolios, Dictionary<Guid, string> tickersByAsset, CancellationToken token)
+    {
+        var assetIds = tickersByAsset.Keys.ToList();
+
+        var entries = await dbContext.Entries
+            .Where(entry => entry.Transaction!.Portfolio!.AccountId == accountId && assetIds.Contains(entry.AssetId))
+            .Select(static entry => new HoldingRow(entry.Transaction!.PortfolioId, entry.AssetId, entry.Transaction.Day, entry.Quantity))
+            .ToListAsync(token);
+
+        var pies = portfolios.ToDictionary(static portfolio => portfolio.Id, static portfolio => PieIdOf(portfolio.ExternalId));
+
+        return entries.ConvertAll(entry => new Trading212Holding(pies[entry.PortfolioId], tickersByAsset[entry.AssetId], entry.Day, entry.Quantity));
+    }
+
+    /// <summary>
+    /// The splits of the instruments the read names, not booked before.
+    /// </summary>
+    private async Task<List<Trading212Split>> ListSplits(Dictionary<Guid, string> tickersByAsset, HashSet<string> known, CancellationToken token)
+    {
+        var assetIds = tickersByAsset.Keys.ToList();
+
+        var splits = await dbContext.Splits
+            .Where(split => assetIds.Contains(split.AssetId))
+            .OrderBy(static split => split.Day)
+            .ThenBy(static split => split.AssetId)
+            .Select(static split => new Trading212SplitRow(split.AssetId, split.Day, split.Ratio))
+            .ToListAsync(token);
+
+        return
+        [
+            .. splits
+                .Select(split => new Trading212Split(tickersByAsset[split.AssetId], split.Day, split.Ratio))
+                .Where(split => !known.Contains(string.Create(CultureInfo.InvariantCulture, $"split:{split.Ticker}:{split.Day:yyyy-MM-dd}"))),
+        ];
+    }
+
+    private async Task<List<Trading212Balance>> ListBalances(Guid accountId, Dictionary<Guid, string> tickersByAsset, CancellationToken token)
+    {
+        var rows = await dbContext.Entries
+            .Where(entry => entry.Transaction!.Portfolio!.AccountId == accountId)
+            .GroupBy(static entry => new { entry.Transaction!.Portfolio!.ExternalId, entry.AssetId, entry.Asset!.Kind, entry.Asset.Symbol })
+            .Select(static group => new BalanceRow(group.Key.ExternalId, group.Key.AssetId, group.Key.Kind, group.Key.Symbol, group.Sum(static entry => entry.Quantity)))
+            .ToListAsync(token);
+
+        return rows.ConvertAll(row => row.Kind == AssetKind.Currency
+            ? new Trading212Balance(PieIdOf(row.ExternalId), Ticker: null, row.Symbol, row.Quantity)
+            : new Trading212Balance(PieIdOf(row.ExternalId), tickersByAsset.GetValueOrDefault(row.AssetId, row.Symbol), Currency: null, row.Quantity));
+    }
+
+    private async Task AddTransactions(
+        Guid accountId,
+        Trading212BookingResult booking,
+        Trading212Read read,
+        ImportRun run,
+        List<PortfolioRow> portfolios,
+        ResolvedInstruments instruments,
+        CancellationToken token)
+    {
+        var planned = booking.Transactions;
+        var portfolioIds = this.ResolvePortfolios(accountId, planned, read.Pies, portfolios);
+        var assetIds = await this.ResolveAssets(planned, instruments, token);
+        var raws = RawItems(read);
+        var records = new Dictionary<string, RawRecord>(StringComparer.Ordinal);
+        var stored = new Dictionary<PlannedTransaction, Transaction>(ReferenceEqualityComparer.Instance);
+
+        foreach (var transaction in planned)
+        {
+            RawRecord? raw = null;
+
+            if (transaction.RawKey is { } rawKey && !records.TryGetValue(rawKey, out raw))
+            {
+                raw = new RawRecord { ImportRun = run, Line = records.Count + 1, Content = raws[rawKey] };
+                records[rawKey] = raw;
+            }
+
+            var entity = new Transaction
+            {
+                PortfolioId = portfolioIds[transaction.PieId ?? -1],
+                Day = transaction.Day,
+                Kind = transaction.Kind,
+                Note = transaction.Note,
+                DedupeKey = transaction.DedupeKey,
+                TransferOutTransaction = transaction.TransferOut is { } transferOut ? stored[transferOut] : null,
+                RawRecord = raw,
+                Entries = [.. transaction.Entries.Select(entry => new Entry { AssetId = assetIds[entry.Ticker ?? entry.Currency!], Quantity = entry.Quantity })],
+            };
+
+            stored[transaction] = entity;
+            dbContext.Transactions.Add(entity);
+        }
+
+        var line = records.Count;
+
+        foreach (var unstored in booking.Unstored.DistinctBy(static unstored => unstored.RawKey, StringComparer.Ordinal))
+        {
+            dbContext.RawRecords.Add(new RawRecord
+            {
+                ImportRun = run,
+                Line = ++line,
+                Content = raws[unstored.RawKey],
+                SourceKey = unstored.RawKey,
+                UnstoredWarning = unstored.Warning[..Math.Min(unstored.Warning.Length, RawRecord.UnstoredWarningMaxLength)],
+            });
+        }
+    }
+
+    private async Task<List<string>> ListUnstoredWarnings(Guid accountId, CancellationToken token)
+    {
+        return await this.UnstoredRecords(accountId)
+            .OrderBy(static record => record.ImportRun!.Started)
+            .ThenBy(static record => record.Line)
+            .Select(static record => record.UnstoredWarning!)
+            .ToListAsync(token);
+    }
+
+    /// <summary>
+    /// The items of the account's downloads remembered as not stored.
+    /// </summary>
+    private IQueryable<RawRecord> UnstoredRecords(Guid accountId)
+    {
+        return dbContext.RawRecords.Where(record => record.ImportRun!.Source == DataSource.Trading212 && record.ImportRun.AccountId == accountId && record.UnstoredWarning != null);
+    }
+
+    /// <summary>
+    /// The raw item of each key a planned transaction names.
+    /// </summary>
+    private static Dictionary<string, string> RawItems(Trading212Read read)
+    {
+        return read.Orders
+            .Select(static item => (Key: string.Create(CultureInfo.InvariantCulture, $"order:{item.Value.Fill!.Id}"), item.Raw))
+            .Concat(read.Dividends.Select(static item => (Key: $"dividend:{item.Value.Reference}", item.Raw)))
+            .Concat(read.Transactions.Select(static item => (Key: $"transaction:{item.Value.Reference}", item.Raw)))
+            .DistinctBy(static item => item.Key, StringComparer.Ordinal)
+            .ToDictionary(static item => item.Key, static item => item.Raw, StringComparer.Ordinal);
+    }
+
+    /// <summary>
+    /// The portfolio of each Pie the transactions name, keyed by its id, and the one outside Pies under -1; a missing
+    /// one is created under its Pie's name.
+    /// </summary>
+    private Dictionary<long, Guid> ResolvePortfolios(Guid accountId, IReadOnlyList<PlannedTransaction> planned, IReadOnlyList<Trading212PieDetail>? pies, List<PortfolioRow> portfolios)
+    {
+        var settings = options.Value;
+        var ids = new Dictionary<long, Guid>();
+        var names = portfolios
+            .Select(static portfolio => portfolio.Name)
+            .Append(settings.CashPortfolioName)
+            .ToHashSet(StringComparer.Ordinal);
+
+        foreach (var pieId in planned.Select(static transaction => transaction.PieId ?? -1).Distinct())
+        {
+            var externalId = pieId == -1 ? null : pieId.ToString(CultureInfo.InvariantCulture);
+
+            if (portfolios.Find(portfolio => string.Equals(portfolio.ExternalId, externalId, StringComparison.Ordinal) && (externalId is not null || string.Equals(portfolio.Name, settings.CashPortfolioName, StringComparison.Ordinal))) is { } existing)
+            {
+                ids[pieId] = existing.Id;
+
+                continue;
+            }
+
+            var name = externalId is null
+                ? settings.CashPortfolioName
+                : UniqueName(pies?.FirstOrDefault(pie => pie.Settings.Id == pieId)?.Settings.Name, pieId, names);
+
+            var portfolio = new Portfolio { AccountId = accountId, Name = name, ExternalId = externalId };
+
+            dbContext.Portfolios.Add(portfolio);
+            names.Add(name);
+            ids[pieId] = portfolio.Id;
+        }
+
+        return ids;
+    }
+
+    /// <summary>
+    /// A Pie renamed in the source renames its portfolio.
+    /// </summary>
+    private async Task RenamePies(IReadOnlyList<Trading212PieDetail> pies, List<PortfolioRow> portfolios, CancellationToken token)
+    {
+        var names = portfolios
+            .Select(static portfolio => portfolio.Name)
+            .Append(options.Value.CashPortfolioName)
+            .ToHashSet(StringComparer.Ordinal);
+
+        foreach (var portfolio in portfolios)
+        {
+            if (PieIdOf(portfolio.ExternalId) is not { } pieId
+                || pies.FirstOrDefault(pie => pie.Settings.Id == pieId) is not { } pie
+                || string.Equals(InvestmentName.ParseOrDefault(pie.Settings.Name), portfolio.Name, StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            names.Remove(portfolio.Name);
+
+            var name = UniqueName(pie.Settings.Name, pieId, names);
+
+            names.Add(name);
+
+            await dbContext.Portfolios
+                .Where(stored => stored.Id == portfolio.Id)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(static stored => stored.Name, name), token);
+        }
+    }
+
+    /// <summary>
+    /// The Pie's name, or with its id where another portfolio of the account carries it or it is no name.
+    /// </summary>
+    private static string UniqueName(string? pieName, long pieId, HashSet<string> taken)
+    {
+        var name = pieName is null ? null : InvestmentName.ParseOrDefault(pieName);
+        var suffix = string.Create(CultureInfo.InvariantCulture, $" ({pieId})");
+
+        if (name is not null && !taken.Contains(name))
+            return name;
+
+        var stem = name ?? "Pie";
+
+        return stem[..Math.Min(stem.Length, InvestmentName.MaxLength - suffix.Length)] + suffix;
+    }
+
+    /// <summary>
+    /// The asset of each ticker and currency the transactions name; a missing one is created, a currency priced by
+    /// ČNB, an instrument by Yahoo under a symbol found later.
+    /// </summary>
+    private async Task<Dictionary<string, Guid>> ResolveAssets(IReadOnlyList<PlannedTransaction> planned, ResolvedInstruments resolved, CancellationToken token)
+    {
+        var (assets, instruments, kinds) = resolved;
+        var entries = planned
+            .SelectMany(static transaction => transaction.Entries)
+            .ToList();
+
+        var tickers = entries
+            .Where(static entry => entry.Ticker is not null)
+            .Select(static entry => entry.Ticker!)
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+
+        var currencies = entries
+            .Where(static entry => entry.Currency is not null)
+            .Select(static entry => entry.Currency!)
+            .Concat(tickers.Where(ticker => !assets.ContainsKey(ticker)).Select(ticker => QuoteCurrency(instruments[ticker].Currency)))
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+
+        var currencyAssets = await dbContext.Assets
+            .Where(asset => asset.Kind == AssetKind.Currency && currencies.Contains(asset.Symbol))
+            .ToDictionaryAsync(static asset => asset.Symbol, static asset => asset.Id, StringComparer.Ordinal, token);
+
+        foreach (var currency in currencies.Where(currency => !currencyAssets.ContainsKey(currency)))
+        {
+            var asset = new Asset { Kind = AssetKind.Currency, Symbol = currency, QuoteAssetId = Asset.CzkId, PriceSource = PriceSource.Cnb, PriceSymbol = currency };
+
+            dbContext.Assets.Add(asset);
+            currencyAssets[currency] = asset.Id;
+        }
+
+        var ids = new Dictionary<string, Guid>(currencyAssets, StringComparer.Ordinal);
+
+        foreach (var ticker in tickers)
+        {
+            if (assets.TryGetValue(ticker, out var existing))
+            {
+                ids[ticker] = existing.Id;
+
+                continue;
+            }
+
+            var instrument = instruments[ticker];
+            var asset = new Asset
+            {
+                Kind = kinds[ticker]!.Value,
+                Symbol = ticker,
+                Isin = instrument.Isin,
+                QuoteAssetId = currencyAssets[QuoteCurrency(instrument.Currency)],
+                PriceSource = PriceSource.Yahoo,
+            };
+
+            dbContext.Assets.Add(asset);
+            ids[ticker] = asset.Id;
+        }
+
+        return ids;
+    }
+
+    private static long? PieIdOf(string? externalId)
+    {
+        return externalId is null ? null : long.Parse(externalId, CultureInfo.InvariantCulture);
+    }
+
+    private sealed record PortfolioRow(Guid Id, string Name, string? ExternalId);
+
+    private sealed record PieTicker(long PieId, string Ticker);
+
+    /// <summary>
+    /// The asset found for each ticker, every instrument the read names and the kind of each traded one without an asset.
+    /// </summary>
+    private sealed record ResolvedInstruments(Dictionary<string, Asset> Assets, Dictionary<string, Trading212Instrument> Instruments, Dictionary<string, AssetKind?> Kinds);
+
+    private sealed record HoldingRow(Guid PortfolioId, Guid AssetId, DateOnly Day, decimal Quantity);
+
+    private sealed record Trading212SplitRow(Guid AssetId, DateOnly Day, decimal Ratio);
+
+    private sealed record BalanceRow(string? ExternalId, Guid AssetId, AssetKind Kind, string Symbol, decimal Quantity);
+}

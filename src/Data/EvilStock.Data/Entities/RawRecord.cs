@@ -8,6 +8,8 @@ namespace EvilBrains.EvilStock.Data.Entities;
 /// </summary>
 public sealed record RawRecord
 {
+    public const int UnstoredWarningMaxLength = 500;
+
     [Key]
     public Guid Id { get; init; }
 
@@ -22,4 +24,16 @@ public sealed record RawRecord
 
     [Column(TypeName = "jsonb")]
     public required string Content { get; init; }
+
+    /// <summary>
+    /// The key of a downloaded item the application does not store, by which a later download knows it.
+    /// </summary>
+    [MaxLength(Transaction.DedupeKeyMaxLength)]
+    public string? SourceKey { get; init; }
+
+    /// <summary>
+    /// Why the item is not stored; every later download of its account repeats it.
+    /// </summary>
+    [MaxLength(UnstoredWarningMaxLength)]
+    public string? UnstoredWarning { get; init; }
 }
