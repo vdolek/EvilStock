@@ -92,8 +92,9 @@ internal sealed class ImportRunService(
     private IQueryable<ImportRun> DeletableRuns()
     {
         return dbContext.ImportRuns
-            .Where(static run => run.AccountId != null && run.Outcome != ImportOutcome.Failed && run.Deleted == null)
+            .Where(static run => run.Source == DataSource.Portu && run.AccountId != null && run.Outcome != ImportOutcome.Failed && run.Deleted == null)
             .Where(run => !dbContext.ImportRuns.Any(later => later.AccountId == run.AccountId
+                && later.Source == DataSource.Portu
                 && later.Outcome != ImportOutcome.Failed
                 && later.Deleted == null
                 && later.Sequence > run.Sequence));

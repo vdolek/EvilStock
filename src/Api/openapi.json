@@ -507,6 +507,49 @@
           }
         }
       }
+    },
+    "/api/trading212-downloads": {
+      "get": {
+        "tags": [
+          "Trading212Downloads"
+        ],
+        "summary": "Whether the key is set, the last run, the next scheduled download and whether one runs.",
+        "operationId": "GetTrading212DownloadState",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Trading212DownloadStateItem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Trading212Downloads"
+        ],
+        "summary": "Asks for a download now; it runs in the background.",
+        "operationId": "CreateTrading212Download",
+        "responses": {
+          "202": {
+            "description": "Accepted"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -576,7 +619,8 @@
         "enum": [
           "Cnb",
           "Yahoo",
-          "Portu"
+          "Portu",
+          "Trading212"
         ]
       },
       "IFormFile": {
@@ -615,7 +659,7 @@
               "null",
               "string"
             ],
-            "description": "The account of an uploaded file; a download has none.",
+            "description": "The account the run brought transactions into; a price download has none.",
             "format": "uuid"
           },
           "accountName": {
@@ -1182,6 +1226,41 @@
           }
         }
       },
+      "Trading212DownloadStateItem": {
+        "required": [
+          "configured",
+          "running"
+        ],
+        "type": "object",
+        "properties": {
+          "configured": {
+            "type": "boolean",
+            "description": "Whether the deployment holds the key; without it there is no download."
+          },
+          "lastRun": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ImportRunItem"
+              }
+            ]
+          },
+          "nextDownload": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The start of the last download plus the interval; none before the first download or without the key.",
+            "format": "date-time"
+          },
+          "running": {
+            "type": "boolean",
+            "description": "Whether this instance is downloading or about to start a download asked for."
+          }
+        }
+      },
       "TransactionKind": {
         "enum": [
           "Deposit",
@@ -1296,6 +1375,9 @@
     },
     {
       "name": "PriceDownloads"
+    },
+    {
+      "name": "Trading212Downloads"
     }
   ]
 }

@@ -10,4 +10,6 @@ internal enum LockName
     PriceDownload = 2,
 
     PortuImport = 3,
+
+    Trading212Download = 4,
 }
