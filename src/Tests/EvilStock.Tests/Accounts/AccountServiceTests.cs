@@ -1,12 +1,12 @@
-using EvilBrains.EvilStock.Api.Contract.Investments;
-using EvilBrains.EvilStock.Business.Investments;
+using EvilBrains.EvilStock.Api.Contract.Accounts;
+using EvilBrains.EvilStock.Business.Accounts;
 using EvilBrains.EvilStock.Data.Entities;
 using EvilBrains.EvilStock.Domain.Investments;
 using EvilBrains.EvilStock.Tests.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 
-namespace EvilBrains.EvilStock.Tests.Investments;
+namespace EvilBrains.EvilStock.Tests.Accounts;
 
 public class AccountServiceTests
 {
