@@ -16,7 +16,7 @@ public class PriceDownloadsController : ControllerBase
     [ProducesResponseType(StatusCodes.Status200OK)]
     public async Task<ActionResult<PriceDownloadItem>> CreatePriceDownload([FromServices] IPriceDownloadService downloads, CancellationToken token)
     {
-        var item = await downloads.DownloadPrices(token);
+        var item = await downloads.DownloadPrices(PriceDownloadTrigger.Manual, token);
 
         return this.Ok(item);
     }

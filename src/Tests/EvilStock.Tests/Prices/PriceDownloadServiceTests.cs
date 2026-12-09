@@ -132,15 +132,23 @@ public class PriceDownloadServiceTests
     }
 
     [Test]
-    public async Task ADownloadWithinAMinuteOfTheLastIsSkipped()
+    public async Task OnlyAScheduledDownloadWithinAMinuteOfTheLastIsSkipped()
     {
         await this.Download();
 
         this.clock.Now -= TimeSpan.FromMinutes(59.5);
 
-        var item = await this.Download();
+        var manual = await this.Download(PriceDownloadTrigger.Manual);
 
-        Assert.That(item.Skipped, Is.True);
+        this.clock.Now -= TimeSpan.FromMinutes(59.5);
+
+        var scheduled = await this.Download(PriceDownloadTrigger.Scheduled);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(manual.Skipped, Is.False);
+            Assert.That(scheduled.Skipped, Is.True);
+        }
     }
 
     [Test]
@@ -216,12 +224,12 @@ public class PriceDownloadServiceTests
         return new PriceChart(currency, [new DayClose(FirstEntry, 49), new DayClose(Today, todaysClose)], SplitDay: null);
     }
 
-    private async Task<PriceDownloadItem> Download()
+    private async Task<PriceDownloadItem> Download(PriceDownloadTrigger trigger = PriceDownloadTrigger.Scheduled)
     {
         await using var context = TestDatabase.CreateContext(this.connectionString);
         var service = new PriceDownloadService(context, new PostgresDistributedLock(context), this.cnb, this.yahoo, this.clock, NullLogger<PriceDownloadService>.Instance);
 
-        var item = await service.DownloadPrices(CancellationToken.None);
+        var item = await service.DownloadPrices(trigger, CancellationToken.None);
 
         this.clock.Now += TimeSpan.FromHours(1);
 

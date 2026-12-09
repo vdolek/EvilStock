@@ -29,7 +29,7 @@ internal sealed class PriceDownloadWorker(IServiceScopeFactory scopes, IOptions<
                 await using var scope = scopes.CreateAsyncScope();
                 var downloads = scope.ServiceProvider.GetRequiredService<IPriceDownloadService>();
 
-                await downloads.DownloadPrices(stoppingToken);
+                await downloads.DownloadPrices(PriceDownloadTrigger.Scheduled, stoppingToken);
             }
             catch (Exception exception) when (!stoppingToken.IsCancellationRequested)
             {

@@ -23,7 +23,7 @@ internal sealed class PriceDownloadService(
 {
     private static readonly TimeSpan MinPause = TimeSpan.FromMinutes(1);
 
-    public async Task<PriceDownloadItem> DownloadPrices(CancellationToken token)
+    public async Task<PriceDownloadItem> DownloadPrices(PriceDownloadTrigger trigger, CancellationToken token)
     {
         await using var held = await locks.TryAcquire(LockName.PriceDownload, token);
 
@@ -36,8 +36,8 @@ internal sealed class PriceDownloadService(
 
         var now = clock.GetUtcNow().UtcDateTime;
 
-        // Replicas and repeated calls download once a minute at most.
-        if (await dbContext.ImportRuns.AnyAsync(run => run.Source <= DataSource.Yahoo && run.Started > now - MinPause, token))
+        // Replicas starting together download once.
+        if (trigger == PriceDownloadTrigger.Scheduled && await dbContext.ImportRuns.AnyAsync(run => run.Source <= DataSource.Yahoo && run.Started > now - MinPause, token))
         {
             logger.LogInformation("Price download skipped: the last one ran less than a minute ago");
 
