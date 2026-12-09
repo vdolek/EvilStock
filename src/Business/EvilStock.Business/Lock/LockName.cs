@@ -1,9 +1,9 @@
-namespace EvilBrains.EvilStock.Data.Locks;
+namespace EvilBrains.EvilStock.Business.Lock;
 
 /// <summary>
 /// What a lock guards; each value is a lock of its own.
 /// </summary>
-public enum LockName
+internal enum LockName
 {
     UserSeed = 1,
 

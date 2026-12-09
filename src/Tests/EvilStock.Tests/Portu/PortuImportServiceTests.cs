@@ -1,8 +1,8 @@
 using System.Text;
 using EvilBrains.EvilStock.Api.Contract.Portu;
+using EvilBrains.EvilStock.Business.Lock;
 using EvilBrains.EvilStock.Business.Portu;
 using EvilBrains.EvilStock.Data.Entities;
-using EvilBrains.EvilStock.Data.Locks;
 using EvilBrains.EvilStock.Domain.Investments;
 using EvilBrains.EvilStock.Domain.Portu;
 using EvilBrains.EvilStock.Tests.Data;

@@ -1,9 +1,9 @@
 using System.Security.Cryptography;
 using System.Text;
 using EvilBrains.EvilStock.Api.Contract.Auth;
+using EvilBrains.EvilStock.Business.Lock;
 using EvilBrains.EvilStock.Data;
 using EvilBrains.EvilStock.Data.Entities;
-using EvilBrains.EvilStock.Data.Locks;
 using EvilBrains.EvilStock.Domain.Users;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
