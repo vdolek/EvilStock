@@ -76,15 +76,16 @@ public static class InvestmentHistory
             value - start.Value - (ledger.Invested - start.Invested),
             timeWeighted - 1,
             longerThanYear ? Math.Pow(timeWeighted, 1 / years) - 1 : null,
-            moneyWeighted is { } rate ? Math.Pow(1 + rate, years) - 1 : null,
-            longerThanYear ? moneyWeighted : null);
+            moneyWeighted,
+            longerThanYear && moneyWeighted is { } rate ? Math.Pow(1 + rate, 1 / years) - 1 : null);
 
         return new History(days, period, ledger.AssetsWithoutPrice, ledger.UnpairedTransfers);
     }
 
     /// <summary>
-    /// The annual rate at which the start value and the flows, each at its day's offset, grow into the end value;
-    /// found by bisection, <see langword="null"/> where no rate between −100 % and 100 000 % solves them.
+    /// The rate over the whole period at which the start value and the flows, each for the rest of the period from its
+    /// day's offset, grow into the end value; found by bisection, <see langword="null"/> where no rate between −100 % and
+    /// 100 000 % solves them.
     /// </summary>
     private static double? MoneyWeightedRate(decimal startValue, IReadOnlyList<(int Offset, decimal Flow)> flows, int length, decimal endValue)
     {
@@ -93,10 +94,10 @@ public static class InvestmentHistory
 
         double Excess(double rate)
         {
-            var grown = (double)startValue * Math.Pow(1 + rate, length / DaysInYear);
+            var grown = (double)startValue * (1 + rate);
 
             foreach (var (offset, flow) in flows)
-                grown += (double)flow * Math.Pow(1 + rate, (length - offset) / DaysInYear);
+                grown += (double)flow * Math.Pow(1 + rate, (length - offset) / (double)length);
 
             return grown - (double)endValue;
         }

@@ -340,6 +340,23 @@ public class InvestmentHistoryTests
     }
 
     [Test]
+    public void AShortPeriodWithALargeMoveHasAMoneyWeightedReturn()
+    {
+        var history = Calculate(
+            [Price(Fund, "2026-01-05", 100), Price(Fund, "2026-01-07", 110)],
+            [.. Bought(Source, "2026-01-05", 10, 100)],
+            [Source],
+            from: null,
+            to: "2026-01-07");
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(history.Period.MoneyWeightedReturn, Is.EqualTo(Math.Pow(1.1, 1.5) - 1).Within(1e-6), "10 % over two of the three days");
+            Assert.That(history.Period.MoneyWeightedReturnAnnual, Is.Null);
+        }
+    }
+
+    [Test]
     public void TheMoneyWeightedReturnSolvesTheFlows()
     {
         // 1000 grows two years at 10 % and 1000 one year: 1210 + 1100 = 2310 = 20 units at 115.5.
