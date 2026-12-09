@@ -1,10 +1,7 @@
-using System.Globalization;
 using System.Net;
 using EvilBrains.EvilStock.Business.Lock;
 using EvilBrains.EvilStock.Business.Prices;
 using EvilBrains.EvilStock.Business.Trading212;
-using EvilBrains.EvilStock.Data;
-using EvilBrains.EvilStock.Data.Entities;
 using EvilBrains.EvilStock.Domain.Investments;
 using EvilBrains.EvilStock.Domain.Trading212;
 using EvilBrains.EvilStock.Tests.Data;

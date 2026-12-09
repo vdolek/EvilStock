@@ -171,8 +171,19 @@ internal sealed class Trading212Store(
                 .Concat(held)
                 .GroupBy(static pair => pair.PieId)
                 .OrderBy(static group => group.Key)
-                .Select(static group => new Trading212PieComposition(group.Key, group.Select(static pair => pair.Ticker).ToHashSet(StringComparer.Ordinal))),
+                .Select(group => Composition(group.Key, group.Select(static pair => pair.Ticker), pies?.FirstOrDefault(pie => pie.Settings.Id == group.Key))),
         ];
+    }
+
+    private static Trading212PieComposition Composition(long pieId, IEnumerable<string> tickers, Trading212PieDetail? reported)
+    {
+        var created = reported?.Settings.CreationDate is { } seconds ? DateTimeOffset.FromUnixTimeMilliseconds((long)(seconds * 1000)) : (DateTimeOffset?)null;
+
+        var owned = reported?.Instruments
+            .GroupBy(static instrument => instrument.Ticker, StringComparer.Ordinal)
+            .ToDictionary(static group => group.Key, static group => group.Sum(static instrument => instrument.OwnedQuantity), StringComparer.Ordinal);
+
+        return new Trading212PieComposition(pieId, tickers.ToHashSet(StringComparer.Ordinal), created, owned);
     }
 
     /// <summary>

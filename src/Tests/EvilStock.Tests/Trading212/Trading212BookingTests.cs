@@ -165,23 +165,95 @@ public class Trading212BookingTests
         }
     }
 
+    [Test]
+    public void PiesOfOneCompositionTakeTheGroupsThatFitTheirCreationAndPieces()
+    {
+        var pies = TwinPies(olderOwns: 4, newerOwns: 2);
+
+        var result = Book(orders: TwinOrders(laterPieces: 3), pies: pies);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(Trades(result).ConvertAll(static trade => trade.PieId), Is.EqualTo(new long?[] { 3, 4, 3 }), "a group before the newer Pie belongs to the older one");
+            Assert.That(result.Warnings, Is.Empty);
+        }
+    }
+
+    [Test]
+    public void PiesOfOneCompositionWithMoreThanOneFitLeaveTheGroupsOutsidePies()
+    {
+        var pies = TwinPies(olderOwns: 3, newerOwns: 2);
+
+        var result = Book(orders: TwinOrders(laterPieces: 2), pies: pies);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(Trades(result).ConvertAll(static trade => trade.PieId), Is.EqualTo(new long?[] { 3, null, null }));
+            Assert.That(result.Warnings, Has.Count.EqualTo(2));
+        }
+    }
+
+    [Test]
+    public void AFillOutsideItsGroupsPieGoesToTheTwinThatFitsItsPieces()
+    {
+        var core = new Trading212PieComposition(5, new HashSet<string>(StringComparer.Ordinal) { "CORE_EQ", "MORE_EQ" }, Owned: new Dictionary<string, decimal>(StringComparer.Ordinal) { ["CORE_EQ"] = 1, ["MORE_EQ"] = 1 });
+
+        Trading212OrderItem[] orders =
+        [
+            Fill(1, "ETF_EQ", "BUY", "2026-02-10T10:00:00Z", 1, 10),
+            Fill(2, "CORE_EQ", "BUY", "2026-03-10T10:00:00Z", 1, 10),
+            Fill(3, "MORE_EQ", "BUY", "2026-03-10T10:01:00Z", 1, 10),
+            Fill(4, "ETF_EQ", "BUY", "2026-03-10T10:02:00Z", 2, 20),
+        ];
+
+        var result = Book(orders: orders, pies: [.. TwinPies(olderOwns: 1, newerOwns: 2), core]);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(Trades(result).ConvertAll(static trade => trade.PieId), Is.EqualTo(new long?[] { 3, 5, 5, 4 }));
+            Assert.That(result.Warnings, Is.Empty);
+        }
+    }
+
     private static Trading212BookingResult Book(
         IReadOnlyList<Trading212OrderItem>? orders = null,
         IReadOnlyList<Trading212Dividend>? dividends = null,
         IReadOnlyList<Trading212CashTransaction>? transactions = null,
         IReadOnlyList<Trading212Holding>? holdings = null,
         IReadOnlyList<Trading212Split>? splits = null,
-        IReadOnlyList<string>? unsupported = null)
+        IReadOnlyList<string>? unsupported = null,
+        IReadOnlyList<Trading212PieComposition>? pies = null)
     {
         return Trading212Booking.Book(new Trading212BookingInput(
             orders ?? [],
             dividends ?? [],
             transactions ?? [],
             transactions ?? [],
-            Pies,
+            pies ?? Pies,
             holdings ?? [],
             splits ?? [],
             (unsupported ?? []).ToHashSet(StringComparer.Ordinal)));
+    }
+
+    private static Trading212PieComposition[] TwinPies(decimal olderOwns, decimal newerOwns)
+    {
+        var tickers = new HashSet<string>(StringComparer.Ordinal) { "ETF_EQ" };
+
+        return
+        [
+            new Trading212PieComposition(3, tickers, new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero), new Dictionary<string, decimal>(StringComparer.Ordinal) { ["ETF_EQ"] = olderOwns }),
+            new Trading212PieComposition(4, tickers, new DateTimeOffset(2026, 3, 1, 0, 0, 0, TimeSpan.Zero), new Dictionary<string, decimal>(StringComparer.Ordinal) { ["ETF_EQ"] = newerOwns }),
+        ];
+    }
+
+    private static Trading212OrderItem[] TwinOrders(decimal laterPieces)
+    {
+        return
+        [
+            Fill(1, "ETF_EQ", "BUY", "2026-02-10T10:00:00Z", 1, 10),
+            Fill(2, "ETF_EQ", "BUY", "2026-03-10T10:00:00Z", 2, 20),
+            Fill(3, "ETF_EQ", "BUY", "2026-03-20T10:00:00Z", laterPieces, 30),
+        ];
     }
 
     private static List<(string Ticker, long? PieId)> Trades(Trading212BookingResult result)

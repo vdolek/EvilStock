@@ -12,6 +12,11 @@ public static class Trading212Booking
 
     private const string Trade = "TRADE";
 
+    // Choices of a Pie for tied groups tried at most.
+    private const long MaxCombinations = 1 << 20;
+
+    private const decimal PieceTolerance = 0.000001m;
+
     // A Pie's order fills its instruments together.
     private static readonly TimeSpan GroupGap = TimeSpan.FromMinutes(10);
 
@@ -37,51 +42,79 @@ public static class Trading212Booking
             .ThenBy(static item => item.Fill!.Id)
             .ToList();
 
-        foreach (var group in Groups(fills))
+        var groups = Groups(fills).ConvertAll(group => new OrderGroup(group, CreatedBefore(input.Pies, group[0].Fill!.FilledAt)));
+        var candidates = groups.ConvertAll(GroupPies);
+        var placed = ResolveTies(new Ties(groups, candidates, input, holdings));
+
+        for (var index = 0; index < groups.Count; index++)
         {
-            var groupPie = GroupPie(group, input.Pies);
+            long? groupPie = candidates[index] is [var only] ? only : null;
 
-            foreach (var (order, fill) in group.Select(static item => (item.Order, item.Fill!)))
+            foreach (var item in groups[index].Items)
             {
-                var ticker = order.Instrument.Ticker;
-                var day = PragueCalendar.Day(fill.FilledAt);
-                var buy = string.Equals(order.Side, "BUY", StringComparison.Ordinal);
+                var pieId = placed.TryGetValue(item.Fill!.Id, out var placedPie) ? placedPie : PieOf(item.Order.Instrument.Ticker, groupPie, groups[index].Pies);
 
-                if (!string.Equals(fill.Type, Trade, StringComparison.Ordinal) || !(buy || string.Equals(order.Side, "SELL", StringComparison.Ordinal)) || input.Unsupported.Contains(ticker))
-                {
-                    warnings.Add(string.Create(CultureInfo.InvariantCulture, $"{ticker} {day:yyyy-MM-dd}: provedení {fill.Type} {order.Side} se neukládá"));
-
-                    continue;
-                }
-
-                var pieId = PieOf(ticker, groupPie, input.Pies);
-
-                if (pieId is null && input.Pies.Count > 0)
-                    warnings.Add(string.Create(CultureInfo.InvariantCulture, $"{ticker} {day:yyyy-MM-dd}: Pie nejde určit, obchod je mimo Pies"));
-
-                var pieces = Math.Abs(fill.Quantity) * (buy ? 1 : -1);
-                var cash = Math.Abs(fill.WalletImpact.NetValue) * (buy ? -1 : 1);
-                var key = string.Create(CultureInfo.InvariantCulture, $"order:{fill.Id}");
-                var trade = new PlannedTransaction(
-                    pieId,
-                    day,
-                    buy ? TransactionKind.Buy : TransactionKind.Sell,
-                    key,
-                    ticker,
-                    key,
-                    [new PlannedEntry(Ticker: null, fill.WalletImpact.Currency, cash), new PlannedEntry(ticker, Currency: null, pieces)]);
-
-                if (buy)
-                    transactions.AddRange(MoveCash(pieId, toPie: true, day, key, ticker, fill.WalletImpact.Currency, -cash));
-
-                transactions.Add(trade);
-
-                if (!buy)
-                    transactions.AddRange(MoveCash(pieId, toPie: false, day, key, ticker, fill.WalletImpact.Currency, cash));
-
-                holdings.Add(new Trading212Holding(pieId, ticker, day, pieces));
+                BookFill(item, pieId, input, holdings, transactions, warnings);
             }
         }
+    }
+
+    private static void BookFill(Trading212OrderItem item, long? pieId, Trading212BookingInput input, List<Trading212Holding> holdings, List<PlannedTransaction> transactions, List<string> warnings)
+    {
+        var order = item.Order;
+        var fill = item.Fill!;
+        var ticker = order.Instrument.Ticker;
+        var day = PragueCalendar.Day(fill.FilledAt);
+
+        if (Pieces(item, input.Unsupported) is not { } pieces)
+        {
+            warnings.Add(string.Create(CultureInfo.InvariantCulture, $"{ticker} {day:yyyy-MM-dd}: provedení {fill.Type} {order.Side} se neukládá"));
+
+            return;
+        }
+
+        if (pieId is null && input.Pies.Count > 0)
+            warnings.Add(string.Create(CultureInfo.InvariantCulture, $"{ticker} {day:yyyy-MM-dd}: Pie nejde určit, obchod je mimo Pies"));
+
+        var buy = pieces > 0;
+        var cash = Math.Abs(fill.WalletImpact.NetValue) * (buy ? -1 : 1);
+        var key = string.Create(CultureInfo.InvariantCulture, $"order:{fill.Id}");
+        var trade = new PlannedTransaction(
+            pieId,
+            day,
+            buy ? TransactionKind.Buy : TransactionKind.Sell,
+            key,
+            ticker,
+            key,
+            [new PlannedEntry(Ticker: null, fill.WalletImpact.Currency, cash), new PlannedEntry(ticker, Currency: null, pieces)]);
+
+        if (buy)
+            transactions.AddRange(MoveCash(pieId, toPie: true, day, key, ticker, fill.WalletImpact.Currency, -cash));
+
+        transactions.Add(trade);
+
+        if (!buy)
+            transactions.AddRange(MoveCash(pieId, toPie: false, day, key, ticker, fill.WalletImpact.Currency, cash));
+
+        holdings.Add(new Trading212Holding(pieId, ticker, day, pieces));
+    }
+
+    /// <summary>
+    /// The pieces a traded fill adds, negative for a sale; none for another fill or an instrument not stored.
+    /// </summary>
+    private static decimal? Pieces(Trading212OrderItem item, IReadOnlySet<string> unsupported)
+    {
+        var fill = item.Fill!;
+
+        if (!string.Equals(fill.Type, Trade, StringComparison.Ordinal) || unsupported.Contains(item.Order.Instrument.Ticker))
+            return null;
+
+        return item.Order.Side switch
+        {
+            "BUY" => Math.Abs(fill.Quantity),
+            "SELL" => -Math.Abs(fill.Quantity),
+            _ => null,
+        };
     }
 
     /// <summary>
@@ -207,23 +240,274 @@ public static class Trading212Booking
     }
 
     /// <summary>
-    /// The one Pie holding the most of the group's instruments, at least half of them.
+    /// The Pies created before the group.
     /// </summary>
-    private static long? GroupPie(List<Trading212OrderItem> group, IReadOnlyList<Trading212PieComposition> pies)
+    private static List<Trading212PieComposition> CreatedBefore(IReadOnlyList<Trading212PieComposition> pies, DateTimeOffset moment)
     {
-        var tickers = group
+        return [.. pies.Where(pie => pie.Created is not { } created || created <= moment)];
+    }
+
+    /// <summary>
+    /// The Pies holding the most of the group's instruments, at least half of them; more than one is a tie.
+    /// </summary>
+    private static List<long> GroupPies(OrderGroup group)
+    {
+        var tickers = group.Items
             .Select(static item => item.Order.Instrument.Ticker)
             .ToHashSet(StringComparer.Ordinal);
 
-        var counts = pies
-            .Select(pie => (pie.Id, Count: tickers.Count(pie.Tickers.Contains)))
+        var counts = group.Pies
+            .Select(pie => new PieCount(pie.Id, tickers.Count(pie.Tickers.Contains)))
             .Where(static pie => pie.Count > 0)
-            .OrderByDescending(static pie => pie.Count)
             .ToList();
 
-        return counts is [var best, ..] && (counts.Count == 1 || counts[1].Count < best.Count) && best.Count * 2 >= tickers.Count
-            ? best.Id
-            : null;
+        if (counts.Count == 0)
+            return [];
+
+        var best = counts.Max(static pie => pie.Count);
+
+        return best * 2 >= tickers.Count
+            ? [.. counts.Where(pie => pie.Count == best).Select(static pie => pie.PieId)]
+            : [];
+    }
+
+    /// <summary>
+    /// The Pie of each fill that a tie decides, where exactly one placement of the fills sharing the tied Pies leaves
+    /// every one of them with the pieces the source reports.
+    /// </summary>
+    private static Dictionary<long, long?> ResolveTies(Ties ties)
+    {
+        var decisions = Decisions(ties);
+        var fit = new Fit(ties, decisions, [.. decisions.Where(static decision => decision.Item is not null).Select(static decision => decision.Item!.Fill!.Id)]);
+        var placed = new Dictionary<long, long?>();
+
+        foreach (var component in Components(decisions))
+        {
+            foreach (var fill in FitTies(fit, component) ?? [])
+                placed[fill.FillId] = fill.PieId;
+        }
+
+        return placed;
+    }
+
+    /// <summary>
+    /// A tied group chooses among its Pies; a fill whose instrument no Pie of its group holds and more than one Pie
+    /// created before it does chooses among those.
+    /// </summary>
+    private static List<Decision> Decisions(Ties ties)
+    {
+        var decisions = new List<Decision>();
+
+        for (var index = 0; index < ties.Groups.Count; index++)
+        {
+            var candidates = ties.Candidates[index];
+
+            if (candidates.Count > 1)
+                decisions.Add(new Decision(index, Item: null, candidates));
+
+            foreach (var item in ties.Groups[index].Items)
+            {
+                var holders = ties.Groups[index].Pies
+                    .Where(pie => pie.Tickers.Contains(item.Order.Instrument.Ticker))
+                    .Select(static pie => pie.Id)
+                    .ToList();
+
+                if (holders.Count > 1 && !candidates.Exists(holders.Contains))
+                    decisions.Add(new Decision(index, item, holders));
+            }
+        }
+
+        return decisions;
+    }
+
+    /// <summary>
+    /// The decisions, joined where their Pies overlap.
+    /// </summary>
+    private static List<List<int>> Components(List<Decision> decisions)
+    {
+        var components = new List<List<int>>();
+        var componentPies = new List<HashSet<long>>();
+
+        for (var index = 0; index < decisions.Count; index++)
+        {
+            List<int> merged = [index];
+            var pies = decisions[index].Candidates.ToHashSet();
+
+            for (var other = components.Count - 1; other >= 0; other--)
+            {
+                if (!componentPies[other].Overlaps(pies))
+                    continue;
+
+                merged.AddRange(components[other]);
+                pies.UnionWith(componentPies[other]);
+                components.RemoveAt(other);
+                componentPies.RemoveAt(other);
+            }
+
+            components.Add(merged);
+            componentPies.Add(pies);
+        }
+
+        return components;
+    }
+
+    /// <summary>
+    /// The only placement of the component's fills that leaves its Pies with the pieces the source reports; none when
+    /// no placement or more than one fits, or there are too many to try.
+    /// </summary>
+    private static List<PlacedFill>? FitTies(Fit fit, List<int> component)
+    {
+        var tiedPies = component
+            .SelectMany(index => fit.Decisions[index].Candidates)
+            .ToHashSet();
+
+        var pies = fit.Ties.Input.Pies
+            .Where(pie => tiedPies.Contains(pie.Id))
+            .ToList();
+
+        var combinations = component.Aggregate(1L, (product, index) => product * fit.Decisions[index].Candidates.Count);
+
+        if (combinations > MaxCombinations || pies.Exists(static pie => pie.Owned is null))
+            return null;
+
+        var fixedPieces = FixedPieces(fit, component, tiedPies);
+        List<PlacedFill>? found = null;
+
+        for (var combination = 0L; combination < combinations; combination++)
+        {
+            var placed = Place(fit, component, combination);
+            var cells = new Dictionary<PieTicker, decimal>(fixedPieces);
+
+            foreach (var fill in placed.Where(fill => fill.PieId is { } pieId && tiedPies.Contains(pieId)))
+                Add(cells, new PieTicker(fill.PieId!.Value, fill.Ticker), fill.Pieces);
+
+            if (!Fits(cells, pies))
+                continue;
+
+            // Choices that place every fill alike are one placement.
+            if (found?.SequenceEqual(placed) == false)
+                return null;
+
+            found = placed;
+        }
+
+        return found;
+    }
+
+    /// <summary>
+    /// Where the fills of the component go under the choice the combination numbers, one digit per decision.
+    /// </summary>
+    private static List<PlacedFill> Place(Fit fit, List<int> component, long combination)
+    {
+        var placed = new List<PlacedFill>();
+        var rest = combination;
+
+        foreach (var decision in component.Select(index => fit.Decisions[index]))
+        {
+            var pieId = decision.Candidates[(int)(rest % decision.Candidates.Count)];
+            var group = fit.Ties.Groups[decision.GroupIndex];
+
+            rest /= decision.Candidates.Count;
+
+            if (decision.Item is { } item)
+            {
+                placed.AddRange(Placed(fit.Ties.Input, item, pieId));
+
+                continue;
+            }
+
+            foreach (var groupItem in group.Items.Where(groupItem => !fit.DecidedFills.Contains(groupItem.Fill!.Id)))
+                placed.AddRange(Placed(fit.Ties.Input, groupItem, PieOf(groupItem.Order.Instrument.Ticker, pieId, group.Pies)));
+        }
+
+        return placed;
+    }
+
+    /// <summary>
+    /// The pieces of the component's Pies that no choice in the component changes: stored, and traded by fills no
+    /// decision of the component places.
+    /// </summary>
+    private static Dictionary<PieTicker, decimal> FixedPieces(Fit fit, List<int> component, HashSet<long> tiedPies)
+    {
+        var ties = fit.Ties;
+        var cells = new Dictionary<PieTicker, decimal>();
+
+        var decidedGroups = component
+            .Select(index => fit.Decisions[index])
+            .Where(static decision => decision.Item is null)
+            .Select(static decision => decision.GroupIndex)
+            .ToHashSet();
+
+        foreach (var holding in ties.Holdings.Where(holding => holding.PieId is { } pieId && tiedPies.Contains(pieId)))
+            Add(cells, new PieTicker(holding.PieId!.Value, holding.Ticker), holding.Quantity * SplitFactor(ties.Input.Splits, holding.Ticker, holding.Day));
+
+        for (var index = 0; index < ties.Groups.Count; index++)
+        {
+            if (decidedGroups.Contains(index))
+                continue;
+
+            var group = ties.Groups[index];
+
+            // A group tied among other Pies keeps the instruments those Pies hold away from these.
+            long? groupPie = ties.Candidates[index] switch
+            {
+                [] => null,
+                var pies => pies[0],
+            };
+
+            var fills = group.Items
+                .Where(item => !fit.DecidedFills.Contains(item.Fill!.Id))
+                .SelectMany(item => Placed(ties.Input, item, PieOf(item.Order.Instrument.Ticker, groupPie, group.Pies)));
+
+            foreach (var fill in fills.Where(fill => fill.PieId is { } pieId && tiedPies.Contains(pieId)))
+                Add(cells, new PieTicker(fill.PieId!.Value, fill.Ticker), fill.Pieces);
+        }
+
+        return cells;
+    }
+
+    /// <summary>
+    /// The fill in the Pie with its pieces after the splits not booked before; none for a fill not booked.
+    /// </summary>
+    private static List<PlacedFill> Placed(Trading212BookingInput input, Trading212OrderItem item, long? pieId)
+    {
+        var ticker = item.Order.Instrument.Ticker;
+
+        return Pieces(item, input.Unsupported) is { } pieces
+            ? [new PlacedFill(item.Fill!.Id, ticker, pieces * SplitFactor(input.Splits, ticker, PragueCalendar.Day(item.Fill.FilledAt)), pieId)]
+            : [];
+    }
+
+    private static void Add(Dictionary<PieTicker, decimal> cells, PieTicker cell, decimal pieces)
+    {
+        cells[cell] = cells.GetValueOrDefault(cell) + pieces;
+    }
+
+    /// <summary>
+    /// What a piece held on the day becomes through the splits not booked before.
+    /// </summary>
+    private static decimal SplitFactor(IReadOnlyList<Trading212Split> splits, string ticker, DateOnly day)
+    {
+        return splits
+            .Where(split => string.Equals(split.Ticker, ticker, StringComparison.Ordinal) && day < split.Day)
+            .Aggregate(1m, static (factor, split) => factor * split.Ratio);
+    }
+
+    private static bool Fits(Dictionary<PieTicker, decimal> cells, List<Trading212PieComposition> pies)
+    {
+        foreach (var pie in pies)
+        {
+            var owned = pie.Owned!;
+
+            var tickers = owned.Keys.Concat(cells.Keys
+                .Where(cell => cell.PieId == pie.Id)
+                .Select(static cell => cell.Ticker));
+
+            if (tickers.Any(ticker => Math.Abs(cells.GetValueOrDefault(new PieTicker(pie.Id, ticker)) - owned.GetValueOrDefault(ticker)) > PieceTolerance))
+                return false;
+        }
+
+        return true;
     }
 
     /// <summary>
@@ -270,4 +554,30 @@ public static class Trading212Booking
     /// A portfolio's part of a payout.
     /// </summary>
     private sealed record Share(long? PieId, decimal Amount);
+
+    /// <summary>
+    /// Fills close in time and the Pies created before them.
+    /// </summary>
+    private sealed record OrderGroup(List<Trading212OrderItem> Items, List<Trading212PieComposition> Pies);
+
+    private sealed record PieCount(long PieId, int Count);
+
+    private sealed record PieTicker(long PieId, string Ticker);
+
+    /// <summary>
+    /// The groups, the Pies each could belong to, and what decides between them.
+    /// </summary>
+    /// <summary>
+    /// The Pies a tied group, or a fill on its own, may belong to.
+    /// </summary>
+    private sealed record Decision(int GroupIndex, Trading212OrderItem? Item, List<long> Candidates);
+
+    /// <summary>
+    /// The decisions and the fills that decide on their own.
+    /// </summary>
+    private sealed record Fit(Ties Ties, List<Decision> Decisions, HashSet<long> DecidedFills);
+
+    private sealed record PlacedFill(long FillId, string Ticker, decimal Pieces, long? PieId);
+
+    private sealed record Ties(List<OrderGroup> Groups, List<List<long>> Candidates, Trading212BookingInput Input, List<Trading212Holding> Holdings);
 }

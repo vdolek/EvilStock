@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Text.Json;
 using EvilBrains.EvilStock.Business.Prices;
 using EvilBrains.EvilStock.Business.Trading212;
