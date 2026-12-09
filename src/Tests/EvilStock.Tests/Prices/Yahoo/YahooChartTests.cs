@@ -17,7 +17,7 @@ public class YahooChartTests
         {
             Assert.That(chart.Currency, Is.EqualTo("EUR"));
             Assert.That(chart.Closes, Is.EqualTo([new DayClose(new DateOnly(2026, 1, 5), 58.970001m), new DayClose(new DateOnly(2026, 1, 7), 59.2m)]));
-            Assert.That(chart.SplitDay, Is.Null);
+            Assert.That(chart.Splits, Is.Empty);
         }
     }
 
@@ -40,20 +40,34 @@ public class YahooChartTests
     }
 
     [Test]
-    public void ASplitIsReportedAndARangeWithoutTradingIsEmpty()
+    public void ClosesBeforeASplitAreMultipliedBackByItsRatio()
     {
+        // Splits 3:1 on 2026-01-07 and 2:1 on 2026-01-08 in New York; Yahoo divides the earlier closes by both.
         var result = new YahooChartResult(
             new YahooChartMeta("USD", -18000, "America/New_York"),
-            new YahooIndicators([new YahooQuote()]),
-            Events: new YahooEvents(new Dictionary<string, YahooSplit>(StringComparer.Ordinal) { ["1767686400"] = new YahooSplit(1767686400) }));
+            new YahooIndicators([new YahooQuote([10m, 20m, 30m])]),
+            [1767709800, 1767796200, 1767882600],
+            new YahooEvents(new Dictionary<string, YahooSplit>(StringComparer.Ordinal)
+            {
+                ["1767796200"] = new YahooSplit(1767796200, 3, 1),
+                ["1767882600"] = new YahooSplit(1767882600, 2, 1),
+            }));
 
         var chart = YahooChart.Read(new YahooChartResponse(new YahooChartBody([result])));
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(chart.Closes, Is.Empty);
-            Assert.That(chart.SplitDay, Is.EqualTo(new DateOnly(2026, 1, 6)));
+            Assert.That(chart.Closes.Select(static close => close.Close), Is.EqualTo([60m, 40m, 30m]));
+            Assert.That(chart.Splits, Is.EqualTo([new StockSplit(new DateOnly(2026, 1, 7), 3), new StockSplit(new DateOnly(2026, 1, 8), 2)]));
         }
+    }
+
+    [Test]
+    public void PenceArePounds()
+    {
+        var chart = YahooChart.Read(Response(new YahooChartMeta("GBp", 0, "Europe/London"), [1767686400], [1234.5m]));
+
+        Assert.That((chart.Currency, chart.Closes.Single().Close), Is.EqualTo(("GBP", 12.345m)));
     }
 
     [Test]

@@ -19,11 +19,11 @@ public class PriceTargetsTests
 
     private static readonly PricedAsset[] Assets =
     [
-        new(Czk, QuoteAssetId: null, PriceSource.None, "CZK", QuoteSymbol: null),
-        new(Eur, Czk, PriceSource.Cnb, "EUR", "CZK"),
-        new(Fund, Eur, PriceSource.Yahoo, "FUND.DE", "EUR"),
-        new(Unpriced, Czk, PriceSource.None, "XYZ", "CZK"),
-        new(Unheld, Czk, PriceSource.Yahoo, "OTHER", "CZK"),
+        new(Czk, QuoteAssetId: null, PriceSource.None, PriceSymbol: null, "CZK", Isin: null, QuoteSymbol: null),
+        new(Eur, Czk, PriceSource.Cnb, "EUR", "EUR", Isin: null, "CZK"),
+        new(Fund, Eur, PriceSource.Yahoo, "FUND.DE", "FUND GY", Isin: null, "EUR"),
+        new(Unpriced, Czk, PriceSource.None, PriceSymbol: null, "XYZ", Isin: null, "CZK"),
+        new(Unheld, Czk, PriceSource.Yahoo, PriceSymbol: null, "OTHER", Isin: null, "CZK"),
     ];
 
     [Test]

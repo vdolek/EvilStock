@@ -1,3 +1,6 @@
 namespace EvilBrains.EvilStock.Domain.Prices.Yahoo;
 
-public sealed record YahooSplit(long Date);
+/// <summary>
+/// A split gives <c>Numerator</c> pieces for <c>Denominator</c>.
+/// </summary>
+public sealed record YahooSplit(long Date, decimal Numerator, decimal Denominator);

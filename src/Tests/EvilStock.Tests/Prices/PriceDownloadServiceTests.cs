@@ -229,25 +229,48 @@ public class PriceDownloadServiceTests
     }
 
     [Test]
-    public async Task ASplitKeepsTheStoredClosesBeforeIt()
+    public async Task AnAssetWithoutASymbolKeepsTheFirstCandidateInItsCurrency()
     {
+        await using (var context = TestDatabase.CreateContext(this.connectionString))
+        {
+            var stock = new Asset { Kind = AssetKind.Stock, Symbol = "ABC_US_EQ", Isin = "US0000000001", QuoteAssetId = Asset.UsdId, PriceSource = PriceSource.Yahoo };
+
+            context.Assets.Add(stock);
+            context.Transactions.Add(new Transaction
+            {
+                PortfolioId = await context.Portfolios.Select(static portfolio => portfolio.Id).SingleAsync(),
+                Day = FirstEntry,
+                Kind = TransactionKind.Buy,
+                DedupeKey = "symbol-test",
+                Entries = [new Entry { AssetId = Asset.UsdId, Quantity = -10 }, new Entry { Asset = stock, Quantity = 1 }],
+            });
+
+            await context.SaveChangesAsync();
+        }
+
+        this.yahoo.IsinOffers["US0000000001"] = ["ABC.TO"];
+        this.yahoo.Charts["ABC.TO"] = Chart("CAD", 13);
+        this.yahoo.Charts["ABC"] = Chart("USD", 10);
+
         await this.Download();
 
-        this.yahoo.Charts[FundSymbol] = new PriceChart("EUR", [new DayClose(FirstEntry, 24.5m), new DayClose(Today, 25)], SplitDay: Today);
+        this.yahoo.Requests.Clear();
 
-        var item = await this.Download();
+        await this.Download(PriceDownloadTrigger.Manual);
 
-        await using var context = TestDatabase.CreateContext(this.connectionString);
-        var closes = await context.Prices
-            .Where(price => price.AssetId == this.fundId)
-            .OrderBy(static price => price.Day)
-            .Select(static price => price.Close)
-            .ToListAsync();
+        await using var check = TestDatabase.CreateContext(this.connectionString);
+        var stored = await check.Assets.SingleAsync(static asset => asset.Symbol == "ABC_US_EQ");
+        var close = await check.Prices.SingleAsync(price => price.AssetId == stored.Id && price.Day == Today);
+
+        await check.Prices.Where(price => price.AssetId == stored.Id).ExecuteDeleteAsync();
+        await check.Transactions.Where(static transaction => transaction.DedupeKey == "symbol-test").ExecuteDeleteAsync();
+        await check.Assets.Where(asset => asset.Id == stored.Id).ExecuteDeleteAsync();
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(closes, Is.EqualTo([49m, 25m]), "the day before the split keeps its unadjusted close");
-            Assert.That(item.Sources.Single(static source => source.Source == DataSource.Yahoo).Warnings, Has.Count.EqualTo(1));
+            Assert.That(stored.PriceSymbol, Is.EqualTo("ABC"), "the Toronto offer is in Canadian dollars");
+            Assert.That(close.Close, Is.EqualTo(10m));
+            Assert.That(this.yahoo.Requests.Select(static request => request.Symbol), Does.Not.Contain("ABC.TO"), "a found symbol is kept");
         }
     }
 
@@ -312,7 +335,7 @@ public class PriceDownloadServiceTests
 
     private static PriceChart Chart(string currency, decimal todaysClose)
     {
-        return new PriceChart(currency, [new DayClose(FirstEntry, 49), new DayClose(Today, todaysClose)], SplitDay: null);
+        return new PriceChart(currency, [new DayClose(FirstEntry, 49), new DayClose(Today, todaysClose)], Splits: []);
     }
 
     private async Task<PriceDownloadItem> Download(PriceDownloadTrigger trigger = PriceDownloadTrigger.Scheduled)
