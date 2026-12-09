@@ -1,10 +1,13 @@
 using System.Text.Json;
 using EvilBrains.EvilStock.Api.Contract.Prices;
+using EvilBrains.EvilStock.Business.Prices.Cnb;
+using EvilBrains.EvilStock.Business.Prices.Yahoo;
 using EvilBrains.EvilStock.Data;
 using EvilBrains.EvilStock.Data.Entities;
 using EvilBrains.EvilStock.Data.Locks;
 using EvilBrains.EvilStock.Domain.Investments;
 using EvilBrains.EvilStock.Domain.Prices;
+using EvilBrains.EvilStock.Domain.Prices.Cnb;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
@@ -127,7 +130,7 @@ internal sealed class PriceDownloadService(
     /// <summary>
     /// Runs one source and leaves its <see cref="ImportRun"/>; it failed when nothing of it succeeded.
     /// </summary>
-    private async Task<PriceDownloadSourceItem> Run(DataSource source, Func<List<string>, Task<(int NewRows, int Succeeded)>> download, CancellationToken token)
+    private async Task<PriceDownloadSourceItem> Run(DataSource source, Func<List<string>, Task<SourceDownload>> download, CancellationToken token)
     {
         var started = clock.GetUtcNow().UtcDateTime;
         var warnings = new List<string>();
@@ -173,12 +176,12 @@ internal sealed class PriceDownloadService(
         return new PriceDownloadSourceItem { Source = source, Outcome = outcome, NewRows = newRows, Warnings = error is null ? warnings : [.. warnings, error] };
     }
 
-    private async Task<(int NewRows, int Succeeded)> DownloadCnb(List<PriceTarget> targets, DateOnly today, List<string> warnings, CancellationToken token)
+    private async Task<SourceDownload> DownloadCnb(List<PriceTarget> targets, DateOnly today, List<string> warnings, CancellationToken token)
     {
         var currencies = targets.FindAll(static target => target.Source == PriceSource.Cnb);
 
         if (currencies.Count == 0)
-            return (0, 0);
+            return new SourceDownload(0, 0);
 
         var rates = new List<CnbRate>();
         var succeeded = 0;
@@ -212,10 +215,10 @@ internal sealed class PriceDownloadService(
             newRows += await this.SavePrices(currency.AssetId, closes, protectBefore: null, token);
         }
 
-        return (newRows, succeeded);
+        return new SourceDownload(newRows, succeeded);
     }
 
-    private async Task<(int NewRows, int Succeeded)> DownloadYahoo(List<PriceTarget> targets, DateOnly today, List<string> warnings, CancellationToken token)
+    private async Task<SourceDownload> DownloadYahoo(List<PriceTarget> targets, DateOnly today, List<string> warnings, CancellationToken token)
     {
         var newRows = 0;
         var succeeded = 0;
@@ -250,7 +253,7 @@ internal sealed class PriceDownloadService(
             succeeded++;
         }
 
-        return (newRows, succeeded);
+        return new SourceDownload(newRows, succeeded);
     }
 
     /// <summary>
@@ -297,4 +300,9 @@ internal sealed class PriceDownloadService(
 
         return closes.Count - replaced;
     }
+
+    /// <summary>
+    /// The days that had no price, and the requests of the source that succeeded.
+    /// </summary>
+    private sealed record SourceDownload(int NewRows, int Succeeded);
 }

@@ -1,4 +1,4 @@
-namespace EvilBrains.EvilStock.Domain.Prices;
+namespace EvilBrains.EvilStock.Domain.Prices.Yahoo;
 
 /// <summary>
 /// The splits keyed by their timestamp.

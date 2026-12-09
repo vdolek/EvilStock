@@ -1,4 +1,4 @@
-namespace EvilBrains.EvilStock.Domain.Prices;
+namespace EvilBrains.EvilStock.Domain.Prices.Cnb;
 
 /// <summary>
 /// CZK for one unit of the currency on the day the rate is valid for.

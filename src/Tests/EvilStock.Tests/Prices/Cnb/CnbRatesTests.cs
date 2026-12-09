@@ -1,8 +1,8 @@
 using System.Text.Json;
 using EvilBrains.EvilStock.Business.Prices;
-using EvilBrains.EvilStock.Domain.Prices;
+using EvilBrains.EvilStock.Domain.Prices.Cnb;
 
-namespace EvilBrains.EvilStock.Tests.Prices;
+namespace EvilBrains.EvilStock.Tests.Prices.Cnb;
 
 public class CnbRatesTests
 {

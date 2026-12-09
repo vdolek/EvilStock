@@ -1,7 +1,7 @@
-using EvilBrains.EvilStock.Business.Prices;
+using EvilBrains.EvilStock.Business.Prices.Yahoo;
 using EvilBrains.EvilStock.Domain.Prices;
 
-namespace EvilBrains.EvilStock.Tests.Prices;
+namespace EvilBrains.EvilStock.Tests.Prices.Yahoo;
 
 /// <summary>
 /// Answers the chart set for a symbol; any other symbol is not found.

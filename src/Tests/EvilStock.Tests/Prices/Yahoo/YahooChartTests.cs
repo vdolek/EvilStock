@@ -1,8 +1,9 @@
 using System.Text.Json;
 using EvilBrains.EvilStock.Business.Prices;
 using EvilBrains.EvilStock.Domain.Prices;
+using EvilBrains.EvilStock.Domain.Prices.Yahoo;
 
-namespace EvilBrains.EvilStock.Tests.Prices;
+namespace EvilBrains.EvilStock.Tests.Prices.Yahoo;
 
 public class YahooChartTests
 {

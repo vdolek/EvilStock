@@ -3,6 +3,8 @@ using EvilBrains.EvilStock.Business.Greetings;
 using EvilBrains.EvilStock.Business.Investments;
 using EvilBrains.EvilStock.Business.Portu;
 using EvilBrains.EvilStock.Business.Prices;
+using EvilBrains.EvilStock.Business.Prices.Cnb;
+using EvilBrains.EvilStock.Business.Prices.Yahoo;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 

@@ -1,7 +1,7 @@
 using System.Text.Json;
-using EvilBrains.EvilStock.Domain.Prices;
+using EvilBrains.EvilStock.Domain.Prices.Cnb;
 
-namespace EvilBrains.EvilStock.Business.Prices;
+namespace EvilBrains.EvilStock.Business.Prices.Cnb;
 
 internal sealed class CnbClient(HttpClient http) : ICnbClient
 {
