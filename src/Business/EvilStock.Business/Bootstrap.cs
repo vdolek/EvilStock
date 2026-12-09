@@ -34,6 +34,7 @@ public static class Bootstrap
         services.AddScoped<IImportRunService, ImportRunService>();
         services.AddScoped<IInvestmentHistoryService, InvestmentHistoryService>();
         services.AddScoped<IPortuImportService, PortuImportService>();
+        services.AddScoped<PortuTransferPairing>();
         services.AddScoped<IPriceDownloadService, PriceDownloadService>();
 
         services.AddHttpClient<ICnbClient, CnbClient>(static http =>

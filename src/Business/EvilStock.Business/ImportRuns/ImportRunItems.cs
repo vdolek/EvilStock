@@ -18,5 +18,6 @@ internal static class ImportRunItems
         NewRows = run.NewRows,
         Error = run.Error,
         Warnings = run.Warnings == null ? Array.Empty<string>() : run.Warnings.Split('\n', StringSplitOptions.None),
+        Deletable = false,
     };
 }

@@ -32,4 +32,9 @@ public sealed record ImportRunItem
     public string? Error { get; init; }
 
     public required IReadOnlyList<string> Warnings { get; init; }
+
+    /// <summary>
+    /// The latest successful upload of its account, which a delete takes back.
+    /// </summary>
+    public required bool Deletable { get; init; }
 }

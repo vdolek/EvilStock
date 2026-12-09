@@ -296,6 +296,51 @@
         }
       }
     },
+    "/api/import-runs/{id}": {
+      "delete": {
+        "tags": [
+          "ImportRuns"
+        ],
+        "summary": "Takes back the latest successful upload of an account.",
+        "operationId": "DeleteImportRun",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/investment-history": {
       "get": {
         "tags": [
@@ -553,7 +598,8 @@
           "finished",
           "outcome",
           "newRows",
-          "warnings"
+          "warnings",
+          "deletable"
         ],
         "type": "object",
         "properties": {
@@ -605,6 +651,10 @@
             "items": {
               "type": "string"
             }
+          },
+          "deletable": {
+            "type": "boolean",
+            "description": "The latest successful upload of its account, which a delete takes back."
           }
         },
         "description": "One upload or download."
