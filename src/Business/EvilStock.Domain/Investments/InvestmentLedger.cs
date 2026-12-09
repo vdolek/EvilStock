@@ -201,6 +201,9 @@ internal sealed class InvestmentLedger
 
     private Flows Book(HistoryTransaction transaction, bool inRange)
     {
+        if (transaction.Kind == TransactionKind.StockSplit)
+            return this.Split(transaction);
+
         Guid? pairedTransferOutId = transaction.Kind == TransactionKind.TransferIn
             && transaction.TransferOutTransactionId is { } transferOutTransactionId
             && this.transferOutPortfolios.ContainsKey(transferOutTransactionId)
@@ -217,7 +220,8 @@ internal sealed class InvestmentLedger
             TransactionKind.TransferOut => this.transferIns.GetValueOrDefault(transaction.Id)?.PortfolioId,
             TransactionKind.TransferIn => pairedTransferOutId is { } transferOutId ? this.transferOutPortfolios[transferOutId] : null,
             TransactionKind.Deposit or TransactionKind.Withdrawal or TransactionKind.Buy or TransactionKind.Sell or TransactionKind.CurrencyExchange
-                or TransactionKind.Dividend or TransactionKind.CapitalReturn or TransactionKind.Fee => null,
+                or TransactionKind.Dividend or TransactionKind.CapitalReturn or TransactionKind.Fee or TransactionKind.Interest
+                or TransactionKind.StockSplit => null,
             _ => throw new UnreachableException(),
         };
         var transfer = transaction.Kind is TransactionKind.TransferOut or TransactionKind.TransferIn;
@@ -238,7 +242,7 @@ internal sealed class InvestmentLedger
             TransactionKind.TransferIn => (0m, 0m, market, 0m, costMoved),
             TransactionKind.TransferOut => (0m, 0m, 0m, market, -costMoved),
             TransactionKind.Buy or TransactionKind.Sell or TransactionKind.CurrencyExchange or TransactionKind.Dividend
-                or TransactionKind.CapitalReturn or TransactionKind.Fee => (0m, 0m, 0m, 0m, 0m),
+                or TransactionKind.CapitalReturn or TransactionKind.Fee or TransactionKind.Interest or TransactionKind.StockSplit => (0m, 0m, 0m, 0m, 0m),
             _ => throw new UnreachableException(),
         };
 
@@ -247,6 +251,19 @@ internal sealed class InvestmentLedger
         this.Invested += invested;
 
         return new Flows(inflow, outflow);
+    }
+
+    /// <summary>
+    /// Moves the quantities; a split moves no value and keeps the cost.
+    /// </summary>
+    private Flows Split(HistoryTransaction transaction)
+    {
+        var quantity = this.quantities[this.portfolioIndex[transaction.PortfolioId]];
+
+        foreach (var entry in transaction.Entries)
+            quantity[this.assetIndex[entry.AssetId]] += entry.Quantity;
+
+        return new Flows(0, 0);
     }
 
     /// <summary>
@@ -269,6 +286,7 @@ internal sealed class InvestmentLedger
         foreach (var entry in transaction.Entries)
         {
             var asset = this.assetIndex[entry.AssetId];
+
             var entryMarket = Math.Abs(entry.Quantity) * (this.czkPrices[asset] ?? 0);
 
             market += entryMarket;
@@ -296,8 +314,8 @@ internal sealed class InvestmentLedger
                     TransactionKind.Buy => this.Paid(transaction),
                     TransactionKind.Deposit => entryMarket,
                     TransactionKind.TransferIn => transferred?.GetValueOrDefault(asset, entryMarket) ?? entryMarket,
-                    TransactionKind.Withdrawal or TransactionKind.Sell or TransactionKind.CurrencyExchange or TransactionKind.Dividend
-                        or TransactionKind.CapitalReturn or TransactionKind.Fee or TransactionKind.TransferOut => 0,
+                    TransactionKind.Withdrawal or TransactionKind.Sell or TransactionKind.CurrencyExchange or TransactionKind.Dividend or TransactionKind.Interest
+                        or TransactionKind.CapitalReturn or TransactionKind.Fee or TransactionKind.TransferOut or TransactionKind.StockSplit => 0,
                     _ => throw new UnreachableException(),
                 };
 

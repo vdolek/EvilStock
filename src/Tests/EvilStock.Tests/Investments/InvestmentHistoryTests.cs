@@ -225,6 +225,30 @@ public class InvestmentHistoryTests
         }
     }
 
+    [TestCase("2", 50)]
+    [TestCase("0.5", 200)]
+    public void ASplitAndInterestLeaveTheInvestedAmountAndASplitLeavesTheReturn(decimal ratio, decimal closeAfter)
+    {
+        var history = Calculate(
+            [Price(Fund, "2026-01-05", 100), Price(Fund, "2026-01-06", closeAfter)],
+            [
+                .. Bought(Source, "2026-01-05", 10, 100),
+                Transaction(Source, "2026-01-06", TransactionKind.StockSplit, (Fund, (10 * ratio) - 10)),
+                Transaction(Source, "2026-01-06", TransactionKind.Interest, (Czk, 30)),
+            ],
+            [Source],
+            from: null,
+            to: "2026-01-06");
+
+        var last = history.Days[^1];
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That((last.Value, last.Deposits, last.Invested, last.Profit), Is.EqualTo((1030m, 1000m, 1000m, 30m)));
+            Assert.That(history.Period.TimeWeightedReturn, Is.EqualTo(0.03).Within(Tolerance), "only the interest is a return");
+        }
+    }
+
     [Test]
     public void ATransferWithinTheSelectionChangesNothing()
     {
