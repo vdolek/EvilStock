@@ -74,7 +74,7 @@ internal sealed class PriceDownloadService(
             or NullReferenceException;
     }
 
-    private async Task<IReadOnlyList<PriceTarget>> ListTargets(CancellationToken token)
+    private async Task<List<PriceTarget>> ListTargets(CancellationToken token)
     {
         var firstDays = await dbContext.Entries
             .GroupBy(static entry => entry.AssetId)
@@ -147,7 +147,7 @@ internal sealed class PriceDownloadService(
         return new PriceDownloadSourceItem { Source = source, Outcome = outcome, NewRows = newRows, Warnings = error is null ? warnings : [.. warnings, error] };
     }
 
-    private async Task<SourceDownload> DownloadCnb(IReadOnlyList<PriceTarget> targets, DateOnly today, List<string> warnings, CancellationToken token)
+    private async Task<SourceDownload> DownloadCnb(List<PriceTarget> targets, DateOnly today, List<string> warnings, CancellationToken token)
     {
         var currencies = targets.FindAll(static target => target.Source == PriceSource.Cnb);
 
@@ -189,7 +189,7 @@ internal sealed class PriceDownloadService(
         return new SourceDownload(newRows, succeeded);
     }
 
-    private async Task<SourceDownload> DownloadYahoo(IReadOnlyList<PriceTarget> targets, DateOnly today, List<string> warnings, CancellationToken token)
+    private async Task<SourceDownload> DownloadYahoo(List<PriceTarget> targets, DateOnly today, List<string> warnings, CancellationToken token)
     {
         var newRows = 0;
         var succeeded = 0;

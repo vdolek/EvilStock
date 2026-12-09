@@ -17,7 +17,7 @@ public static class PriceTargets
     /// Every asset with an entry and every quote asset of one, each from its last stored day, or from its first entry
     /// where nothing is stored that far back, less the overlap.
     /// </summary>
-    public static IReadOnlyList<PriceTarget> List(IReadOnlyList<AssetFirstDay> firstDays, IReadOnlyList<StoredPriceRange> stored, IReadOnlyList<PricedAsset> assets)
+    public static List<PriceTarget> List(IReadOnlyList<AssetFirstDay> firstDays, IReadOnlyList<StoredPriceRange> stored, IReadOnlyList<PricedAsset> assets)
     {
         var assetsById = assets.ToDictionary(static asset => asset.Id);
         var storedById = stored.ToDictionary(static range => range.AssetId);
