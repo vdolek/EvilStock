@@ -1,0 +1,109 @@
+# SDD-007 — Přehled a Data
+
+- **Stav:** platí
+- **Související SDD:** [002](sdd-002-vzhled.md), [004](sdd-004-evidence-investic.md),
+  [005](sdd-005-ukazatele.md), [006](sdd-006-zdroje-dat.md)
+
+## Rozsah
+
+Co ukazují stránky Přehled a Data, v jakých stavech a jak se ovládají. Výpočet ukazatelů patří
+[SDD-005](sdd-005-ukazatele.md), nahrávání a stahování [SDD-006](sdd-006-zdroje-dat.md), vzhled
+a komponenty [SDD-002](sdd-002-vzhled.md). Předlohy obou stránek jsou
+v [`docs/design/`](../design/README.md).
+
+## Popis
+
+### Navigace
+
+Aplikace má stránky Přehled, Data a Nastavení. Přehled je úvodní stránka.
+
+### Přehled: výběr, období a den
+
+Výběr je strom platforma, účet, portfolio se zaškrtávátky. Výchozí je vše. Zaškrtnutí platformy
+nebo účtu zaškrtne vše pod ním; platforma a účet ukazují, že je pod nimi zaškrtnuta jen část.
+Na mobilu výběr otevírá tlačítko se shrnutím výběru; změna platí po potvrzení. Bez zaškrtnutého
+portfolia Přehled nic nepočítá a vyzve k výběru.
+
+Den „Ke dni“ je výchozí dnešek. Období je Od začátku, Letos, 12 měsíců nebo Vlastní a vždy končí
+dnem „Ke dni“. Od začátku začíná první transakcí výběru, Letos prvním dnem roku, 12 měsíců rok
+před dnem „Ke dni“, Vlastní dnem, který uživatel zadá. Výchozí je Od začátku.
+
+### Přehled: ukazatele
+
+Dlaždice ukazují ukazatele výběru ke dni „Ke dni“:
+
+| Dlaždice | Obsah |
+| --- | --- |
+| Hodnota | hodnota ke dni; u dneška čas, ze kterého jsou ceny |
+| Investováno | investovaná částka ke dni |
+| Zisk | zisk za období, menším písmem zisk od začátku |
+| Vklady | vklady celkem do dne |
+| Výběry | výběry celkem do dne |
+| Peněžně vážený výnos | výnos za období, menším písmem výnos od začátku |
+| Časově vážený výnos | výnos za období, menším písmem výnos od začátku |
+
+Výnos od začátku za dobu delší než rok je roční. Ukazatel, který nejde spočítat, ukáže pomlčku.
+
+Graf ukazuje hodnotu a investovanou částku po dnech zvoleného období. Den pod ukazatelem nebo
+prstem ukáže své datum, hodnotu, investovanou částku a zisk.
+
+Tabulka má řádek za každé portfolio výběru a řádek Celkem: portfolio s platformou a účtem,
+hodnota, investováno, zisk od začátku, časově vážený výnos za období a den dat.
+
+Částky jsou v korunách bez haléřů s mezerou mezi tisíci. Procenta mají znaménko a jedno
+desetinné místo, roční výnos dvě. Datum má tvar 8. 12. 2026.
+
+### Přehled: varování
+
+- Aktivum bez ceny: počet, a po rozbalení aktiva s portfolii. Počítá se s hodnotou nula.
+- Nespárovaný přesun: počet, a po rozbalení den, portfolio, směr a aktivum. Odchod se počítá jako
+  výběr, příchod jako vklad.
+- Stará data: účet, jehož den dat je o víc než 7 dní starší než den „Ke dni“, má u tabulky
+  upozornění s odkazem na Data.
+
+Den dat portfolia je den posledního úspěšného nahrání nebo stažení transakcí jeho účtu.
+
+### Přehled: akce a stavy
+
+Nahrát soubor vede na stránku Data. Stáhnout ceny spustí stažení a po něm Přehled obnoví.
+
+Bez jediné transakce ukáže Přehled prázdný stav s výzvou nahrát soubor. Načítání a chyba načtení
+mají vlastní stav; chyba nabídne nový pokus.
+
+### Data: nahrání exportu Portu
+
+Uživatel vybere účet Portu, nebo založí nový zadáním názvu, a přiloží soubor CSV do 5 MB
+přetažením nebo výběrem. Větší soubor stránka odmítne před odesláním.
+
+Výsledek nahrání ukáže počet nových a už známých transakcí, nová portfolia, nová aktiva,
+spárované přesuny, přesuny čekající na druhou stranu a varování. Čekající přesun je vypsán se
+dnem a protistranou a nabízí nahrání druhého účtu. Odmítnutý soubor ukáže, že se nic neuložilo,
+a řádek s důvodem.
+
+### Data: ceny a kurzy
+
+Každý zdroj cen a kurzů ukazuje výsledek a čas posledního stažení, počet nových řádků a varování.
+Stránka ukazuje čas dalšího plánovaného stažení. Stáhnout teď spustí stažení a po dobu běhu
+ukazuje průběh; běží-li už jiné stažení, stránka to řekne.
+
+### Data: poslední běhy
+
+Seznam 20 posledních nahrání a stažení od nejnovějšího: čas, zdroj, u nahrání účet, výsledek,
+počet nových řádků a poznámka s chybou nebo varováním. Výsledek je V pořádku, S varováním,
+Odmítnuto u nahrání, které soubor odmítlo, a Selhalo u stažení, které selhalo. Seznam se obnoví
+po nahrání, po stažení a tlačítkem Obnovit.
+
+## Rozhodnutí
+
+- Konec období: vlastní den / den „Ke dni“. Platí den „Ke dni“; stránka má jeden den, ke kterému
+  se vše vztahuje.
+- Dlaždice zisku a výnosů: jen období / období a celá historie. Platí obojí, období velkým číslem.
+- Den dat portfolia: den poslední transakce / den posledního úspěšného nahrání nebo stažení.
+  Platí nahrání nebo stažení; portfolio bez pohybu není zastaralé.
+- Upozornění na stará data: hned / po 7 dnech. Platí po 7 dnech.
+- Založení účtu Portu: v Nastavení / u nahrání. Platí u nahrání.
+
+## Dopady
+
+- [SDD-002](sdd-002-vzhled.md): komponenty, ze kterých se obě stránky skládají.
+- [SDD-006](sdd-006-zdroje-dat.md): záznam každého nahrání a stažení je zdrojem posledních běhů.
