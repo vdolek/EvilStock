@@ -1,9 +1,12 @@
 <div class="page">
-  <app-page-header heading="Data" subtitle="Nahrání exportů a stahování cen." />
+  <app-page-header heading="Data" subtitle="Nahrání exportů, stahování účtů a cen." />
 
   <div class="columns">
     <app-portu-upload class="main" (uploaded)="reloadRuns(); prices.refresh()" />
-    <app-price-sources #prices class="side" (downloaded)="reloadRuns()" />
+    <div class="side">
+      <app-trading212-download (downloaded)="reloadRuns(); prices.refresh()" />
+      <app-price-sources #prices (downloaded)="reloadRuns()" />
+    </div>
   </div>
 
   <app-card heading="Poslední běhy" icon="list" [flush]="true">

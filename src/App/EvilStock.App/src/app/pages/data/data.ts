@@ -12,10 +12,22 @@ import { PageHeader } from '../../ui/page-header/page-header';
 import { PortuUpload } from './portu-upload';
 import { PriceSources } from './price-sources';
 import { outcomeLabel, runNote, sourceLabel } from './run-labels';
+import { Trading212Download } from './trading212-download';
 
 @Component({
   selector: 'app-data',
-  imports: [Alert, Badge, Button, Card, DataList, EmptyState, PageHeader, PortuUpload, PriceSources],
+  imports: [
+    Alert,
+    Badge,
+    Button,
+    Card,
+    DataList,
+    EmptyState,
+    PageHeader,
+    PortuUpload,
+    PriceSources,
+    Trading212Download,
+  ],
   templateUrl: './data.html',
   styleUrl: './data.css',
 })

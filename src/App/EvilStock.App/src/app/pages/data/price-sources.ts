@@ -29,9 +29,13 @@ export class PriceSources {
   protected readonly state = getPriceDownloadStateResource();
   protected readonly downloading = signal(false);
   protected readonly outcome = signal<DownloadOutcome | undefined>(undefined);
-  private readonly follow = followPendingDownload(this.state, () => {
-    this.downloaded.emit();
-  });
+  private readonly follow = followPendingDownload(
+    this.state,
+    (value) => value.pending,
+    () => {
+      this.downloaded.emit();
+    },
+  );
   protected readonly pending = this.follow.pending;
 
   protected readonly subtitle = computed(() => {

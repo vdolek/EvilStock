@@ -1,0 +1,71 @@
+<app-card heading="Trading 212" icon="building-bank">
+  @if (state.error()) {
+    <app-alert tone="error">
+      Stav Trading 212 se nepodařilo načíst.
+      <button appButton type="button" icon="refresh" variant="ghost" [small]="true" (click)="state.reload()">
+        Zkusit znovu
+      </button>
+    </app-alert>
+  } @else if (state.hasValue()) {
+    @if (!state.value().configured) {
+      <app-alert tone="info" iconName="key">
+        Klíč k API Trading 212 není nastaven. Nastavuje se v nasazení aplikace.
+      </app-alert>
+    } @else {
+      <div class="last">
+        @if (state.value().lastRun; as run) {
+          <div class="run-head">
+            <p class="run">
+              <app-icon name="clock" /><span class="numeric">{{ formatDateTime(run.finished) }}</span>
+              <span>{{ newTransactions(run.newRows) }}</span>
+            </p>
+            <app-badge [tone]="outcomeLabel(run).tone">{{ outcomeLabel(run).text }}</app-badge>
+          </div>
+          @if (runNote(run); as note) {
+            <p class="note" [class.problem]="run.outcome !== 'Succeeded'">
+              <app-icon name="alert-triangle" />{{ note }}
+            </p>
+          }
+        } @else {
+          <p class="run"><app-icon name="clock" />Zatím nestaženo</p>
+        }
+      </div>
+
+      <div class="next">
+        @if (running()) {
+          <p class="run" role="status"><app-icon name="refresh" />Stahuji účet Trading 212…</p>
+        } @else if (state.value().nextDownload; as next) {
+          <p class="run">
+            @if (due(next)) {
+              <app-icon name="clock" />Další stažení do minuty
+            } @else {
+              <app-icon name="clock" />Další stažení ve <span class="numeric">{{ formatTime(next) }}</span>
+            }
+          </p>
+        }
+        <button
+          appButton
+          class="download"
+          type="button"
+          variant="primary"
+          icon="download"
+          [busy]="requesting() || running()"
+          [disabled]="requesting() || running()"
+          (click)="download()"
+        >
+          {{ running() ? 'Stahuji…' : 'Stáhnout teď' }}
+        </button>
+        @switch (outcome()) {
+          @case ('not-configured') {
+            <app-alert tone="info">Klíč k API Trading 212 není nastaven.</app-alert>
+          }
+          @case ('failed') {
+            <app-alert tone="error">Stažení se nepodařilo spustit. Zkuste to znovu.</app-alert>
+          }
+        }
+      </div>
+    }
+  } @else {
+    <p class="loading" role="status">Načítám stav Trading 212…</p>
+  }
+</app-card>
