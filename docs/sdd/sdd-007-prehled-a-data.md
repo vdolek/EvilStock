@@ -62,7 +62,7 @@ desetinné místo, roční výnos dvě. Datum má tvar 8. 12. 2026.
 - Stará data: účet, jehož den dat je o víc než 7 dní starší než den „Ke dni“, má u tabulky
   upozornění s odkazem na Data.
 
-Den dat portfolia je den posledního úspěšného nahrání nebo stažení transakcí jeho účtu.
+Den dat portfolia je den posledního úspěšného nesmazaného nahrání nebo stažení transakcí jeho účtu.
 
 ### Přehled: akce a stavy
 
@@ -94,8 +94,13 @@ konce ukazují, že se stahuje, a po něm se obnoví.
 
 Seznam 20 posledních nahrání a stažení od nejnovějšího: čas, zdroj, u nahrání účet, výsledek,
 počet nových řádků a poznámka s chybou nebo varováním. Výsledek je V pořádku, S varováním,
-Odmítnuto u nahrání, které soubor odmítlo, a Selhalo u stažení, které selhalo. Seznam se obnoví
-po nahrání, po stažení a tlačítkem Obnovit.
+Odmítnuto u nahrání, které soubor odmítlo, Selhalo u stažení, které selhalo, a Smazáno u smazaného
+nahrání. Seznam se obnoví po nahrání, po stažení a tlačítkem Obnovit.
+
+Poslední úspěšné nesmazané nahrání každého účtu jde smazat. Smazání se potvrzuje přímo v řádku.
+Odebere transakce, které nahrání přidalo, a portfolia, která tím zůstanou prázdná; účet, aktiva
+a ceny zůstanou. Přesun spárovaný s odebranou transakcí čeká na druhou stranu znovu. Běh zůstane
+v seznamu jako Smazáno a smazat jde pak předchozí nahrání účtu.
 
 ## Rozhodnutí
 
@@ -106,6 +111,9 @@ po nahrání, po stažení a tlačítkem Obnovit.
   Platí nahrání nebo stažení; portfolio bez pohybu není zastaralé.
 - Upozornění na stará data: hned / po 7 dnech. Platí po 7 dnech.
 - Založení účtu Portu: v Nastavení / u nahrání. Platí u nahrání.
+- Smazání nahrání: kteréhokoli / jen posledního nesmazaného nahrání účtu. Platí poslední; starší
+  nahrání drží i řádky, které pozdější soubor přeskočil jako známé.
+- Smazaný běh: zmizí ze seznamu / zůstane jako Smazáno. Platí zůstane.
 
 ## Dopady
 
