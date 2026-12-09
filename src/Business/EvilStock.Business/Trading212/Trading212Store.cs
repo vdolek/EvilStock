@@ -28,6 +28,9 @@ internal sealed class Trading212Store(
             .SingleOrDefaultAsync(account => account.Platform == Platform.Trading212 && account.Name == name, token);
     }
 
+    /// <summary>
+    /// The keys of the items stored, and of those remembered as not stored.
+    /// </summary>
     public async Task<HashSet<string>> ListDedupeKeys(Guid accountId, CancellationToken token)
     {
         var keys = await dbContext.Transactions
@@ -35,7 +38,13 @@ internal sealed class Trading212Store(
             .Select(static transaction => transaction.DedupeKey!)
             .ToListAsync(token);
 
-        return keys.ToHashSet(StringComparer.Ordinal);
+        var unstored = await this.UnstoredRecords(accountId)
+            .Select(static record => record.SourceKey!)
+            .ToListAsync(token);
+
+        return keys
+            .Concat(unstored)
+            .ToHashSet(StringComparer.Ordinal);
     }
 
     public async Task<Trading212Saved> Save(Account? account, Trading212Read read, DateTime started, List<string> warnings, CancellationToken token)
@@ -52,9 +61,13 @@ internal sealed class Trading212Store(
         var kinds = await this.FindKinds(read, assets, token);
         var booking = await this.Book(account, read, portfolios, tickersByAsset, kinds, token);
 
-        warnings.AddRange(booking.Warnings);
+        if (account is not null)
+            warnings.AddRange(await this.ListUnstoredWarnings(account.Id, token));
 
-        if (booking.Transactions.Count > 0)
+        warnings.AddRange(booking.Warnings);
+        warnings.AddRange(booking.Unstored.Select(static unstored => unstored.Warning));
+
+        if (booking.Transactions.Count > 0 || booking.Unstored.Count > 0)
         {
             if (account is null)
             {
@@ -62,7 +75,7 @@ internal sealed class Trading212Store(
                 dbContext.Accounts.Add(account);
             }
 
-            await this.AddTransactions(account.Id, booking.Transactions, read, run, portfolios, new ResolvedInstruments(assets, instruments, kinds), token);
+            await this.AddTransactions(account.Id, booking, read, run, portfolios, new ResolvedInstruments(assets, instruments, kinds), token);
         }
 
         await dbContext.SaveChangesAsync(token);
@@ -325,13 +338,14 @@ internal sealed class Trading212Store(
 
     private async Task AddTransactions(
         Guid accountId,
-        IReadOnlyList<PlannedTransaction> planned,
+        Trading212BookingResult booking,
         Trading212Read read,
         ImportRun run,
         List<PortfolioRow> portfolios,
         ResolvedInstruments instruments,
         CancellationToken token)
     {
+        var planned = booking.Transactions;
         var portfolioIds = this.ResolvePortfolios(accountId, planned, read.Pies, portfolios);
         var assetIds = await this.ResolveAssets(planned, instruments, token);
         var raws = RawItems(read);
@@ -363,6 +377,37 @@ internal sealed class Trading212Store(
             stored[transaction] = entity;
             dbContext.Transactions.Add(entity);
         }
+
+        var line = records.Count;
+
+        foreach (var unstored in booking.Unstored.DistinctBy(static unstored => unstored.RawKey, StringComparer.Ordinal))
+        {
+            dbContext.RawRecords.Add(new RawRecord
+            {
+                ImportRun = run,
+                Line = ++line,
+                Content = raws[unstored.RawKey],
+                SourceKey = unstored.RawKey,
+                UnstoredWarning = unstored.Warning[..Math.Min(unstored.Warning.Length, RawRecord.UnstoredWarningMaxLength)],
+            });
+        }
+    }
+
+    private async Task<List<string>> ListUnstoredWarnings(Guid accountId, CancellationToken token)
+    {
+        return await this.UnstoredRecords(accountId)
+            .OrderBy(static record => record.ImportRun!.Started)
+            .ThenBy(static record => record.Line)
+            .Select(static record => record.UnstoredWarning!)
+            .ToListAsync(token);
+    }
+
+    /// <summary>
+    /// The items of the account's downloads remembered as not stored.
+    /// </summary>
+    private IQueryable<RawRecord> UnstoredRecords(Guid accountId)
+    {
+        return dbContext.RawRecords.Where(record => record.ImportRun!.Source == DataSource.Trading212 && record.ImportRun.AccountId == accountId && record.UnstoredWarning != null);
     }
 
     /// <summary>
