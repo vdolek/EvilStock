@@ -85,7 +85,7 @@ public class Trading212BookingTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(result.Transactions, Is.Empty);
-            Assert.That(result.Warnings, Has.Count.EqualTo(2));
+            Assert.That(result.Unstored.Select(static unstored => unstored.RawKey), Is.EqualTo(["order:1", "order:2"]));
         }
     }
 
@@ -162,7 +162,7 @@ public class Trading212BookingTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(result.Transactions.Select(static transaction => (transaction.Kind, transaction.Day, transaction.Entries[0].Quantity)), Is.EqualTo(expected), "23:30 UTC is the next day in Prague");
-            Assert.That(result.Warnings, Has.Count.EqualTo(1));
+            Assert.That(result.Unstored, Has.Count.EqualTo(1));
         }
     }
 

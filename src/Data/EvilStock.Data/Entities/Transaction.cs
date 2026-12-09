@@ -11,6 +11,8 @@ namespace EvilBrains.EvilStock.Data.Entities;
 [Index(nameof(TransferOutTransactionId), IsUnique = true)]
 public sealed record Transaction
 {
+    public const int DedupeKeyMaxLength = 80;
+
     [Key]
     public Guid Id { get; init; }
 
@@ -28,7 +30,7 @@ public sealed record Transaction
     /// <summary>
     /// What the source identifies the transaction by, so its second delivery adds nothing.
     /// </summary>
-    [MaxLength(80)]
+    [MaxLength(DedupeKeyMaxLength)]
     public string? DedupeKey { get; init; }
 
     public Guid? TransferOutTransactionId { get; init; }

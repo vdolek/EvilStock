@@ -25,16 +25,17 @@ public static class Trading212Booking
         var holdings = new List<Trading212Holding>(input.Holdings);
         var transactions = new List<PlannedTransaction>();
         var warnings = new List<string>();
+        var unstored = new List<Trading212Unstored>();
 
-        BookOrders(input, holdings, transactions, warnings);
+        BookOrders(input, holdings, transactions, new Notes(warnings, unstored));
         BookSplits(input.Splits, holdings, transactions);
         BookDividends(input, holdings, transactions);
-        BookCash(input, transactions, warnings);
+        BookCash(input, transactions, unstored);
 
-        return new Trading212BookingResult(transactions, warnings);
+        return new Trading212BookingResult(transactions, warnings, unstored);
     }
 
-    private static void BookOrders(Trading212BookingInput input, List<Trading212Holding> holdings, List<PlannedTransaction> transactions, List<string> warnings)
+    private static void BookOrders(Trading212BookingInput input, List<Trading212Holding> holdings, List<PlannedTransaction> transactions, Notes notes)
     {
         var fills = input.Orders
             .Where(static item => item.Fill is not null)
@@ -54,31 +55,31 @@ public static class Trading212Booking
             {
                 var pieId = placed.TryGetValue(item.Fill!.Id, out var placedPie) ? placedPie : PieOf(item.Order.Instrument.Ticker, groupPie, groups[index].Pies);
 
-                BookFill(item, pieId, input, holdings, transactions, warnings);
+                BookFill(item, pieId, input, holdings, transactions, notes);
             }
         }
     }
 
-    private static void BookFill(Trading212OrderItem item, long? pieId, Trading212BookingInput input, List<Trading212Holding> holdings, List<PlannedTransaction> transactions, List<string> warnings)
+    private static void BookFill(Trading212OrderItem item, long? pieId, Trading212BookingInput input, List<Trading212Holding> holdings, List<PlannedTransaction> transactions, Notes notes)
     {
         var order = item.Order;
         var fill = item.Fill!;
         var ticker = order.Instrument.Ticker;
         var day = PragueCalendar.Day(fill.FilledAt);
+        var key = string.Create(CultureInfo.InvariantCulture, $"order:{fill.Id}");
 
         if (Pieces(item, input.Unsupported) is not { } pieces)
         {
-            warnings.Add(string.Create(CultureInfo.InvariantCulture, $"{ticker} {day:yyyy-MM-dd}: provedení {fill.Type} {order.Side} se neukládá"));
+            notes.Unstored.Add(new Trading212Unstored(key, string.Create(CultureInfo.InvariantCulture, $"{ticker} {day:yyyy-MM-dd}: provedení {fill.Type} {order.Side} se neukládá")));
 
             return;
         }
 
         if (pieId is null && input.Pies.Count > 0)
-            warnings.Add(string.Create(CultureInfo.InvariantCulture, $"{ticker} {day:yyyy-MM-dd}: Pie nejde určit, obchod je mimo Pies"));
+            notes.Warnings.Add(string.Create(CultureInfo.InvariantCulture, $"{ticker} {day:yyyy-MM-dd}: Pie nejde určit, obchod je mimo Pies"));
 
         var buy = pieces > 0;
         var cash = Math.Abs(fill.WalletImpact.NetValue) * (buy ? -1 : 1);
-        var key = string.Create(CultureInfo.InvariantCulture, $"order:{fill.Id}");
         var trade = new PlannedTransaction(
             pieId,
             day,
@@ -171,7 +172,7 @@ public static class Trading212Booking
     /// A deposit without a fee in its minute and with a part of a unit is a correction of the tax withheld from
     /// dividends.
     /// </summary>
-    private static void BookCash(Trading212BookingInput input, List<PlannedTransaction> transactions, List<string> warnings)
+    private static void BookCash(Trading212BookingInput input, List<PlannedTransaction> transactions, List<Trading212Unstored> unstored)
     {
         var feeMinutes = input.ReadTransactions
             .Where(static transaction => string.Equals(transaction.Type, "FEE", StringComparison.Ordinal))
@@ -196,7 +197,7 @@ public static class Trading212Booking
 
             if (kind is not { } known)
             {
-                warnings.Add(string.Create(CultureInfo.InvariantCulture, $"Pohyb {item.Type} {day:yyyy-MM-dd} se neukládá"));
+                unstored.Add(new Trading212Unstored($"transaction:{item.Reference}", string.Create(CultureInfo.InvariantCulture, $"Pohyb {item.Type} {day:yyyy-MM-dd} se neukládá")));
 
                 continue;
             }
@@ -559,6 +560,11 @@ public static class Trading212Booking
     /// Fills close in time and the Pies created before them.
     /// </summary>
     private sealed record OrderGroup(List<Trading212OrderItem> Items, List<Trading212PieComposition> Pies);
+
+    /// <summary>
+    /// The warnings of the run and the items not stored.
+    /// </summary>
+    private sealed record Notes(List<string> Warnings, List<Trading212Unstored> Unstored);
 
     private sealed record PieCount(long PieId, int Count);
 

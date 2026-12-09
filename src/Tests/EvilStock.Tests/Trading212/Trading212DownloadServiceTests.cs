@@ -227,6 +227,29 @@ public class Trading212DownloadServiceTests
         Assert.That(run.Error, Is.EqualTo(nameof(FormatException)));
     }
 
+    [Test]
+    public async Task EveryDownloadRepeatsTheWarningOfAnItemNotStored()
+    {
+        this.client.PageSize = 1;
+        this.client.Histories["transactions"].Insert(0, new Trading212CashTransaction("x1", "CASHBACK", 1, "CZK", new DateTimeOffset(2026, 3, 5, 9, 0, 0, TimeSpan.Zero)));
+
+        await this.Download();
+        this.client.PageRequests.Clear();
+        await this.Download();
+
+        await using var context = TestDatabase.CreateContext(this.connectionString);
+        var warnings = await context.ImportRuns
+            .Select(static run => run.Warnings)
+            .ToListAsync();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(warnings, Is.All.EqualTo("Pohyb CASHBACK 2026-03-05 se neukládá"));
+            Assert.That(warnings, Has.Count.EqualTo(2));
+            Assert.That(this.client.PageRequests, Does.Not.Contain("transactions:1"), "a remembered item counts as stored");
+        }
+    }
+
     private async Task Download()
     {
         await using var context = TestDatabase.CreateContext(this.connectionString);
