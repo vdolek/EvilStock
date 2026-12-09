@@ -302,7 +302,7 @@ internal sealed class PriceDownloadService(
     }
 
     /// <summary>
-    /// The days that had no price, and the requests of the source that succeeded.
+    /// The rows added, and the requests of the source that succeeded.
     /// </summary>
     private sealed record SourceDownload(int NewRows, int Succeeded);
 }
