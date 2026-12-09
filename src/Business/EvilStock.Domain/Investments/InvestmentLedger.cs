@@ -109,7 +109,7 @@ internal sealed class InvestmentLedger
     /// Books the day's transactions after its prices; answers what came into and went out of the selection, at its
     /// value of the day. An unpaired transfer is counted only <paramref name="inRange"/>.
     /// </summary>
-    public (decimal Inflow, decimal Outflow) BookDay(DateOnly day, bool inRange)
+    public Flows BookDay(DateOnly day, bool inRange)
     {
         this.UpdatePrices(day);
 
@@ -153,14 +153,14 @@ internal sealed class InvestmentLedger
             outflow += transactionOutflow;
         }
 
-        return (inflow, outflow);
+        return new Flows(inflow, outflow);
     }
 
     /// <summary>
     /// The value of the selection at the last booked day, and whether every asset it holds had a price; one without
     /// counts zero and is noted when <paramref name="noteWithoutPrice"/>.
     /// </summary>
-    public (decimal Value, bool Complete) Value(bool noteWithoutPrice)
+    public Valuation Value(bool noteWithoutPrice)
     {
         decimal value = 0;
         var complete = true;
@@ -191,10 +191,10 @@ internal sealed class InvestmentLedger
             }
         }
 
-        return (value, complete);
+        return new Valuation(value, complete);
     }
 
-    private (decimal Inflow, decimal Outflow) Book(HistoryTransaction transaction, bool inRange)
+    private Flows Book(HistoryTransaction transaction, bool inRange)
     {
         Guid? pairedTransferOutId = transaction.Kind == TransactionKind.TransferIn
             && transaction.TransferOutTransactionId is { } transferOutTransactionId
@@ -205,7 +205,7 @@ internal sealed class InvestmentLedger
         var (market, costMoved) = this.BookEntries(transaction, pairedTransferOutId);
 
         if (!this.portfolioIds.Contains(transaction.PortfolioId))
-            return (0, 0);
+            return new Flows(0, 0);
 
         var otherPortfolioId = transaction.Kind switch
         {
@@ -222,7 +222,7 @@ internal sealed class InvestmentLedger
 
         // A transfer within the selection changes nothing; an unpaired one is a deposit or a withdrawal at its value of the day.
         if (transfer && otherPortfolioId is { } other && this.portfolioIds.Contains(other))
-            return (0, 0);
+            return new Flows(0, 0);
 
         var (deposit, withdrawal, inflow, outflow, invested) = transaction.Kind switch
         {
@@ -241,13 +241,13 @@ internal sealed class InvestmentLedger
         this.Withdrawals += withdrawal;
         this.Invested += invested;
 
-        return (inflow, outflow);
+        return new Flows(inflow, outflow);
     }
 
     /// <summary>
     /// Moves the quantities and costs; answers the value of the day of every entry and the cost that came or went with them.
     /// </summary>
-    private (decimal Market, decimal CostMoved) BookEntries(HistoryTransaction transaction, Guid? pairedTransferOutId)
+    private BookedEntries BookEntries(HistoryTransaction transaction, Guid? pairedTransferOutId)
     {
         var portfolio = this.portfolioIndex[transaction.PortfolioId];
         var quantity = this.quantities[portfolio];
@@ -306,7 +306,7 @@ internal sealed class InvestmentLedger
         if (taken is not null)
             this.transferredCosts[transaction.Id] = taken;
 
-        return (market, costMoved);
+        return new BookedEntries(market, costMoved);
     }
 
     /// <summary>
@@ -370,4 +370,9 @@ internal sealed class InvestmentLedger
             this.czkPrices[asset] = czkPrice;
         }
     }
+
+    /// <summary>
+    /// The market value of the entries in CZK and the cost a transfer carried with them.
+    /// </summary>
+    private sealed record BookedEntries(decimal Market, decimal CostMoved);
 }
