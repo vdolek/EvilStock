@@ -1,5 +1,6 @@
-import { Component } from '@angular/core';
-import { listImportRunsResource } from '../../api/generated';
+import { Component, inject, signal } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+import { ImportRunsService, listImportRunsResource } from '../../api/generated';
 import { Alert } from '../../ui/alert/alert';
 import { Badge } from '../../ui/badge/badge';
 import { Button } from '../../ui/button/button';
@@ -20,10 +21,35 @@ import { outcomeLabel, runNote, sourceLabel } from './run-labels';
 })
 export class Data {
   protected readonly runs = listImportRunsResource();
+  /** The run whose delete waits for a confirmation. */
+  protected readonly confirming = signal<string | undefined>(undefined);
+  protected readonly deleting = signal(false);
+  protected readonly deleteFailed = signal(false);
+
+  private readonly importRuns = inject(ImportRunsService);
 
   protected readonly outcomeLabel = outcomeLabel;
   protected readonly sourceLabel = sourceLabel;
   protected readonly runNote = runNote;
   protected readonly formatCount = formatCount;
   protected readonly formatDateTime = formatDateTime;
+
+  protected confirm(id: string): void {
+    this.deleteFailed.set(false);
+    this.confirming.set(id);
+  }
+
+  protected async deleteRun(id: string, prices: PriceSources): Promise<void> {
+    this.deleting.set(true);
+    try {
+      await firstValueFrom(this.importRuns.deleteImportRun(id));
+    } catch {
+      this.deleteFailed.set(true);
+    } finally {
+      this.deleting.set(false);
+      this.confirming.set(undefined);
+    }
+    this.runs.reload();
+    prices.reload();
+  }
 }

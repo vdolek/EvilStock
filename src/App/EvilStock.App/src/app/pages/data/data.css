@@ -36,6 +36,24 @@
   color: var(--color-text-muted);
 }
 
+.actions {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.confirm {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.question {
+  font-size: var(--font-size-label);
+  color: var(--color-text-secondary);
+}
+
 @media (max-width: 40rem) {
   .source {
     flex: 1 1 60%;
@@ -64,7 +82,14 @@
     order: 5;
   }
 
-  .note:empty {
+  .note:empty,
+  .actions:empty {
     display: none;
+  }
+
+  .actions {
+    flex-basis: 100%;
+    order: 6;
+    white-space: normal;
   }
 }

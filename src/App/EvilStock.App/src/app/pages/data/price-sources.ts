@@ -58,6 +58,11 @@ export class PriceSources {
     this.state.reload();
   }
 
+  /** Loads the state again, after the assets changed. */
+  reload(): void {
+    this.state.reload();
+  }
+
   protected async download(): Promise<void> {
     this.downloading.set(true);
     this.outcome.set(undefined);

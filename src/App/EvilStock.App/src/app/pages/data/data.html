@@ -20,6 +20,10 @@
       Obnovit
     </button>
 
+    @if (deleteFailed()) {
+      <app-alert class="runs-problem" tone="error">Import se nepodařilo smazat.</app-alert>
+    }
+
     @if (runs.error()) {
       <app-alert class="runs-problem" tone="error">
         Poslední běhy se nepodařilo načíst.
@@ -39,6 +43,7 @@
               <th scope="col">Výsledek</th>
               <th scope="col" class="end">Nové řádky</th>
               <th scope="col">Poznámka</th>
+              <th scope="col" aria-label="Akce"></th>
             </tr>
           </thead>
           <tbody>
@@ -51,6 +56,49 @@
                 </td>
                 <td class="rows end numeric">{{ formatCount(run.newRows) }}</td>
                 <td class="note">{{ runNote(run) }}</td>
+                <td class="actions">
+                  @if (run.deletable) {
+                    @if (confirming() === run.id) {
+                      <span class="confirm">
+                        <span class="question">Smazat import a vše, co přidal?</span>
+                        <button
+                          appButton
+                          type="button"
+                          variant="danger"
+                          icon="trash"
+                          [small]="true"
+                          [busy]="deleting()"
+                          (click)="deleteRun(run.id, prices)"
+                        >
+                          Smazat
+                        </button>
+                        <button
+                          appButton
+                          type="button"
+                          variant="ghost"
+                          icon="x"
+                          [small]="true"
+                          [disabled]="deleting()"
+                          (click)="confirming.set(undefined)"
+                        >
+                          Zrušit
+                        </button>
+                      </span>
+                    } @else {
+                      <button
+                        appButton
+                        type="button"
+                        variant="ghost"
+                        icon="trash"
+                        [small]="true"
+                        [attr.aria-label]="'Smazat import ' + formatDateTime(run.started)"
+                        (click)="confirm(run.id)"
+                      >
+                        Smazat
+                      </button>
+                    }
+                  }
+                </td>
               </tr>
             }
           </tbody>
