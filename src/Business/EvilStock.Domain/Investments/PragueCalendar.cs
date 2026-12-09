@@ -9,8 +9,13 @@ public static class PragueCalendar
 
     public static DateOnly Today(TimeProvider clock)
     {
-        var now = TimeZoneInfo.ConvertTime(clock.GetUtcNow(), Prague);
+        return Day(clock.GetUtcNow());
+    }
 
-        return DateOnly.FromDateTime(now.DateTime);
+    public static DateOnly Day(DateTimeOffset moment)
+    {
+        var local = TimeZoneInfo.ConvertTime(moment, Prague);
+
+        return DateOnly.FromDateTime(local.DateTime);
     }
 }

@@ -49,3 +49,44 @@ export function plural(count: number, one: string, few: string, many: string): s
   if (count >= 2 && count <= 4) return few;
   return many;
 }
+
+const money = new Intl.NumberFormat('cs-CZ', { maximumFractionDigits: 0 });
+const signedMoney = new Intl.NumberFormat('cs-CZ', { maximumFractionDigits: 0, signDisplay: 'exceptZero' });
+const percent = new Intl.NumberFormat('cs-CZ', {
+  style: 'percent',
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+  signDisplay: 'exceptZero',
+});
+const annualPercent = new Intl.NumberFormat('cs-CZ', {
+  style: 'percent',
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+  signDisplay: 'exceptZero',
+});
+const compact = new Intl.NumberFormat('cs-CZ', { notation: 'compact', maximumFractionDigits: 1 });
+
+/** Crowns without hellers: `1 486 250 Kč`. */
+export function formatMoney(value: number): string {
+  return `${money.format(value)} Kč`;
+}
+
+/** Crowns with a sign: `+274 250 Kč`, `-2 100 Kč`. */
+export function formatSignedMoney(value: number): string {
+  return `${signedMoney.format(value)} Kč`;
+}
+
+/** A fraction as a percentage with a sign and one decimal: `+11,2 %`. */
+export function formatPercent(value: number): string {
+  return percent.format(value);
+}
+
+/** An annual return with a sign and two decimals: `+9,41 % ročně`. */
+export function formatAnnualPercent(value: number): string {
+  return `${annualPercent.format(value)} ročně`;
+}
+
+/** A short amount for a chart axis: `1,5 mil.`. */
+export function formatCompact(value: number): string {
+  return compact.format(value);
+}

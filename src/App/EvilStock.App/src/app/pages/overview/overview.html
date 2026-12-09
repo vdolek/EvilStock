@@ -1,9 +1,331 @@
 <div class="page">
-  <app-page-header heading="Přehled investic" />
+  @if (accounts.error()) {
+    <app-page-header heading="Přehled investic" />
+    <app-alert tone="error">
+      Přehled se nepodařilo načíst.
+      <button appButton type="button" icon="refresh" variant="ghost" [small]="true" (click)="accounts.reload()">
+        Zkusit znovu
+      </button>
+    </app-alert>
+  } @else if (!accounts.hasValue()) {
+    <app-page-header heading="Přehled investic" />
+    <app-card><app-empty-state icon="loader-2" text="Načítám přehled…" /></app-card>
+  } @else if (tree().length === 0) {
+    <app-page-header heading="Přehled investic" />
+    <app-card>
+      <app-empty-state icon="layout-dashboard" text="Zatím tu nejsou žádné transakce. Nahrajte export z Portu.">
+        <a appButton variant="primary" icon="upload" routerLink="/data">Nahrát soubor</a>
+      </app-empty-state>
+    </app-card>
+  } @else {
+    <app-page-header
+      heading="Přehled investic"
+      [subtitle]="'Výběr: ' + selectionSummary() + ', ' + portfolioCount() + '.'"
+    >
+      <a appButton icon="upload" routerLink="/data" [collapseOnMobile]="true" aria-label="Nahrát soubor">
+        <span class="collapsible">Nahrát soubor</span>
+      </a>
+      <button
+        appButton
+        type="button"
+        icon="refresh"
+        [collapseOnMobile]="true"
+        [busy]="downloading()"
+        aria-label="Stáhnout ceny"
+        (click)="downloadPrices()"
+      >
+        <span class="collapsible">Stáhnout ceny</span>
+      </button>
+    </app-page-header>
 
-  <app-card>
-    <app-empty-state icon="layout-dashboard" text="Zatím tu nejsou žádné transakce. Nahrajte export z Portu.">
-      <a appButton variant="primary" icon="upload" routerLink="/data">Nahrát soubor</a>
-    </app-empty-state>
-  </app-card>
+    @switch (downloadOutcome()) {
+      @case ('skipped') {
+        <app-alert tone="info">Právě běží jiné stažení. Přehled obnovte za chvíli.</app-alert>
+      }
+      @case ('failed') {
+        <app-alert tone="error">Stažení se nepodařilo spustit. Zkuste to znovu.</app-alert>
+      }
+    }
+
+    <div class="layout">
+      <button type="button" class="selection-button" aria-haspopup="dialog" (click)="openSheet()">
+        <app-icon name="filter" />
+        <span class="selection-summary">Výběr: {{ selectionSummary() }}</span>
+        <span class="selection-count">{{ portfolioCount() }}</span>
+        <app-icon name="chevron-right" />
+      </button>
+
+      <app-sheet class="selection" heading="Výběr portfolií" icon="filter" [(open)]="sheetOpen">
+        <button sheetActions appButton type="button" variant="ghost" icon="x" [small]="true" (click)="apply(emptySet)">
+          Zrušit
+        </button>
+        <app-check-tree allLabel="Vše" [nodes]="tree()" [checked]="treeChecked()" (checkedChange)="select($event)" />
+        <button sheetFooter appButton type="button" icon="x" (click)="draft.set(emptySet)">Zrušit výběr</button>
+        <button sheetFooter appButton type="button" variant="primary" icon="circle-check" (click)="apply(draft())">
+          Použít
+        </button>
+      </app-sheet>
+
+      <div class="main">
+        <div class="controls">
+          <app-segmented label="Období" [options]="periods" [value]="period()" (valueChange)="choosePeriod($event)" />
+          <div class="days">
+            @if (period() === 'custom') {
+              <label class="day">
+                <app-input-frame icon="calendar">
+                  <span class="day-label">Od</span>
+                  <input
+                    #fromInput
+                    type="date"
+                    aria-label="Od"
+                    [min]="firstDay"
+                    [max]="to()"
+                    [value]="customFrom()"
+                    [attr.aria-invalid]="!!rangeError() || null"
+                    aria-describedby="range-error"
+                    (change)="customFrom.set(fromInput.value)"
+                  />
+                </app-input-frame>
+              </label>
+            }
+            <label class="day">
+              <app-input-frame icon="calendar">
+                <span class="day-label">{{ period() === 'custom' ? 'Do' : 'Ke dni' }}</span>
+                <input
+                  #toInput
+                  type="date"
+                  [attr.aria-label]="period() === 'custom' ? 'Do' : 'Ke dni'"
+                  [min]="firstDay"
+                  [max]="today"
+                  [value]="to()"
+                  [attr.aria-invalid]="!!rangeError() || null"
+                  aria-describedby="range-error"
+                  (change)="to.set(toInput.value)"
+                />
+              </app-input-frame>
+            </label>
+          </div>
+        </div>
+        @if (rangeError(); as error) {
+          <p class="range-error" id="range-error"><app-icon name="alert-circle" />{{ error }}</p>
+        }
+
+        @if (checked().size === 0) {
+          <app-card>
+            <app-empty-state icon="filter" text="Vyberte alespoň jedno portfolio." />
+          </app-card>
+        } @else if (rangeError()) {
+          <app-card>
+            <app-empty-state icon="calendar" text="Upravte den a přehled se spočítá znovu." />
+          </app-card>
+        } @else if (history.error()) {
+          <app-alert tone="error">
+            Přehled se nepodařilo načíst.
+            <button appButton type="button" icon="refresh" variant="ghost" [small]="true" (click)="history.reload()">
+              Zkusit znovu
+            </button>
+          </app-alert>
+        } @else if (data(); as data) {
+          @let last = lastDay();
+          @if (data.assetsWithoutPrice.length > 0) {
+            <app-alert tone="warning">
+              <div class="warning">
+                <p>
+                  <strong>{{ assetsWithoutPrice(data) }}</strong> Počítá se s hodnotou 0 Kč.
+                </p>
+                <button
+                  appButton
+                  type="button"
+                  variant="ghost"
+                  [small]="true"
+                  [icon]="expanded().has('prices') ? 'eye-off' : 'eye'"
+                  [attr.aria-expanded]="expanded().has('prices')"
+                  (click)="toggleExpanded('prices')"
+                >
+                  {{ expanded().has('prices') ? 'Skrýt' : 'Zobrazit' }}
+                </button>
+              </div>
+              @if (expanded().has('prices')) {
+                <ul class="warning-list">
+                  @for (asset of data.assetsWithoutPrice; track $index) {
+                    <li>{{ asset.symbol }} v portfoliu {{ asset.portfolio }}</li>
+                  }
+                </ul>
+              }
+            </app-alert>
+          }
+          @if (data.unpairedTransfers.length > 0) {
+            <app-alert tone="warning">
+              <div class="warning">
+                <p>
+                  <strong>{{ unpairedTransfers(data) }}</strong> Odchod se počítá jako výběr, příchod jako vklad.
+                </p>
+                <button
+                  appButton
+                  type="button"
+                  variant="ghost"
+                  [small]="true"
+                  [icon]="expanded().has('transfers') ? 'eye-off' : 'eye'"
+                  [attr.aria-expanded]="expanded().has('transfers')"
+                  (click)="toggleExpanded('transfers')"
+                >
+                  {{ expanded().has('transfers') ? 'Skrýt' : 'Zobrazit' }}
+                </button>
+              </div>
+              @if (expanded().has('transfers')) {
+                <ul class="warning-list">
+                  @for (transfer of data.unpairedTransfers; track $index) {
+                    <li>{{ describeTransfer(transfer) }}</li>
+                  }
+                </ul>
+              }
+            </app-alert>
+          }
+
+          <section class="tiles" aria-label="Souhrn" [attr.aria-busy]="history.isLoading() || null">
+            <app-stat-tile
+              class="value-tile"
+              label="Hodnota"
+              [value]="last ? formatMoney(last.value) : '–'"
+              detailIcon="clock"
+              [detail]="pricesNote(data)"
+            />
+            <app-stat-tile
+              label="Investováno"
+              [value]="last ? formatMoney(last.invested) : '–'"
+              detail="Vklady minus výběry"
+            />
+            <app-stat-tile
+              [label]="'Zisk ' + periodName()"
+              [value]="formatSignedMoney(data.period.profit)"
+              [trend]="data.period.profit"
+              detail="Od začátku"
+              [detailValue]="formatSignedMoney(data.total.profit)"
+              [detailTrend]="data.total.profit"
+            />
+            <app-stat-tile
+              label="Vklady"
+              [value]="formatMoney(data.total.deposits)"
+              detail="Celkem do dne, bez přesunů"
+            />
+            <app-stat-tile
+              label="Výběry"
+              [value]="formatMoney(data.total.withdrawals)"
+              detail="Celkem do dne, bez přesunů"
+            />
+            <app-stat-tile
+              label="Peněžně vážený výnos"
+              [value]="percentOrDash(data.period.moneyWeightedReturn)"
+              [trend]="data.period.moneyWeightedReturn ?? undefined"
+              detail="Od začátku"
+              [detailValue]="sinceStart(data.total.moneyWeightedReturn, data.total.moneyWeightedReturnAnnual)"
+              [detailTrend]="data.total.moneyWeightedReturn ?? undefined"
+            />
+            <app-stat-tile
+              label="Časově vážený výnos"
+              [value]="formatPercent(data.period.timeWeightedReturn)"
+              [trend]="data.period.timeWeightedReturn"
+              detail="Od začátku"
+              [detailValue]="sinceStart(data.total.timeWeightedReturn, data.total.timeWeightedReturnAnnual)"
+              [detailTrend]="data.total.timeWeightedReturn"
+            />
+          </section>
+
+          <app-card [heading]="'Vývoj ' + periodName()">
+            <div cardActions class="legend" aria-hidden="true">
+              <span class="legend-value">Hodnota</span>
+              <span class="legend-invested">Investováno</span>
+            </div>
+            @if (data.days.length > 0) {
+              <app-line-chart
+                [label]="'Graf hodnoty a investované částky ' + periodName()"
+                [days]="chartDays()"
+                [series]="chartSeries()"
+                [formatAxis]="formatCompact"
+                [formatDay]="formatDay"
+                [tooltip]="chartTooltip()"
+              />
+            } @else {
+              <app-empty-state icon="layout-dashboard" text="V tomto období výběr nic nedržel." />
+            }
+          </app-card>
+
+          <app-card heading="Portfolia" [flush]="true">
+            @for (line of staleAccounts(data); track line) {
+              <app-alert class="stale" tone="warning" iconName="clock">
+                <div class="warning">
+                  <p>{{ line }}</p>
+                  <a appButton variant="ghost" icon="upload" [small]="true" routerLink="/data">Nahrát soubor</a>
+                </div>
+              </app-alert>
+            }
+            <table appDataList class="portfolios" aria-label="Portfolia">
+              <thead>
+                <tr>
+                  <th scope="col">Portfolio</th>
+                  <th scope="col" class="end">Hodnota</th>
+                  <th scope="col" class="end">Investováno</th>
+                  <th scope="col" class="end">Zisk celkem</th>
+                  <th scope="col" class="end">Výnos {{ periodName() }}</th>
+                  <th scope="col" class="end">Data k</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (portfolio of data.portfolios; track portfolio.portfolioId) {
+                  <tr>
+                    <th scope="row" class="name">
+                      {{ portfolio.name }}
+                      <span class="where">{{ platformName(portfolio.platform) }} · {{ portfolio.account }}</span>
+                    </th>
+                    <td class="end numeric value">{{ formatMoney(portfolio.value) }}</td>
+                    <td class="end numeric invested" data-label="Investováno">{{ formatMoney(portfolio.invested) }}</td>
+                    <td class="end profit">
+                      <app-trend [value]="portfolio.profit" [text]="formatSignedMoney(portfolio.profit)" />
+                    </td>
+                    <td class="end return" [attr.data-label]="'Výnos ' + periodName()">
+                      <app-trend
+                        [value]="portfolio.timeWeightedReturn"
+                        [text]="formatPercent(portfolio.timeWeightedReturn)"
+                      />
+                    </td>
+                    <td class="end numeric as-of" [class.stale-day]="isStale(portfolio)">
+                      @if (portfolio.dataAsOf; as dataAsOf) {
+                        @if (isStale(portfolio)) {
+                          <app-icon name="clock" />
+                        }
+                        {{ formatDay(dataAsOf) }}
+                      } @else {
+                        –
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+              <tfoot>
+                <tr>
+                  <th scope="row" class="name">Celkem</th>
+                  <td class="end numeric value">{{ last ? formatMoney(last.value) : '–' }}</td>
+                  <td class="end numeric invested" data-label="Investováno">
+                    {{ last ? formatMoney(last.invested) : '–' }}
+                  </td>
+                  <td class="end profit">
+                    <app-trend [value]="data.total.profit" [text]="formatSignedMoney(data.total.profit)" />
+                  </td>
+                  <td class="end return" [attr.data-label]="'Výnos ' + periodName()">
+                    <app-trend
+                      [value]="data.period.timeWeightedReturn"
+                      [text]="formatPercent(data.period.timeWeightedReturn)"
+                    />
+                  </td>
+                  <td class="as-of"></td>
+                </tr>
+              </tfoot>
+            </table>
+          </app-card>
+        } @else {
+          <app-card><app-empty-state icon="loader-2" text="Počítám přehled…" /></app-card>
+        }
+      </div>
+    </div>
+  }
 </div>

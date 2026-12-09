@@ -12,6 +12,10 @@ public class InvestmentHistoryServiceTests
 
     private static readonly DateOnly Tuesday = new(2026, 1, 6);
 
+    private static readonly DateTime UploadEnd = new(2026, 1, 5, 23, 30, 0, DateTimeKind.Utc);
+
+    private static readonly DateTime PricesEnd = UploadEnd.AddHours(-3);
+
     private string connectionString = null!;
 
     private Guid cashPortfolioId;
@@ -44,6 +48,16 @@ public class InvestmentHistoryServiceTests
         var transferOut = Transaction(cash, TransactionKind.TransferOut, (Asset.CzkId, -100)) with { Day = Tuesday };
         context.Transactions.AddRange(transferOut, Transaction(funds, TransactionKind.TransferIn, (Asset.CzkId, 100)) with { Day = Tuesday.AddDays(1), TransferOutTransaction = transferOut });
 
+        // The upload ended after midnight in Prague; a later failed one brought nothing.
+        context.ImportRuns.AddRange(
+            new ImportRun { Source = DataSource.Portu, Account = account, Started = UploadEnd, Finished = UploadEnd, Outcome = ImportOutcome.Succeeded },
+            new ImportRun { Source = DataSource.Portu, Account = account, Started = UploadEnd.AddDays(1), Finished = UploadEnd.AddDays(1), Outcome = ImportOutcome.Failed });
+
+        // Prices come from the last download that did not fail, never from an upload.
+        context.ImportRuns.AddRange(
+            new ImportRun { Source = DataSource.Cnb, Started = PricesEnd, Finished = PricesEnd, Outcome = ImportOutcome.SucceededWithWarnings },
+            new ImportRun { Source = DataSource.Yahoo, Started = PricesEnd.AddHours(1), Finished = PricesEnd.AddHours(1), Outcome = ImportOutcome.Failed });
+
         await context.SaveChangesAsync();
 
         this.cashPortfolioId = cash.Id;
@@ -59,7 +73,7 @@ public class InvestmentHistoryServiceTests
         {
             Assert.That(item.Days.Select(static day => day.Value), Is.EqualTo([1000m, 900m]));
             Assert.That(item.AssetsWithoutPrice, Is.Empty);
-            Assert.That(item.UnpairedTransfers, Is.Zero, "a pair whose in lies after the last day is loaded whole");
+            Assert.That(item.UnpairedTransfers, Is.Empty, "a pair whose in lies after the last day is loaded whole");
         }
     }
 
@@ -71,10 +85,44 @@ public class InvestmentHistoryServiceTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(item.Days.Select(static day => day.Value), Is.EqualTo([1500m, 1600m]));
-            Assert.That(item.AssetsWithoutPrice, Is.EqualTo(["UNPRICED"]));
-            Assert.That(item.UnpairedTransfers, Is.EqualTo(1));
+            Assert.That(item.AssetsWithoutPrice, Is.EqualTo([new AssetWithoutPriceItem { Symbol = "UNPRICED", Portfolio = "Funds" }]));
+            Assert.That(item.UnpairedTransfers, Is.EqualTo([new UnpairedTransferItem { Day = Monday, Portfolio = "Funds", Kind = TransactionKind.TransferIn, Symbol = "UNPRICED" }]));
             Assert.That(item.Period.From, Is.EqualTo(Monday), "the range starts at the first transaction");
         }
+    }
+
+    [Test]
+    public async Task ThePortfolioRowsAddUpToTheSelectionAndTheTotalStartsAtItsFirstTransaction()
+    {
+        var item = await this.History([], from: Tuesday);
+        var last = item.Days[^1];
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(item.Period.From, Is.EqualTo(Tuesday));
+            Assert.That(item.Total.From, Is.EqualTo(Monday));
+            Assert.That(item.Total.Deposits, Is.EqualTo(1500m), "both deposits and the unpaired in, valued at nothing");
+            Assert.That(item.Total.Profit, Is.EqualTo(last.Profit), "the profit since the first transaction is the last day's");
+            Assert.That(item.Portfolios.Select(static portfolio => portfolio.Name), Is.EqualTo(["Cash", "Funds"]));
+            Assert.That(item.Portfolios.Sum(static portfolio => portfolio.Value), Is.EqualTo(last.Value), "the rows add up to the selection");
+            Assert.That(item.Portfolios.Sum(static portfolio => portfolio.Invested), Is.EqualTo(last.Invested));
+        }
+    }
+
+    [Test]
+    public async Task APortfolioHasDataAsOfThePragueDayOfItsAccountsLastSuccessfulUpload()
+    {
+        var item = await this.History([this.cashPortfolioId]);
+
+        Assert.That(item.Portfolios.Single().DataAsOf, Is.EqualTo(Tuesday));
+    }
+
+    [Test]
+    public async Task PricesAreAsOfTheEndOfTheLastDownloadThatDidNotFail()
+    {
+        var item = await this.History([]);
+
+        Assert.That(item.PricesAsOf, Is.EqualTo(PricesEnd));
     }
 
     [Test]
@@ -118,12 +166,12 @@ public class InvestmentHistoryServiceTests
         };
     }
 
-    private async Task<InvestmentHistoryItem> History(Guid[] portfolioIds)
+    private async Task<InvestmentHistoryItem> History(Guid[] portfolioIds, DateOnly? from = null)
     {
         await using var context = TestDatabase.CreateContext(this.connectionString);
         var service = new InvestmentHistoryService(context, TimeProvider.System);
 
-        var result = await service.GetInvestmentHistory(portfolioIds, from: null, Tuesday, CancellationToken.None);
+        var result = await service.GetInvestmentHistory(portfolioIds, from, Tuesday, CancellationToken.None);
 
         return (InvestmentHistoryItem)result.Value;
     }

@@ -511,6 +511,22 @@
           }
         }
       },
+      "AssetWithoutPriceItem": {
+        "required": [
+          "symbol",
+          "portfolio"
+        ],
+        "type": "object",
+        "properties": {
+          "symbol": {
+            "type": "string"
+          },
+          "portfolio": {
+            "type": "string"
+          }
+        },
+        "description": "An asset a portfolio held in the range with no price to value it; it counts zero."
+      },
       "DataSource": {
         "enum": [
           "Cnb",
@@ -635,6 +651,8 @@
         "required": [
           "days",
           "period",
+          "total",
+          "portfolios",
           "assetsWithoutPrice",
           "unpairedTransfers"
         ],
@@ -649,17 +667,38 @@
           "period": {
             "$ref": "#/components/schemas/InvestmentPeriodItem"
           },
+          "total": {
+            "description": "The indicators from the selection's first transaction to the last day.",
+            "$ref": "#/components/schemas/InvestmentPeriodItem"
+          },
+          "portfolios": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InvestmentPortfolioItem"
+            },
+            "description": "By platform, account and name."
+          },
           "assetsWithoutPrice": {
             "type": "array",
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/AssetWithoutPriceItem"
             },
-            "description": "Symbols of what the selection held in the range with no price to value it; it counts zero."
+            "description": "What the selection held in the range with no price to value it, by symbol and portfolio."
           },
           "unpairedTransfers": {
-            "type": "integer",
-            "description": "Transfers of the selection counted as a deposit or a withdrawal for want of their other side.",
-            "format": "int32"
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UnpairedTransferItem"
+            },
+            "description": "Transfers of the range counted as a deposit or a withdrawal for want of their other side, by day."
+          },
+          "pricesAsOf": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The end of the last price download that succeeded at least in part; none before one.",
+            "format": "date-time"
           }
         }
       },
@@ -724,6 +763,70 @@
           }
         },
         "description": "The indicators of the range, amounts in CZK, returns as fractions. An annual return exists only for a range longer\nthan a year, a money-weighted one only where a rate solves the flows."
+      },
+      "InvestmentPortfolioItem": {
+        "required": [
+          "portfolioId",
+          "name",
+          "platform",
+          "account",
+          "value",
+          "invested",
+          "profit",
+          "timeWeightedReturn",
+          "timeWeightedReturnAnnual"
+        ],
+        "type": "object",
+        "properties": {
+          "portfolioId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "platform": {
+            "$ref": "#/components/schemas/Platform"
+          },
+          "account": {
+            "type": "string"
+          },
+          "value": {
+            "type": "number",
+            "format": "double"
+          },
+          "invested": {
+            "type": "number",
+            "format": "double"
+          },
+          "profit": {
+            "type": "number",
+            "description": "Since the portfolio's first transaction.",
+            "format": "double"
+          },
+          "timeWeightedReturn": {
+            "type": "number",
+            "description": "Of the range, as a fraction.",
+            "format": "double"
+          },
+          "timeWeightedReturnAnnual": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "Of the range, for a range longer than a year.",
+            "format": "double"
+          },
+          "dataAsOf": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The day of the last successful upload of the portfolio's account; none without one.",
+            "format": "date"
+          }
+        },
+        "description": "One portfolio of the selection at the last day, in CZK."
       },
       "LoginRequest": {
         "required": [

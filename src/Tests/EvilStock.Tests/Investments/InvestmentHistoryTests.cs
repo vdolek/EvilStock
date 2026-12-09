@@ -115,7 +115,7 @@ public class InvestmentHistoryTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(cut.UnpairedTransfers, Is.Zero);
+            Assert.That(cut.UnpairedTransfers, Is.Empty);
             Assert.That(cut.Days, Is.EqualTo(whole.Days.Take(cut.Days.Count)), "a past day does not depend on the last day");
         }
     }
@@ -162,7 +162,7 @@ public class InvestmentHistoryTests
             "2026-01-06",
             "2026-01-07");
 
-        Assert.That(history.UnpairedTransfers, Is.EqualTo(1));
+        Assert.That(history.UnpairedTransfers, Has.Count.EqualTo(1));
     }
 
     [Test]
@@ -241,7 +241,7 @@ public class InvestmentHistoryTests
         {
             Assert.That((last.Value, last.Deposits, last.Invested, last.Profit), Is.EqualTo((1100m, 1000m, 1000m, 100m)));
             Assert.That(history.Period.TimeWeightedReturn, Is.EqualTo(0.1).Within(Tolerance));
-            Assert.That(history.UnpairedTransfers, Is.Zero);
+            Assert.That(history.UnpairedTransfers, Is.Empty);
         }
     }
 
@@ -284,7 +284,7 @@ public class InvestmentHistoryTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That((last.Deposits, last.Invested, last.Profit), Is.EqualTo((1100m, 1100m, 0m)));
-            Assert.That(history.UnpairedTransfers, Is.EqualTo(1));
+            Assert.That(history.UnpairedTransfers, Has.Count.EqualTo(1));
         }
     }
 

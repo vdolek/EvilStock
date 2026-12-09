@@ -1,0 +1,34 @@
+<label class="row all">
+  <input
+    type="checkbox"
+    [checked]="state(nodes()) === 'checked'"
+    [indeterminate]="state(nodes()) === 'mixed'"
+    (change)="toggle(nodes())"
+  />
+  {{ allLabel() }}
+</label>
+@for (row of rows(); track row.node.id) {
+  <div [class]="'row depth-' + row.depth" [class.leaf]="!row.node.children">
+    @if (row.node.children; as children) {
+      <button
+        type="button"
+        class="fold"
+        [attr.aria-expanded]="!collapsed().has(row.node.id)"
+        [attr.aria-label]="(collapsed().has(row.node.id) ? 'Rozbalit ' : 'Sbalit ') + row.node.label"
+        (click)="toggleCollapsed(row.node.id)"
+      >
+        <app-icon [name]="collapsed().has(row.node.id) ? 'chevron-right' : 'chevron-down'" />
+      </button>
+    }
+    <label>
+      <input
+        type="checkbox"
+        [checked]="state([row.node]) === 'checked'"
+        [indeterminate]="state([row.node]) === 'mixed'"
+        (change)="toggle([row.node])"
+      />
+      <app-icon class="kind" [name]="row.node.icon" />
+      <span class="label">{{ row.node.label }}</span>
+    </label>
+  </div>
+}

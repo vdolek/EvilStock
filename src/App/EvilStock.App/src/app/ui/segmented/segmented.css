@@ -1,0 +1,34 @@
+:host {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--control-height-small);
+  padding: 0 var(--space-1);
+  border: var(--border-width) solid var(--color-border-strong);
+  border-radius: var(--radius-control);
+  background: var(--color-input);
+}
+
+button {
+  flex: 1 1 auto;
+  min-height: var(--segment-height);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-small);
+  background: transparent;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+button:hover {
+  color: var(--color-text);
+}
+
+button[aria-pressed='true'] {
+  background: var(--color-segment-selected);
+  color: var(--color-text);
+  font-weight: var(--font-weight-semibold);
+}

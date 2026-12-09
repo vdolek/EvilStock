@@ -1,6 +1,7 @@
 using EvilBrains.EvilStock.Api.Contract.Investments;
 using EvilBrains.EvilStock.Data;
 using EvilBrains.EvilStock.Domain.Investments;
+using EvilBrains.EvilStock.Domain.Portu;
 using Microsoft.EntityFrameworkCore;
 
 namespace EvilBrains.EvilStock.Business.Investments;
@@ -23,6 +24,34 @@ internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, T
                 .Select(static portfolio => portfolio.Id)
                 .ToHashSetAsync(token);
 
+        var inputs = await this.LoadInputs(lastDay, token);
+        var history = inputs.Calculate(selection, from, lastDay);
+        var total = from is null ? history : inputs.Calculate(selection, from: null, lastDay);
+        var rows = await this.ListPortfolioRows(inputs, selection, history.Period.From, lastDay, token);
+
+        var pricesAsOf = await dbContext.ImportRuns
+            .Where(static run => run.Source <= DataSource.Yahoo && run.Outcome != ImportOutcome.Failed)
+            .MaxAsync(static run => (DateTime?)run.Finished, token);
+
+        return new InvestmentHistoryItem
+        {
+            Days = [.. history.Days.Select(DayItem)],
+            Period = PeriodItem(history.Period),
+            Total = PeriodItem(total.Period),
+            Portfolios = rows.Portfolios,
+            AssetsWithoutPrice =
+            [
+                .. rows.AssetsWithoutPrice
+                    .OrderBy(static asset => asset.Symbol, StringComparer.Ordinal)
+                    .ThenBy(static asset => asset.Portfolio, StringComparer.Ordinal),
+            ],
+            UnpairedTransfers = await this.ListUnpairedTransfers(history.UnpairedTransfers, token),
+            PricesAsOf = pricesAsOf,
+        };
+    }
+
+    private async Task<HistoryInputs> LoadInputs(DateOnly lastDay, CancellationToken token)
+    {
         var assets = await dbContext.Assets
             .Select(static asset => new HistoryAsset(asset.Id, asset.Kind, asset.QuoteAssetId, asset.Symbol))
             .ToListAsync(token);
@@ -50,22 +79,78 @@ internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, T
                     .ToList()))
             .ToListAsync(token);
 
-        var history = InvestmentHistory.Calculate(assets, prices, transactions, selection, from, lastDay);
+        return new HistoryInputs(assets, prices, transactions);
+    }
 
-        var symbols = assets.ToDictionary(static asset => asset.Id, static asset => asset.Symbol);
+    /// <summary>
+    /// A row a portfolio: its state at the last day, its return from <paramref name="firstDay"/>, and what of it had no price.
+    /// </summary>
+    private async Task<PortfolioRows> ListPortfolioRows(HistoryInputs inputs, IReadOnlySet<Guid> selection, DateOnly firstDay, DateOnly lastDay, CancellationToken token)
+    {
+        var portfolios = await dbContext.Portfolios
+            .Where(portfolio => selection.Contains(portfolio.Id))
+            .OrderBy(static portfolio => portfolio.Account!.Platform)
+            .ThenBy(static portfolio => portfolio.Account!.Name)
+            .ThenBy(static portfolio => portfolio.Name)
+            .Select(static portfolio => new SelectedPortfolio(portfolio.Id, portfolio.Name, portfolio.AccountId, portfolio.Account!.Name, portfolio.Account.Platform))
+            .ToListAsync(token);
 
-        return new InvestmentHistoryItem
+        // A run that failed brought nothing.
+        var uploads = await dbContext.ImportRuns
+            .Where(static run => run.AccountId != null && run.Outcome != ImportOutcome.Failed)
+            .GroupBy(static run => run.AccountId!.Value)
+            .Select(static group => new AccountUpload(group.Key, group.Max(static run => run.Finished)))
+            .ToListAsync(token);
+
+        var uploaded = uploads.ToDictionary(static upload => upload.AccountId, static upload => PragueCalendar.Day(new DateTimeOffset(upload.Finished, TimeSpan.Zero)));
+        var symbols = inputs.Assets.ToDictionary(static asset => asset.Id, static asset => asset.Symbol);
+        var rows = new PortfolioRows([], []);
+
+        foreach (var portfolio in portfolios)
         {
-            Days = [.. history.Days.Select(DayItem)],
-            Period = PeriodItem(history.Period),
-            AssetsWithoutPrice =
-            [
-                .. history.AssetsWithoutPrice
-                    .Select(assetId => symbols[assetId])
-                    .Order(StringComparer.Ordinal),
-            ],
-            UnpairedTransfers = history.UnpairedTransfers,
-        };
+            HashSet<Guid> one = [portfolio.Id];
+            var period = inputs.Calculate(one, firstDay, lastDay);
+            var last = period.Days[^1];
+
+            rows.Portfolios.Add(new InvestmentPortfolioItem
+            {
+                PortfolioId = portfolio.Id,
+                Name = portfolio.Name,
+                Platform = portfolio.Platform,
+                Account = portfolio.Account,
+                Value = Koruna(last.Value),
+                Invested = Koruna(last.Invested),
+                Profit = Koruna(last.Profit),
+                TimeWeightedReturn = period.Period.TimeWeightedReturn,
+                TimeWeightedReturnAnnual = period.Period.TimeWeightedReturnAnnual,
+                DataAsOf = uploaded.TryGetValue(portfolio.AccountId, out var day) ? day : null,
+            });
+
+            rows.AssetsWithoutPrice.AddRange(period.AssetsWithoutPrice.Select(assetId => new AssetWithoutPriceItem { Symbol = symbols[assetId], Portfolio = portfolio.Name }));
+        }
+
+        return rows;
+    }
+
+    private async Task<List<UnpairedTransferItem>> ListUnpairedTransfers(IReadOnlyList<Guid> transactionIds, CancellationToken token)
+    {
+        // A transfer moves one asset.
+        var transfers = await dbContext.Transactions
+            .Where(transaction => transactionIds.Contains(transaction.Id))
+            .OrderBy(static transaction => transaction.Day)
+            .ThenBy(static transaction => transaction.Id)
+            .Select(static transaction => new UnpairedTransferItem
+            {
+                Day = transaction.Day,
+                Portfolio = transaction.Portfolio!.Name,
+                Kind = transaction.Kind,
+                Symbol = transaction.Entries.Min(static entry => entry.Asset!.Symbol) ?? "",
+                Counterparty = transaction.Note,
+            })
+            .ToListAsync(token);
+
+        // The note is the type of the row, which names the counterparty.
+        return transfers.ConvertAll(static transfer => transfer with { Counterparty = PortuCsv.CounterpartyOrDefault(transfer.Counterparty ?? "") });
     }
 
     private static InvestmentHistoryFailure? RangeFailure(DateOnly? from, DateOnly lastDay, DateOnly today)
@@ -112,4 +197,18 @@ internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, T
     {
         return Math.Round(amount, 2, MidpointRounding.AwayFromZero);
     }
+
+    private sealed record HistoryInputs(IReadOnlyList<HistoryAsset> Assets, IReadOnlyList<HistoryPrice> Prices, IReadOnlyList<HistoryTransaction> Transactions)
+    {
+        public History Calculate(IReadOnlySet<Guid> portfolioIds, DateOnly? from, DateOnly to)
+        {
+            return InvestmentHistory.Calculate(this.Assets, this.Prices, this.Transactions, portfolioIds, from, to);
+        }
+    }
+
+    private sealed record PortfolioRows(List<InvestmentPortfolioItem> Portfolios, List<AssetWithoutPriceItem> AssetsWithoutPrice);
+
+    private sealed record SelectedPortfolio(Guid Id, string Name, Guid AccountId, string Account, Platform Platform);
+
+    private sealed record AccountUpload(Guid AccountId, DateTime Finished);
 }

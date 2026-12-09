@@ -1,0 +1,66 @@
+import { axisLabels } from './axis';
+
+function days(from: string, count: number): string[] {
+  const start = Date.parse(from);
+  return Array.from({ length: count }, (_, index) => new Date(start + index * 86_400_000).toISOString().slice(0, 10));
+}
+
+const shown = (labels: string[]) => labels.filter((label) => label !== '');
+
+describe('axisLabels', () => {
+  it('labels about eight days by day and month in a short range', () => {
+    expect(shown(axisLabels(days('2026-11-01', 30)))).toEqual([
+      '1. 11.',
+      '5. 11.',
+      '9. 11.',
+      '13. 11.',
+      '17. 11.',
+      '21. 11.',
+      '25. 11.',
+      '29. 11.',
+    ]);
+  });
+
+  it('labels the first of each month in a year', () => {
+    expect(shown(axisLabels(days('2026-01-01', 365)))).toEqual([
+      'led',
+      'úno',
+      'bře',
+      'dub',
+      'kvě',
+      'čvn',
+      'čvc',
+      'srp',
+      'zář',
+      'říj',
+      'lis',
+      'pro',
+    ]);
+  });
+
+  it('labels the years and the quarters in between in a few years', () => {
+    expect(shown(axisLabels(days('2024-01-01', 732)))).toEqual([
+      '2024',
+      'dub',
+      'čvc',
+      'říj',
+      '2025',
+      'dub',
+      'čvc',
+      'říj',
+      '2026',
+    ]);
+  });
+
+  it('labels only the years in a long range', () => {
+    expect(shown(axisLabels(days('2020-01-01', 2200)))).toEqual([
+      '2020',
+      '2021',
+      '2022',
+      '2023',
+      '2024',
+      '2025',
+      '2026',
+    ]);
+  });
+});

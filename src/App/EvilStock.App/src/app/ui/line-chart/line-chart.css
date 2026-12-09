@@ -1,0 +1,37 @@
+app-line-chart {
+  display: block;
+  height: var(--chart-height);
+}
+
+app-line-chart .chart-tooltip {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: var(--space-1) var(--space-4);
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--font-size-caption);
+  color: var(--color-text-muted);
+}
+
+app-line-chart .chart-day {
+  grid-column: 1 / -1;
+}
+
+app-line-chart .chart-value {
+  font-family: var(--font-family-numeric);
+  text-align: right;
+  color: var(--color-text);
+}
+
+app-line-chart .chart-value.gain {
+  color: var(--color-gain);
+}
+
+app-line-chart .chart-value.loss {
+  color: var(--color-loss);
+}
+
+@media (max-width: 40rem) {
+  app-line-chart {
+    height: var(--chart-height-mobile);
+  }
+}

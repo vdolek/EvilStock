@@ -16,6 +16,9 @@ Předlohy jsou statické a data v nich jsou smyšlená. Otevři je v prohlíže�
 | [`zmena-hesla.html`](zmena-hesla.html) | Nastavení se změnou hesla, lišta s uživatelem a odhlášením |
 | [`zmena-hesla-mobil.html`](zmena-hesla-mobil.html) | Změna hesla na mobilu s chybou současného hesla a spodní navigací |
 | [`spodni-menu-mobil.html`](spodni-menu-mobil.html) | Spodní navigace na mobilu |
+| [`prehled.html`](prehled.html) | Přehled: výběr portfolií, období, varování, dlaždice, graf a tabulka portfolií |
+| [`prehled-mobil.html`](prehled-mobil.html) | Přehled na mobilu |
+| [`vyber-mobil.html`](vyber-mobil.html) | Výběr portfolií na mobilu ve spodním panelu |
 | [`data.html`](data.html) | Data: nahrání exportu Portu s výsledkem a chybou, ceny a kurzy, poslední běhy |
 | [`data-mobil.html`](data-mobil.html) | Data na mobilu |
 

@@ -1,13 +1,38 @@
 import { Component, input } from '@angular/core';
+import { Icon } from '../icon/icon';
+import { IconName } from '../icon/icons';
+import { Trend } from '../trend/trend';
 
-/** A label, a large number and an optional second line; `compact` is the smaller tile inside a card. */
+/**
+ * A label, a large number and an optional second line; `compact` is the smaller tile inside a card. With `trend`
+ * the number is a gain or a loss; `detailValue` ends the second line, as a gain or a loss with `detailTrend`.
+ */
 @Component({
   selector: 'app-stat-tile',
+  imports: [Icon, Trend],
   template: `
     <span class="label">{{ label() }}</span>
-    <span class="value numeric">{{ value() }}</span>
+    @let trendValue = trend();
+    @if (trendValue !== undefined) {
+      <app-trend class="value" [value]="trendValue" [text]="value()" />
+    } @else {
+      <span class="value numeric">{{ value() }}</span>
+    }
     @if (detail(); as detail) {
-      <span class="detail">{{ detail }}</span>
+      <span class="detail">
+        @if (detailIcon(); as icon) {
+          <app-icon [name]="icon" />
+        }
+        {{ detail }}
+        @if (detailValue(); as detailValue) {
+          @let detailTrendValue = detailTrend();
+          @if (detailTrendValue !== undefined) {
+            <app-trend [value]="detailTrendValue" [text]="detailValue" />
+          } @else {
+            <span class="numeric">{{ detailValue }}</span>
+          }
+        }
+      </span>
     }
   `,
   styleUrl: './stat-tile.css',
@@ -16,6 +41,11 @@ import { Component, input } from '@angular/core';
 export class StatTile {
   readonly label = input.required<string>();
   readonly value = input.required<string>();
+  /** The number the value shows, for its direction; leave out for a value that is no gain or loss. */
+  readonly trend = input<number>();
   readonly detail = input<string>();
+  readonly detailIcon = input<IconName>();
+  readonly detailValue = input<string>();
+  readonly detailTrend = input<number>();
   readonly compact = input(false);
 }

@@ -1,0 +1,18 @@
+:host {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  white-space: nowrap;
+}
+
+:host(.gain) {
+  color: var(--color-gain);
+}
+
+:host(.loss) {
+  color: var(--color-loss);
+}
+
+app-icon {
+  --icon-size: var(--icon-size-trend);
+}
