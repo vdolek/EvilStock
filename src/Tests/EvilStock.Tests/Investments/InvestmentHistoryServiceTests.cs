@@ -84,6 +84,25 @@ public class InvestmentHistoryServiceTests
         Assert.That(result.Value, Is.EqualTo(InvestmentHistoryFailure.FromAfterTo));
     }
 
+    [Test]
+    public async Task ARangeOutsideTwoThousandToTodayIsRejected()
+    {
+        await using var context = TestDatabase.CreateContext(this.connectionString);
+        var service = new InvestmentHistoryService(context, TimeProvider.System);
+        var beforeFirstDay = new DateOnly(1999, 12, 31);
+
+        var fromBefore = await service.GetInvestmentHistory(portfolioIds: null, beforeFirstDay, to: null, CancellationToken.None);
+        var toBefore = await service.GetInvestmentHistory(portfolioIds: null, from: null, beforeFirstDay, CancellationToken.None);
+        var toAfter = await service.GetInvestmentHistory(portfolioIds: null, from: null, DateOnly.MaxValue, CancellationToken.None);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(fromBefore.Value, Is.EqualTo(InvestmentHistoryFailure.FromOutOfRange));
+            Assert.That(toBefore.Value, Is.EqualTo(InvestmentHistoryFailure.ToOutOfRange));
+            Assert.That(toAfter.Value, Is.EqualTo(InvestmentHistoryFailure.ToOutOfRange));
+        }
+    }
+
     private static Transaction Transaction(Portfolio portfolio, TransactionKind kind, params (Guid AssetId, decimal Quantity)[] entries)
     {
         return new Transaction

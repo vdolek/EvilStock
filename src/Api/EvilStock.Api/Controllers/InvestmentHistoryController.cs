@@ -32,7 +32,8 @@ public class InvestmentHistoryController : ControllerBase
         var (field, error) = result switch
         {
             InvestmentHistoryFailure.FromAfterTo => (nameof(from), "The from day must not be after the to day."),
-            InvestmentHistoryFailure.OutOfRange => (nameof(to), "The range must lie between 2000-01-01 and today."),
+            InvestmentHistoryFailure.FromOutOfRange => (nameof(from), "The range must lie between 2000-01-01 and today."),
+            InvestmentHistoryFailure.ToOutOfRange => (nameof(to), "The range must lie between 2000-01-01 and today."),
             _ => throw new UnreachableException(),
         };
 
