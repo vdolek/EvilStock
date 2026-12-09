@@ -1,0 +1,50 @@
+using EvilBrains.EvilStock.Domain.Investments;
+
+namespace EvilBrains.EvilStock.Domain.Prices;
+
+/// <summary>
+/// What a price download fetches.
+/// </summary>
+public static class PriceTargets
+{
+    // A late correction of a source lands in the days already stored.
+    private const int OverlapDays = 7;
+
+    // A fund, its currency, the koruna.
+    private const int MaxQuoteDepth = 3;
+
+    /// <summary>
+    /// Every asset with an entry and every quote asset of one, each from its last stored day, or from its first entry
+    /// where nothing is stored that far back, less the overlap.
+    /// </summary>
+    public static IReadOnlyList<PriceTarget> List(IReadOnlyList<AssetFirstDay> firstDays, IReadOnlyList<StoredPriceRange> stored, IReadOnlyList<PricedAsset> assets)
+    {
+        var assetsById = assets.ToDictionary(static asset => asset.Id);
+        var storedById = stored.ToDictionary(static range => range.AssetId);
+        var needed = new Dictionary<Guid, DateOnly>();
+
+        foreach (var first in firstDays)
+        {
+            Guid? assetId = first.AssetId;
+
+            for (var depth = 0; depth < MaxQuoteDepth && assetId is { } current; depth++, assetId = assetsById[current].QuoteAssetId)
+                needed[current] = needed.TryGetValue(current, out var day) && day < first.Day ? day : first.Day;
+        }
+
+        return
+        [
+            .. needed
+                .Where(pair => assetsById[pair.Key].PriceSource != PriceSource.None)
+                .Select(pair =>
+                {
+                    var asset = assetsById[pair.Key];
+
+                    // History missing before the first stored day is downloaded whole.
+                    var from = storedById.TryGetValue(pair.Key, out var range) && range.First <= pair.Value ? range.Last : pair.Value;
+
+                    return new PriceTarget(asset.Id, asset.PriceSource, asset.PriceSymbol, asset.QuoteSymbol, from.AddDays(-OverlapDays));
+                })
+                .OrderBy(static target => target.PriceSymbol, StringComparer.Ordinal),
+        ];
+    }
+}

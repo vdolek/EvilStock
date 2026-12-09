@@ -21,12 +21,6 @@ internal sealed class PriceDownloadService(
     TimeProvider clock,
     ILogger<PriceDownloadService> logger) : IPriceDownloadService
 {
-    // A late correction of a source lands in the days already stored.
-    private const int OverlapDays = 7;
-
-    // A fund, its currency, the koruna.
-    private const int MaxQuoteDepth = 3;
-
     private static readonly TimeSpan MinPause = TimeSpan.FromMinutes(1);
 
     private static readonly TimeSpan RunRetention = TimeSpan.FromDays(90);
@@ -59,8 +53,8 @@ internal sealed class PriceDownloadService(
         var targets = await this.ListTargets(token);
         var today = PragueCalendar.Today(clock);
 
-        var cnbRun = await this.Run(DataSource.Cnb, async warnings => await this.DownloadCnb(targets, today, warnings, token), token);
-        var yahooRun = await this.Run(DataSource.Yahoo, async warnings => await this.DownloadYahoo(targets, today, warnings, token), token);
+        var cnbRun = await this.Run(DataSource.Cnb, async warnings => await this.DownloadCnb((List<PriceTarget>)targets, today, warnings, token), token);
+        var yahooRun = await this.Run(DataSource.Yahoo, async warnings => await this.DownloadYahoo((List<PriceTarget>)targets, today, warnings, token), token);
 
         return new PriceDownloadItem { Skipped = false, Sources = [cnbRun, yahooRun] };
     }
@@ -80,51 +74,28 @@ internal sealed class PriceDownloadService(
             or NullReferenceException;
     }
 
-    /// <summary>
-    /// Every asset with an entry and every quote asset of one, each from its last stored day, or from its first entry
-    /// where nothing is stored that far back, less the overlap.
-    /// </summary>
-    private async Task<List<PriceTarget>> ListTargets(CancellationToken token)
+    private async Task<IReadOnlyList<PriceTarget>> ListTargets(CancellationToken token)
     {
         var firstDays = await dbContext.Entries
             .GroupBy(static entry => entry.AssetId)
-            .Select(static group => new { AssetId = group.Key, Day = group.Min(static entry => entry.Transaction!.Day) })
+            .Select(static group => new AssetFirstDay(group.Key, group.Min(static entry => entry.Transaction!.Day)))
             .ToListAsync(token);
 
         var stored = await dbContext.Prices
             .GroupBy(static price => price.AssetId)
-            .Select(static group => new { AssetId = group.Key, First = group.Min(static price => price.Day), Last = group.Max(static price => price.Day) })
-            .ToDictionaryAsync(static range => range.AssetId, token);
+            .Select(static group => new StoredPriceRange(group.Key, group.Min(static price => price.Day), group.Max(static price => price.Day)))
+            .ToListAsync(token);
 
         var assets = await dbContext.Assets
-            .Select(static asset => new { asset.Id, asset.QuoteAssetId, asset.PriceSource, PriceSymbol = asset.PriceSymbol ?? asset.Symbol, QuoteSymbol = asset.QuoteAsset == null ? null : asset.QuoteAsset.Symbol })
-            .ToDictionaryAsync(static asset => asset.Id, token);
+            .Select(static asset => new PricedAsset(
+                asset.Id,
+                asset.QuoteAssetId,
+                asset.PriceSource,
+                asset.PriceSymbol ?? asset.Symbol,
+                asset.QuoteAsset == null ? null : asset.QuoteAsset.Symbol))
+            .ToListAsync(token);
 
-        var needed = new Dictionary<Guid, DateOnly>();
-
-        foreach (var first in firstDays)
-        {
-            Guid? assetId = first.AssetId;
-
-            for (var depth = 0; depth < MaxQuoteDepth && assetId is { } current; depth++, assetId = assets[current].QuoteAssetId)
-                needed[current] = needed.TryGetValue(current, out var day) && day < first.Day ? day : first.Day;
-        }
-
-        return
-        [
-            .. needed
-                .Where(pair => assets[pair.Key].PriceSource != PriceSource.None)
-                .Select(pair =>
-                {
-                    var asset = assets[pair.Key];
-
-                    // History missing before the first stored day is downloaded whole.
-                    var from = stored.TryGetValue(pair.Key, out var range) && range.First <= pair.Value ? range.Last : pair.Value;
-
-                    return new PriceTarget(asset.Id, asset.PriceSource, asset.PriceSymbol, asset.QuoteSymbol, from.AddDays(-OverlapDays));
-                })
-                .OrderBy(static target => target.PriceSymbol, StringComparer.Ordinal),
-        ];
+        return PriceTargets.List(firstDays, stored, assets);
     }
 
     /// <summary>
