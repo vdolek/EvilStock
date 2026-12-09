@@ -6,9 +6,7 @@ paths:
 
 # API and hosting
 
-`EvilStock.Host` is the composition root. One process serves everything: `/api/**` is the API,
-`/health/live` and `/health/ready` the probes, every other path returns the Angular app's
-`index.html`. Development adds `/openapi/v1.json` and Scalar at `/scalar`.
+`EvilStock.Host` is the composition root. Development adds `/openapi/v1.json`.
 
 - Same-origin only, no CORS. Every endpoint needs a signed-in user; `[AllowAnonymous]` marks only
   what SDD-003 leaves open to a signed-out caller.
@@ -26,15 +24,15 @@ paths:
 
 - A controller is an `[ApiController]` routed under `api/`, with no constructor; an action takes
   each dependency as a `[FromServices]` parameter. Every action parameter carries an explicit
-  binding attribute, in order: `[FromServices]`, `[FromRoute]`, `[FromQuery]`, `[FromBody]`,
-  `CancellationToken`.
+  binding attribute, in order: `[FromServices]`, `[FromRoute]`, `[FromQuery]`, `[FromBody]` or
+  `[FromForm]`, `CancellationToken`. An upload binds a form record in `EvilStock.Api` holding the
+  `IFormFile`.
 - An action returns `ActionResult<T>` and declares every response with `[ProducesResponseType]`.
 - An action name carries its entity and is unique across the API; it becomes the `operationId`
   the frontend client is named after.
 - DTOs are records in `EvilStock.Api.Contract` with `required` properties. Input shape is
   validated by DataAnnotations on the DTO.
-- The build writes `src/Api/openapi.json`. A change to a controller or a DTO commits the
-  regenerated document in the same commit; `dotnet r check-openapi` fails on a stale one.
+- A change to a controller or a DTO commits the regenerated `src/Api/openapi.json` with it.
 
 ## Secrets and logging
 

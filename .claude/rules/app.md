@@ -34,7 +34,7 @@ TypeScript and templates. A page lives in `src/app/pages/<name>/`, is loaded laz
 
 ## Responsive
 
-- Every screen is fully usable on desktop and on mobile, neither secondary; the e2e tests run both.
+- Every screen is fully usable on desktop and on mobile, neither secondary.
 - Layout adapts in CSS; never branch layout in TypeScript by viewport.
 - A list never scrolls horizontally: a row wraps onto further lines.
 - Fixed and sticky edges respect `env(safe-area-inset-*)`.
