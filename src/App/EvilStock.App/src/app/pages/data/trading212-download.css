@@ -33,8 +33,15 @@ app-card {
 }
 
 .note {
+  flex-wrap: nowrap;
+  align-items: flex-start;
   font-size: var(--font-size-caption);
   color: var(--color-text-secondary);
+}
+
+.note app-icon {
+  flex: none;
+  margin-top: 0.1em;
 }
 
 .note.problem {

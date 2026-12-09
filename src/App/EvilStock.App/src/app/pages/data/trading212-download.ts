@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, output, signal } from '@angular/core';
+import { Component, computed, inject, output, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { Trading212DownloadsService, getTrading212DownloadStateResource } from '../../api/generated';
 import { Alert } from '../../ui/alert/alert';
@@ -36,6 +36,11 @@ export class Trading212Download {
     },
   );
   protected readonly running = this.follow.pending;
+
+  protected readonly subtitle = computed(() => {
+    const name = this.state.hasValue() ? this.state.value().lastRun?.accountName : undefined;
+    return name ? `Účet ${name}` : undefined;
+  });
 
   protected readonly outcomeLabel = outcomeLabel;
   protected readonly runNote = runNote;

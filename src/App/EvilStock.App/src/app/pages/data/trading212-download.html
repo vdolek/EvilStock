@@ -1,4 +1,4 @@
-<app-card heading="Trading 212" icon="building-bank">
+<app-card heading="Trading 212" icon="building-bank" [subtitle]="subtitle()">
   @if (state.error()) {
     <app-alert tone="error">
       Stav Trading 212 se nepodařilo načíst.
