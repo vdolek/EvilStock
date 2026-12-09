@@ -191,9 +191,13 @@ export class Overview {
   protected readonly downloading = signal(false);
   private readonly priceState = getPriceDownloadStateResource();
   /** A download of newly imported data; the history reloads once it ends. */
-  protected readonly pricesPending = followPendingDownload(this.priceState, () => {
-    this.history.reload();
-  }).pending;
+  protected readonly pricesPending = followPendingDownload(
+    this.priceState,
+    (value) => value.pending,
+    () => {
+      this.history.reload();
+    },
+  ).pending;
   protected readonly downloadOutcome = signal<'skipped' | 'failed' | undefined>(undefined);
   protected readonly expanded = signal<ReadonlySet<'prices' | 'transfers'>>(new Set());
 

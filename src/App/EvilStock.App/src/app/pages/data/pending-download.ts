@@ -1,6 +1,5 @@
 import { type HttpResourceRef } from '@angular/common/http';
 import { type Signal, computed, effect, untracked } from '@angular/core';
-import type { PriceDownloadStateItem } from '../../api/generated/model';
 
 const pollMilliseconds = 3000;
 
@@ -13,11 +12,12 @@ export interface PendingDownload {
 }
 
 /**
- * Reloads the price download state every few seconds while a download of newly imported data is pending, also after a
- * failed load, and calls `finished` once it ends.
+ * Reloads a download state every few seconds while its download is pending, also after a failed load, and calls
+ * `finished` once it ends.
  */
-export function followPendingDownload(
-  state: HttpResourceRef<PriceDownloadStateItem | undefined>,
+export function followPendingDownload<T>(
+  state: HttpResourceRef<T | undefined>,
+  isPending: (value: T) => boolean,
   finished: () => void,
 ): PendingDownload {
   let wasPending = false;
@@ -26,7 +26,7 @@ export function followPendingDownload(
     if (state.isLoading()) return;
     const failed = state.error() !== undefined;
     if (!failed && !state.hasValue()) return;
-    const pending = failed ? wasPending : state.value()?.pending === true;
+    const pending = failed ? wasPending : state.hasValue() && isPending(state.value());
     if (wasPending && !pending) untracked(finished);
     wasPending = pending;
     if (!pending) return;
@@ -39,7 +39,7 @@ export function followPendingDownload(
   });
 
   return {
-    pending: computed(() => state.hasValue() && state.value().pending),
+    pending: computed(() => state.hasValue() && isPending(state.value())),
     expect: () => {
       wasPending = true;
     },

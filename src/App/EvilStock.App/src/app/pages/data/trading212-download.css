@@ -1,0 +1,60 @@
+app-card {
+  display: block;
+}
+
+.last {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding-bottom: var(--space-4);
+  border-bottom: var(--border-width) solid var(--color-divider);
+}
+
+.run-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.run,
+.loading {
+  font-size: var(--font-size-caption);
+  color: var(--color-text-muted);
+}
+
+.run,
+.note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  --icon-size: var(--icon-size-small);
+}
+
+.note {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  font-size: var(--font-size-caption);
+  color: var(--color-text-secondary);
+}
+
+.note app-icon {
+  flex: none;
+  color: var(--color-warning);
+}
+
+.note.problem {
+  color: var(--color-warning-text);
+}
+
+.next {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+}
+
+.download {
+  width: 100%;
+}

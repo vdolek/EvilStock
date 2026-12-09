@@ -9,6 +9,7 @@ import type {
   PortuImportItem,
   PriceDownloadItem,
   PriceDownloadStateItem,
+  Trading212DownloadStateItem,
 } from '../../api/generated/model';
 import { Data } from './data';
 
@@ -58,6 +59,34 @@ const imported: PortuImportItem = {
   warnings: [],
 };
 
+const trading212Off: Trading212DownloadStateItem = {
+  configured: false,
+  lastRun: null,
+  nextDownload: null,
+  running: false,
+};
+
+const trading212Run: ImportRunItem = {
+  id: '0193a000-0000-7000-8000-000000000020',
+  source: 'Trading212',
+  accountId: '0193a000-0000-7000-8000-000000000002',
+  accountName: 'Invest',
+  started: '2026-12-09T10:00:00Z',
+  finished: '2026-12-09T10:00:40Z',
+  outcome: 'SucceededWithWarnings',
+  newRows: 12,
+  error: null,
+  warnings: ['AAA_US_EQ 2026-12-08: Pie nejde určit, obchod je mimo Pies'],
+  deletable: false,
+};
+
+const trading212On: Trading212DownloadStateItem = {
+  configured: true,
+  lastRun: trading212Run,
+  nextDownload: '2026-12-09T11:00:00Z',
+  running: false,
+};
+
 let http: HttpTestingController | undefined;
 
 async function respond(method: string, url: string, body: unknown, status = 200) {
@@ -67,10 +96,15 @@ async function respond(method: string, url: string, body: unknown, status = 200)
   return request;
 }
 
-async function setup(accounts: AccountItem[] = [classic], runs: ImportRunItem[] = []) {
+async function setup(
+  accounts: AccountItem[] = [classic],
+  runs: ImportRunItem[] = [],
+  trading212: Trading212DownloadStateItem = trading212Off,
+) {
   await render(Data, { providers: [provideHttpClient(), provideHttpClientTesting()] });
   http = TestBed.inject(HttpTestingController);
   await respond('GET', '/api/accounts', accounts);
+  await respond('GET', '/api/trading212-downloads', trading212);
   await respond('GET', '/api/price-downloads', state);
   await respond('GET', '/api/import-runs', runs);
 }
@@ -244,4 +278,37 @@ describe('Data', () => {
 
     expect(await screen.findByText(/Právě běží jiné stažení/)).toBeTruthy();
   });
+
+  it('says where the Trading 212 key is set and offers no download without it', async () => {
+    await setup();
+
+    const card = screen.getByRole('region', { name: 'Trading 212' });
+    expect(within(card).getByText(/Nastavuje se v nasazení/)).toBeTruthy();
+    expect(within(card).queryByRole('button', { name: 'Stáhnout teď' })).toBeNull();
+  });
+
+  it('asks for a Trading 212 download, follows it until a newer run and reloads the prices and runs', async () => {
+    await setup([classic], [], trading212On);
+    const card = screen.getByRole('region', { name: 'Trading 212' });
+
+    await userEvent.setup().click(within(card).getByRole('button', { name: 'Stáhnout teď' }));
+    await respond('POST', '/api/trading212-downloads', null, 202);
+    // Another instance may have taken the request; the card waits for a newer run.
+    await respond('GET', '/api/trading212-downloads', trading212On);
+
+    expect(await within(card).findByText(/Stahuji účet Trading 212/)).toBeTruthy();
+
+    const controller = TestBed.inject(HttpTestingController);
+    const poll = await waitFor(() => controller.expectOne({ method: 'GET', url: '/api/trading212-downloads' }), {
+      timeout: 4000,
+    });
+    poll.flush({ ...trading212On, lastRun: { ...trading212Run, id: '0193a000-0000-7000-8000-000000000021' } });
+    await respond('GET', '/api/price-downloads', state);
+    await respond('GET', '/api/import-runs', [trading212Run]);
+
+    await waitFor(() => {
+      expect(within(card).queryByText(/Stahuji účet Trading 212/)).toBeNull();
+    });
+    expect(await screen.findByRole('rowheader', { name: 'Trading 212 · Invest' })).toBeTruthy();
+  }, 10_000);
 });
