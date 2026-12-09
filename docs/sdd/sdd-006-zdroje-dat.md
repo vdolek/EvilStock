@@ -38,8 +38,20 @@ a páruje se sám. Dividenda se eviduje po zdanění. Řádky nenesou čas.
 
 ### Trading 212
 
-Aplikace čte historii obchodů, dividend, vkladů a výběrů. Klíč k API je tajemství nasazení a do
-databáze se neukládá.
+Aplikace čte historii jednoho účtu: obchody, dividendy, vklady, výběry, úroky a poplatky. Klíč
+k API je tajemství nasazení, stačí mu oprávnění ke čtení a do databáze se neukládá.
+
+Každý Pie je portfolio a nese jeho název. Portfolio Mimo Pies drží hotovost celého účtu a vše, co
+v žádném Pie není. Portfolio Pie drží jen cenné papíry: nákup do něj přesune peníze z portfolia
+Mimo Pies, prodej a dividenda je přesunou zpět.
+
+Zdroj u obchodu Pie neuvádí. Aplikace ho určí podle složení Pies a podle obchodů provedených ve
+stejnou chvíli. Dividenda se dělí mezi portfolia podle kusů držených v den výplaty. Dělení akcií
+se zapíše každému portfoliu, které akcii drží. Obchod, u kterého Pie určit nejde, zůstane
+v portfoliu Mimo Pies a stažení na něj upozorní. Přiřazení se později samo nemění.
+
+Převod mezi účty Trading 212 je vklad nebo výběr. Událost, kterou aplikace nezná, se neuloží
+a každé stažení na ni upozorní. Zůstatek se se zdrojem porovnává za každé portfolio.
 
 ### Revolut
 
@@ -62,8 +74,9 @@ je vklad v zaplacené částce.
 
 ### Ceny a kurzy
 
-Aktivum nese symbol, pod kterým ho zdroj cen zná. Kde zdroj aktivum nevede nebo mu část
-historie chybí, platí cena z vlastních nákupů a prodejů, mezi nimi poslední známá.
+Aktivum nese symbol, pod kterým ho zdroj cen zná; kde ho zdroj transakcí neuvádí, najde ho
+aplikace podle ISIN a měny. Kde zdroj aktivum nevede nebo mu část historie chybí, platí cena
+z vlastních nákupů a prodejů, mezi nimi poslední známá.
 
 ### Stahování
 
@@ -83,6 +96,10 @@ Přehled u každého portfolia ukáže den, ke kterému má data.
 - Ceny akcií a fondů: placená služba / Yahoo Finance. Platí Yahoo Finance.
 - Chybný soubor: uložit, co jde / odmítnout celý. Platí odmítnout celý.
 - Plánování: knihovna pro úlohy na pozadí / vlastní služba v aplikaci. Platí vlastní služba.
+- Pies v Trading 212: jedno portfolio za účet / portfolio za Pie. Platí portfolio za Pie.
+- Hotovost v Pie: v portfoliu Pie / v portfoliu Mimo Pies. Platí Mimo Pies; pohyby hotovosti
+  mezi účtem a Pie zdroj nevrací.
+- Neznámá událost při stažení: zastavit stažení / upozornit a pokračovat. Platí upozornit.
 
 ## Dopady
 

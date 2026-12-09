@@ -82,6 +82,13 @@ spárované přesuny, přesuny čekající na druhou stranu a varování. Čekaj
 dnem a protistranou a nabízí nahrání druhého účtu. Odmítnutý soubor ukáže, že se nic neuložilo,
 a řádek s důvodem.
 
+### Data: Trading 212
+
+Karta ukazuje, zda je klíč nastaven, výsledek a čas posledního stažení, počet nových transakcí,
+varování a čas dalšího plánovaného stažení. Stáhnout teď stažení vyžádá; proběhne na serveru
+a karta do jeho konce ukazuje, že se stahuje. Bez klíče karta řekne, že se klíč nastavuje
+v nasazení, a stažení nenabízí.
+
 ### Data: ceny a kurzy
 
 Každý zdroj cen a kurzů ukazuje výsledek a čas posledního stažení, počet nových řádků a varování.
