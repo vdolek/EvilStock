@@ -47,9 +47,14 @@ export class Data {
       this.deleteFailed.set(true);
     } finally {
       this.deleting.set(false);
-      this.confirming.set(undefined);
+      if (this.confirming() === id) this.confirming.set(undefined);
     }
     this.runs.reload();
     prices.reload();
+  }
+
+  protected reloadRuns(): void {
+    this.deleteFailed.set(false);
+    this.runs.reload();
   }
 }

@@ -10,8 +10,8 @@ public interface IImportRunService
     public Task<IReadOnlyList<ImportRunItem>> ListImportRuns(CancellationToken token);
 
     /// <summary>
-    /// Takes back the latest successful upload of an account: its transactions, and the portfolios and assets left
-    /// without any.
+    /// Takes back the latest successful upload of an account: its transactions and the portfolios left without any.
+    /// Assets and their prices stay.
     /// </summary>
     public Task<ImportRunDeleteOutcome> DeleteImportRun(Guid id, CancellationToken token);
 }

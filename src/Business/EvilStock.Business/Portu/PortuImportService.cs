@@ -50,7 +50,8 @@ internal sealed class PortuImportService(
             // The imports of all Portu accounts pair transfers together, so they take turns.
             await locks.AcquireForTransaction(LockName.PortuImport, token);
 
-            var item = await this.Import(accountId, rows, started, token);
+            // The run starts under the lock, so the latest run of an account is the one applied last.
+            var item = await this.Import(accountId, rows, clock.GetUtcNow().UtcDateTime, token);
 
             await transaction.CommitAsync(token);
 

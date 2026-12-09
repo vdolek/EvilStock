@@ -4,6 +4,7 @@ using EvilBrains.EvilStock.Business.ImportRuns;
 using EvilBrains.EvilStock.Business.Lock;
 using EvilBrains.EvilStock.Business.Portu;
 using EvilBrains.EvilStock.Business.Prices;
+using EvilBrains.EvilStock.Data;
 using EvilBrains.EvilStock.Data.Entities;
 using EvilBrains.EvilStock.Domain.Investments;
 using EvilBrains.EvilStock.Domain.Portu;
@@ -18,6 +19,8 @@ public class ImportRunServiceTests
     private const string Deposit = "05.01.2026;Main;Vklad z bankovního účtu;;;;;;1 000,00;CZK;;";
 
     private const string Buy = "06.01.2026;Main;Nákup – ABC LN – 2 kusy;ABC LN;IE0000000001;2,0000;;8,0000;-16,00;GBP;;";
+
+    private readonly List<ApplicationDbContext> contexts = [];
 
     private string connectionString = null!;
 
@@ -40,6 +43,15 @@ public class ImportRunServiceTests
             .Where(static asset => asset.Id != Asset.CzkId && asset.Id != Asset.EurId && asset.Id != Asset.UsdId)
             .ExecuteDeleteAsync();
         await context.Prices.ExecuteDeleteAsync();
+    }
+
+    [TearDown]
+    public async Task DisposeContexts()
+    {
+        foreach (var context in this.contexts)
+            await context.DisposeAsync();
+
+        this.contexts.Clear();
     }
 
     [Test]
@@ -92,20 +104,23 @@ public class ImportRunServiceTests
             "07.01.2026;Other;Vklad z bankovního účtu;;;;;;500,00;CZK;;",
             "08.01.2026;Other;Nákup – XYZ GY – 1 kus;XYZ GY;IE0000000002;1,0000;;400,0000;-400,00;USD;;");
 
-        await using (var context = TestDatabase.CreateContext(this.connectionString))
+        await using (var pricing = TestDatabase.CreateContext(this.connectionString))
         {
-            context.Prices.Add(new Price { AssetId = await context.Assets.Where(static asset => asset.Symbol == "ABC LN").Select(static asset => asset.Id).SingleAsync(), Day = new DateOnly(2026, 1, 6), Close = 8m });
-            await context.SaveChangesAsync();
+            pricing.Prices.Add(new Price { AssetId = await pricing.Assets.Where(static asset => asset.Symbol == "ABC LN").Select(static asset => asset.Id).SingleAsync(), Day = new DateOnly(2026, 1, 6), Close = 8m });
+            await pricing.SaveChangesAsync();
         }
 
         var outcome = await this.Service().DeleteImportRun(latest.ImportRunId, CancellationToken.None);
         var after = await this.Snapshot();
         var runs = await this.Service().ListImportRuns(CancellationToken.None);
 
+        await using var context = TestDatabase.CreateContext(this.connectionString);
+
         using (Assert.EnterMultipleScope())
         {
             Assert.That(outcome, Is.EqualTo(ImportRunDeleteOutcome.Deleted));
-            Assert.That(after, Is.EqualTo(before), "the portfolios, assets and prices of the upload go with its transactions");
+            Assert.That(after, Is.EqualTo(before), "the portfolios the upload created go with its transactions");
+            Assert.That(await context.Prices.CountAsync(), Is.EqualTo(1), "assets and their prices stay");
             Assert.That(runs.Single().Deletable, Is.True, "the upload before it can be taken back next");
         }
     }
@@ -163,7 +178,7 @@ public class ImportRunServiceTests
 
     private ImportRunService Service()
     {
-        var context = TestDatabase.CreateContext(this.connectionString);
+        var context = this.CreateContext();
 
         return new ImportRunService(context, new PostgresDistributedLock(context), new PortuTransferPairing(context), NullLogger<ImportRunService>.Instance);
     }
@@ -177,10 +192,19 @@ public class ImportRunServiceTests
 
     private async Task<PortuImportResult> Upload(Guid accountId, params string[] rows)
     {
-        var context = TestDatabase.CreateContext(this.connectionString);
+        var context = this.CreateContext();
         var service = new PortuImportService(context, new PostgresDistributedLock(context), new PortuTransferPairing(context), new PriceDownloadSignal(), TimeProvider.System, NullLogger<PortuImportService>.Instance);
 
         return await service.ImportPortu(accountId, Stream(rows), CancellationToken.None);
+    }
+
+    private ApplicationDbContext CreateContext()
+    {
+        var context = TestDatabase.CreateContext(this.connectionString);
+
+        this.contexts.Add(context);
+
+        return context;
     }
 
     private async Task<Guid> CreateAccount(string name)
@@ -198,13 +222,11 @@ public class ImportRunServiceTests
     {
         await using var context = TestDatabase.CreateContext(this.connectionString);
         var portfolios = await context.Portfolios.Select(static portfolio => portfolio.Name).Order().ToListAsync();
-        var assets = await context.Assets.Select(static asset => asset.Symbol).Order().ToListAsync();
         var transactions = await context.Transactions.CountAsync();
         var entries = await context.Entries.CountAsync();
-        var prices = await context.Prices.CountAsync();
 
-        return new DataState(string.Join(',', portfolios), string.Join(',', assets), transactions, entries, prices);
+        return new DataState(string.Join(',', portfolios), transactions, entries);
     }
 
-    private sealed record DataState(string Portfolios, string Assets, int Transactions, int Entries, int Prices);
+    private sealed record DataState(string Portfolios, int Transactions, int Entries);
 }

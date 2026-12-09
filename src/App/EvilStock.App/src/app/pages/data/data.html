@@ -2,8 +2,8 @@
   <app-page-header heading="Data" subtitle="Nahrání exportů a stahování cen." />
 
   <div class="columns">
-    <app-portu-upload class="main" (uploaded)="runs.reload(); prices.refresh()" />
-    <app-price-sources #prices class="side" (downloaded)="runs.reload()" />
+    <app-portu-upload class="main" (uploaded)="reloadRuns(); prices.refresh()" />
+    <app-price-sources #prices class="side" (downloaded)="reloadRuns()" />
   </div>
 
   <app-card heading="Poslední běhy" icon="list" [flush]="true">
@@ -15,7 +15,7 @@
       icon="refresh"
       [small]="true"
       [busy]="runs.isLoading()"
-      (click)="runs.reload()"
+      (click)="reloadRuns()"
     >
       Obnovit
     </button>
@@ -27,7 +27,7 @@
     @if (runs.error()) {
       <app-alert class="runs-problem" tone="error">
         Poslední běhy se nepodařilo načíst.
-        <button appButton type="button" icon="refresh" variant="ghost" [small]="true" (click)="runs.reload()">
+        <button appButton type="button" icon="refresh" variant="ghost" [small]="true" (click)="reloadRuns()">
           Zkusit znovu
         </button>
       </app-alert>
@@ -92,6 +92,7 @@
                         icon="trash"
                         [small]="true"
                         [attr.aria-label]="'Smazat import ' + formatDateTime(run.started)"
+                        [disabled]="deleting()"
                         (click)="confirm(run.id)"
                       >
                         Smazat

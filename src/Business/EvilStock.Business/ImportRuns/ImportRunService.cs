@@ -68,22 +68,14 @@ internal sealed class ImportRunService(
             .Where(portfolio => portfolio.AccountId == accountId && !dbContext.Transactions.Any(other => other.PortfolioId == portfolio.Id))
             .ExecuteDeleteAsync(token);
 
-        // Funds first: a currency left without entries can still quote one; its prices go with it.
-        var assets = await this.UnusedAssets()
-            .Where(static asset => asset.Kind != AssetKind.Currency)
-            .ExecuteDeleteAsync(token);
-
-        assets += await this.UnusedAssets().ExecuteDeleteAsync(token);
-
         await pairing.Pair(token);
         await transaction.CommitAsync(token);
 
         logger.LogInformation(
-            "Import run {ImportRunId} was deleted with {Transactions} transactions, {Portfolios} portfolios and {Assets} assets",
+            "Import run {ImportRunId} was deleted with {Transactions} transactions and {Portfolios} portfolios",
             id,
             transactions,
-            portfolios,
-            assets);
+            portfolios);
 
         return ImportRunDeleteOutcome.Deleted;
     }
@@ -96,13 +88,5 @@ internal sealed class ImportRunService(
         return dbContext.ImportRuns
             .Where(static run => run.AccountId != null && run.Outcome != ImportOutcome.Failed)
             .Where(run => !dbContext.ImportRuns.Any(later => later.AccountId == run.AccountId && later.Outcome != ImportOutcome.Failed && later.Started > run.Started));
-    }
-
-    private IQueryable<Asset> UnusedAssets()
-    {
-        return dbContext.Assets
-            .Where(static asset => asset.Id != Asset.CzkId && asset.Id != Asset.EurId && asset.Id != Asset.UsdId)
-            .Where(asset => !dbContext.Entries.Any(entry => entry.AssetId == asset.Id))
-            .Where(asset => !dbContext.Assets.Any(quoted => quoted.QuoteAssetId == asset.Id));
     }
 }
