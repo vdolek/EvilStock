@@ -88,7 +88,7 @@ public class PriceDownloadServiceTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(this.yahoo.Requests, Is.EqualTo([(FundSymbol, new DateOnly(2026, 3, 3))]), "only the held fund, from a week before its first entry");
+            Assert.That(this.yahoo.Requests, Is.EqualTo([new ChartRequest(FundSymbol, new DateOnly(2026, 3, 3))]), "only the held fund, from a week before its first entry");
             Assert.That(this.cnb.Years, Is.EqualTo([2026]));
             Assert.That(eurDays.Min(), Is.EqualTo(new DateOnly(2026, 3, 3)), "the quote currency of the held fund, from a week before");
             Assert.That(runs.Select(static run => (run.Source, run.Outcome, run.NewRows)), Is.EqualTo([(DataSource.Cnb, ImportOutcome.Succeeded, 9), (DataSource.Yahoo, ImportOutcome.Succeeded, 2)]));
@@ -115,7 +115,7 @@ public class PriceDownloadServiceTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(close, Is.EqualTo(51m));
-            Assert.That(this.yahoo.Requests, Is.EqualTo([(FundSymbol, Today.AddDays(-7))]), "the next download starts a week before the last stored day");
+            Assert.That(this.yahoo.Requests, Is.EqualTo([new ChartRequest(FundSymbol, Today.AddDays(-7))]), "the next download starts a week before the last stored day");
             Assert.That(item.Sources.Single(static source => source.Source == DataSource.Yahoo).NewRows, Is.Zero, "the days were stored before");
         }
     }
@@ -203,7 +203,7 @@ public class PriceDownloadServiceTests
 
         await this.Download();
 
-        Assert.That(this.yahoo.Requests, Is.EqualTo([(FundSymbol, new DateOnly(2026, 3, 3))]), "the stored history starts after the first entry");
+        Assert.That(this.yahoo.Requests, Is.EqualTo([new ChartRequest(FundSymbol, new DateOnly(2026, 3, 3))]), "the stored history starts after the first entry");
     }
 
     [Test]
