@@ -1,3 +1,5 @@
+using System.Text.Json;
+using EvilBrains.EvilStock.Business.Prices;
 using EvilBrains.EvilStock.Domain.Prices;
 
 namespace EvilBrains.EvilStock.Tests.Prices;
@@ -12,6 +14,18 @@ public class CnbRatesTests
         var rates = CnbRates.Read(new CnbRatesResponse([new CnbRateResponse("EUR", Day, 1, 24.170m), new CnbRateResponse("JPY", Day, 100, 13.512m)]));
 
         Assert.That(rates, Is.EqualTo([new CnbRate("EUR", Day, 24.170m), new CnbRate("JPY", Day, 0.13512m)]));
+    }
+
+    [Test]
+    public void AnAnswerOfTheCnbDeserializes()
+    {
+        const string answer = """
+            {"rates":[{"validFor":"2026-01-02","order":1,"country":"Japan","currency":"yen","amount":100,"currencyCode":"JPY","rate":13.512}]}
+            """;
+
+        var rates = CnbRates.Read(JsonSerializer.Deserialize<CnbRatesResponse>(answer, SourceJson.Options)!);
+
+        Assert.That(rates, Is.EqualTo([new CnbRate("JPY", Day, 0.13512m)]));
     }
 
     [TestCase("", 1, 24)]
