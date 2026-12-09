@@ -92,4 +92,9 @@
     order: 6;
     white-space: normal;
   }
+
+  .question {
+    flex-basis: 100%;
+    text-align: right;
+  }
 }
