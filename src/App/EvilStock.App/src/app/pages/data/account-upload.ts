@@ -179,6 +179,7 @@ export class AccountUpload {
     if (source === this.source()) return;
     this.source.set(source);
     this.form().reset({ accountId: '', file: null });
+    this.accountForm().reset({ name: '' });
     this.addingAccount.set(false);
     this.upload.set(undefined);
   }

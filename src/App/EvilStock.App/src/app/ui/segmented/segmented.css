@@ -27,6 +27,10 @@ button:hover {
   color: var(--color-text);
 }
 
+button:disabled {
+  cursor: default;
+}
+
 button[aria-pressed='true'] {
   background: var(--color-segment-selected);
   color: var(--color-text);

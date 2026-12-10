@@ -10,7 +10,12 @@ export interface SegmentedOption<T extends string> {
   selector: 'app-segmented',
   template: `
     @for (option of options(); track option.value) {
-      <button type="button" [attr.aria-pressed]="option.value === value()" (click)="value.set(option.value)">
+      <button
+        type="button"
+        [attr.aria-pressed]="option.value === value()"
+        [disabled]="disabled()"
+        (click)="value.set(option.value)"
+      >
         {{ option.label }}
       </button>
     }
@@ -22,4 +27,5 @@ export class Segmented<T extends string> {
   readonly options = input.required<readonly SegmentedOption<T>[]>();
   readonly label = input.required<string>();
   readonly value = model.required<T>();
+  readonly disabled = input(false);
 }

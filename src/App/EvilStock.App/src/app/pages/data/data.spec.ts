@@ -233,6 +233,25 @@ describe('Data', () => {
     expect(within(result).getByText(/Mince XYZ nemá zdroj ceny/)).toBeTruthy();
   });
 
+  it('clears the result and the chosen account when the source changes', async () => {
+    await setup([classic, crypto]);
+    const user = userEvent.setup();
+    await chooseFile();
+    await user.click(screen.getByRole('button', { name: 'Nahrát' }));
+    await respond('POST', `/api/accounts/${classic.id}/portu-imports`, imported, 201);
+    await respond('GET', '/api/import-runs', []);
+    await respond('GET', '/api/price-downloads', state);
+    await respond('GET', '/api/import-runs', []);
+    await screen.findByRole('region', { name: 'Výsledek nahrání' });
+
+    await user.click(screen.getByRole('button', { name: 'Výpis Revolut' }));
+
+    expect(screen.queryByRole('region', { name: 'Výsledek nahrání' })).toBeNull();
+    await waitFor(() => {
+      expect(screen.getByRole<HTMLSelectElement>('combobox', { name: /Účet/ }).value).toBe(crypto.id);
+    });
+  });
+
   it('lists a refused Revolut upload as Odmítnuto with its reason', async () => {
     await setup([crypto], [{ ...run, source: 'Revolut', accountId: crypto.id, accountName: 'Krypto' }]);
 
