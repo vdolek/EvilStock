@@ -19,19 +19,18 @@
       </app-alert>
 
       <div class="counts">
-        <app-stat-tile label="Nové transakce" [value]="formatCount(saved.item.newTransactions)" [compact]="true" />
-        <app-stat-tile
-          label="Už známé"
-          detail="přeskočeny"
-          [value]="formatCount(saved.item.knownTransactions)"
-          [compact]="true"
-        />
-        <app-stat-tile
-          label="Nová portfolia"
-          [value]="formatCount(saved.item.newPortfolios.length)"
-          [detail]="saved.item.newPortfolios.join(', ')"
-          [compact]="true"
-        />
+        @if (counts(); as counts) {
+          <app-stat-tile [label]="counts.label" [value]="formatCount(counts.added)" [compact]="true" />
+          <app-stat-tile label="Už známé" detail="přeskočeny" [value]="formatCount(counts.known)" [compact]="true" />
+        }
+        @if (portu(); as portu) {
+          <app-stat-tile
+            label="Nová portfolia"
+            [value]="formatCount(portu.newPortfolios.length)"
+            [detail]="portu.newPortfolios.join(', ')"
+            [compact]="true"
+          />
+        }
         <app-stat-tile
           label="Nová aktiva"
           [value]="formatCount(saved.item.newAssets.length)"
@@ -40,42 +39,44 @@
         />
       </div>
 
-      @if (saved.item.pairedTransfers > 0 || saved.item.unpairedTransfers.length > 0) {
-        <section class="transfers" aria-labelledby="transfers-heading">
-          <h3 id="transfers-heading"><app-icon name="arrows-left-right" />Přesuny</h3>
-          @if (saved.item.pairedTransfers > 0) {
-            <p class="paired">
-              <app-icon name="circle-check" />{{ saved.item.pairedTransfers }}
-              {{ plural(saved.item.pairedTransfers, 'přesun spárován', 'přesuny spárovány', 'přesunů spárováno') }}
-            </p>
-          }
-          @if (saved.item.unpairedTransfers.length > 0) {
-            <app-alert tone="warning">
-              <div class="unpaired">
-                <p>
-                  {{ saved.item.unpairedTransfers.length }}
-                  {{ plural(saved.item.unpairedTransfers.length, 'přesun čeká', 'přesuny čekají', 'přesunů čeká') }}
-                  na druhou stranu. Do spárování se odchod počítá jako výběr a příchod jako vklad.
-                </p>
-                <ul>
-                  @for (transfer of saved.item.unpairedTransfers; track $index) {
-                    <li>{{ describeTransfer(transfer) }}</li>
-                  }
-                </ul>
-              </div>
-              <button
-                appButton
-                type="button"
-                icon="upload"
-                variant="ghost"
-                [small]="true"
-                (click)="uploadAnother.emit()"
-              >
-                Nahrát druhý účet
-              </button>
-            </app-alert>
-          }
-        </section>
+      @if (portu(); as portu) {
+        @if (portu.pairedTransfers > 0 || portu.unpairedTransfers.length > 0) {
+          <section class="transfers" aria-labelledby="transfers-heading">
+            <h3 id="transfers-heading"><app-icon name="arrows-left-right" />Přesuny</h3>
+            @if (portu.pairedTransfers > 0) {
+              <p class="paired">
+                <app-icon name="circle-check" />{{ portu.pairedTransfers }}
+                {{ plural(portu.pairedTransfers, 'přesun spárován', 'přesuny spárovány', 'přesunů spárováno') }}
+              </p>
+            }
+            @if (portu.unpairedTransfers.length > 0) {
+              <app-alert tone="warning">
+                <div class="unpaired">
+                  <p>
+                    {{ portu.unpairedTransfers.length }}
+                    {{ plural(portu.unpairedTransfers.length, 'přesun čeká', 'přesuny čekají', 'přesunů čeká') }}
+                    na druhou stranu. Do spárování se odchod počítá jako výběr a příchod jako vklad.
+                  </p>
+                  <ul>
+                    @for (transfer of portu.unpairedTransfers; track $index) {
+                      <li>{{ describeTransfer(transfer) }}</li>
+                    }
+                  </ul>
+                </div>
+                <button
+                  appButton
+                  type="button"
+                  icon="upload"
+                  variant="ghost"
+                  [small]="true"
+                  (click)="uploadAnother.emit()"
+                >
+                  Nahrát druhý účet
+                </button>
+              </app-alert>
+            }
+          </section>
+        }
       }
 
       @if (withoutPriceSource(); as sentence) {

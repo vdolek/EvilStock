@@ -9,7 +9,7 @@ import { DataList } from '../../ui/data-list/data-list';
 import { EmptyState } from '../../ui/empty-state/empty-state';
 import { formatCount, formatDateTime } from '../../ui/format';
 import { PageHeader } from '../../ui/page-header/page-header';
-import { PortuUpload } from './portu-upload';
+import { AccountUpload } from './account-upload';
 import { PriceSources } from './price-sources';
 import { outcomeLabel, runNote, sourceLabel } from './run-labels';
 import { Trading212Download } from './trading212-download';
@@ -17,6 +17,7 @@ import { Trading212Download } from './trading212-download';
 @Component({
   selector: 'app-data',
   imports: [
+    AccountUpload,
     Alert,
     Badge,
     Button,
@@ -24,7 +25,6 @@ import { Trading212Download } from './trading212-download';
     DataList,
     EmptyState,
     PageHeader,
-    PortuUpload,
     PriceSources,
     Trading212Download,
   ],

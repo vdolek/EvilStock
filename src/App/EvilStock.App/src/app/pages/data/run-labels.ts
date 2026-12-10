@@ -20,7 +20,7 @@ export function outcomeLabel(run: ImportRunItem): OutcomeLabel {
     case ImportOutcome.SucceededWithWarnings:
       return { tone: 'warning', text: 'S varováním' };
     case ImportOutcome.Failed:
-      return { tone: 'error', text: run.source === DataSource.Portu ? 'Odmítnuto' : 'Selhalo' };
+      return { tone: 'error', text: uploaded(run) ? 'Odmítnuto' : 'Selhalo' };
   }
 }
 
@@ -45,9 +45,14 @@ export function sourceLabel(run: ImportRunItem): string {
  */
 export function runNote(run: ImportRunItem): string {
   if (run.deleted) return '';
-  if (run.error) return run.source === DataSource.Portu ? run.error : 'Zdroj neodpověděl nebo odpověděl nečekaně.';
+  if (run.error) return uploaded(run) ? run.error : 'Zdroj neodpověděl nebo odpověděl nečekaně.';
   const [first = '', ...rest] = run.warnings;
   return rest.length === 0
     ? first
     : `${first} (a ${String(rest.length)} ${plural(rest.length, 'další', 'další', 'dalších')})`;
+}
+
+/** Whether the run is an upload of a file, whose error is the reason the server refused it. */
+function uploaded(run: ImportRunItem): boolean {
+  return run.source === DataSource.Portu || run.source === DataSource.Revolut;
 }
