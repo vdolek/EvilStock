@@ -4,8 +4,9 @@ using EvilBrains.EvilStock.Domain.Investments;
 namespace EvilBrains.EvilStock.Domain.Revolut;
 
 /// <summary>
-/// The transactions of a Revolut crypto account, which holds no cash: a buy is a deposit and a buy, a sale a sale and a
-/// withdrawal, a sale and a buy in the same second one exchange.
+/// The transactions of a Revolut crypto account, a portfolio for each coin, which holds no cash: a buy is a deposit and
+/// a buy, a sale a sale and a withdrawal. A sale and a buy in the same second are an exchange: the sale's proceeds move
+/// to the portfolio of the bought coin and pay for it.
 /// </summary>
 public static class RevolutBooking
 {
@@ -45,21 +46,12 @@ public static class RevolutBooking
 
         foreach (var row in rows.OrderBy(static row => row.Time).ThenBy(static row => row.Line))
         {
-            if (exchangeBuys.Contains(row) || row.Type is RevolutRowType.Stake or RevolutRowType.Unstake)
-            {
+            if (row.Type is RevolutRowType.Stake or RevolutRowType.Unstake)
                 unbooked.Add(row);
-
-                continue;
-            }
-
-            if (exchanges.TryGetValue(row, out var buy))
-            {
-                transactions.Add(Transaction(row, TransactionKind.Exchange, "exchange", Coin(row, -row.Quantity), Coin(buy, Credited(buy))));
-
-                continue;
-            }
-
-            transactions.AddRange(Book(row));
+            else if (exchanges.TryGetValue(row, out var buy))
+                transactions.AddRange(Exchange(row, buy));
+            else if (!exchangeBuys.Contains(row))
+                transactions.AddRange(Book(row));
         }
 
         return new RevolutBookingResult(transactions, unbooked);
@@ -93,6 +85,25 @@ public static class RevolutBooking
         [
             Transaction(row, TransactionKind.Sell, "sell", Coin(row, -row.Quantity), Cash(currency, proceeds)),
             Transaction(row, TransactionKind.Withdrawal, "withdrawal", Cash(currency, -proceeds)),
+        ];
+    }
+
+    /// <summary>
+    /// The sale and the transfer of its proceeds in the sold coin's portfolio; the transfer and the buy for the same
+    /// proceeds in the bought coin's, as the two rows value the coins at different prices.
+    /// </summary>
+    private static List<RevolutTransaction> Exchange(RevolutRow sell, RevolutRow buy)
+    {
+        var currency = sell.Value!.Currency;
+        var proceeds = sell.Value.Amount - sell.Fees!.Amount;
+        var transferOut = Transaction(sell, TransactionKind.TransferOut, "transfer", Cash(currency, -proceeds));
+
+        return
+        [
+            Transaction(sell, TransactionKind.Sell, "sell", Coin(sell, -sell.Quantity), Cash(currency, proceeds)),
+            transferOut,
+            Transaction(buy, TransactionKind.TransferIn, "transfer", Cash(currency, proceeds)) with { TransferOutKey = transferOut.DedupeKey },
+            Transaction(buy, TransactionKind.Buy, "buy", Cash(currency, -proceeds), Coin(buy, Credited(buy))),
         ];
     }
 
@@ -154,6 +165,6 @@ public static class RevolutBooking
 
     private static RevolutTransaction Transaction(RevolutRow row, TransactionKind kind, string part, params RevolutEntry[] entries)
     {
-        return new RevolutTransaction(row, kind, $"{row.Key}/{part}", entries);
+        return new RevolutTransaction(row, AssetSymbol(row.Coin), kind, $"{row.Key}/{part}", entries);
     }
 }

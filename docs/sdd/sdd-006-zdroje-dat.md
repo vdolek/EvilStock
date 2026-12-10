@@ -54,8 +54,9 @@ a každé stažení na ni upozorní. Zůstatek se se zdrojem porovnává za kaž
 
 ### Revolut
 
-Účet má jedno portfolio a nedrží hotovost: nákup je vklad a nákup zároveň, prodej je prodej
-a výběr. Prodej a nákup ve stejný okamžik je výměna aktiva bez vkladu a výběru. Poplatek z nákupu
+Každá mince má v účtu vlastní portfolio pojmenované podle mince. Účet nedrží hotovost: nákup je
+vklad a nákup zároveň, prodej je prodej a výběr. Prodej a nákup ve stejný okamžik je výměna bez
+vkladu a výběru: výnos prodeje se přesune do portfolia koupené mince a zaplatí nákup. Poplatek z nákupu
 se strhává z připsaných mincí; poplatek za odeslání se strhává z mincí navíc a je ztráta. Stake
 a unstake množství nemění; odměna je příjem bez vkladu. Odeslání je přesun ven.
 
@@ -103,6 +104,7 @@ Přehled u každého portfolia ukáže den, ke kterému má data.
 - Chybný soubor: uložit, co jde / odmítnout celý. Platí odmítnout celý.
 - Plánování: knihovna pro úlohy na pozadí / vlastní služba v aplikaci. Platí vlastní služba.
 - Pies v Trading 212: jedno portfolio za účet / portfolio za Pie. Platí portfolio za Pie.
+- Revolut: jedno portfolio za účet / portfolio za minci. Platí portfolio za minci.
 - Hotovost v Pie: v portfoliu Pie / v portfoliu Mimo Pies. Platí Mimo Pies; pohyby hotovosti
   mezi účtem a Pie zdroj nevrací.
 - Neznámá událost při stažení: zastavit stažení / upozornit a pokračovat. Platí upozornit.
