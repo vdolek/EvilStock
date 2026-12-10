@@ -114,7 +114,7 @@ internal sealed class TrezorImportService(
         dbContext.ChangeTracker.Clear();
 
         var paired = await pairing.Pair(token);
-        var bought = await purchases.Pair(token);
+        var bought = await purchases.Pair(accountId, token);
         var warnings = await this.FindBalanceWarnings(accountId, token);
 
         warnings.AddRange(AnyCoinWarnings.Ambiguous(bought.Ambiguous));

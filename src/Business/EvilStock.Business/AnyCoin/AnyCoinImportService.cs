@@ -73,9 +73,9 @@ internal sealed class AnyCoinImportService(
 
         dbContext.ImportRuns.Add(run);
 
+        // A purchase goes to one wallet, whichever account brought it.
         var known = await dbContext.RawRecords
-            .Where(record => record.ImportRun!.Source == DataSource.AnyCoin
-                && record.ImportRun.AccountId == accountId
+            .Where(static record => record.ImportRun!.Source == DataSource.AnyCoin
                 && record.ImportRun.Deleted == null
                 && record.SourceKey != null)
             .Select(static record => record.SourceKey!)
@@ -89,8 +89,8 @@ internal sealed class AnyCoinImportService(
         await dbContext.SaveChangesAsync(token);
         dbContext.ChangeTracker.Clear();
 
-        var paired = await pairing.Pair(token);
-        var waiting = await pairing.ListWaiting(token);
+        var paired = await pairing.Pair(accountId, token);
+        var waiting = await pairing.ListWaiting(accountId, token);
         var warnings = AnyCoinWarnings.Ambiguous(paired.Ambiguous);
         var outcome = warnings.Count == 0 ? ImportOutcome.Succeeded : ImportOutcome.SucceededWithWarnings;
         var joined = new StringBuilder();

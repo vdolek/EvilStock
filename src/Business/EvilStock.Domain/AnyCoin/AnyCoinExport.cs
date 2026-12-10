@@ -102,10 +102,18 @@ public static class AnyCoinExport
         if (pair is not [var coin, "CZK"] || coin.Length is 0 or > CoinMaxLength || !coin.All(char.IsAsciiLetterOrDigit))
             throw new AnyCoinFormatException(line, "Pár není mince za CZK.");
 
+        // A fee or a rebate would change what was paid.
+        if (columns.Skip(6).Take(4).Any(static cell => cell.Length > 0))
+            throw new AnyCoinFormatException(line, "Obchod s poplatkem nebo slevou není podporovaný.");
+
         var quantity = Number(line, columns[4], "Množství");
         var price = Number(line, columns[5], "Cena");
+        var paid = Math.Round(quantity * price, 2, MidpointRounding.AwayFromZero);
 
-        return new AnyCoinRow(line, uid, DateOnly.FromDateTime(time), coin, quantity, Math.Round(quantity * price, 2, MidpointRounding.AwayFromZero), columns);
+        if (paid >= MaxNumber)
+            throw new AnyCoinFormatException(line, "Zaplacená částka není menší než 10 miliard.");
+
+        return new AnyCoinRow(line, uid, DateOnly.FromDateTime(time), coin, quantity, paid, columns);
     }
 
     private static decimal Number(int line, string cell, string name)

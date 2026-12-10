@@ -85,7 +85,7 @@ internal sealed class ImportRunService(
 
         await pairing.Pair(token);
         await cryptoPairing.Pair(token);
-        await purchasePairing.Pair(token);
+        await purchasePairing.Pair(accountId: null, token);
         await transaction.CommitAsync(token);
 
         logger.LogInformation(

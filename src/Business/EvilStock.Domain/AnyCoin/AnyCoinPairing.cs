@@ -11,20 +11,22 @@ public static class AnyCoinPairing
     /// </summary>
     public static AnyCoinPairs Pair(IReadOnlyList<AnyCoinPurchase> purchases, IReadOnlyList<AnyCoinArrival> arrivals)
     {
-        var waiting = purchases.ToList();
+        var waiting = purchases
+            .GroupBy(static purchase => purchase.Coin, StringComparer.Ordinal)
+            .ToDictionary(static coin => coin.Key, static coin => coin.ToList(), StringComparer.Ordinal);
         var pairs = new List<AnyCoinPair>();
         var ambiguous = new List<AnyCoinArrival>();
 
         foreach (var arrival in arrivals.OrderBy(static arrival => arrival.Day).ThenBy(static arrival => arrival.TransactionId))
         {
-            var candidates = waiting.FindAll(purchase => string.Equals(purchase.Coin, arrival.Coin, StringComparison.Ordinal)
-                && purchase.Day <= arrival.Day
+            var coin = waiting.GetValueOrDefault(arrival.Coin, []);
+            var candidates = coin.FindAll(purchase => purchase.Day <= arrival.Day
                 && purchase.Quantity >= arrival.Quantity
                 && purchase.Quantity <= arrival.Quantity * (1 + MaxFeeShare));
 
             if (candidates is [var purchase])
             {
-                waiting.Remove(purchase);
+                coin.Remove(purchase);
                 pairs.Add(new AnyCoinPair(purchase.RawRecordId, arrival.TransactionId));
             }
             else if (candidates.Count > 1)

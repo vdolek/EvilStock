@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace EvilBrains.EvilStock.Api.Controllers;
 
 /// <summary>
-/// The upload of a AnyCoin export.
+/// The upload of an AnyCoin export.
 /// </summary>
 public sealed record AnyCoinImportForm
 {

@@ -30,57 +30,61 @@ internal sealed class AnyCoinPurchasePairing(ApplicationDbContext dbContext)
     }
 
     /// <summary>
-    /// Pairs the waiting purchases of every Trezor account with the unpaired arrivals of its coins.
+    /// Pairs the waiting purchases of a Trezor account, or of every one, with the unpaired arrivals of its coins.
     /// </summary>
-    public async Task<AnyCoinPairs> Pair(CancellationToken token)
+    public async Task<AnyCoinPairs> Pair(Guid? accountId, CancellationToken token)
     {
-        var accounts = await this.ListWaiting(token);
+        var accounts = await this.ListWaiting(accountId, token);
         var pairs = new List<AnyCoinPair>();
         var ambiguous = new List<AnyCoinArrival>();
 
-        foreach (var (accountId, purchases) in accounts)
+        foreach (var (account, purchases) in accounts)
         {
-            var arrivals = await this.ListArrivals(accountId, token);
-            var paired = AnyCoinPairing.Pair([.. purchases.Values.Select(static purchase => purchase.Purchase)], arrivals);
+            var arrivals = await this.ListArrivals(account, token);
+            var paired = AnyCoinPairing.Pair([.. purchases.Values.Select(static purchase => purchase.Purchase)], [.. arrivals.Values.Select(static arrival => arrival.Arrival)]);
 
             foreach (var pair in paired.Pairs)
-                await this.Book(purchases[pair.RawRecordId], pair.TransactionId, token);
+                this.Book(purchases[pair.RawRecordId], arrivals[pair.TransactionId]);
 
             pairs.AddRange(paired.Pairs);
             ambiguous.AddRange(paired.Ambiguous);
         }
 
+        await dbContext.SaveChangesAsync(token);
         dbContext.ChangeTracker.Clear();
 
         return new AnyCoinPairs(pairs, ambiguous);
     }
 
     /// <summary>
-    /// The purchases of the uploads not taken back that have no transaction, by account and stored row.
+    /// The purchases of the uploads not taken back that have no transaction, of an account or of every one, by account
+    /// and stored row. A row the import no longer understands waits for nothing.
     /// </summary>
-    public async Task<Dictionary<Guid, Dictionary<Guid, WaitingPurchase>>> ListWaiting(CancellationToken token)
+    public async Task<Dictionary<Guid, Dictionary<Guid, WaitingPurchase>>> ListWaiting(Guid? accountId, CancellationToken token)
     {
         var records = await dbContext.RawRecords
             .Where(static record => record.ImportRun!.Source == DataSource.AnyCoin && record.ImportRun.Deleted == null && record.SourceKey != null)
+            .Where(record => accountId == null || record.ImportRun!.AccountId == accountId)
             .Where(record => !dbContext.Transactions.Any(transaction => transaction.RawRecordId == record.Id))
             .Select(static record => new { record.Id, record.Line, AccountId = record.ImportRun!.AccountId!.Value, record.Content })
             .ToListAsync(token);
 
-        return records
-            .GroupBy(static record => record.AccountId)
-            .ToDictionary(
-                static account => account.Key,
-                static account => account.ToDictionary(
-                    static record => record.Id,
-                    static record =>
-                    {
-                        var row = Row(record.Line, record.Content);
+        var waiting = new Dictionary<Guid, Dictionary<Guid, WaitingPurchase>>();
 
-                        return new WaitingPurchase(new AnyCoinPurchase(record.Id, row.Coin, row.Day, row.Quantity), row);
-                    }));
+        foreach (var record in records)
+        {
+            if (RowOrDefault(record.Line, record.Content) is not { } row)
+                continue;
+
+            var purchases = waiting.TryGetValue(record.AccountId, out var existing) ? existing : waiting[record.AccountId] = [];
+
+            purchases[record.Id] = new WaitingPurchase(new AnyCoinPurchase(record.Id, row.Coin, row.Day, row.Quantity), row);
+        }
+
+        return waiting;
     }
 
-    private async Task<List<AnyCoinArrival>> ListArrivals(Guid accountId, CancellationToken token)
+    private async Task<Dictionary<Guid, WaitingArrival>> ListArrivals(Guid accountId, CancellationToken token)
     {
         // A Trezor transfer moves one coin.
         return await dbContext.Transactions
@@ -89,35 +93,22 @@ internal sealed class AnyCoinPurchasePairing(ApplicationDbContext dbContext)
                 && transaction.Kind == TransactionKind.TransferIn
                 && transaction.TransferOutTransactionId == null
                 && !transaction.Confirmed)
-            .Select(static transaction => new AnyCoinArrival(
-                transaction.Id,
-                transaction.Entries.Single().Asset!.Symbol,
-                transaction.Day,
-                transaction.Entries.Single().Quantity))
-            .ToListAsync(token);
+            .Select(static transaction => new WaitingArrival(
+                transaction.PortfolioId,
+                new AnyCoinArrival(transaction.Id, transaction.Entries.Single().Asset!.Symbol, transaction.Day, transaction.Entries.Single().Quantity)))
+            .ToDictionaryAsync(static arrival => arrival.Arrival.TransactionId, token);
     }
 
-    private async Task Book(WaitingPurchase purchase, Guid arrivalId, CancellationToken token)
+    /// <summary>
+    /// Adds the deposit and the payment of a purchase and pairs the arrival with the payment.
+    /// </summary>
+    private void Book(WaitingPurchase purchase, WaitingArrival arrival)
     {
-        var arrival = await dbContext.Transactions
-            .Where(transaction => transaction.Id == arrivalId)
-            .Select(static transaction => new { transaction.PortfolioId, transaction.Day })
-            .SingleAsync(token);
-
-        var deposit = new Transaction
-        {
-            PortfolioId = arrival.PortfolioId,
-            Day = arrival.Day,
-            Kind = TransactionKind.Deposit,
-            Note = "AnyCoin",
-            DedupeKey = $"anycoin/{purchase.Row.Uid}/deposit",
-            RawRecordId = purchase.Purchase.RawRecordId,
-            Entries = [new Entry { AssetId = Asset.CzkId, Quantity = purchase.Row.Paid }],
-        };
         var payment = new Transaction
         {
+            Id = Guid.CreateVersion7(),
             PortfolioId = arrival.PortfolioId,
-            Day = arrival.Day,
+            Day = arrival.Arrival.Day,
             Kind = TransactionKind.TransferOut,
             Note = "AnyCoin",
             DedupeKey = $"anycoin/{purchase.Row.Uid}/payment",
@@ -125,18 +116,36 @@ internal sealed class AnyCoinPurchasePairing(ApplicationDbContext dbContext)
             Entries = [new Entry { AssetId = Asset.CzkId, Quantity = -purchase.Row.Paid }],
         };
 
-        dbContext.Transactions.AddRange(deposit, payment);
-        await dbContext.SaveChangesAsync(token);
+        dbContext.Transactions.Add(new Transaction
+        {
+            PortfolioId = arrival.PortfolioId,
+            Day = arrival.Arrival.Day,
+            Kind = TransactionKind.Deposit,
+            Note = "AnyCoin",
+            DedupeKey = $"anycoin/{purchase.Row.Uid}/deposit",
+            RawRecordId = purchase.Purchase.RawRecordId,
+            Entries = [new Entry { AssetId = Asset.CzkId, Quantity = purchase.Row.Paid }],
+        });
+        dbContext.Transactions.Add(payment);
 
-        await dbContext.Transactions
-            .Where(transaction => transaction.Id == arrivalId)
-            .ExecuteUpdateAsync(setters => setters.SetProperty(static transaction => transaction.TransferOutTransactionId, payment.Id), token);
+        var paired = new Transaction { Id = arrival.Arrival.TransactionId, TransferOutTransactionId = payment.Id };
+
+        dbContext.Transactions.Attach(paired).Property(static transaction => transaction.TransferOutTransactionId).IsModified = true;
     }
 
-    private static AnyCoinRow Row(int line, string content)
+    private static AnyCoinRow? RowOrDefault(int line, string content)
     {
         var columns = JsonSerializer.Deserialize<Dictionary<string, string>>(content)!;
 
-        return AnyCoinExport.Read(line, [.. AnyCoinExport.Columns.Select(column => columns[column])]);
+        try
+        {
+            return AnyCoinExport.Read(line, [.. AnyCoinExport.Columns.Select(column => columns.GetValueOrDefault(column, ""))]);
+        }
+        catch (AnyCoinFormatException)
+        {
+            return null;
+        }
     }
+
+    private sealed record WaitingArrival(Guid PortfolioId, AnyCoinArrival Arrival);
 }

@@ -77,6 +77,19 @@ public class AnyCoinImportServiceTests
     }
 
     [Test]
+    public async Task APurchaseOneAccountBroughtIsKnownToAnother()
+    {
+        var first = await this.CreateTrezorAccount("Wallet");
+        var second = await this.CreateTrezorAccount("Other");
+
+        await this.ImportAnyCoin(first, Bought);
+
+        var item = await this.ImportAnyCoin(second, Bought);
+
+        Assert.That((item.NewPurchases, item.KnownPurchases, item.WaitingPurchases.Count), Is.EqualTo((0, 1, 0)));
+    }
+
+    [Test]
     public async Task APurchaseUploadedBeforeItsArrivalPairsWithTheTrezorUpload()
     {
         var accountId = await this.CreateTrezorAccount();
@@ -174,10 +187,10 @@ public class AnyCoinImportServiceTests
         return (TrezorImportItem)result.Value;
     }
 
-    private async Task<Guid> CreateTrezorAccount()
+    private async Task<Guid> CreateTrezorAccount(string name = "Wallet")
     {
         await using var context = TestDatabase.CreateContext(this.connectionString);
-        var account = new Account { Platform = Platform.Trezor, Name = "Wallet" };
+        var account = new Account { Platform = Platform.Trezor, Name = name };
 
         context.Accounts.Add(account);
         await context.SaveChangesAsync();

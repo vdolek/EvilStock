@@ -23,6 +23,8 @@ public class AnyCoinExportTests
     [TestCase("1,5. 9. 2025 9:03:12,BTC/CZK,BUY,0,1,,,,,,", 2)]
     [TestCase("1,5. 9. 2025 9:03:12,BTC/CZK,BUY,\"1,5\",1,,,,,,", 2)]
     [TestCase(",5. 9. 2025 9:03:12,BTC/CZK,BUY,1,1,,,,,,", 2)]
+    [TestCase("1,5. 9. 2025 9:03:12,BTC/CZK,BUY,1,1,5,CZK,,,,", 2)]
+    [TestCase("1,5. 9. 2025 9:03:12,BTC/CZK,BUY,9999999999,9999999999,,,,,,", 2)]
     [TestCase("1,5. 9. 2025 9:03:12,BTC/CZK,BUY,1,1,,,,,,\n1,5. 9. 2025 9:03:13,BTC/CZK,BUY,1,1,,,,,,", 3)]
     public void ARowTheImportDoesNotUnderstandRefusesTheFileByItsLine(string line, int expectedLine)
     {
