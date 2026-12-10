@@ -7,6 +7,7 @@ using EvilBrains.EvilStock.Business.Investments;
 using EvilBrains.EvilStock.Business.Lock;
 using EvilBrains.EvilStock.Business.Portu;
 using EvilBrains.EvilStock.Business.Prices;
+using EvilBrains.EvilStock.Business.Prices.Binance;
 using EvilBrains.EvilStock.Business.Prices.Cnb;
 using EvilBrains.EvilStock.Business.Prices.Yahoo;
 using EvilBrains.EvilStock.Business.Trading212;
@@ -51,21 +52,7 @@ public static class Bootstrap
         services.AddScoped<ITrading212DownloadService, Trading212DownloadService>();
         services.AddScoped<Trading212Store>();
 
-        services.AddHttpClient<ICnbClient, CnbClient>(static http =>
-        {
-            http.BaseAddress = new Uri("https://api.cnb.cz/");
-            http.Timeout = SourceTimeout;
-            http.MaxResponseContentBufferSize = SourceMaxResponse;
-        });
-
-        // Yahoo answers only a client that names itself.
-        services.AddHttpClient<IYahooClient, YahooClient>(static http =>
-        {
-            http.BaseAddress = new Uri("https://query1.finance.yahoo.com/");
-            http.Timeout = SourceTimeout;
-            http.MaxResponseContentBufferSize = SourceMaxResponse;
-            http.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0");
-        });
+        AddPriceClients(services);
 
         // Only the configured host gets the key; the answers are read in full, the instruments run to megabytes.
         services.AddHttpClient<ITrading212Client, Trading212Client>(static (provider, http) =>
@@ -105,5 +92,33 @@ public static class Bootstrap
         services.AddHostedService<Trading212DownloadWorker>();
 
         return services;
+    }
+
+    private static void AddPriceClients(IServiceCollection services)
+    {
+        services.AddSingleton<BinanceLimit>();
+
+        services.AddHttpClient<ICnbClient, CnbClient>(static http =>
+        {
+            http.BaseAddress = new Uri("https://api.cnb.cz/");
+            http.Timeout = SourceTimeout;
+            http.MaxResponseContentBufferSize = SourceMaxResponse;
+        });
+
+        // Yahoo answers only a client that names itself.
+        services.AddHttpClient<IYahooClient, YahooClient>(static http =>
+        {
+            http.BaseAddress = new Uri("https://query1.finance.yahoo.com/");
+            http.Timeout = SourceTimeout;
+            http.MaxResponseContentBufferSize = SourceMaxResponse;
+            http.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0");
+        });
+
+        services.AddHttpClient<IBinanceClient, BinanceClient>(static http =>
+        {
+            http.BaseAddress = new Uri("https://data-api.binance.vision/");
+            http.Timeout = SourceTimeout;
+            http.MaxResponseContentBufferSize = SourceMaxResponse;
+        });
     }
 }
