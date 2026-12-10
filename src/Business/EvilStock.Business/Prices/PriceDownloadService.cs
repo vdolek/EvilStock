@@ -3,7 +3,6 @@ using System.Text.Json;
 using EvilBrains.EvilStock.Api.Contract.Prices;
 using EvilBrains.EvilStock.Business.ImportRuns;
 using EvilBrains.EvilStock.Business.Lock;
-using EvilBrains.EvilStock.Business.Prices.Binance;
 using EvilBrains.EvilStock.Business.Prices.Cnb;
 using EvilBrains.EvilStock.Business.Prices.Yahoo;
 using EvilBrains.EvilStock.Data;
@@ -23,7 +22,6 @@ internal sealed class PriceDownloadService(
     IDistributedLock locks,
     ICnbClient cnb,
     IYahooClient yahoo,
-    IBinanceClient binance,
     IOptions<DownloadOptions> options,
     TimeProvider clock,
     ILogger<PriceDownloadService> logger) : IPriceDownloadService
@@ -54,9 +52,8 @@ internal sealed class PriceDownloadService(
 
         var cnbRun = await this.Run(DataSource.Cnb, started, async warnings => await this.DownloadCnb(targets, today, warnings, token), token);
         var yahooRun = await this.Run(DataSource.Yahoo, clock.GetUtcNow().UtcDateTime, async warnings => await this.DownloadYahoo(targets, today, warnings, token), token);
-        var binanceRun = await this.Run(DataSource.Binance, clock.GetUtcNow().UtcDateTime, async warnings => await this.DownloadBinance(targets, today, warnings, token), token);
 
-        return new PriceDownloadItem { Skipped = false, Sources = [cnbRun, yahooRun, binanceRun] };
+        return new PriceDownloadItem { Skipped = false, Sources = [cnbRun, yahooRun] };
     }
 
     public async Task<PriceDownloadStateItem> GetPriceDownloadState(CancellationToken token)
@@ -64,7 +61,7 @@ internal sealed class PriceDownloadService(
         var targets = await this.ListTargets(token);
         var sources = new List<PriceSourceStateItem>();
 
-        foreach (var (source, priceSource) in new[] { (DataSource.Cnb, PriceSource.Cnb), (DataSource.Yahoo, PriceSource.Yahoo), (DataSource.Binance, PriceSource.Binance) })
+        foreach (var (source, priceSource) in new[] { (DataSource.Cnb, PriceSource.Cnb), (DataSource.Yahoo, PriceSource.Yahoo) })
         {
             var lastRun = await dbContext.ImportRuns
                 .Where(run => run.Source == source)
@@ -96,7 +93,7 @@ internal sealed class PriceDownloadService(
     {
         var since = clock.GetUtcNow().UtcDateTime - options.Value.Interval;
 
-        return !await dbContext.ImportRuns.AnyAsync(run => PriceDownloadSources.All.Contains(run.Source) && run.Started > since, token)
+        return !await dbContext.ImportRuns.AnyAsync(run => run.Source <= DataSource.Yahoo && run.Started > since, token)
             || await this.ImportedSinceLastDownload(token);
     }
 
@@ -105,15 +102,16 @@ internal sealed class PriceDownloadService(
     /// </summary>
     private async Task<bool> ImportedSinceLastDownload(CancellationToken token)
     {
-        var lastEnded = await dbContext.ImportRuns
-            .Where(static run => run.Source == PriceDownloadSources.Last)
+        // Yahoo runs last; its run is saved once the download ends.
+        var lastYahoo = await dbContext.ImportRuns
+            .Where(static run => run.Source == DataSource.Yahoo)
             .MaxAsync(static run => (DateTime?)run.Started, token);
 
         var lastDownload = await dbContext.ImportRuns
-            .Where(run => run.Source == PriceDownloadSources.First && run.Started <= lastEnded)
+            .Where(run => run.Source == DataSource.Cnb && run.Started <= lastYahoo)
             .MaxAsync(static run => (DateTime?)run.Started, token);
 
-        return await dbContext.ImportRuns.AnyAsync(run => !PriceDownloadSources.All.Contains(run.Source) && run.NewRows > 0 && run.Deleted == null && (lastDownload == null || run.Finished > lastDownload), token);
+        return await dbContext.ImportRuns.AnyAsync(run => run.Source > DataSource.Yahoo && run.NewRows > 0 && run.Deleted == null && (lastDownload == null || run.Finished > lastDownload), token);
     }
 
     private static bool IsSourceFailure(Exception exception)
@@ -287,52 +285,6 @@ internal sealed class PriceDownloadService(
 
             newRows += await this.SavePrices(target.AssetId, [.. chart.Closes.Where(close => close.Day >= target.From && close.Day <= today)], token);
             await this.SaveSplits(target.AssetId, chart.Splits, token);
-            succeeded++;
-        }
-
-        return new SourceDownload(newRows, succeeded);
-    }
-
-    private async Task<SourceDownload> DownloadBinance(List<PriceTarget> targets, DateOnly today, List<string> warnings, CancellationToken token)
-    {
-        var newRows = 0;
-        var succeeded = 0;
-
-        // One request at a time; a limit ends the run, the rest waits for the next download.
-        foreach (var target in targets.Where(static target => target.Source == PriceSource.Binance))
-        {
-            var symbol = target.PriceSymbol ?? CryptoPrices.Symbol(target.Symbol).Symbol;
-            List<DayClose> closes;
-
-            try
-            {
-                closes = await binance.ListCloses(symbol, target.From, token);
-            }
-            catch (HttpRequestException exception) when (exception.StatusCode == HttpStatusCode.TooManyRequests)
-            {
-                warnings.Add("Binance omezil dotazy; zbytek počká na další stažení");
-
-                break;
-            }
-            catch (HttpRequestException exception) when (exception.StatusCode == HttpStatusCode.BadRequest)
-            {
-                warnings.Add($"{symbol}: Binance symbol nevede");
-
-                continue;
-            }
-            catch (Exception exception) when (IsSourceFailure(exception))
-            {
-                warnings.Add($"{symbol}: {exception.GetType().Name}");
-
-                continue;
-            }
-
-            closes = closes.FindAll(close => close.Day >= target.From && close.Day <= today);
-
-            if (closes.Count == 0)
-                warnings.Add(string.Create(CultureInfo.InvariantCulture, $"{symbol}: Binance nemá ceny od {target.From:yyyy-MM-dd}"));
-
-            newRows += await this.SavePrices(target.AssetId, closes, token);
             succeeded++;
         }
 

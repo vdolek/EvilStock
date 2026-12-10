@@ -9,7 +9,6 @@ using EvilBrains.EvilStock.Domain.Investments;
 using EvilBrains.EvilStock.Domain.Prices;
 using EvilBrains.EvilStock.Domain.Prices.Cnb;
 using EvilBrains.EvilStock.Tests.Data;
-using EvilBrains.EvilStock.Tests.Prices.Binance;
 using EvilBrains.EvilStock.Tests.Prices.Cnb;
 using EvilBrains.EvilStock.Tests.Prices.Yahoo;
 using Microsoft.EntityFrameworkCore;
@@ -22,8 +21,6 @@ public class PriceDownloadServiceTests
 {
     private const string FundSymbol = "EXW1.DE";
 
-    private const string CoinSymbol = "BTCUSDT";
-
     private static readonly DateOnly FirstEntry = new(2026, 3, 10);
 
     private static readonly DateOnly Today = new(2026, 3, 11);
@@ -32,13 +29,9 @@ public class PriceDownloadServiceTests
 
     private Guid fundId;
 
-    private Guid coinId;
-
     private FakeCnbClient cnb = null!;
 
     private FakeYahooClient yahoo = null!;
-
-    private FakeBinanceClient binance = null!;
 
     private FixedClock clock = null!;
 
@@ -50,7 +43,6 @@ public class PriceDownloadServiceTests
         await using var context = TestDatabase.CreateContext(this.connectionString);
 
         var fund = new Asset { Kind = AssetKind.Fund, Symbol = "SX5EEX GY", QuoteAssetId = Asset.EurId, PriceSource = PriceSource.Yahoo, PriceSymbol = FundSymbol };
-        var coin = new Asset { Kind = AssetKind.Crypto, Symbol = "BTC", QuoteAssetId = Asset.UsdId, PriceSource = PriceSource.Binance, PriceSymbol = CoinSymbol };
         var portfolio = new Portfolio { Name = "Main", Account = new Account { Platform = Platform.Portu, Name = "Main" } };
 
         context.Assets.AddRange(fund, new Asset { Kind = AssetKind.Fund, Symbol = "UNHELD", QuoteAssetId = Asset.UsdId, PriceSource = PriceSource.Yahoo });
@@ -61,18 +53,10 @@ public class PriceDownloadServiceTests
             Kind = TransactionKind.Buy,
             Entries = [new Entry { AssetId = Asset.EurId, Quantity = -100 }, new Entry { Asset = fund, Quantity = 2 }],
         });
-        context.Transactions.Add(new Transaction
-        {
-            Portfolio = portfolio,
-            Day = FirstEntry,
-            Kind = TransactionKind.Reward,
-            Entries = [new Entry { Asset = coin, Quantity = 1 }],
-        });
 
         await context.SaveChangesAsync();
 
         this.fundId = fund.Id;
-        this.coinId = coin.Id;
     }
 
     [SetUp]
@@ -82,10 +66,8 @@ public class PriceDownloadServiceTests
         await context.Prices.ExecuteDeleteAsync();
         await context.Splits.ExecuteDeleteAsync();
         await context.ImportRuns.ExecuteDeleteAsync();
-        await context.Transactions
-            .Where(static transaction => transaction.Entries.Any(static entry => entry.Asset!.Kind == AssetKind.Stock || (entry.Asset.Kind == AssetKind.Crypto && entry.Asset.Symbol != "BTC")))
-            .ExecuteDeleteAsync();
-        await context.Assets.Where(static asset => asset.Kind == AssetKind.Stock || (asset.Kind == AssetKind.Crypto && asset.Symbol != "BTC")).ExecuteDeleteAsync();
+        await context.Transactions.Where(static transaction => transaction.Entries.Any(static entry => entry.Asset!.Kind == AssetKind.Stock)).ExecuteDeleteAsync();
+        await context.Assets.Where(static asset => asset.Kind == AssetKind.Stock).ExecuteDeleteAsync();
 
         this.cnb = new FakeCnbClient();
         this.cnb.Rates.AddRange(Enumerable.Range(0, 11).Select(static day => new CnbRate("EUR", new DateOnly(2026, 3, 1).AddDays(day), 25)));
@@ -94,8 +76,6 @@ public class PriceDownloadServiceTests
         this.clock = new FixedClock(new DateTimeOffset(2026, 3, 11, 12, 0, 0, TimeSpan.Zero));
         this.yahoo = new FakeYahooClient();
         this.yahoo.Charts[FundSymbol] = Chart("EUR", 50);
-        this.binance = new FakeBinanceClient();
-        this.binance.Closes[CoinSymbol] = [new DayClose(FirstEntry.AddDays(-8), 1), new DayClose(FirstEntry, 90_000), new DayClose(Today, 91_000)];
     }
 
     [Test]
@@ -112,10 +92,7 @@ public class PriceDownloadServiceTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(this.cnb.Years, Is.EqualTo([2026]));
-            Assert.That(
-                runs.Select(static run => (run.Source, run.Outcome, run.NewRows)),
-                Is.EqualTo([(DataSource.Cnb, ImportOutcome.Succeeded, 10), (DataSource.Yahoo, ImportOutcome.Succeeded, 2), (DataSource.Binance, ImportOutcome.Succeeded, 2)]),
-                "a close before the overlap is not stored");
+            Assert.That(runs.Select(static run => (run.Source, run.Outcome, run.NewRows)), Is.EqualTo([(DataSource.Cnb, ImportOutcome.Succeeded, 9), (DataSource.Yahoo, ImportOutcome.Succeeded, 2)]));
             Assert.That(item.Skipped, Is.False);
         }
     }
@@ -229,8 +206,7 @@ public class PriceDownloadServiceTests
             context.ImportRuns.AddRange(
                 new ImportRun { Source = DataSource.Cnb, Started = start, Finished = start.AddSeconds(5), Outcome = ImportOutcome.Succeeded },
                 new ImportRun { Source = DataSource.Portu, Started = start, Finished = start.AddSeconds(10), Outcome = ImportOutcome.Succeeded, NewRows = 5 },
-                new ImportRun { Source = DataSource.Yahoo, Started = start.AddSeconds(20), Finished = start.AddSeconds(30), Outcome = ImportOutcome.Succeeded },
-                new ImportRun { Source = DataSource.Binance, Started = start.AddSeconds(30), Finished = start.AddSeconds(40), Outcome = ImportOutcome.Succeeded });
+                new ImportRun { Source = DataSource.Yahoo, Started = start.AddSeconds(20), Finished = start.AddSeconds(30), Outcome = ImportOutcome.Succeeded });
 
             await context.SaveChangesAsync();
         }
@@ -339,36 +315,6 @@ public class PriceDownloadServiceTests
     }
 
     [Test]
-    public async Task ABinanceLimitEndsItsRunAndAnUnknownSymbolOrNoPriceIsAWarning()
-    {
-        await this.AddCoin("XYZ", "XYZUSDT");
-        await this.AddCoin("ZZZ", "ZZZUSDT");
-
-        this.binance.Failures["XYZUSDT"] = new HttpRequestException("Too Many Requests", inner: null, HttpStatusCode.TooManyRequests);
-
-        var item = await this.Download();
-        var binanceRun = item.Sources.Single(static source => source.Source == DataSource.Binance);
-
-        await using var context = TestDatabase.CreateContext(this.connectionString);
-
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(binanceRun.Outcome, Is.EqualTo(ImportOutcome.SucceededWithWarnings));
-            Assert.That(binanceRun.Warnings, Is.EqualTo(["Binance omezil dotazy; zbytek počká na další stažení"]));
-            Assert.That(this.binance.Requests, Is.EqualTo([CoinSymbol, "XYZUSDT"]), "the limit ends the run");
-            Assert.That(await context.Prices.CountAsync(price => price.AssetId == this.coinId), Is.EqualTo(2));
-            Assert.That(item.Sources.Where(static source => source.Source != DataSource.Binance).Select(static source => source.Outcome), Is.All.EqualTo(ImportOutcome.Succeeded));
-        }
-
-        this.binance.Failures.Clear();
-        this.binance.Closes["ZZZUSDT"] = [];
-
-        var next = await this.Download(PriceDownloadTrigger.Manual);
-
-        Assert.That(next.Sources.Single(static source => source.Source == DataSource.Binance).Warnings, Is.EqualTo(["XYZUSDT: Binance symbol nevede", "ZZZUSDT: Binance nemá ceny od 2026-03-03"]));
-    }
-
-    [Test]
     public async Task ACurrencyTheCnbDoesNotListIsAWarning()
     {
         this.cnb.Rates.RemoveAll(static rate => string.Equals(rate.CurrencyCode, "EUR", StringComparison.Ordinal));
@@ -385,10 +331,7 @@ public class PriceDownloadServiceTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(
-                state.Sources.Select(static source => (source.Source, source.AssetCount, source.LastRun)),
-                Is.EqualTo([(DataSource.Cnb, 2, (ImportRunItem?)null), (DataSource.Yahoo, 1, null), (DataSource.Binance, 1, null)]),
-                "only held assets and their currencies count");
+            Assert.That(state.Sources.Select(static source => (source.Source, source.AssetCount, source.LastRun)), Is.EqualTo([(DataSource.Cnb, 1, (ImportRunItem?)null), (DataSource.Yahoo, 1, null)]), "only held assets and their currencies count");
             Assert.That(state.IntervalMinutes, Is.EqualTo(60));
             Assert.That(state.NextDownload, Is.Null);
         }
@@ -445,22 +388,6 @@ public class PriceDownloadServiceTests
         await context.SaveChangesAsync();
     }
 
-    private async Task AddCoin(string symbol, string priceSymbol)
-    {
-        await using var context = TestDatabase.CreateContext(this.connectionString);
-        var coin = new Asset { Kind = AssetKind.Crypto, Symbol = symbol, QuoteAssetId = Asset.UsdId, PriceSource = PriceSource.Binance, PriceSymbol = priceSymbol };
-
-        context.Transactions.Add(new Transaction
-        {
-            PortfolioId = await context.Portfolios.Select(static portfolio => portfolio.Id).SingleAsync(),
-            Day = FirstEntry,
-            Kind = TransactionKind.Reward,
-            Entries = [new Entry { Asset = coin, Quantity = 1 }],
-        });
-
-        await context.SaveChangesAsync();
-    }
-
     private async Task AddImportRun(int newRows)
     {
         await using var context = TestDatabase.CreateContext(this.connectionString);
@@ -479,6 +406,6 @@ public class PriceDownloadServiceTests
 
     private PriceDownloadService Service(ApplicationDbContext context)
     {
-        return new PriceDownloadService(context, new PostgresDistributedLock(context), this.cnb, this.yahoo, this.binance, Options.Create(new DownloadOptions()), this.clock, NullLogger<PriceDownloadService>.Instance);
+        return new PriceDownloadService(context, new PostgresDistributedLock(context), this.cnb, this.yahoo, Options.Create(new DownloadOptions()), this.clock, NullLogger<PriceDownloadService>.Instance);
     }
 }

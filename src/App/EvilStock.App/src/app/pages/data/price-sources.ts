@@ -83,16 +83,7 @@ export class PriceSources {
   }
 
   protected sourceName(source: PriceSourceStateItem): string {
-    switch (source.source) {
-      case DataSource.Cnb:
-        return 'ČNB';
-      case DataSource.Yahoo:
-        return 'Yahoo Finance';
-      case DataSource.Binance:
-        return 'Binance';
-      default:
-        return source.source;
-    }
+    return source.source === DataSource.Cnb ? 'ČNB' : 'Yahoo Finance';
   }
 
   protected sourceScope(source: PriceSourceStateItem): string {

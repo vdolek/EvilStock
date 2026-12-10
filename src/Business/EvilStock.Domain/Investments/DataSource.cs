@@ -10,7 +10,5 @@ public enum DataSource
 
     Trading212 = 4,
 
-    Binance = 5,
-
-    Revolut = 6,
+    Revolut = 5,
 }

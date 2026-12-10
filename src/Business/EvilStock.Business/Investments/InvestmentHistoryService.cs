@@ -2,7 +2,6 @@ using EvilBrains.EvilStock.Api.Contract.Investments;
 using EvilBrains.EvilStock.Data;
 using EvilBrains.EvilStock.Domain.Investments;
 using EvilBrains.EvilStock.Domain.Portu;
-using EvilBrains.EvilStock.Domain.Prices;
 using Microsoft.EntityFrameworkCore;
 
 namespace EvilBrains.EvilStock.Business.Investments;
@@ -31,7 +30,7 @@ internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, T
         var rows = await this.ListPortfolioRows(inputs, selection, history.Period.From, lastDay, token);
 
         var pricesAsOf = await dbContext.ImportRuns
-            .Where(static run => PriceDownloadSources.All.Contains(run.Source) && run.Outcome != ImportOutcome.Failed)
+            .Where(static run => run.Source <= DataSource.Yahoo && run.Outcome != ImportOutcome.Failed)
             .MaxAsync(static run => (DateTime?)run.Finished, token);
 
         return new InvestmentHistoryItem
