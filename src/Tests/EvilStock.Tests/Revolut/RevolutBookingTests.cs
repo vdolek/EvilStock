@@ -69,6 +69,18 @@ public class RevolutBookingTests
     }
 
     [Test]
+    public void ASaleAndABuyOfTheSameAssetOrInAnotherCurrencyAreNoExchange()
+    {
+        var booking = Book(
+            "GRAM,Buy,10,50.00 CZK,500.00 CZK,0.00 CZK,\"Aug 31, 2025, 11:26:06 PM\"",
+            "TON,Sell,10,50.00 CZK,500.00 CZK,0.00 CZK,\"Aug 31, 2025, 11:26:06 PM\"",
+            "XRP,Buy,10,2.00 EUR,20.00 EUR,0.00 EUR,\"Sep 1, 2025, 10:00:00 AM\"",
+            "BNB,Sell,0.1,200.00 CZK,20.00 CZK,0.00 CZK,\"Sep 1, 2025, 10:00:00 AM\"");
+
+        Assert.That(booking.Transactions.Select(static transaction => transaction.Kind), Has.None.EqualTo(TransactionKind.TransferOut));
+    }
+
+    [Test]
     public void ARewardAddsCoinsAStakeNothingAndTonIsKeptAsGram()
     {
         var booking = Book(

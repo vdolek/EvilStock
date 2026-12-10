@@ -118,7 +118,7 @@ public static class RevolutBooking
     }
 
     /// <summary>
-    /// Each sale with the buy of another coin in the same second, in order.
+    /// Each sale with the buy of another asset in the same second and currency, in order.
     /// </summary>
     private static Dictionary<RevolutRow, RevolutRow> Exchanges(IReadOnlyList<RevolutRow> rows)
     {
@@ -131,7 +131,8 @@ public static class RevolutBooking
 
         foreach (var sell in rows.Where(static row => row.Type == RevolutRowType.Sell).OrderBy(static row => row.Line))
         {
-            var buy = buys.GetValueOrDefault(sell.Time)?.Find(buy => !string.Equals(buy.Coin, sell.Coin, StringComparison.Ordinal));
+            var buy = buys.GetValueOrDefault(sell.Time)?.Find(buy => !string.Equals(AssetSymbol(buy.Coin), AssetSymbol(sell.Coin), StringComparison.Ordinal)
+                && string.Equals(buy.Value!.Currency, sell.Value!.Currency, StringComparison.Ordinal));
 
             if (buy is null)
                 continue;
