@@ -1,11 +1,11 @@
-import { Component, input, model, signal } from '@angular/core';
+import { Component, computed, effect, input, model, signal, untracked } from '@angular/core';
 import { Button } from '../button/button';
 import { Icon } from '../icon/icon';
 import { formatBytes } from '../format';
 
 /**
- * A place to drop one file, with a button to pick it. A larger file than `maxBytes` is refused here; the chosen
- * file shows with its size and a button to remove it.
+ * A place to drop a file, or up to `maxFiles` of them, with a button to pick them. A file larger than `maxBytes` is
+ * refused here; the chosen files show with their size and a button to remove each.
  */
 @Component({
   selector: 'app-file-drop',
@@ -14,25 +14,40 @@ import { formatBytes } from '../format';
   styleUrl: './file-drop.css',
 })
 export class FileDrop {
-  readonly file = model<File>();
+  readonly files = model<readonly File[]>([]);
   readonly inputId = input.required<string>();
   readonly accept = input.required<string>();
   readonly maxBytes = input.required<number>();
+  readonly maxFiles = input(1);
   /** What to drop, for a pointer that can drag. */
   readonly dropText = input.required<string>();
   /** What to pick, on a touch screen. */
   readonly pickText = input.required<string>();
   readonly hint = input.required<string>();
-  /** A problem of the chosen file that the form found. */
+  /** A problem of the chosen files that the form found. */
   readonly error = input<string>();
 
-  protected readonly tooLarge = signal<string | undefined>(undefined);
+  protected readonly refused = signal<string | undefined>(undefined);
   protected readonly dragging = signal(false);
+  protected readonly multiple = computed(() => this.maxFiles() > 1);
+  /** Another file can be added. */
+  protected readonly open = computed(() => this.files().length < this.maxFiles());
   protected readonly formatBytes = formatBytes;
+
+  constructor() {
+    // A refusal holds until the chosen files or their limit change.
+    effect(() => {
+      this.files();
+      this.maxFiles();
+      untracked(() => {
+        this.refused.set(undefined);
+      });
+    });
+  }
 
   protected picked(event: Event): void {
     const element = event.target as HTMLInputElement;
-    this.choose(element.files?.[0]);
+    this.choose([...(element.files ?? [])]);
     element.value = '';
   }
 
@@ -44,21 +59,30 @@ export class FileDrop {
   protected dropped(event: DragEvent): void {
     event.preventDefault();
     this.dragging.set(false);
-    this.choose(event.dataTransfer?.files[0]);
+    this.choose([...(event.dataTransfer?.files ?? [])]);
   }
 
-  protected remove(): void {
-    this.file.set(undefined);
+  protected remove(file: File): void {
+    this.files.update((files) => files.filter((chosen) => chosen !== file));
   }
 
-  private choose(file: File | undefined): void {
-    if (!file) return;
-    if (file.size > this.maxBytes()) {
-      this.tooLarge.set(`Soubor ${file.name} je větší než ${formatBytes(this.maxBytes())}.`);
-      this.file.set(undefined);
+  private choose(picked: File[]): void {
+    if (picked.length === 0) return;
+    const large = picked.find((file) => file.size > this.maxBytes());
+    if (large) {
+      this.refused.set(`Soubor ${large.name} je větší než ${formatBytes(this.maxBytes())}.`);
       return;
     }
-    this.tooLarge.set(undefined);
-    this.file.set(file);
+    const added = picked.filter((file) => !this.files().some((chosen) => same(chosen, file)));
+    const files = this.multiple() ? [...this.files(), ...added] : picked.slice(0, 1);
+    if (files.length > this.maxFiles()) {
+      this.refused.set(`Najednou jde nahrát nejvýš ${String(this.maxFiles())} souborů.`);
+      return;
+    }
+    this.files.set(files);
   }
+}
+
+function same(chosen: File, picked: File): boolean {
+  return chosen.name === picked.name && chosen.size === picked.size && chosen.lastModified === picked.lastModified;
 }
