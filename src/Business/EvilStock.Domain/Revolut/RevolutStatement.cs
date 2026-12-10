@@ -120,17 +120,14 @@ public static class RevolutStatement
     }
 
     /// <summary>
-    /// A trade has its value and fee in one currency, and a fee below the value; a send with a fee has a value.
+    /// A trade, and a send with a fee, has its value and fee in one currency and a fee below the value.
     /// </summary>
     private static void Validate(RevolutRow row)
     {
-        var trade = row.Type is RevolutRowType.Buy or RevolutRowType.Sell;
+        var charged = row.Type is RevolutRowType.Buy or RevolutRowType.Sell || (row.Type == RevolutRowType.Send && row.Fees is { Amount: > 0 });
 
-        if (trade && (row.Value is not { Amount: > 0 } value || row.Fees is not { Amount: >= 0 } fees || !string.Equals(value.Currency, fees.Currency, StringComparison.Ordinal) || fees.Amount >= value.Amount))
-            throw new RevolutFormatException(row.Line, "Obchod nemá kladnou hodnotu a menší poplatek v jedné měně.");
-
-        if (row.Type == RevolutRowType.Send && row.Fees is { Amount: > 0 } && row.Value is not { Amount: > 0 })
-            throw new RevolutFormatException(row.Line, "Odeslání s poplatkem nemá kladnou hodnotu.");
+        if (charged && (row.Value is not { Amount: > 0 } value || row.Fees is not { Amount: >= 0 } fees || !string.Equals(value.Currency, fees.Currency, StringComparison.Ordinal) || fees.Amount >= value.Amount))
+            throw new RevolutFormatException(row.Line, "Obchod nebo odeslání s poplatkem nemá kladnou hodnotu a menší poplatek v jedné měně.");
     }
 
     private static RevolutMoney? Money(int line, string cell, string name)

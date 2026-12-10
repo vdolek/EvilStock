@@ -42,7 +42,7 @@ internal sealed class ImportRunService(
     {
         await using var transaction = await dbContext.Database.BeginTransactionAsync(token);
 
-        // Portu transfers pair across accounts; always in this order, so two deletions never wait on each other.
+        // Portu transfers pair across accounts. The locks are always taken in this order.
         await locks.AcquireForTransaction(LockName.PortuImport, token);
         await locks.AcquireForTransaction(LockName.RevolutImport, token);
 

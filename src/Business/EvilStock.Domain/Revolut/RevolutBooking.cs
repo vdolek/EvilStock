@@ -103,7 +103,7 @@ public static class RevolutBooking
         if (row.Fees is not { Amount: > 0 } fees)
             return [send];
 
-        return [send, Transaction(row, TransactionKind.Fee, "fee", Coin(row, -Round(fees.Amount * row.Quantity / row.Value!.Amount)))];
+        return [send, Transaction(row, TransactionKind.Fee, "fee", Coin(row, -Round(row.Quantity * (fees.Amount / row.Value!.Amount))))];
     }
 
     /// <summary>
@@ -133,7 +133,7 @@ public static class RevolutBooking
 
     private static decimal Credited(RevolutRow buy)
     {
-        return Round(buy.Quantity * (buy.Value!.Amount - buy.Fees!.Amount) / buy.Value.Amount);
+        return Round(buy.Quantity * ((buy.Value!.Amount - buy.Fees!.Amount) / buy.Value.Amount));
     }
 
     private static decimal Round(decimal quantity)

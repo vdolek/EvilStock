@@ -55,6 +55,7 @@ public class RevolutStatementTests
     [TestCase("BTC,Staking reward,1,,,,\"2024-03-04 01:00:00\"", 2)]
     [TestCase("BTC,Staking reward,1,,,,\"Mar 4, 2027, 1:00:00 AM\"", 2)]
     [TestCase("B-C,Staking reward,1,,,,\"Mar 4, 2024, 1:00:00 AM\"", 2)]
+    [TestCase("ETH,Send,1,1.00 CZK,2.00 USD,1.00 CZK,\"Mar 4, 2024, 1:00:00 AM\"", 2)]
     public void ARowTheImportDoesNotUnderstandRefusesTheFileByItsLine(string line, int expectedLine)
     {
         var text = line.StartsWith("Symbol", StringComparison.Ordinal) ? line : $"{RevolutStatement.Header}\n{line}\n";
