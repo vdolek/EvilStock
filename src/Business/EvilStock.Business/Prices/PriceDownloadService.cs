@@ -301,7 +301,7 @@ internal sealed class PriceDownloadService(
         // One request at a time; a limit ends the run, the rest waits for the next download.
         foreach (var target in targets.Where(static target => target.Source == PriceSource.Binance))
         {
-            var symbol = target.PriceSymbol ?? target.Symbol;
+            var symbol = target.PriceSymbol ?? CryptoPrices.Symbol(target.Symbol).Symbol;
             List<DayClose> closes;
 
             try
@@ -327,7 +327,12 @@ internal sealed class PriceDownloadService(
                 continue;
             }
 
-            newRows += await this.SavePrices(target.AssetId, closes.FindAll(close => close.Day >= target.From && close.Day <= today), token);
+            closes = closes.FindAll(close => close.Day >= target.From && close.Day <= today);
+
+            if (closes.Count == 0)
+                warnings.Add(string.Create(CultureInfo.InvariantCulture, $"{symbol}: Binance nemá ceny od {target.From:yyyy-MM-dd}"));
+
+            newRows += await this.SavePrices(target.AssetId, closes, token);
             succeeded++;
         }
 

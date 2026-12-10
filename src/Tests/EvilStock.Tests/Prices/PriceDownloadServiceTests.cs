@@ -339,7 +339,7 @@ public class PriceDownloadServiceTests
     }
 
     [Test]
-    public async Task ABinanceLimitEndsItsRunAndAnUnknownSymbolIsAWarning()
+    public async Task ABinanceLimitEndsItsRunAndAnUnknownSymbolOrNoPriceIsAWarning()
     {
         await this.AddCoin("XYZ", "XYZUSDT");
         await this.AddCoin("ZZZ", "ZZZUSDT");
@@ -361,9 +361,11 @@ public class PriceDownloadServiceTests
         }
 
         this.binance.Failures.Clear();
+        this.binance.Closes["ZZZUSDT"] = [];
+
         var next = await this.Download(PriceDownloadTrigger.Manual);
 
-        Assert.That(next.Sources.Single(static source => source.Source == DataSource.Binance).Warnings, Is.EqualTo(["XYZUSDT: Binance symbol nevede", "ZZZUSDT: Binance symbol nevede"]));
+        Assert.That(next.Sources.Single(static source => source.Source == DataSource.Binance).Warnings, Is.EqualTo(["XYZUSDT: Binance symbol nevede", "ZZZUSDT: Binance nemá ceny od 2026-03-03"]));
     }
 
     [Test]

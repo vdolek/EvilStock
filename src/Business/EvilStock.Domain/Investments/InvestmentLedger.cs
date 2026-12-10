@@ -301,6 +301,7 @@ internal sealed class InvestmentLedger
             {
                 // Cash carries no cost; it moves at its value of the day.
                 costMoved += entryMarket;
+                costGiven += entry.Quantity < 0 ? entryMarket : 0;
             }
             else if (entry.Quantity < 0)
             {
@@ -331,7 +332,7 @@ internal sealed class InvestmentLedger
     }
 
     /// <summary>
-    /// The cost an entry adds: a buy and an exchange carry one asset, which takes the whole payment or the cost given;
+    /// The cost an entry adds: a buy and an exchange receive one asset, which takes the whole payment or the cost given;
     /// a transfer in brings the cost its pair took away; a dividend in kind and a reward cost nothing.
     /// </summary>
     private decimal AddedCost(HistoryTransaction transaction, decimal market, decimal given, decimal transferred)

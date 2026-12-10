@@ -88,8 +88,10 @@ export class PriceSources {
         return 'ČNB';
       case DataSource.Yahoo:
         return 'Yahoo Finance';
-      default:
+      case DataSource.Binance:
         return 'Binance';
+      default:
+        return source.source;
     }
   }
 
