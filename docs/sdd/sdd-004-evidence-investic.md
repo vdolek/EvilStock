@@ -50,14 +50,19 @@ zaplacenou částku, platí ta.
 Přesun mezi vlastními portfolii jsou dvě transakce, odchod a příchod, které k sobě patří.
 S přesunem se přenáší pořizovací cena. Poplatek sítě je ztráta.
 
-Kde zdroj jmenuje obě strany, spáruje je aplikace sama. Jinde dvojici navrhne podle aktiva,
-množství a dne a uživatel ji potvrdí. Nespárovaný odchod se počítá jako výběr a nespárovaný
-příchod jako vklad; přehled na ně upozorní.
+Kde zdroj jmenuje obě strany, spáruje je aplikace sama. Jinde je spáruje, když sedí aktivum
+i množství, dny se liší nejvýš o jeden a jiná dvojice možná není. Nespárovaný odchod se počítá
+jako výběr a nespárovaný příchod jako vklad; přehled na ně upozorní, dokud je uživatel
+nepotvrdí jako vklad nebo výběr.
+
+Odchod jedné kryptoměny a příchod jiné spojí uživatel jako výměnu. Získaná mince převezme
+pořizovací cenu odevzdané.
 
 ### Podvodné transakce
 
-Příchod kryptoměny v hodnotě pod 1 Kč se eviduje, aby seděl zůstatek, ale je skrytý, nepáruje
-se a není vkladem. Token, který uživatel nezadal, se neeviduje vůbec.
+Příchod kryptoměny bez protistrany, jehož hodnota dne je pod 1 Kč, se eviduje, aby seděl
+zůstatek, ale je skrytý, není vkladem a přehled na něj neupozorní. Token, který aplikace nezná
+a uživatel nezadal, se neeviduje vůbec.
 
 ### Zaměstnanecké akcie
 
@@ -86,6 +91,8 @@ Historie portfolia sahá k jeho první transakci.
   zisk od nákupu.
 - Zaměstnanecké akcie: vloženo nic / hodnota v den přidělení. Platí hodnota v den přidělení.
 - Podvodné příchody: neevidovat / evidovat skrytě. Platí skrytě; zůstatek sedí se zdrojem.
+- Párování přesunu mezi účty: navrhnout a nechat potvrdit / spárovat samo. Platí samo, když je
+  dvojice jediná možná; zbylý přesun potvrdí uživatel jako vklad, výběr nebo výměnu.
 
 ## Dopady
 

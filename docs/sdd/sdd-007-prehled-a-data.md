@@ -59,11 +59,14 @@ desetinné místo, roční výnos dvě. Datum má tvar 8. 12. 2026.
 
 - Aktivum bez ceny: počet, a po rozbalení aktiva s portfolii. Počítá se s hodnotou nula.
 - Nespárovaný přesun: počet, a po rozbalení den, portfolio, směr a aktivum. Odchod se počítá jako
-  výběr, příchod jako vklad.
+  výběr, příchod jako vklad. Příchod jde potvrdit jako vklad, odchod jako výběr; potvrzený
+  přesun z varování zmizí. Odchod kryptoměny jde spojit jako výměnu s nespárovaným příchodem jiné
+  mince téhož účtu ze stejného nebo následujícího dne. Potvrzení i spojení jde vzít zpět.
 - Stará data: účet, jehož den dat je o víc než 7 dní starší než den „Ke dni“, má u tabulky
   upozornění s odkazem na Data.
 
 Den dat portfolia je den posledního úspěšného nesmazaného nahrání nebo stažení transakcí jeho účtu.
+Nahrání AnyCoinu den dat nemění.
 
 ### Přehled: akce a stavy
 
@@ -74,15 +77,17 @@ mají vlastní stav; chyba nabídne nový pokus.
 
 ### Data: nahrání souboru
 
-Uživatel zvolí zdroj, export Portu nebo výpis Revolut, vybere účet zdroje, nebo založí nový
-zadáním názvu, a přiloží soubor CSV do 5 MB přetažením nebo výběrem. Větší soubor stránka odmítne
-před odesláním.
+Uživatel zvolí zdroj, export Portu, výpis Revolut, export z Trezor Suite nebo export AnyCoinu,
+vybere účet zdroje, nebo založí nový zadáním názvu, a přiloží soubor CSV do 5 MB přetažením nebo
+výběrem. Větší soubor stránka odmítne před odesláním. U Trezoru jde přiložit až 20 souborů
+najednou; uloží se všechny, nebo žádný. AnyCoin se nahrává k účtu Trezor.
 
 Výsledek nahrání ukáže počet nových a už známých transakcí, nová portfolia, nová aktiva,
 spárované přesuny, přesuny čekající na druhou stranu a varování. Čekající přesun je vypsán se
 dnem a protistranou a nabízí nahrání druhého účtu. Odmítnutý soubor ukáže, že se nic neuložilo,
-a řádek s důvodem. U výpisu Revolut ukáže výsledek místo portfolií a přesunů aktiva bez zdroje
-ceny.
+a řádek s důvodem, u Trezoru i soubor. U výpisu Revolut ukáže výsledek místo portfolií a přesunů
+aktiva bez zdroje ceny. U Trezoru ukáže navíc tokeny, které neuložil. U AnyCoinu ukáže počet
+nových a známých nákupů, nákupy spárované s příchodem a nákupy, které na příchod čekají.
 
 ### Data: Trading 212
 
@@ -109,7 +114,8 @@ nahrání. Seznam se obnoví po nahrání, po stažení a tlačítkem Obnovit.
 
 Poslední úspěšné nesmazané nahrání každého účtu jde smazat. Smazání se potvrzuje přímo v řádku.
 Odebere transakce, které nahrání přidalo, a portfolia, která tím zůstanou prázdná; účet, aktiva
-a ceny zůstanou. Přesun spárovaný s odebranou transakcí čeká na druhou stranu znovu. Běh zůstane
+a ceny zůstanou. Přesun spárovaný s odebranou transakcí čeká na druhou stranu znovu. Smazání
+nahrání AnyCoinu vrátí jeho spárované příchody mezi nespárované. Běh zůstane
 v seznamu jako Smazáno a smazat jde pak předchozí nahrání účtu.
 
 ## Rozhodnutí
@@ -120,7 +126,7 @@ v seznamu jako Smazáno a smazat jde pak předchozí nahrání účtu.
 - Den dat portfolia: den poslední transakce / den posledního úspěšného nahrání nebo stažení.
   Platí nahrání nebo stažení; portfolio bez pohybu není zastaralé.
 - Upozornění na stará data: hned / po 7 dnech. Platí po 7 dnech.
-- Založení účtu Portu a Revolut: v Nastavení / u nahrání. Platí u nahrání.
+- Založení účtu Portu, Revolut a Trezor: v Nastavení / u nahrání. Platí u nahrání.
 - Smazání nahrání: kteréhokoli / jen posledního nesmazaného nahrání účtu. Platí poslední; starší
   nahrání drží i řádky, které pozdější soubor přeskočil jako známé.
 - Smazaný běh: zmizí ze seznamu / zůstane jako Smazáno. Platí zůstane.
