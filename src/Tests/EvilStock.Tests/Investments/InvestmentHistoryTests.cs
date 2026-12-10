@@ -14,6 +14,8 @@ public class InvestmentHistoryTests
 
     private static readonly Guid EuroFund = Guid.CreateVersion7();
 
+    private static readonly Guid Coin = Guid.CreateVersion7();
+
     private static readonly Guid Source = Guid.CreateVersion7();
 
     private static readonly Guid Target = Guid.CreateVersion7();
@@ -24,6 +26,7 @@ public class InvestmentHistoryTests
         new(Eur, AssetKind.Currency, Czk, "EUR"),
         new(Fund, AssetKind.Fund, Czk, "FUND"),
         new(EuroFund, AssetKind.Fund, Eur, "EUROFUND"),
+        new(Coin, AssetKind.Crypto, Czk, "COIN"),
     ];
 
     [Test]
@@ -246,6 +249,49 @@ public class InvestmentHistoryTests
         {
             Assert.That((last.Value, last.Deposits, last.Invested, last.Profit), Is.EqualTo((1030m, 1000m, 1000m, 30m)));
             Assert.That(history.Period.TimeWeightedReturn, Is.EqualTo(0.03).Within(Tolerance), "only the interest is a return");
+        }
+    }
+
+    [Test]
+    public void ARewardAddsPiecesWithoutCostOrFlow()
+    {
+        var history = Calculate(
+            [Price(Fund, "2026-01-05", 100)],
+            [
+                .. Bought(Source, "2026-01-05", 10, 100),
+                Transaction(Source, "2026-01-06", TransactionKind.Reward, (Fund, 1)),
+            ],
+            [Source],
+            from: null,
+            to: "2026-01-06");
+
+        var last = history.Days[^1];
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That((last.Value, last.Deposits, last.Invested, last.Profit), Is.EqualTo((1100m, 1000m, 1000m, 100m)));
+            Assert.That(history.Period.TimeWeightedReturn, Is.EqualTo(0.1).Within(Tolerance), "a reward is a return");
+        }
+    }
+
+    [Test]
+    public void AnExchangeListedBeforeTheBuyOfItsDayPassesOnTheCostWithoutFlow()
+    {
+        HistoryPrice[] prices = [Price(Fund, "2026-01-05", 100), Price(Coin, "2026-01-05", 300), Price(Coin, "2026-01-06", 360)];
+        HistoryTransaction[] transactions =
+        [
+            Transaction(Source, "2026-01-05", TransactionKind.Exchange, (Coin, 5), (Fund, -10)),
+            .. Bought(Source, "2026-01-05", 10, 100),
+            .. Transfer("2026-01-06", Coin, 5),
+        ];
+
+        var source = Calculate(prices, transactions, [Source], from: null, to: "2026-01-05").Days[^1];
+        var target = Calculate(prices, transactions, [Target], from: null, to: "2026-01-06").Days[^1];
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That((source.Value, source.Deposits, source.Invested, source.Profit), Is.EqualTo((1500m, 1000m, 1000m, 500m)), "an exchange is no flow");
+            Assert.That((target.Value, target.Invested), Is.EqualTo((1800m, 1000m)), "the coins carry the cost of the fund given for them");
         }
     }
 

@@ -7,4 +7,6 @@ public enum PriceSource
     Cnb = 1,
 
     Yahoo = 2,
+
+    Binance = 3,
 }

@@ -124,12 +124,14 @@ internal sealed class InvestmentLedger
             this.next++;
 
         // The state is taken at the end of the day, so the kind sets the order, never the source: what adds or is
-        // neutral first, then the transfers, each out followed by its in, and what takes away last.
+        // neutral first, then the exchanges, then the transfers, each out followed by its in, and what takes away last.
         var dayTransactions = this.transactions[start..this.next];
         var transferOuts = dayTransactions.FindAll(static transaction => transaction.Kind == TransactionKind.TransferOut);
         var ordered = new List<HistoryTransaction>(dayTransactions.Count);
 
-        ordered.AddRange(dayTransactions.Where(static transaction => transaction.Kind is not (TransactionKind.TransferOut or TransactionKind.TransferIn or TransactionKind.Sell or TransactionKind.Withdrawal or TransactionKind.Fee)));
+        ordered.AddRange(dayTransactions.Where(static transaction => transaction.Kind is not (TransactionKind.Exchange or TransactionKind.TransferOut or TransactionKind.TransferIn
+            or TransactionKind.Sell or TransactionKind.Withdrawal or TransactionKind.Fee)));
+        ordered.AddRange(dayTransactions.Where(static transaction => transaction.Kind == TransactionKind.Exchange));
 
         // A portfolio passes on what it receives the same day only after receiving it.
         while (transferOuts.Count > 0)
@@ -221,7 +223,7 @@ internal sealed class InvestmentLedger
             TransactionKind.TransferIn => pairedTransferOutId is { } transferOutId ? this.transferOutPortfolios[transferOutId] : null,
             TransactionKind.Deposit or TransactionKind.Withdrawal or TransactionKind.Buy or TransactionKind.Sell or TransactionKind.CurrencyExchange
                 or TransactionKind.Dividend or TransactionKind.CapitalReturn or TransactionKind.Fee or TransactionKind.Interest
-                or TransactionKind.StockSplit => null,
+                or TransactionKind.StockSplit or TransactionKind.Reward or TransactionKind.Exchange => null,
             _ => throw new UnreachableException(),
         };
         var transfer = transaction.Kind is TransactionKind.TransferOut or TransactionKind.TransferIn;
@@ -242,7 +244,8 @@ internal sealed class InvestmentLedger
             TransactionKind.TransferIn => (0m, 0m, market, 0m, costMoved),
             TransactionKind.TransferOut => (0m, 0m, 0m, market, -costMoved),
             TransactionKind.Buy or TransactionKind.Sell or TransactionKind.CurrencyExchange or TransactionKind.Dividend
-                or TransactionKind.CapitalReturn or TransactionKind.Fee or TransactionKind.Interest or TransactionKind.StockSplit => (0m, 0m, 0m, 0m, 0m),
+                or TransactionKind.CapitalReturn or TransactionKind.Fee or TransactionKind.Interest or TransactionKind.StockSplit
+                or TransactionKind.Reward or TransactionKind.Exchange => (0m, 0m, 0m, 0m, 0m),
             _ => throw new UnreachableException(),
         };
 
@@ -267,7 +270,8 @@ internal sealed class InvestmentLedger
     }
 
     /// <summary>
-    /// Moves the quantities and costs; answers the value of the day of every entry and the cost that came or went with them.
+    /// Moves the quantities and costs; answers the value of the day of every entry and the cost that came or went with
+    /// them. What an exchange gives away passes its cost to what it receives.
     /// </summary>
     private BookedEntries BookEntries(HistoryTransaction transaction, Guid? pairedTransferOutId)
     {
@@ -282,8 +286,10 @@ internal sealed class InvestmentLedger
 
         decimal market = 0;
         decimal costMoved = 0;
+        decimal costGiven = 0;
 
-        foreach (var entry in transaction.Entries)
+        // What goes away first, so an exchange knows the cost it gave.
+        foreach (var entry in transaction.Entries.OrderBy(static entry => entry.Quantity))
         {
             var asset = this.assetIndex[entry.AssetId];
 
@@ -303,21 +309,13 @@ internal sealed class InvestmentLedger
 
                 cost[asset] -= share;
                 costMoved += share;
+                costGiven += share;
 
                 taken?[asset] = taken.GetValueOrDefault(asset) + share;
             }
             else if (entry.Quantity > 0)
             {
-                // A buy carries one asset, which takes the whole payment; a dividend in kind costs nothing.
-                var added = transaction.Kind switch
-                {
-                    TransactionKind.Buy => this.Paid(transaction),
-                    TransactionKind.Deposit => entryMarket,
-                    TransactionKind.TransferIn => transferred?.GetValueOrDefault(asset, entryMarket) ?? entryMarket,
-                    TransactionKind.Withdrawal or TransactionKind.Sell or TransactionKind.CurrencyExchange or TransactionKind.Dividend or TransactionKind.Interest
-                        or TransactionKind.CapitalReturn or TransactionKind.Fee or TransactionKind.TransferOut or TransactionKind.StockSplit => 0,
-                    _ => throw new UnreachableException(),
-                };
+                var added = this.AddedCost(transaction, entryMarket, costGiven, transferred?.GetValueOrDefault(asset, entryMarket) ?? entryMarket);
 
                 cost[asset] += added;
                 costMoved += added;
@@ -330,6 +328,25 @@ internal sealed class InvestmentLedger
             this.transferredCosts[transaction.Id] = taken;
 
         return new BookedEntries(market, costMoved);
+    }
+
+    /// <summary>
+    /// The cost an entry adds: a buy and an exchange carry one asset, which takes the whole payment or the cost given;
+    /// a transfer in brings the cost its pair took away; a dividend in kind and a reward cost nothing.
+    /// </summary>
+    private decimal AddedCost(HistoryTransaction transaction, decimal market, decimal given, decimal transferred)
+    {
+        return transaction.Kind switch
+        {
+            TransactionKind.Buy => this.Paid(transaction),
+            TransactionKind.Exchange => given,
+            TransactionKind.Deposit => market,
+            TransactionKind.TransferIn => transferred,
+            TransactionKind.Withdrawal or TransactionKind.Sell or TransactionKind.CurrencyExchange or TransactionKind.Dividend or TransactionKind.Interest
+                or TransactionKind.CapitalReturn or TransactionKind.Fee or TransactionKind.TransferOut or TransactionKind.StockSplit
+                or TransactionKind.Reward => 0,
+            _ => throw new UnreachableException(),
+        };
     }
 
     /// <summary>

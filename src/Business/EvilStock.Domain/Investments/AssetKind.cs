@@ -7,4 +7,6 @@ public enum AssetKind
     Fund = 2,
 
     Stock = 3,
+
+    Crypto = 4,
 }

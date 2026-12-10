@@ -9,4 +9,8 @@ public enum DataSource
     Portu = 3,
 
     Trading212 = 4,
+
+    Binance = 5,
+
+    Revolut = 6,
 }
