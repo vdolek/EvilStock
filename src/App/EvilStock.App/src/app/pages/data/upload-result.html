@@ -105,8 +105,11 @@
       @for (sentence of withoutPrice(); track $index) {
         <app-alert tone="warning">{{ sentence }}</app-alert>
       }
-      @for (warning of saved.item.warnings; track $index) {
+      @for (warning of shownWarnings(); track $index) {
         <app-alert tone="warning">{{ warning }}</app-alert>
+      }
+      @if (moreWarnings() > 0) {
+        <app-alert tone="warning">Další varování: {{ moreWarnings() }}</app-alert>
       }
     </div>
   }

@@ -55,12 +55,12 @@ export class UploadResult {
     const portfolios = (names: string[]): Tile => ({
       label: 'Nová portfolia',
       value: names.length,
-      detail: names.join(', '),
+      detail: joined(names),
     });
     const assets = (symbols: string[]): Tile => ({
       label: 'Nová aktiva',
       value: symbols.length,
-      detail: symbols.join(', '),
+      detail: joined(symbols),
     });
     const known = (value: number): Tile => ({ label: 'Už známé', value, detail: 'přeskočeny' });
     switch (saved.source) {
@@ -114,6 +114,11 @@ export class UploadResult {
     return saved?.source === 'AnyCoin' ? saved.item.waitingPurchases : [];
   });
 
+  protected readonly shownWarnings = computed(() => this.saved()?.item.warnings.slice(0, listed) ?? []);
+  protected readonly moreWarnings = computed(
+    () => (this.saved()?.item.warnings.length ?? 0) - this.shownWarnings().length,
+  );
+
   protected readonly shownWaiting = computed(() => this.waiting().slice(0, listed));
   protected readonly moreWaiting = computed(() => this.waiting().length - this.shownWaiting().length);
 
@@ -165,6 +170,14 @@ const skipped: Predicate = {
 function sentence(symbols: readonly string[], one: string, many: string, predicate: Predicate): readonly string[] {
   if (symbols.length === 0) return [];
   if (symbols.length === 1) return [`${one} ${symbols.join('')} ${predicate.one}`];
-  const listed = `${symbols.slice(0, -1).join(', ')} a ${symbols.at(-1) ?? ''}`;
-  return [`${many} ${listed} ${predicate.many}`];
+  const list =
+    symbols.length > listed ? joined(symbols) : `${symbols.slice(0, -1).join(', ')} a ${symbols.at(-1) ?? ''}`;
+  return [`${many} ${list} ${predicate.many}`];
+}
+
+/** The first names and how many more there are. */
+function joined(names: readonly string[]): string {
+  const shown = names.slice(0, listed).join(', ');
+  const rest = names.length - listed;
+  return rest > 0 ? `${shown} a ${plural(rest, 'další', 'další', 'dalších')} ${String(rest)}` : shown;
 }
