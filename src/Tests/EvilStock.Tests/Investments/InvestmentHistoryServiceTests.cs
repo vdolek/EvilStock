@@ -86,7 +86,7 @@ public class InvestmentHistoryServiceTests
         {
             Assert.That(item.Days.Select(static day => day.Value), Is.EqualTo([1500m, 1600m]));
             Assert.That(item.AssetsWithoutPrice, Is.EqualTo([new AssetWithoutPriceItem { Symbol = "UNPRICED", Portfolio = "Funds" }]));
-            Assert.That(item.UnpairedTransfers, Is.EqualTo([new UnpairedTransferItem { Day = Monday, Portfolio = "Funds", Kind = TransactionKind.TransferIn, Symbol = "UNPRICED" }]));
+            Assert.That(item.UnpairedTransfers.Select(static transfer => (transfer.Day, transfer.Portfolio, transfer.Kind, transfer.Symbol)), Is.EqualTo([(Monday, "Funds", TransactionKind.TransferIn, "UNPRICED")]));
             Assert.That(item.Period.From, Is.EqualTo(Monday), "the range starts at the first transaction");
         }
     }

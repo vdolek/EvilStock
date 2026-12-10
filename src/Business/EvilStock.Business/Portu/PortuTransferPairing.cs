@@ -12,11 +12,12 @@ namespace EvilBrains.EvilStock.Business.Portu;
 internal sealed class PortuTransferPairing(ApplicationDbContext dbContext)
 {
     /// <summary>
-    /// Pairs the transfers of every Portu account; answers the pairs made.
+    /// Pairs the transfers of every Portu account the user did not confirm; answers the pairs made.
     /// </summary>
     public async Task<int> Pair(CancellationToken token)
     {
         var transfers = await this.Unpaired()
+            .Where(static transaction => !transaction.Confirmed)
             .OrderBy(static transaction => transaction.Day)
             .ThenBy(static transaction => transaction.Id)
             .Select(static transaction => new PortuTransfer(

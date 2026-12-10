@@ -685,6 +685,159 @@
         }
       }
     },
+    "/api/transactions/{id}/confirmation": {
+      "put": {
+        "tags": [
+          "Transactions"
+        ],
+        "summary": "Takes a transfer without its other side for a deposit or a withdrawal.",
+        "operationId": "ConfirmTransaction",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Transactions"
+        ],
+        "summary": "Takes back a confirmation, or an exchange by either of its transactions.",
+        "operationId": "DeleteTransactionConfirmation",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/transactions/{id}/exchange": {
+      "put": {
+        "tags": [
+          "Transactions"
+        ],
+        "summary": "Pairs a coin transfer out with a transfer in of another coin of the account, of the same day or the next.",
+        "operationId": "ExchangeTransaction",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransferExchange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/accounts/{accountId}/trezor-imports": {
       "post": {
         "tags": [
@@ -884,6 +1037,44 @@
         },
         "description": "An asset a portfolio held in the range with no price to value it; it counts zero."
       },
+      "ConfirmedTransferItem": {
+        "required": [
+          "transactionId",
+          "day",
+          "portfolio",
+          "kind",
+          "symbol"
+        ],
+        "type": "object",
+        "properties": {
+          "transactionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "day": {
+            "type": "string",
+            "format": "date"
+          },
+          "portfolio": {
+            "type": "string"
+          },
+          "kind": {
+            "description": "TransactionKind.TransferOut or TransactionKind.TransferIn.",
+            "$ref": "#/components/schemas/TransactionKind"
+          },
+          "symbol": {
+            "type": "string"
+          },
+          "exchangedFor": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "For an exchange, the coin on its other side; none for a deposit or a withdrawal."
+          }
+        },
+        "description": "A transfer the user confirmed as a deposit or a withdrawal, or paired as an exchange; it can be taken back."
+      },
       "DataSource": {
         "enum": [
           "Cnb",
@@ -894,6 +1085,31 @@
           "Trezor",
           "AnyCoin"
         ]
+      },
+      "ExchangeCandidateItem": {
+        "required": [
+          "transactionId",
+          "day",
+          "portfolio",
+          "symbol"
+        ],
+        "type": "object",
+        "properties": {
+          "transactionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "day": {
+            "type": "string",
+            "format": "date"
+          },
+          "portfolio": {
+            "type": "string"
+          },
+          "symbol": {
+            "type": "string"
+          }
+        }
       },
       "IFormFile": {
         "type": "string",
@@ -1028,7 +1244,8 @@
           "total",
           "portfolios",
           "assetsWithoutPrice",
-          "unpairedTransfers"
+          "unpairedTransfers",
+          "confirmedTransfers"
         ],
         "type": "object",
         "properties": {
@@ -1062,9 +1279,16 @@
           "unpairedTransfers": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/UnpairedTransferItem"
+              "$ref": "#/components/schemas/OpenTransferItem"
             },
             "description": "Transfers of the range counted as a deposit or a withdrawal for want of their other side, by day."
+          },
+          "confirmedTransfers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConfirmedTransferItem"
+            },
+            "description": "The selection's transfers the user confirmed or paired as an exchange, by day; an exchange once, by its transfer\nout."
           },
           "pricesAsOf": {
             "type": [
@@ -1220,6 +1444,52 @@
             "type": "string"
           }
         }
+      },
+      "OpenTransferItem": {
+        "required": [
+          "transactionId",
+          "day",
+          "portfolio",
+          "kind",
+          "symbol",
+          "exchangeCandidates"
+        ],
+        "type": "object",
+        "properties": {
+          "transactionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "day": {
+            "type": "string",
+            "format": "date"
+          },
+          "portfolio": {
+            "type": "string"
+          },
+          "kind": {
+            "description": "TransactionKind.TransferOut or TransactionKind.TransferIn.",
+            "$ref": "#/components/schemas/TransactionKind"
+          },
+          "symbol": {
+            "type": "string"
+          },
+          "counterparty": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The portfolio on the other side, where the row names it."
+          },
+          "exchangeCandidates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExchangeCandidateItem"
+            },
+            "description": "For a coin transfer out, the transfers in of other coins it may be paired with as an exchange, by day."
+          }
+        },
+        "description": "A transfer counted as a deposit or a withdrawal for want of its other side, which the user may confirm."
       },
       "PasswordChange": {
         "required": [
@@ -1601,6 +1871,19 @@
           "Exchange"
         ]
       },
+      "TransferExchange": {
+        "required": [
+          "transferInId"
+        ],
+        "type": "object",
+        "properties": {
+          "transferInId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "description": "The transfer in of another coin that the transfer out was exchanged for."
+      },
       "TrezorImportItem": {
         "required": [
           "importRunId",
@@ -1780,6 +2063,9 @@
     },
     {
       "name": "Trading212Downloads"
+    },
+    {
+      "name": "Transactions"
     },
     {
       "name": "TrezorImports"
