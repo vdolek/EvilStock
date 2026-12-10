@@ -508,6 +508,73 @@
         }
       }
     },
+    "/api/accounts/{accountId}/revolut-imports": {
+      "post": {
+        "tags": [
+          "RevolutImports"
+        ],
+        "summary": "Imports the crypto statement of the Revolut account; a row it does not understand refuses the whole file.",
+        "operationId": "CreateRevolutImport",
+        "parameters": [
+          {
+            "name": "accountId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "$ref": "#/components/schemas/IFormFile"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevolutImportItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/trading212-downloads": {
       "get": {
         "tags": [
@@ -1210,6 +1277,56 @@
           }
         }
       },
+      "RevolutImportItem": {
+        "required": [
+          "importRunId",
+          "outcome",
+          "newRows",
+          "knownRows",
+          "newAssets",
+          "newAssetsWithoutPriceSource",
+          "warnings"
+        ],
+        "type": "object",
+        "properties": {
+          "importRunId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/ImportOutcome"
+          },
+          "newRows": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "knownRows": {
+            "type": "integer",
+            "description": "Rows an earlier upload already brought.",
+            "format": "int32"
+          },
+          "newAssets": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The symbols of the coins and currencies the file brought first."
+          },
+          "newAssetsWithoutPriceSource": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The new coins no source prices; trades of the coins price them."
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "SignedInUser": {
         "required": [
           "email",
@@ -1378,6 +1495,9 @@
     },
     {
       "name": "PriceDownloads"
+    },
+    {
+      "name": "RevolutImports"
     },
     {
       "name": "Trading212Downloads"
