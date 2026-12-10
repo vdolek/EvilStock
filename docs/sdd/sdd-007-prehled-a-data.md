@@ -72,15 +72,17 @@ Nahrát soubor vede na stránku Data. Stáhnout ceny spustí stažení a po něm
 Bez jediné transakce ukáže Přehled prázdný stav s výzvou nahrát soubor. Načítání a chyba načtení
 mají vlastní stav; chyba nabídne nový pokus.
 
-### Data: nahrání exportu Portu
+### Data: nahrání souboru
 
-Uživatel vybere účet Portu, nebo založí nový zadáním názvu, a přiloží soubor CSV do 5 MB
-přetažením nebo výběrem. Větší soubor stránka odmítne před odesláním.
+Uživatel zvolí zdroj, export Portu nebo výpis Revolut, vybere účet zdroje, nebo založí nový
+zadáním názvu, a přiloží soubor CSV do 5 MB přetažením nebo výběrem. Větší soubor stránka odmítne
+před odesláním.
 
 Výsledek nahrání ukáže počet nových a už známých transakcí, nová portfolia, nová aktiva,
 spárované přesuny, přesuny čekající na druhou stranu a varování. Čekající přesun je vypsán se
 dnem a protistranou a nabízí nahrání druhého účtu. Odmítnutý soubor ukáže, že se nic neuložilo,
-a řádek s důvodem.
+a řádek s důvodem. U výpisu Revolut ukáže výsledek místo portfolií a přesunů aktiva bez zdroje
+ceny.
 
 ### Data: Trading 212
 
@@ -118,7 +120,7 @@ v seznamu jako Smazáno a smazat jde pak předchozí nahrání účtu.
 - Den dat portfolia: den poslední transakce / den posledního úspěšného nahrání nebo stažení.
   Platí nahrání nebo stažení; portfolio bez pohybu není zastaralé.
 - Upozornění na stará data: hned / po 7 dnech. Platí po 7 dnech.
-- Založení účtu Portu: v Nastavení / u nahrání. Platí u nahrání.
+- Založení účtu Portu a Revolut: v Nastavení / u nahrání. Platí u nahrání.
 - Smazání nahrání: kteréhokoli / jen posledního nesmazaného nahrání účtu. Platí poslední; starší
   nahrání drží i řádky, které pozdější soubor přeskočil jako známé.
 - Smazaný běh: zmizí ze seznamu / zůstane jako Smazáno. Platí zůstane.
