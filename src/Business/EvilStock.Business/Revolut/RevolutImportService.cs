@@ -285,16 +285,12 @@ internal sealed class RevolutImportService(
             created.Add(asset);
         }
 
+        var tradeCurrencies = TradeCurrencies(transactions);
+
         foreach (var coin in coins.Where(coin => !assets.ContainsKey(new AssetKey(AssetKind.Crypto, coin))))
         {
             var yahoo = CryptoPrices.YahooSymbolOrDefault(coin);
-            var tradeCurrency = transactions
-                .Where(transaction => transaction.Entries.Any(entry => !entry.Currency && string.Equals(entry.Symbol, coin, StringComparison.Ordinal)))
-                .SelectMany(static transaction => transaction.Entries)
-                .Where(static entry => entry.Currency)
-                .Select(static entry => entry.Symbol)
-                .FirstOrDefault();
-            var quote = tradeCurrency is null ? Asset.CzkId : assets[new AssetKey(AssetKind.Currency, tradeCurrency)].Id;
+            var quote = tradeCurrencies.TryGetValue(coin, out var tradeCurrency) ? assets[new AssetKey(AssetKind.Currency, tradeCurrency)].Id : Asset.CzkId;
 
             var asset = dbContext.Assets
                 .Add(new Asset
@@ -312,6 +308,25 @@ internal sealed class RevolutImportService(
         }
 
         return new ResolvedAssets(assets, created);
+    }
+
+    /// <summary>
+    /// The currency of each coin's first trade.
+    /// </summary>
+    private static Dictionary<string, string> TradeCurrencies(IReadOnlyList<RevolutTransaction> transactions)
+    {
+        var currencies = new Dictionary<string, string>(StringComparer.Ordinal);
+
+        foreach (var transaction in transactions)
+        {
+            if (transaction.Entries.FirstOrDefault(static entry => entry.Currency) is not { } cash)
+                continue;
+
+            foreach (var entry in transaction.Entries.Where(static entry => !entry.Currency))
+                currencies.TryAdd(entry.Symbol, cash.Symbol);
+        }
+
+        return currencies;
     }
 
     /// <summary>

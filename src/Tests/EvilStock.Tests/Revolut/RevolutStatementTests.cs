@@ -56,11 +56,31 @@ public class RevolutStatementTests
     [TestCase("BTC,Staking reward,1,,,,\"Mar 4, 2027, 1:00:00 AM\"", 2)]
     [TestCase("B-C,Staking reward,1,,,,\"Mar 4, 2024, 1:00:00 AM\"", 2)]
     [TestCase("ETH,Send,1,1.00 CZK,2.00 USD,1.00 CZK,\"Mar 4, 2024, 1:00:00 AM\"", 2)]
+    [TestCase("ZZZ,Buy,0.00000001,1.00 CZK,\"100,000.00 CZK\",0.00 CZK,\"Mar 4, 2024, 1:00:00 AM\"", 2)]
+    [TestCase("ZZZ,Buy,0.000000001,1.00 CZK,1.00 CZK,0.00 CZK,\"Mar 4, 2024, 1:00:00 AM\"", 2)]
+    [TestCase("ZZZ,Buy,1,1.00 CZK,\"1,000,000,000,000.00 CZK\",0.00 CZK,\"Mar 4, 2024, 1:00:00 AM\"", 2)]
     public void ARowTheImportDoesNotUnderstandRefusesTheFileByItsLine(string line, int expectedLine)
     {
         var text = line.StartsWith("Symbol", StringComparison.Ordinal) ? line : $"{RevolutStatement.Header}\n{line}\n";
 
         Assert.That(() => RevolutStatement.Parse(text, FirstDay, LastDay), Throws.TypeOf<RevolutFormatException>().With.Property(nameof(RevolutFormatException.Line)).EqualTo(expectedLine));
+    }
+
+    [Test]
+    public void AFileWithTooManyCoinsIsRefused()
+    {
+        var lines = Enumerable.Range(0, RevolutStatement.MaxCoins + 1).Select(static coin => string.Create(CultureInfo.InvariantCulture, $"C{coin},Staking reward,1,,,,\"Mar 4, 2024, 1:00:00 AM\""));
+
+        Assert.That(() => Parse([.. lines]), Throws.TypeOf<RevolutFormatException>().With.Property(nameof(RevolutFormatException.Line)).EqualTo(RevolutStatement.MaxCoins + 2));
+    }
+
+    [Test]
+    public void TonAndGramRowsHaveOneKey()
+    {
+        var ton = Parse("TON,Staking reward,1,,,,\"Mar 4, 2024, 1:00:00 AM\"");
+        var gram = Parse("GRAM,Staking reward,1,,,,\"Mar 4, 2024, 1:00:00 AM\"");
+
+        Assert.That(gram[0].Key, Is.EqualTo(ton[0].Key), "a renamed coin brings its rows once");
     }
 
     private static IReadOnlyList<RevolutRow> Parse(params string[] lines)

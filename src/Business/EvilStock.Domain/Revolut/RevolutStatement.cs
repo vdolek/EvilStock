@@ -12,10 +12,16 @@ public static class RevolutStatement
 
     public const int MaxRows = 20_000;
 
+    public const int MaxCoins = 1_000;
+
     private const int CoinMaxLength = 16;
 
-    // Below the 20 integer digits of the database's numbers.
-    private const decimal MaxNumber = 1e18m;
+    private const int QuantityMaxPlaces = 8;
+
+    // Numbers and the price of a value over a quantity bounded so a holding's value stays within a decimal.
+    private const decimal MaxNumber = 1e12m;
+
+    private const decimal MaxPrice = 1e9m;
 
     private static readonly string[] HeaderColumns = Header.Split(',');
 
@@ -70,13 +76,16 @@ public static class RevolutStatement
                 throw new RevolutFormatException(row.Line, "Datum je před rokem 2000 nebo v budoucnosti.");
 
             // Identical rows are told apart by their order.
-            var identity = string.Create(CultureInfo.InvariantCulture, $"{row.Coin}|{row.Type}|{row.Time:O}|{row.Quantity:0.############################}");
+            var identity = string.Create(CultureInfo.InvariantCulture, $"{RevolutBooking.AssetSymbol(row.Coin)}|{row.Type}|{row.Time:O}|{row.Quantity:0.############################}");
             var hash = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(identity)))[..32];
             var ordinal = seen.GetValueOrDefault(hash);
 
             seen[hash] = ordinal + 1;
             rows.Add(row with { Key = string.Create(CultureInfo.InvariantCulture, $"{hash}-{ordinal}") });
         }
+
+        if (rows.DistinctBy(static row => row.Coin, StringComparer.Ordinal).Skip(MaxCoins).FirstOrDefault() is { } extra)
+            throw new RevolutFormatException(extra.Line, string.Create(CultureInfo.InvariantCulture, $"Soubor má víc než {MaxCoins} různých mincí."));
 
         return rows;
     }
@@ -98,6 +107,9 @@ public static class RevolutStatement
 
         if (!decimal.TryParse(columns[2], NumberStyles.AllowDecimalPoint | NumberStyles.AllowThousands, CultureInfo.InvariantCulture, out var quantity) || quantity is <= 0 or >= MaxNumber)
             throw new RevolutFormatException(line, "Množství není kladné číslo.");
+
+        if (quantity.Scale > QuantityMaxPlaces && quantity != Math.Round(quantity, QuantityMaxPlaces, MidpointRounding.ToZero))
+            throw new RevolutFormatException(line, string.Create(CultureInfo.InvariantCulture, $"Množství má víc než {QuantityMaxPlaces} desetinných míst."));
 
         // The price is rounded to hundredths; the value over the quantity is the price.
         _ = Money(line, columns[3], "Cena");
@@ -128,6 +140,9 @@ public static class RevolutStatement
 
         if (charged && (row.Value is not { Amount: > 0 } value || row.Fees is not { Amount: >= 0 } fees || !string.Equals(value.Currency, fees.Currency, StringComparison.Ordinal) || fees.Amount >= value.Amount))
             throw new RevolutFormatException(row.Line, "Obchod nebo odeslání s poplatkem nemá kladnou hodnotu a menší poplatek v jedné měně.");
+
+        if (row.Value is { } worth && worth.Amount / row.Quantity > MaxPrice)
+            throw new RevolutFormatException(row.Line, "Cena mince je vyšší než miliarda.");
     }
 
     private static RevolutMoney? Money(int line, string cell, string name)

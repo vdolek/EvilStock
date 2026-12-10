@@ -114,17 +114,18 @@ public static class RevolutBooking
         var buys = rows
             .Where(static row => row.Type == RevolutRowType.Buy)
             .OrderBy(static row => row.Line)
-            .ToList();
+            .GroupBy(static row => row.Time)
+            .ToDictionary(static group => group.Key, static group => group.ToList());
         var exchanges = new Dictionary<RevolutRow, RevolutRow>();
 
         foreach (var sell in rows.Where(static row => row.Type == RevolutRowType.Sell).OrderBy(static row => row.Line))
         {
-            var buy = buys.Find(buy => buy.Time == sell.Time && !string.Equals(buy.Coin, sell.Coin, StringComparison.Ordinal));
+            var buy = buys.GetValueOrDefault(sell.Time)?.Find(buy => !string.Equals(buy.Coin, sell.Coin, StringComparison.Ordinal));
 
             if (buy is null)
                 continue;
 
-            buys.Remove(buy);
+            buys[sell.Time].Remove(buy);
             exchanges[sell] = buy;
         }
 
