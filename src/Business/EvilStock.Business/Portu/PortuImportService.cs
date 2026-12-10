@@ -90,7 +90,8 @@ internal sealed class PortuImportService(
             TransactionKind.TransferIn => [new Entry { AssetId = fund, Quantity = quantity }],
             TransactionKind.TransferOut => [new Entry { AssetId = fund, Quantity = -quantity }],
             TransactionKind.Deposit or TransactionKind.Withdrawal or TransactionKind.CurrencyExchange or TransactionKind.Dividend
-                or TransactionKind.CapitalReturn or TransactionKind.Fee or TransactionKind.Interest or TransactionKind.StockSplit => throw new UnreachableException(),
+                or TransactionKind.CapitalReturn or TransactionKind.Fee or TransactionKind.Interest or TransactionKind.StockSplit or TransactionKind.Reward
+                or TransactionKind.Exchange => throw new UnreachableException(),
             _ => throw new UnreachableException(),
         };
     }

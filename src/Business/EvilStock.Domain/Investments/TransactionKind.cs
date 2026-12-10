@@ -25,4 +25,8 @@ public enum TransactionKind
     Interest = 11,
 
     StockSplit = 12,
+
+    Reward = 13,
+
+    Exchange = 14,
 }

@@ -620,7 +620,8 @@
           "Cnb",
           "Yahoo",
           "Portu",
-          "Trading212"
+          "Trading212",
+          "Revolut"
         ]
       },
       "IFormFile": {
@@ -1274,7 +1275,9 @@
           "TransferOut",
           "TransferIn",
           "Interest",
-          "StockSplit"
+          "StockSplit",
+          "Reward",
+          "Exchange"
         ]
       },
       "UnpairedTransferItem": {
