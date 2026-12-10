@@ -1,9 +1,8 @@
 using System.Text;
 using EvilBrains.EvilStock.Api.Contract.Trezor;
+using EvilBrains.EvilStock.Business.AnyCoin;
 using EvilBrains.EvilStock.Business.Crypto;
-using EvilBrains.EvilStock.Business.ImportRuns;
 using EvilBrains.EvilStock.Business.Lock;
-using EvilBrains.EvilStock.Business.Portu;
 using EvilBrains.EvilStock.Business.Prices;
 using EvilBrains.EvilStock.Business.Revolut;
 using EvilBrains.EvilStock.Business.Trezor;
@@ -12,6 +11,7 @@ using EvilBrains.EvilStock.Domain.Investments;
 using EvilBrains.EvilStock.Domain.Revolut;
 using EvilBrains.EvilStock.Domain.Trezor;
 using EvilBrains.EvilStock.Tests.Data;
+using EvilBrains.EvilStock.Tests.ImportRuns;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -108,7 +108,7 @@ public class TrezorImportServiceTests
 
         await using (var context = TestDatabase.CreateContext(this.connectionString))
         {
-            var service = new ImportRunService(context, new PostgresDistributedLock(context), new PortuTransferPairing(context), new CryptoTransferPairing(context), TimeProvider.System, NullLogger<ImportRunService>.Instance);
+            var service = ImportRunServices.Create(context);
 
             await service.DeleteImportRun(again.ImportRunId, CancellationToken.None);
             await service.DeleteImportRun(first.ImportRunId, CancellationToken.None);
@@ -143,7 +143,7 @@ public class TrezorImportServiceTests
     {
         var context = TestDatabase.CreateContext(this.connectionString);
 
-        return new TrezorImportService(context, new PostgresDistributedLock(context), new CryptoTransferPairing(context), new PriceDownloadSignal(), TimeProvider.System, NullLogger<TrezorImportService>.Instance);
+        return new TrezorImportService(context, new PostgresDistributedLock(context), new CryptoTransferPairing(context), new AnyCoinPurchasePairing(context), new PriceDownloadSignal(), TimeProvider.System, NullLogger<TrezorImportService>.Instance);
     }
 
     private async Task<TrezorImportItem> Import(Guid accountId, params string[][] files)

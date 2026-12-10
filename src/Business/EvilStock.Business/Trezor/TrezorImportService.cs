@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.Json;
 using EvilBrains.EvilStock.Api.Contract.Investments;
 using EvilBrains.EvilStock.Api.Contract.Trezor;
+using EvilBrains.EvilStock.Business.AnyCoin;
 using EvilBrains.EvilStock.Business.Crypto;
 using EvilBrains.EvilStock.Business.Investments;
 using EvilBrains.EvilStock.Business.Lock;
@@ -21,6 +22,7 @@ internal sealed class TrezorImportService(
     ApplicationDbContext dbContext,
     IDistributedLock locks,
     CryptoTransferPairing pairing,
+    AnyCoinPurchasePairing purchases,
     PriceDownloadSignal priceDownloads,
     TimeProvider clock,
     ILogger<TrezorImportService> logger) : ITrezorImportService
@@ -112,7 +114,10 @@ internal sealed class TrezorImportService(
         dbContext.ChangeTracker.Clear();
 
         var paired = await pairing.Pair(token);
+        var bought = await purchases.Pair(token);
         var warnings = await this.FindBalanceWarnings(accountId, token);
+
+        warnings.AddRange(AnyCoinWarnings.Ambiguous(bought.Ambiguous));
         var outcome = warnings.Count == 0 ? ImportOutcome.Succeeded : ImportOutcome.SucceededWithWarnings;
         var joined = new StringBuilder();
 
@@ -138,7 +143,7 @@ internal sealed class TrezorImportService(
             KnownTransactions = booking.Transactions.Count - added.Count,
             NewPortfolios = newPortfolios,
             NewAssets = newAssets,
-            PairedTransfers = paired,
+            PairedTransfers = paired + bought.Pairs.Count,
             UnpairedTransfers = await this.ListUnpairedTransfers(accountId, token),
             SkippedTokens = booking.SkippedTokens,
             Warnings = warnings,

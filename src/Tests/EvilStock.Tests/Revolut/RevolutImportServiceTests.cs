@@ -3,13 +3,13 @@ using EvilBrains.EvilStock.Api.Contract.Revolut;
 using EvilBrains.EvilStock.Business.Crypto;
 using EvilBrains.EvilStock.Business.ImportRuns;
 using EvilBrains.EvilStock.Business.Lock;
-using EvilBrains.EvilStock.Business.Portu;
 using EvilBrains.EvilStock.Business.Prices;
 using EvilBrains.EvilStock.Business.Revolut;
 using EvilBrains.EvilStock.Data.Entities;
 using EvilBrains.EvilStock.Domain.Investments;
 using EvilBrains.EvilStock.Domain.Revolut;
 using EvilBrains.EvilStock.Tests.Data;
+using EvilBrains.EvilStock.Tests.ImportRuns;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -165,7 +165,7 @@ public class RevolutImportServiceTests
             Assert.That(transferIn, Is.EqualTo(new { Portfolio = "ETH", Out = "BTC" }));
         }
 
-        var service = new ImportRunService(context, new PostgresDistributedLock(context), new PortuTransferPairing(context), new CryptoTransferPairing(context), TimeProvider.System, NullLogger<ImportRunService>.Instance);
+        var service = ImportRunServices.Create(context);
 
         Assert.That(await service.DeleteImportRun(item.ImportRunId, CancellationToken.None), Is.EqualTo(ImportRunDeleteOutcome.Deleted));
     }
@@ -181,7 +181,7 @@ public class RevolutImportServiceTests
 
         await using (var context = TestDatabase.CreateContext(this.connectionString))
         {
-            var service = new ImportRunService(context, new PostgresDistributedLock(context), new PortuTransferPairing(context), new CryptoTransferPairing(context), TimeProvider.System, NullLogger<ImportRunService>.Instance);
+            var service = ImportRunServices.Create(context);
 
             Assert.That(await service.DeleteImportRun(second.ImportRunId, CancellationToken.None), Is.EqualTo(ImportRunDeleteOutcome.Deleted));
         }
