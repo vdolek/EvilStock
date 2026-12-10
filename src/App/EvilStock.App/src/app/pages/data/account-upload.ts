@@ -2,8 +2,8 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, ElementRef, computed, effect, inject, output, signal, viewChild } from '@angular/core';
 import { form, FormField, FormRoot, maxLength, required, validate } from '@angular/forms/signals';
 import { firstValueFrom } from 'rxjs';
-import { AccountsService, PortuImportsService, listAccountsResource } from '../../api/generated';
-import type { AccountItem, PortuImportItem } from '../../api/generated/model';
+import { AccountsService, PortuImportsService, RevolutImportsService, listAccountsResource } from '../../api/generated';
+import type { AccountItem, PortuImportItem, RevolutImportItem } from '../../api/generated/model';
 import { Platform } from '../../api/generated/model';
 import { Alert } from '../../ui/alert/alert';
 import { Button } from '../../ui/button/button';
@@ -11,6 +11,8 @@ import { Card } from '../../ui/card/card';
 import { Field } from '../../ui/field/field';
 import { FileDrop } from '../../ui/file-drop/file-drop';
 import { InputFrame } from '../../ui/input-frame/input-frame';
+import { Segmented } from '../../ui/segmented/segmented';
+import type { SegmentedOption } from '../../ui/segmented/segmented';
 import { Select } from '../../ui/select/select';
 import { UploadResult } from './upload-result';
 
@@ -26,28 +28,47 @@ interface AccountForm {
   name: string;
 }
 
+/** The platform whose file is uploaded. */
+type UploadSource = typeof Platform.Portu | typeof Platform.Revolut;
+
 /** What the last upload ended with. */
 export type Upload =
-  | { kind: 'saved'; item: PortuImportItem; account: string; finished: Date }
+  | { kind: 'saved'; source: typeof Platform.Portu; item: PortuImportItem; account: string; finished: Date }
+  | { kind: 'saved'; source: typeof Platform.Revolut; item: RevolutImportItem; account: string; finished: Date }
   | { kind: 'rejected'; reason: string }
   | { kind: 'failed' };
 
+const sources: readonly SegmentedOption<UploadSource>[] = [
+  { value: Platform.Portu, label: 'Export Portu' },
+  { value: Platform.Revolut, label: 'Výpis Revolut' },
+];
+
+const platformNames: Record<UploadSource, string> = {
+  [Platform.Portu]: 'Portu',
+  [Platform.Revolut]: 'Revolut',
+};
+
 @Component({
-  selector: 'app-portu-upload',
-  imports: [Alert, Button, Card, Field, FileDrop, FormField, FormRoot, InputFrame, Select, UploadResult],
-  templateUrl: './portu-upload.html',
-  styleUrl: './portu-upload.css',
+  selector: 'app-account-upload',
+  imports: [Alert, Button, Card, Field, FileDrop, FormField, FormRoot, InputFrame, Segmented, Select, UploadResult],
+  templateUrl: './account-upload.html',
+  styleUrl: './account-upload.css',
 })
-export class PortuUpload {
+export class AccountUpload {
   private readonly accountsService = inject(AccountsService);
-  private readonly imports = inject(PortuImportsService);
+  private readonly portuImports = inject(PortuImportsService);
+  private readonly revolutImports = inject(RevolutImportsService);
 
   /** After every upload that reached the server. */
   readonly uploaded = output();
 
+  protected readonly sources = sources;
+  protected readonly source = signal<UploadSource>(Platform.Portu);
+  protected readonly platformName = computed(() => platformNames[this.source()]);
+
   protected readonly accounts = listAccountsResource();
-  protected readonly portuAccounts = computed(() =>
-    (this.accounts.hasValue() ? this.accounts.value() : []).filter((account) => account.platform === Platform.Portu),
+  protected readonly sourceAccounts = computed(() =>
+    (this.accounts.hasValue() ? this.accounts.value() : []).filter((account) => account.platform === this.source()),
   );
 
   protected readonly maxFileBytes = maxFileBytes;
@@ -73,9 +94,25 @@ export class PortuUpload {
           if (file === null) return undefined;
           this.upload.set(undefined);
 
+          const account = this.accountName(accountId);
           try {
-            const item = await firstValueFrom(this.imports.createPortuImport(accountId, { file }));
-            this.upload.set({ kind: 'saved', item, account: this.accountName(accountId), finished: new Date() });
+            this.upload.set(
+              this.source() === Platform.Portu
+                ? {
+                    kind: 'saved',
+                    source: Platform.Portu,
+                    item: await firstValueFrom(this.portuImports.createPortuImport(accountId, { file })),
+                    account,
+                    finished: new Date(),
+                  }
+                : {
+                    kind: 'saved',
+                    source: Platform.Revolut,
+                    item: await firstValueFrom(this.revolutImports.createRevolutImport(accountId, { file })),
+                    account,
+                    finished: new Date(),
+                  },
+            );
             field().reset({ accountId, file: null });
           } catch (error) {
             const reason = problemOf(error);
@@ -109,7 +146,7 @@ export class PortuUpload {
           let created: AccountItem;
           try {
             created = await firstValueFrom(
-              this.accountsService.createAccount({ platform: Platform.Portu, name: field().value().name }),
+              this.accountsService.createAccount({ platform: this.source(), name: field().value().name }),
             );
           } catch (error) {
             const message =
@@ -130,11 +167,20 @@ export class PortuUpload {
   );
 
   constructor() {
-    // The first Portu account is chosen until the user chooses.
+    // The first account of the platform is chosen until the user chooses.
     effect(() => {
-      const first = this.portuAccounts().at(0);
+      const first = this.sourceAccounts().at(0);
       if (first && this.model().accountId === '') this.form.accountId().value.set(first.id);
     });
+  }
+
+  /** Another platform takes another account and file. */
+  protected chooseSource(source: UploadSource): void {
+    if (source === this.source()) return;
+    this.source.set(source);
+    this.form().reset({ accountId: '', file: null });
+    this.addingAccount.set(false);
+    this.upload.set(undefined);
   }
 
   protected chooseFile(file: File | undefined): void {
@@ -149,12 +195,12 @@ export class PortuUpload {
   }
 
   protected accountLabel(account: AccountItem): string {
-    return `Portu · ${account.name}`;
+    return `${this.platformName()} · ${account.name}`;
   }
 
   private accountName(accountId: string): string {
-    const account = this.portuAccounts().find((candidate) => candidate.id === accountId);
-    return account ? this.accountLabel(account) : 'Portu';
+    const account = this.sourceAccounts().find((candidate) => candidate.id === accountId);
+    return account ? this.accountLabel(account) : this.platformName();
   }
 }
 

@@ -1,7 +1,17 @@
-<app-card heading="Nahrát export Portu" icon="upload" subtitle="Portfolia a fondy se založí podle souboru">
+<app-card
+  heading="Nahrát soubor"
+  icon="upload"
+  [subtitle]="
+    source() === 'Portu'
+      ? 'Portfolia a fondy se založí podle souboru'
+      : 'Mince se založí podle souboru, portfolio Krypto s prvními daty'
+  "
+>
   <div class="fields">
+    <app-segmented label="Zdroj" [options]="sources" [value]="source()" (valueChange)="chooseSource($event)" />
+
     <app-field
-      for="portu-account"
+      for="upload-account"
       label="Účet"
       [required]="true"
       [error]="
@@ -12,17 +22,17 @@
         <app-select class="account-select" icon="wallet">
           <select
             #accountSelect
-            id="portu-account"
+            id="upload-account"
             [formField]="form.accountId"
             [attr.aria-invalid]="form.accountId().touched() && form.accountId().invalid()"
             [attr.aria-describedby]="
-              form.accountId().touched() && form.accountId().invalid() ? 'portu-account-message' : null
+              form.accountId().touched() && form.accountId().invalid() ? 'upload-account-message' : null
             "
           >
-            @if (portuAccounts().length === 0) {
+            @if (sourceAccounts().length === 0) {
               <option value="">Nejdřív založte účet</option>
             }
-            @for (account of portuAccounts(); track account.id) {
+            @for (account of sourceAccounts(); track account.id) {
               <option [value]="account.id">{{ accountLabel(account) }}</option>
             }
           </select>
@@ -56,7 +66,7 @@
     <form id="new-account" class="new-account" [formRoot]="accountForm">
       <app-field
         for="account-name"
-        label="Název nového účtu Portu"
+        [label]="'Název nového účtu ' + platformName()"
         [required]="true"
         [error]="
           accountForm.name().touched() && accountForm.name().invalid()
@@ -97,12 +107,14 @@
   }
 
   <form class="fields" [formRoot]="form">
-    <app-field for="portu-file" label="Soubor" [required]="true">
+    <app-field for="upload-file" label="Soubor" [required]="true">
       <app-file-drop
-        inputId="portu-file"
+        inputId="upload-file"
         accept=".csv,text/csv"
-        dropText="Přetáhněte sem export transakcí z Portu"
-        pickText="Vyberte export transakcí z Portu"
+        [dropText]="
+          source() === 'Portu' ? 'Přetáhněte sem export transakcí z Portu' : 'Přetáhněte sem výpis kryptoměn z Revolutu'
+        "
+        [pickText]="source() === 'Portu' ? 'Vyberte export transakcí z Portu' : 'Vyberte výpis kryptoměn z Revolutu'"
         hint="CSV za jeden účet, nejvýš 5 MB. Opakované nahrání nic nezdvojí."
         [maxBytes]="maxFileBytes"
         [file]="form.file().value() ?? undefined"
