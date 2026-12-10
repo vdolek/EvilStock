@@ -19,7 +19,7 @@ selže. Co transakce znamená, patří [SDD-004](sdd-004-evidence-investic.md).
 | Trading 212 | API | transakce a pozice |
 | Revolut | výpis krypto účtu | transakce |
 | Trezor | blockchain podle veřejných adres, nebo export z Trezor Suite | transakce |
-| AnyCoin | soubor CSV | částky zaplacené za nákupy poslané do Trezoru |
+| AnyCoin | soubor CSV k účtu Trezor | částky zaplacené za nákupy poslané do Trezoru |
 | IBI | ruční zápis | granty, přidělení a prodeje |
 | ČNB | API | kurzy |
 | Yahoo Finance | API | ceny akcií, fondů a kryptoměn |
@@ -64,16 +64,24 @@ a unstake množství nemění; odměna je příjem bez vkladu. Odeslání je př
 
 ### Trezor
 
+Každá mince má v účtu vlastní portfolio pojmenované podle mince; účty sítí se nerozlišují.
+
 Uživatel zadá veřejné adresy; u Bitcoinu veřejný klíč účtu, ze kterého aplikace adresy odvodí.
 Čtou se sítě Bitcoin, Ethereum, BNB Smart Chain, Solana a XRP a tokeny, jejichž kontrakt
-uživatel zadal. Přesun mezi vlastními adresami se neeviduje, jen jeho poplatek. Výměna
-v peněžence je jedna transakce.
+uživatel zadal. Z přesunu mezi vlastními adresami je ztrátou jen jeho poplatek. Výměna
+v peněžence je výměna aktiva: získaná mince převezme pořizovací cenu odevzdané.
 
-Export z Trezor Suite nese stejné identifikátory transakcí jako blockchain; oba zdroje se
-doplňují a nic nezdvojí.
+Export z Trezor Suite je soubor za účet sítě; nahrát jich jde víc najednou. Nese stejné
+identifikátory transakcí jako blockchain; oba zdroje se doplňují a nic nezdvojí. Řádek jiné než
+přijaté transakce, který míří na vlastní adresu účtu, je příchod. Neúspěšná transakce je jen
+poplatek. Odchod jedné mince a příchod jiné v téže transakci je výměna. Z tokenů se z exportu
+eviduje jen ten, který aplikace umí ocenit; ostatní výsledek nahrání vyjmenuje.
 
-Nákup z AnyCoinu se páruje s příchodem do peněženky podle mince a množství. Spárovaný příchod
-je vklad v zaplacené částce.
+Export AnyCoinu se nahrává k účtu Trezor. Příchody do peněženky se berou popořadě; příchod se
+spáruje s nákupem téže mince ze stejného nebo dřívějšího dne, jehož množství je stejné nebo
+nejvýš o 5 % větší, když je takový nákup jediný. Spárovaný příchod je vklad v zaplacené částce
+ke dni příchodu a poplatek za odeslání je součástí pořizovací ceny. Nákup, který na příchod
+čeká, v evidenci není.
 
 ### Ceny a kurzy
 
@@ -105,6 +113,9 @@ Přehled u každého portfolia ukáže den, ke kterému má data.
 - Plánování: knihovna pro úlohy na pozadí / vlastní služba v aplikaci. Platí vlastní služba.
 - Pies v Trading 212: jedno portfolio za účet / portfolio za Pie. Platí portfolio za Pie.
 - Revolut: jedno portfolio za účet / portfolio za minci. Platí portfolio za minci.
+- Trezor: portfolio za účet sítě / portfolio za minci. Platí portfolio za minci.
+- Nákup z AnyCoinu: vlastní účet, na kterém mince čeká / vklad ke dni příchodu do peněženky.
+  Platí vklad ke dni příchodu.
 - Hotovost v Pie: v portfoliu Pie / v portfoliu Mimo Pies. Platí Mimo Pies; pohyby hotovosti
   mezi účtem a Pie zdroj nevrací.
 - Neznámá událost při stažení: zastavit stažení / upozornit a pokračovat. Platí upozornit.
