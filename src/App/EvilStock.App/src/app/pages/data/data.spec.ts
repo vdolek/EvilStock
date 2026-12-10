@@ -280,9 +280,13 @@ describe('Data', () => {
       expect(screen.getByRole<HTMLSelectElement>('combobox', { name: /Účet/ }).value).toBe(wallet.id);
     });
     await user.upload(screen.getByLabelText(/Vybrat soubory/), [
-      new File(['Timestamp'], 'bitcoin.csv', { type: 'text/csv' }),
+      new File(['Timestamp'], 'bitcoin.csv', { lastModified: 1 }),
       new File(['Timestamp'], 'ethereum.csv', { type: 'text/csv' }),
     ]);
+    await user.upload(
+      screen.getByLabelText(/Vybrat soubory/),
+      new File(['Timestamp'], 'bitcoin.csv', { lastModified: 1 }),
+    );
     await user.click(screen.getByRole('button', { name: 'Odebrat soubor ethereum.csv' }));
     await user.upload(screen.getByLabelText(/Vybrat soubory/), new File(['Timestamp'], 'solana.csv'));
     await user.click(screen.getByRole('button', { name: 'Nahrát' }));
@@ -294,22 +298,30 @@ describe('Data', () => {
     const sent = (upload.request.body as FormData).getAll('files').map((file) => (file as File).name);
     expect(sent).toEqual(['bitcoin.csv', 'solana.csv']);
     const result = await screen.findByRole('region', { name: 'Výsledek nahrání' });
+    expect(within(result).getByText('Soubory uloženy.')).toBeTruthy();
     expect(within(result).getByText(/Data účtu Trezor · Peněženka jsou k/)).toBeTruthy();
     expect(within(result).getAllByText(/: příchod BTC do BTC/)).toHaveLength(5);
     expect(within(result).getByText('a další 2')).toBeTruthy();
     expect(within(result).getByText('Tokeny ABC a DEF nemají zdroj ceny a neuložily se.')).toBeTruthy();
   });
 
-  it('refuses more Trezor Suite exports than one upload takes', async () => {
+  it('refuses more Trezor Suite exports than one upload takes until one is removed', async () => {
     await setup([wallet]);
     const user = userEvent.setup();
 
     await user.click(screen.getByRole('button', { name: 'Trezor Suite' }));
-    const files = Array.from({ length: 21 }, (_, index) => new File(['Timestamp'], `ucet-${String(index)}.csv`));
+    const files = Array.from({ length: 19 }, (_, index) => new File(['Timestamp'], `ucet-${String(index)}.csv`));
     await user.upload(screen.getByLabelText(/Vybrat soubory/), files);
+    await user.upload(screen.getByLabelText(/Vybrat soubory/), [
+      new File(['Timestamp'], 'ucet-19.csv'),
+      new File(['Timestamp'], 'ucet-20.csv'),
+    ]);
 
     expect(await screen.findByText('Najednou jde nahrát nejvýš 20 souborů.')).toBeTruthy();
-    expect(screen.queryByRole('list', { name: 'Vybrané soubory' })).toBeNull();
+    expect(within(screen.getByRole('list', { name: 'Vybrané soubory' })).getAllByRole('listitem')).toHaveLength(19);
+
+    await user.click(screen.getByRole('button', { name: 'Odebrat soubor ucet-0.csv' }));
+    expect(screen.queryByText('Najednou jde nahrát nejvýš 20 souborů.')).toBeNull();
   });
 
   it('uploads an AnyCoin export to the Trezor account and lists the purchases still waiting', async () => {

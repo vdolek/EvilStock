@@ -44,8 +44,10 @@ export class UploadResult {
     return upload.kind === 'rejected' ? upload.reason : undefined;
   });
 
-  /** An AnyCoin upload books nothing until the coins arrive, so it says nothing of the data day. */
+  /** An AnyCoin upload names no data day. */
   protected readonly dataDay = computed(() => this.saved()?.source !== 'AnyCoin');
+
+  protected readonly stored = computed(() => ((this.saved()?.files ?? 1) > 1 ? 'Soubory uloženy' : 'Soubor uložen'));
 
   protected readonly tiles = computed((): readonly Tile[] => {
     const saved = this.saved();

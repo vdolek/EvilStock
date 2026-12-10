@@ -15,11 +15,13 @@
       <app-alert tone="success">
         @if (dataDay()) {
           <span
-            ><strong>Soubor uložen.</strong> Data účtu {{ saved.account }} jsou k
+            ><strong>{{ stored() }}.</strong> Data účtu {{ saved.account }} jsou k
             {{ formatDate(saved.finished) }}.</span
           >
         } @else {
-          <span><strong>Soubor uložen</strong> k účtu {{ saved.account }}.</span>
+          <span
+            ><strong>{{ stored() }}</strong> k účtu {{ saved.account }}.</span
+          >
         }
       </app-alert>
 

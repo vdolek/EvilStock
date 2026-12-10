@@ -47,10 +47,10 @@ export type UploadSource = 'Portu' | 'Revolut' | 'Trezor' | 'AnyCoin';
 
 /** What the last upload ended with. */
 export type Upload =
-  | { kind: 'saved'; source: 'Portu'; item: PortuImportItem; account: string; finished: Date }
-  | { kind: 'saved'; source: 'Revolut'; item: RevolutImportItem; account: string; finished: Date }
-  | { kind: 'saved'; source: 'Trezor'; item: TrezorImportItem; account: string; finished: Date }
-  | { kind: 'saved'; source: 'AnyCoin'; item: AnyCoinImportItem; account: string; finished: Date }
+  | { kind: 'saved'; source: 'Portu'; item: PortuImportItem; account: string; files: number; finished: Date }
+  | { kind: 'saved'; source: 'Revolut'; item: RevolutImportItem; account: string; files: number; finished: Date }
+  | { kind: 'saved'; source: 'Trezor'; item: TrezorImportItem; account: string; files: number; finished: Date }
+  | { kind: 'saved'; source: 'AnyCoin'; item: AnyCoinImportItem; account: string; files: number; finished: Date }
   | { kind: 'rejected'; reason: string }
   | { kind: 'failed' };
 
@@ -225,19 +225,19 @@ export class AccountUpload {
     switch (this.source()) {
       case 'Portu': {
         const item = await firstValueFrom(this.portuImports.createPortuImport(accountId, { file }));
-        return { kind: 'saved', source: 'Portu', item, account, finished: new Date() };
+        return { kind: 'saved', source: 'Portu', item, account, files: files.length, finished: new Date() };
       }
       case 'Revolut': {
         const item = await firstValueFrom(this.revolutImports.createRevolutImport(accountId, { file }));
-        return { kind: 'saved', source: 'Revolut', item, account, finished: new Date() };
+        return { kind: 'saved', source: 'Revolut', item, account, files: files.length, finished: new Date() };
       }
       case 'Trezor': {
         const item = await firstValueFrom(this.trezorImports.createTrezorImport(accountId, { files: [...files] }));
-        return { kind: 'saved', source: 'Trezor', item, account, finished: new Date() };
+        return { kind: 'saved', source: 'Trezor', item, account, files: files.length, finished: new Date() };
       }
       case 'AnyCoin': {
         const item = await firstValueFrom(this.anyCoinImports.createAnyCoinImport(accountId, { file }));
-        return { kind: 'saved', source: 'AnyCoin', item, account, finished: new Date() };
+        return { kind: 'saved', source: 'AnyCoin', item, account, files: files.length, finished: new Date() };
       }
     }
   }

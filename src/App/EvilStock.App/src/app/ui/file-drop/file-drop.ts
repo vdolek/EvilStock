@@ -1,4 +1,4 @@
-import { Component, computed, input, model, signal } from '@angular/core';
+import { Component, computed, effect, input, model, signal, untracked } from '@angular/core';
 import { Button } from '../button/button';
 import { Icon } from '../icon/icon';
 import { formatBytes } from '../format';
@@ -34,6 +34,17 @@ export class FileDrop {
   protected readonly open = computed(() => this.files().length < this.maxFiles());
   protected readonly formatBytes = formatBytes;
 
+  constructor() {
+    // A refusal holds until the chosen files or their limit change.
+    effect(() => {
+      this.files();
+      this.maxFiles();
+      untracked(() => {
+        this.refused.set(undefined);
+      });
+    });
+  }
+
   protected picked(event: Event): void {
     const element = event.target as HTMLInputElement;
     this.choose([...(element.files ?? [])]);
@@ -62,12 +73,16 @@ export class FileDrop {
       this.refused.set(`Soubor ${large.name} je větší než ${formatBytes(this.maxBytes())}.`);
       return;
     }
-    const files = this.multiple() ? [...this.files(), ...picked] : picked.slice(0, 1);
+    const added = picked.filter((file) => !this.files().some((chosen) => same(chosen, file)));
+    const files = this.multiple() ? [...this.files(), ...added] : picked.slice(0, 1);
     if (files.length > this.maxFiles()) {
       this.refused.set(`Najednou jde nahrát nejvýš ${String(this.maxFiles())} souborů.`);
       return;
     }
-    this.refused.set(undefined);
     this.files.set(files);
   }
+}
+
+function same(chosen: File, picked: File): boolean {
+  return chosen.name === picked.name && chosen.size === picked.size && chosen.lastModified === picked.lastModified;
 }
