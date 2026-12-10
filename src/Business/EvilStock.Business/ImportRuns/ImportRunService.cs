@@ -66,9 +66,18 @@ internal sealed class ImportRunService(
 
         var imported = dbContext.Transactions.Where(transaction => transaction.RawRecord!.ImportRunId == id);
 
+        // A pair the user made comes undone with either side.
         await dbContext.Transactions
             .Where(paired => imported.Any(other => other.Id == paired.TransferOutTransactionId))
-            .ExecuteUpdateAsync(static setters => setters.SetProperty(static paired => paired.TransferOutTransactionId, (Guid?)null), token);
+            .ExecuteUpdateAsync(
+                static setters => setters
+                    .SetProperty(static paired => paired.TransferOutTransactionId, (Guid?)null)
+                    .SetProperty(static paired => paired.Confirmed, valueExpression: false),
+                token);
+
+        await dbContext.Transactions
+            .Where(given => given.Confirmed && imported.Any(other => other.TransferOutTransactionId == given.Id))
+            .ExecuteUpdateAsync(static setters => setters.SetProperty(static given => given.Confirmed, valueExpression: false), token);
 
         var transactions = await imported.ExecuteDeleteAsync(token);
 

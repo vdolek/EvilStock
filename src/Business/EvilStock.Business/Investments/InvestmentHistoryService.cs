@@ -46,6 +46,7 @@ internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, T
                     .ThenBy(static asset => asset.Portfolio, StringComparer.Ordinal),
             ],
             UnpairedTransfers = await this.ListUnpairedTransfers(history.UnpairedTransfers, token),
+            ConfirmedTransfers = await this.ListConfirmedTransfers(selection, lastDay, token),
             PricesAsOf = pricesAsOf,
         };
     }
@@ -133,25 +134,125 @@ internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, T
         return rows;
     }
 
-    private async Task<List<UnpairedTransferItem>> ListUnpairedTransfers(IReadOnlyList<Guid> transactionIds, CancellationToken token)
+    private async Task<List<OpenTransferItem>> ListUnpairedTransfers(IReadOnlyList<Guid> transactionIds, CancellationToken token)
     {
         // A transfer moves one asset.
         var transfers = await dbContext.Transactions
             .Where(transaction => transactionIds.Contains(transaction.Id))
             .OrderBy(static transaction => transaction.Day)
             .ThenBy(static transaction => transaction.Id)
-            .Select(static transaction => new UnpairedTransferItem
+            .Select(static transaction => new OpenTransfer(
+                new OpenTransferItem
+                {
+                    TransactionId = transaction.Id,
+                    Day = transaction.Day,
+                    Portfolio = transaction.Portfolio!.Name,
+                    Kind = transaction.Kind,
+                    Symbol = transaction.Entries.Min(static entry => entry.Asset!.Symbol) ?? "",
+                    Counterparty = transaction.Note,
+                    ExchangeCandidates = Array.Empty<ExchangeCandidateItem>(),
+                },
+                transaction.Portfolio.AccountId,
+                transaction.Entries.Count == 1 && transaction.Entries.All(static entry => entry.Asset!.Kind == AssetKind.Crypto)
+                    ? transaction.Entries.Select(static entry => (Guid?)entry.AssetId).FirstOrDefault()
+                    : null))
+            .ToListAsync(token);
+
+        // A candidate is reported itself, so dust is none.
+        var candidates = (await this.ListExchangeCandidates(transfers, token))
+            .FindAll(candidate => transactionIds.Contains(candidate.Item.TransactionId));
+
+        // The note is the type of the row, which names the counterparty.
+        return transfers.ConvertAll(transfer => Settled(transfer, candidates));
+    }
+
+    /// <summary>
+    /// The open coin transfers in of the accounts the coin transfers out leave.
+    /// </summary>
+    private async Task<List<ExchangeCandidate>> ListExchangeCandidates(List<OpenTransfer> transfers, CancellationToken token)
+    {
+        var outs = transfers.Where(static transfer => transfer.Item.Kind == TransactionKind.TransferOut).ToList();
+
+        if (outs.Count == 0)
+            return [];
+
+        var accountIds = outs.Select(static transfer => transfer.AccountId).ToHashSet();
+        var firstDay = outs.Min(static transfer => transfer.Item.Day);
+        var lastDay = outs.Max(static transfer => transfer.Item.Day).AddDays(1);
+
+        return await dbContext.Transactions
+            .Where(transaction => transaction.Kind == TransactionKind.TransferIn
+                && transaction.TransferOutTransactionId == null
+                && !transaction.Confirmed
+                && accountIds.Contains(transaction.Portfolio!.AccountId)
+                && transaction.Day >= firstDay
+                && transaction.Day <= lastDay
+                && transaction.Entries.Count == 1
+                && transaction.Entries.All(static entry => entry.Asset!.Kind == AssetKind.Crypto))
+            .OrderBy(static transaction => transaction.Day)
+            .ThenBy(static transaction => transaction.Id)
+            .Select(static transaction => new ExchangeCandidate(
+                new ExchangeCandidateItem
+                {
+                    TransactionId = transaction.Id,
+                    Day = transaction.Day,
+                    Portfolio = transaction.Portfolio!.Name,
+                    Symbol = transaction.Entries.Single().Asset!.Symbol,
+                },
+                transaction.Portfolio.AccountId,
+                transaction.Entries.Single().AssetId))
+            .ToListAsync(token);
+    }
+
+    private static OpenTransferItem Settled(OpenTransfer transfer, List<ExchangeCandidate> candidates)
+    {
+        return transfer.Item with
+        {
+            Counterparty = PortuCsv.CounterpartyOrDefault(transfer.Item.Counterparty ?? ""),
+            ExchangeCandidates = ExchangeCandidates(transfer, candidates),
+        };
+    }
+
+    private static List<ExchangeCandidateItem> ExchangeCandidates(OpenTransfer transfer, List<ExchangeCandidate> candidates)
+    {
+        if (transfer.Item.Kind != TransactionKind.TransferOut || transfer.AssetId is not { } assetId)
+            return [];
+
+        var given = new CryptoTransfer(transfer.Item.TransactionId, TransactionKind.TransferOut, transfer.Item.Day, transfer.AccountId, assetId, Quantity: 0, TransactionId: null);
+
+        return
+        [
+            .. candidates
+                .Where(candidate => CryptoExchanges.Fits(given, new CryptoTransfer(candidate.Item.TransactionId, TransactionKind.TransferIn, candidate.Item.Day, candidate.AccountId, candidate.AssetId, Quantity: 0, TransactionId: null)))
+                .Select(static candidate => candidate.Item),
+        ];
+    }
+
+    private async Task<List<ConfirmedTransferItem>> ListConfirmedTransfers(IReadOnlySet<Guid> selection, DateOnly lastDay, CancellationToken token)
+    {
+        // An exchange shows by its transfer out; a transfer in of one names the coin it was given for.
+        return await dbContext.Transactions
+            .Where(transaction => transaction.Confirmed
+                && transaction.Day <= lastDay
+                && selection.Contains(transaction.PortfolioId)
+                && (transaction.TransferOutTransactionId == null || !selection.Contains(transaction.TransferOutTransaction!.PortfolioId)))
+            .OrderBy(static transaction => transaction.Day)
+            .ThenBy(static transaction => transaction.Id)
+            .Select(transaction => new ConfirmedTransferItem
             {
+                TransactionId = transaction.Id,
                 Day = transaction.Day,
                 Portfolio = transaction.Portfolio!.Name,
                 Kind = transaction.Kind,
                 Symbol = transaction.Entries.Min(static entry => entry.Asset!.Symbol) ?? "",
-                Counterparty = transaction.Note,
+                ExchangedFor = transaction.Kind == TransactionKind.TransferIn
+                    ? transaction.TransferOutTransaction!.Entries.Min(static entry => entry.Asset!.Symbol)
+                    : dbContext.Transactions
+                        .Where(other => other.TransferOutTransactionId == transaction.Id)
+                        .SelectMany(static other => other.Entries)
+                        .Min(static entry => entry.Asset!.Symbol),
             })
             .ToListAsync(token);
-
-        // The note is the type of the row, which names the counterparty.
-        return transfers.ConvertAll(static transfer => transfer with { Counterparty = PortuCsv.CounterpartyOrDefault(transfer.Counterparty ?? "") });
     }
 
     private static InvestmentHistoryFailure? RangeFailure(DateOnly? from, DateOnly lastDay, DateOnly today)
@@ -212,4 +313,11 @@ internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, T
     private sealed record SelectedPortfolio(Guid Id, string Name, Guid AccountId, string Account, Platform Platform);
 
     private sealed record AccountUpload(Guid AccountId, DateTime Finished);
+
+    /// <summary>
+    /// <c>AssetId</c> is the coin of a coin transfer.
+    /// </summary>
+    private sealed record OpenTransfer(OpenTransferItem Item, Guid AccountId, Guid? AssetId);
+
+    private sealed record ExchangeCandidate(ExchangeCandidateItem Item, Guid AccountId, Guid AssetId);
 }
