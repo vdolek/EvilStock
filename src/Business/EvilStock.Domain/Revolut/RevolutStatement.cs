@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using EvilBrains.EvilStock.Domain.Csv;
 
 namespace EvilBrains.EvilStock.Domain.Revolut;
 
@@ -92,7 +93,7 @@ public static class RevolutStatement
 
     private static RevolutRow Row(int line, string text)
     {
-        var columns = Cells(line, text);
+        var columns = CsvLine.CellsOrDefault(text) ?? throw new RevolutFormatException(line, "Uvozovky nejsou uzavřené.");
 
         if (columns.Count != HeaderColumns.Length)
             throw new RevolutFormatException(line, "Řádek nemá 7 sloupců.");
@@ -159,46 +160,5 @@ public static class RevolutStatement
             throw new RevolutFormatException(line, $"{name} není nezáporné číslo.");
 
         return new RevolutMoney(amount, currency);
-    }
-
-    /// <summary>
-    /// The cells of a line; a cell in quotes may hold a comma and a doubled quote.
-    /// </summary>
-    private static List<string> Cells(int line, string text)
-    {
-        var cells = new List<string>();
-        var cell = new StringBuilder();
-        var quoted = false;
-
-        for (var index = 0; index < text.Length; index++)
-        {
-            var character = text[index];
-
-            if (quoted && character == '"' && index + 1 < text.Length && text[index + 1] == '"')
-            {
-                cell.Append('"');
-                index++;
-            }
-            else if (character == '"' && (quoted || cell.Length == 0))
-            {
-                quoted = !quoted;
-            }
-            else if (character == ',' && !quoted)
-            {
-                cells.Add(cell.ToString());
-                cell.Clear();
-            }
-            else
-            {
-                cell.Append(character);
-            }
-        }
-
-        if (quoted)
-            throw new RevolutFormatException(line, "Uvozovky nejsou uzavřené.");
-
-        cells.Add(cell.ToString());
-
-        return cells;
     }
 }
