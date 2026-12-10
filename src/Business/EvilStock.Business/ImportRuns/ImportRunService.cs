@@ -42,8 +42,9 @@ internal sealed class ImportRunService(
     {
         await using var transaction = await dbContext.Database.BeginTransactionAsync(token);
 
-        // Only Portu files are uploaded; their transfers pair across accounts.
+        // Portu transfers pair across accounts. The locks are always taken in this order.
         await locks.AcquireForTransaction(LockName.PortuImport, token);
+        await locks.AcquireForTransaction(LockName.RevolutImport, token);
 
         var accountId = await this.DeletableRuns()
             .Where(run => run.Id == id)
@@ -92,9 +93,9 @@ internal sealed class ImportRunService(
     private IQueryable<ImportRun> DeletableRuns()
     {
         return dbContext.ImportRuns
-            .Where(static run => run.Source == DataSource.Portu && run.AccountId != null && run.Outcome != ImportOutcome.Failed && run.Deleted == null)
+            .Where(static run => (run.Source == DataSource.Portu || run.Source == DataSource.Revolut) && run.AccountId != null && run.Outcome != ImportOutcome.Failed && run.Deleted == null)
             .Where(run => !dbContext.ImportRuns.Any(later => later.AccountId == run.AccountId
-                && later.Source == DataSource.Portu
+                && later.Source == run.Source
                 && later.Outcome != ImportOutcome.Failed
                 && later.Deleted == null
                 && later.Sequence > run.Sequence));

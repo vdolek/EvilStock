@@ -9,6 +9,7 @@ using EvilBrains.EvilStock.Business.Portu;
 using EvilBrains.EvilStock.Business.Prices;
 using EvilBrains.EvilStock.Business.Prices.Cnb;
 using EvilBrains.EvilStock.Business.Prices.Yahoo;
+using EvilBrains.EvilStock.Business.Revolut;
 using EvilBrains.EvilStock.Business.Trading212;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -48,6 +49,7 @@ public static class Bootstrap
         services.AddScoped<IPortuImportService, PortuImportService>();
         services.AddScoped<PortuTransferPairing>();
         services.AddScoped<IPriceDownloadService, PriceDownloadService>();
+        services.AddScoped<IRevolutImportService, RevolutImportService>();
         services.AddScoped<ITrading212DownloadService, Trading212DownloadService>();
         services.AddScoped<Trading212Store>();
 
