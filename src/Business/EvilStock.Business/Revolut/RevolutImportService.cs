@@ -22,8 +22,6 @@ internal sealed class RevolutImportService(
     TimeProvider clock,
     ILogger<RevolutImportService> logger) : IRevolutImportService
 {
-    private const string PortfolioName = "Krypto";
-
     public async Task<RevolutImportResult> ImportRevolut(Guid accountId, Stream content, CancellationToken token)
     {
         var platform = await dbContext.Accounts
@@ -83,10 +81,10 @@ internal sealed class RevolutImportService(
         var known = await this.ListKnownRowKeys(accountId, token);
         var newRows = rows.Where(row => !known.Contains(row.Key)).ToList();
         var booking = RevolutBooking.Book(newRows);
-        var portfolioId = await this.ResolvePortfolio(accountId, newRows.Count > 0, token);
+        var portfolios = await this.ResolvePortfolios(accountId, booking.Transactions, token);
         var (assets, newAssets) = await this.ResolveAssets(booking.Transactions, token);
 
-        this.AddRows(booking, portfolioId, assets, run);
+        this.AddRows(booking, portfolios, assets, run);
         await dbContext.SaveChangesAsync(token);
         dbContext.ChangeTracker.Clear();
 
@@ -147,9 +145,10 @@ internal sealed class RevolutImportService(
         return [.. dedupeKeys.Concat(sourceKeys).Select(RevolutBooking.RowKey)];
     }
 
-    private void AddRows(RevolutBookingResult booking, Guid portfolioId, Dictionary<AssetKey, Asset> assets, ImportRun run)
+    private void AddRows(RevolutBookingResult booking, Dictionary<string, Guid> portfolios, Dictionary<AssetKey, Asset> assets, ImportRun run)
     {
         var records = new Dictionary<int, RawRecord>();
+        var added = new Dictionary<string, Transaction>(StringComparer.Ordinal);
 
         RawRecord Record(RevolutRow row, string? sourceKey)
         {
@@ -171,14 +170,15 @@ internal sealed class RevolutImportService(
 
         foreach (var planned in booking.Transactions)
         {
-            dbContext.Transactions.Add(new Transaction
+            added[planned.DedupeKey] = dbContext.Transactions.Add(new Transaction
             {
-                PortfolioId = portfolioId,
+                PortfolioId = portfolios[planned.Portfolio],
                 Day = planned.Row.Day,
                 Kind = planned.Kind,
                 Note = planned.Row.Columns[1],
                 DedupeKey = planned.DedupeKey,
                 RawRecord = Record(planned.Row, sourceKey: null),
+                TransferOutTransaction = planned.TransferOutKey is { } transferOutKey ? added[transferOutKey] : null,
                 Entries =
                 [
                     .. planned.Entries.Select(entry => new Entry
@@ -187,7 +187,7 @@ internal sealed class RevolutImportService(
                         Quantity = entry.Quantity,
                     }),
                 ],
-            });
+            }).Entity;
         }
     }
 
@@ -228,24 +228,23 @@ internal sealed class RevolutImportService(
     }
 
     /// <summary>
-    /// The account's one portfolio, created with the first new rows.
+    /// The portfolio of each coin the transactions book, created with its first transaction.
     /// </summary>
-    private async Task<Guid> ResolvePortfolio(Guid accountId, bool needed, CancellationToken token)
+    private async Task<Dictionary<string, Guid>> ResolvePortfolios(Guid accountId, IReadOnlyList<RevolutTransaction> transactions, CancellationToken token)
     {
-        var existing = await dbContext.Portfolios
-            .Where(portfolio => portfolio.AccountId == accountId)
-            .OrderBy(static portfolio => portfolio.Id)
-            .Select(static portfolio => (Guid?)portfolio.Id)
-            .FirstOrDefaultAsync(token);
+        var names = transactions
+            .Select(static transaction => transaction.Portfolio)
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
 
-        if (existing is { } portfolioId || !needed)
-            return existing ?? Guid.Empty;
+        var portfolios = await dbContext.Portfolios
+            .Where(portfolio => portfolio.AccountId == accountId && names.Contains(portfolio.Name))
+            .ToDictionaryAsync(static portfolio => portfolio.Name, static portfolio => portfolio.Id, StringComparer.Ordinal, token);
 
-        var portfolio = new Portfolio { AccountId = accountId, Name = PortfolioName };
+        foreach (var name in names.Where(name => !portfolios.ContainsKey(name)))
+            portfolios[name] = dbContext.Portfolios.Add(new Portfolio { AccountId = accountId, Name = name }).Entity.Id;
 
-        dbContext.Portfolios.Add(portfolio);
-
-        return portfolio.Id;
+        return portfolios;
     }
 
     /// <summary>

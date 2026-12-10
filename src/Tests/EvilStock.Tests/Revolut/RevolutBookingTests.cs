@@ -45,17 +45,39 @@ public class RevolutBookingTests
     }
 
     [Test]
-    public void ASaleAndABuyInTheSameSecondAreOneExchange()
+    public void AnExchangeMovesTheSalesProceedsToThePortfolioOfTheBoughtCoin()
     {
         var booking = Book(
-            "XRP,Buy,100,20.00 CZK,\"2,000.00 CZK\",20.00 CZK,\"Aug 31, 2025, 11:26:06 PM\"",
+            "XRP,Buy,100,20.00 CZK,\"2,050.00 CZK\",20.50 CZK,\"Aug 31, 2025, 11:26:06 PM\"",
             "BNB,Sell,0.2,\"10,000.00 CZK\",\"2,000.00 CZK\",20.00 CZK,\"Aug 31, 2025, 11:26:06 PM\"");
+        var transfers = booking.Transactions.Where(static transaction => transaction.Kind is TransactionKind.TransferOut or TransactionKind.TransferIn).ToList();
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(Describe(booking), Is.EqualTo([(TransactionKind.Exchange, new[] { ("BNB", -0.2m), ("XRP", 99m) })]));
-            Assert.That(booking.Unbooked.Select(static row => row.Coin), Is.EqualTo(["XRP"]), "the buy is kept as it came");
+            Assert.That(
+                booking.Transactions.Select(static transaction => (transaction.Portfolio, transaction.Kind, transaction.Entries.Select(static entry => (entry.Symbol, entry.Quantity)).ToArray())),
+                Is.EqualTo([
+                    ("BNB", TransactionKind.Sell, new[] { ("BNB", -0.2m), ("CZK", 1980m) }),
+                    ("BNB", TransactionKind.TransferOut, [("CZK", -1980m)]),
+                    ("XRP", TransactionKind.TransferIn, [("CZK", 1980m)]),
+                    ("XRP", TransactionKind.Buy, [("CZK", -1980m), ("XRP", 99m)]),
+                ]),
+                "the buy pays the sale's proceeds and credits the quantity less its fee's share");
+            Assert.That(transfers[1].TransferOutKey, Is.EqualTo(transfers[0].DedupeKey), "the transfer in pairs with the transfer out");
+            Assert.That(booking.Unbooked, Is.Empty);
         }
+    }
+
+    [Test]
+    public void ASaleAndABuyOfTheSameAssetOrInAnotherCurrencyAreNoExchange()
+    {
+        var booking = Book(
+            "GRAM,Buy,10,50.00 CZK,500.00 CZK,0.00 CZK,\"Aug 31, 2025, 11:26:06 PM\"",
+            "TON,Sell,10,50.00 CZK,500.00 CZK,0.00 CZK,\"Aug 31, 2025, 11:26:06 PM\"",
+            "XRP,Buy,10,2.00 EUR,20.00 EUR,0.00 EUR,\"Sep 1, 2025, 10:00:00 AM\"",
+            "BNB,Sell,0.1,200.00 CZK,20.00 CZK,0.00 CZK,\"Sep 1, 2025, 10:00:00 AM\"");
+
+        Assert.That(booking.Transactions.Select(static transaction => transaction.Kind), Has.None.EqualTo(TransactionKind.TransferOut));
     }
 
     [Test]
@@ -68,6 +90,7 @@ public class RevolutBookingTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(Describe(booking), Is.EqualTo([(TransactionKind.Reward, new[] { ("GRAM", 0.5m) })]));
+            Assert.That(booking.Transactions[0].Portfolio, Is.EqualTo("GRAM"), "the portfolio is named by the asset");
             Assert.That(booking.Unbooked.Select(static row => row.Type), Is.EqualTo([RevolutRowType.Stake]));
         }
     }

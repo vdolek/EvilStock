@@ -22,6 +22,10 @@ public class RevolutImportServiceTests
 
     private const string Stake = "BTC,Stake,0.0005,\"2,000,000.00 CZK\",\"1,000.00 CZK\",0.00 CZK,\"Jan 5, 2024, 1:00:00 AM\"";
 
+    private const string ExchangeSell = "BTC,Sell,0.000985,\"2,000,000.00 CZK\",\"1,970.00 CZK\",20.00 CZK,\"Jan 7, 2024, 1:00:00 AM\"";
+
+    private const string ExchangeBuy = "ETH,Buy,0.1,\"20,000.00 CZK\",\"2,000.00 CZK\",0.00 CZK,\"Jan 7, 2024, 1:00:00 AM\"";
+
     private const string Send = "BTC,Send,0.0005,\"2,000,000.00 CZK\",\"1,000.00 CZK\",10.00 CZK,\"Jan 6, 2024, 1:00:00 AM\"";
 
     private string connectionString = null!;
@@ -73,7 +77,7 @@ public class RevolutImportServiceTests
         {
             Assert.That((item.NewRows, item.KnownRows, item.Outcome), Is.EqualTo((3, 0, ImportOutcome.Succeeded)));
             Assert.That(item.NewAssetsWithoutPriceSource, Is.EqualTo(["XYZ"]));
-            Assert.That(portfolios, Is.EqualTo(["Krypto"]));
+            Assert.That(portfolios.Order(StringComparer.Ordinal), Is.EqualTo(["BTC", "XYZ"]), "each coin has its portfolio");
             Assert.That(coins[0], Is.EqualTo(new { Symbol = "BTC", PriceSource = PriceSource.Yahoo, PriceSymbol = (string?)"BTC-USD", Quote = "USD" }));
             Assert.That(coins[1], Is.EqualTo(new { Symbol = "XYZ", PriceSource = PriceSource.None, PriceSymbol = (string?)null, Quote = "CZK" }));
             Assert.That(kinds, Is.EqualTo([TransactionKind.Deposit, TransactionKind.Buy, TransactionKind.Reward]));
@@ -138,7 +142,31 @@ public class RevolutImportServiceTests
 
         var item = await this.Import(accountId, Send);
 
-        Assert.That((item.Outcome, item.Warnings), Is.EqualTo((ImportOutcome.SucceededWithWarnings, (IReadOnlyList<string>)["Krypto: BTC je 2024-01-06 v mínusu"])));
+        Assert.That((item.Outcome, item.Warnings), Is.EqualTo((ImportOutcome.SucceededWithWarnings, (IReadOnlyList<string>)["BTC: BTC je 2024-01-06 v mínusu"])));
+    }
+
+    [Test]
+    public async Task AnExchangeIsAPairedTransferBetweenThePortfoliosOfTheCoinsAndCanBeDeleted()
+    {
+        var accountId = await this.CreateAccount(Platform.Revolut);
+
+        var item = await this.Import(accountId, Buy, ExchangeSell, ExchangeBuy);
+
+        await using var context = TestDatabase.CreateContext(this.connectionString);
+        var transferIn = await context.Transactions
+            .Where(static transaction => transaction.Kind == TransactionKind.TransferIn)
+            .Select(static transaction => new { Portfolio = transaction.Portfolio!.Name, Out = transaction.TransferOutTransaction!.Portfolio!.Name })
+            .SingleAsync();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That((item.Outcome, item.Warnings), Is.EqualTo((ImportOutcome.Succeeded, (IReadOnlyList<string>)[])), "the account holds no cash and no coin below zero");
+            Assert.That(transferIn, Is.EqualTo(new { Portfolio = "ETH", Out = "BTC" }));
+        }
+
+        var service = new ImportRunService(context, new PostgresDistributedLock(context), new PortuTransferPairing(context), TimeProvider.System, NullLogger<ImportRunService>.Instance);
+
+        Assert.That(await service.DeleteImportRun(item.ImportRunId, CancellationToken.None), Is.EqualTo(ImportRunDeleteOutcome.Deleted));
     }
 
     [Test]
