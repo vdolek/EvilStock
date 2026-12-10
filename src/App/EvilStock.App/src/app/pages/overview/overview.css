@@ -44,24 +44,29 @@
   color: var(--color-loss);
 }
 
-.warning,
+.warning-body,
 .warning-list {
   flex: 1 1 100%;
 }
 
-.warning {
+.warning-body {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
-  gap: var(--space-2) var(--space-3);
+  gap: var(--space-4) var(--space-3);
 }
 
-.warning p {
+/* The button reaches into the alert's padding, so a one-line warning is as tall as a plain alert. */
+.warning-body > [appButton] {
+  margin-block: calc(-1 * var(--space-2));
+}
+
+.warning-body p {
   flex: 1 1 var(--input-min-width);
 }
 
-.warning strong {
+.warning-body strong {
   font-weight: var(--font-weight-semibold);
 }
 

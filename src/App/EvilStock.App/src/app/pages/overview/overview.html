@@ -120,7 +120,7 @@
           @let last = lastDay();
           @if (data.assetsWithoutPrice.length > 0) {
             <app-alert tone="warning">
-              <div class="warning">
+              <div class="warning-body">
                 <p>
                   <strong>{{ assetsWithoutPrice(data) }}</strong> Počítá se s hodnotou 0 Kč.
                 </p>
@@ -147,7 +147,7 @@
           }
           @if (data.unpairedTransfers.length > 0) {
             <app-alert tone="warning">
-              <div class="warning">
+              <div class="warning-body">
                 <p>
                   <strong>{{ unpairedTransfers(data) }}</strong> Odchod se počítá jako výběr, příchod jako vklad.
                 </p>
@@ -244,7 +244,7 @@
           <app-card heading="Portfolia" [flush]="true">
             @for (line of staleAccounts(data); track line) {
               <app-alert class="stale" tone="warning" iconName="clock">
-                <div class="warning">
+                <div class="warning-body">
                   <p>{{ line }}</p>
                   <a appButton variant="ghost" icon="upload" [small]="true" routerLink="/data">Nahrát soubor</a>
                 </div>
