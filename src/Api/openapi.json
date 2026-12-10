@@ -76,6 +76,73 @@
         }
       }
     },
+    "/api/accounts/{accountId}/anycoin-imports": {
+      "post": {
+        "tags": [
+          "AnyCoinImports"
+        ],
+        "summary": "Imports the AnyCoin purchases sent to the Trezor account; a row it does not understand refuses the whole file.",
+        "operationId": "CreateAnyCoinImport",
+        "parameters": [
+          {
+            "name": "accountId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "$ref": "#/components/schemas/IFormFile"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnyCoinImportItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/auth/login": {
       "post": {
         "tags": [
@@ -735,6 +802,71 @@
             "description": "By name."
           }
         }
+      },
+      "AnyCoinImportItem": {
+        "required": [
+          "importRunId",
+          "outcome",
+          "newPurchases",
+          "knownPurchases",
+          "pairedPurchases",
+          "waitingPurchases",
+          "warnings"
+        ],
+        "type": "object",
+        "properties": {
+          "importRunId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/ImportOutcome"
+          },
+          "newPurchases": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "knownPurchases": {
+            "type": "integer",
+            "description": "Purchases an earlier upload already brought.",
+            "format": "int32"
+          },
+          "pairedPurchases": {
+            "type": "integer",
+            "description": "Purchases the upload paired with their arrival in the wallet.",
+            "format": "int32"
+          },
+          "waitingPurchases": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnyCoinPurchaseItem"
+            },
+            "description": "The account's purchases still waiting for their arrival, by day; they are not booked."
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "AnyCoinPurchaseItem": {
+        "required": [
+          "day",
+          "symbol"
+        ],
+        "type": "object",
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date"
+          },
+          "symbol": {
+            "type": "string"
+          }
+        },
+        "description": "A purchase waiting for its arrival in the wallet."
       },
       "AssetWithoutPriceItem": {
         "required": [
@@ -1516,7 +1648,7 @@
           },
           "pairedTransfers": {
             "type": "integer",
-            "description": "Transfers of the coin accounts the upload paired.",
+            "description": "Transfers of the coin accounts and AnyCoin purchases the upload paired.",
             "format": "int32"
           },
           "unpairedTransfers": {
@@ -1624,6 +1756,9 @@
   "tags": [
     {
       "name": "Accounts"
+    },
+    {
+      "name": "AnyCoinImports"
     },
     {
       "name": "Auth"
