@@ -60,7 +60,8 @@ Oba výnosy se uvádějí za období a u období delšího než rok také ročn�
 
 Pořizovací cena aktiva v portfoliu je průměrná a vede se v korunách. Nákup ji zvýší o zaplacenou
 částku v kurzu dne. Prodej a přesun ven ji sníží poměrně k množství. Aktivum získané jako odměna
-nebo dividenda má pořizovací cenu nula. Dělení akcií ji nemění.
+nebo dividenda má pořizovací cenu nula. Dělení akcií ji nemění. Výměna aktiva ji přenese
+z odevzdaného aktiva na získané.
 
 ### Přesun
 

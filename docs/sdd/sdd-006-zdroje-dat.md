@@ -22,8 +22,7 @@ selže. Co transakce znamená, patří [SDD-004](sdd-004-evidence-investic.md).
 | AnyCoin | soubor CSV | částky zaplacené za nákupy poslané do Trezoru |
 | IBI | ruční zápis | granty, přidělení a prodeje |
 | ČNB | API | kurzy |
-| Yahoo Finance | API | ceny akcií a fondů |
-| Binance | API | ceny kryptoměn |
+| Yahoo Finance | API | ceny akcií, fondů a kryptoměn |
 
 ### Nahrání souboru
 
@@ -55,9 +54,12 @@ a každé stažení na ni upozorní. Zůstatek se se zdrojem porovnává za kaž
 
 ### Revolut
 
-Účet nedrží hotovost: nákup je vklad a nákup zároveň, prodej je prodej a výběr. Poplatek
-z nákupu se strhává z připsaných mincí. Stake a unstake množství nemění; odměna je příjem bez
-vkladu. Odeslání je přesun ven.
+Účet má jedno portfolio a nedrží hotovost: nákup je vklad a nákup zároveň, prodej je prodej
+a výběr. Prodej a nákup ve stejný okamžik je výměna aktiva bez vkladu a výběru. Poplatek z nákupu
+se strhává z připsaných mincí; poplatek za odeslání se strhává z mincí navíc a je ztráta. Stake
+a unstake množství nemění; odměna je příjem bez vkladu. Odeslání je přesun ven.
+
+Časy výpisu jsou pražské. Mince, kterou platforma přejmenovala, se vede pod novým názvem.
 
 ### Trezor
 
@@ -76,7 +78,8 @@ je vklad v zaplacené částce.
 
 Aktivum nese symbol, pod kterým ho zdroj cen zná; kde ho zdroj transakcí neuvádí, najde ho
 aplikace podle ISIN a měny. Kde zdroj aktivum nevede nebo mu část historie chybí, platí cena
-z vlastních nákupů a prodejů, mezi nimi poslední známá.
+z vlastních nákupů a prodejů, mezi nimi poslední známá. Kryptoměna, jejíž symbol u zdroje cen
+aplikace nezná, zdroj ceny nemá.
 
 ### Stahování
 
@@ -94,6 +97,9 @@ Přehled u každého portfolia ukáže den, ke kterému má data.
 - Trezor: číst jen zůstatky / číst transakce. Platí transakce; z nich jde poznat vklad, přesun
   i odměna.
 - Ceny akcií a fondů: placená služba / Yahoo Finance. Platí Yahoo Finance.
+- Ceny kryptoměn: Binance / Yahoo Finance. Platí Yahoo Finance; ceny mají jeden zdroj.
+- Prodej a nákup kryptoměny ve stejný okamžik: prodej a nákup / výměna. Platí výměna; vkladem
+  a výběrem jsou jen peníze z banky a do banky.
 - Chybný soubor: uložit, co jde / odmítnout celý. Platí odmítnout celý.
 - Plánování: knihovna pro úlohy na pozadí / vlastní služba v aplikaci. Platí vlastní služba.
 - Pies v Trading 212: jedno portfolio za účet / portfolio za Pie. Platí portfolio za Pie.
