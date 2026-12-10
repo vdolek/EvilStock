@@ -35,6 +35,11 @@ public sealed record Transaction
 
     public Guid? TransferOutTransactionId { get; init; }
 
+    /// <summary>
+    /// The user took the unpaired transfer for a deposit or a withdrawal; it counts as before and is not reported.
+    /// </summary>
+    public bool Confirmed { get; init; }
+
     public Transaction? TransferOutTransaction { get; init; }
 
     /// <summary>

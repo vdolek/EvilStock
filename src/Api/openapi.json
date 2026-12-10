@@ -688,7 +688,9 @@
           "Yahoo",
           "Portu",
           "Trading212",
-          "Revolut"
+          "Revolut",
+          "Trezor",
+          "AnyCoin"
         ]
       },
       "IFormFile": {
