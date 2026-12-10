@@ -2,8 +2,21 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, ElementRef, computed, effect, inject, output, signal, viewChild } from '@angular/core';
 import { form, FormField, FormRoot, maxLength, required, validate } from '@angular/forms/signals';
 import { firstValueFrom } from 'rxjs';
-import { AccountsService, PortuImportsService, RevolutImportsService, listAccountsResource } from '../../api/generated';
-import type { AccountItem, PortuImportItem, RevolutImportItem } from '../../api/generated/model';
+import {
+  AccountsService,
+  AnyCoinImportsService,
+  PortuImportsService,
+  RevolutImportsService,
+  TrezorImportsService,
+  listAccountsResource,
+} from '../../api/generated';
+import type {
+  AccountItem,
+  AnyCoinImportItem,
+  PortuImportItem,
+  RevolutImportItem,
+  TrezorImportItem,
+} from '../../api/generated/model';
 import { Platform } from '../../api/generated/model';
 import { Alert } from '../../ui/alert/alert';
 import { Button } from '../../ui/button/button';
@@ -17,35 +30,85 @@ import { Select } from '../../ui/select/select';
 import { UploadResult } from './upload-result';
 
 const maxFileBytes = 5 * 1024 * 1024;
+const maxTrezorFiles = 20;
 const nameMaxLength = 100;
 
 interface UploadForm {
   accountId: string;
-  file: File | null;
+  files: readonly File[];
 }
 
 interface AccountForm {
   name: string;
 }
 
-/** The platform whose file is uploaded. */
-type UploadSource = typeof Platform.Portu | typeof Platform.Revolut;
+/** The file that is uploaded; an AnyCoin export goes to a Trezor account. */
+export type UploadSource = 'Portu' | 'Revolut' | 'Trezor' | 'AnyCoin';
 
 /** What the last upload ended with. */
 export type Upload =
-  | { kind: 'saved'; source: typeof Platform.Portu; item: PortuImportItem; account: string; finished: Date }
-  | { kind: 'saved'; source: typeof Platform.Revolut; item: RevolutImportItem; account: string; finished: Date }
+  | { kind: 'saved'; source: 'Portu'; item: PortuImportItem; account: string; finished: Date }
+  | { kind: 'saved'; source: 'Revolut'; item: RevolutImportItem; account: string; finished: Date }
+  | { kind: 'saved'; source: 'Trezor'; item: TrezorImportItem; account: string; finished: Date }
+  | { kind: 'saved'; source: 'AnyCoin'; item: AnyCoinImportItem; account: string; finished: Date }
   | { kind: 'rejected'; reason: string }
   | { kind: 'failed' };
 
-const sources: readonly SegmentedOption<UploadSource>[] = [
-  { value: Platform.Portu, label: 'Export Portu' },
-  { value: Platform.Revolut, label: 'Výpis Revolut' },
-];
+type SavedUpload = Extract<Upload, { kind: 'saved' }>;
 
-const platformNames: Record<UploadSource, string> = {
+interface SourceText {
+  label: string;
+  platform: Platform;
+  subtitle: string;
+  drop: string;
+  pick: string;
+  hint: string;
+}
+
+const sourceTexts: Record<UploadSource, SourceText> = {
+  Portu: {
+    label: 'Export Portu',
+    platform: Platform.Portu,
+    subtitle: 'Portfolia a fondy se založí podle souboru',
+    drop: 'Přetáhněte sem export transakcí z Portu',
+    pick: 'Vyberte export transakcí z Portu',
+    hint: 'CSV za jeden účet, nejvýš 5 MB. Opakované nahrání nic nezdvojí.',
+  },
+  Revolut: {
+    label: 'Výpis Revolut',
+    platform: Platform.Revolut,
+    subtitle: 'Mince a jejich portfolia se založí podle souboru',
+    drop: 'Přetáhněte sem výpis kryptoměn z Revolutu',
+    pick: 'Vyberte výpis kryptoměn z Revolutu',
+    hint: 'CSV za jeden účet, nejvýš 5 MB. Opakované nahrání nic nezdvojí.',
+  },
+  Trezor: {
+    label: 'Trezor Suite',
+    platform: Platform.Trezor,
+    subtitle: 'Mince a jejich portfolia se založí podle souborů',
+    drop: 'Přetáhněte sem exporty transakcí z Trezor Suite',
+    pick: 'Vyberte exporty transakcí z Trezor Suite',
+    hint: `CSV za každý účet sítě, až ${String(maxTrezorFiles)} souborů po 5 MB. Opakované nahrání nic nezdvojí.`,
+  },
+  AnyCoin: {
+    label: 'AnyCoin',
+    platform: Platform.Trezor,
+    subtitle: 'Nákupy se spárují s příchody do peněženky',
+    drop: 'Přetáhněte sem export obchodů z AnyCoinu',
+    pick: 'Vyberte export obchodů z AnyCoinu',
+    hint: 'CSV nákupů poslaných do Trezoru, nejvýš 5 MB. Opakované nahrání nic nezdvojí.',
+  },
+};
+
+const sources: readonly SegmentedOption<UploadSource>[] = (Object.keys(sourceTexts) as UploadSource[]).map((value) => ({
+  value,
+  label: sourceTexts[value].label,
+}));
+
+const platformNames: Partial<Record<Platform, string>> = {
   [Platform.Portu]: 'Portu',
   [Platform.Revolut]: 'Revolut',
+  [Platform.Trezor]: 'Trezor',
 };
 
 @Component({
@@ -58,62 +121,52 @@ export class AccountUpload {
   private readonly accountsService = inject(AccountsService);
   private readonly portuImports = inject(PortuImportsService);
   private readonly revolutImports = inject(RevolutImportsService);
+  private readonly trezorImports = inject(TrezorImportsService);
+  private readonly anyCoinImports = inject(AnyCoinImportsService);
 
   /** After every upload that reached the server. */
   readonly uploaded = output();
 
   protected readonly sources = sources;
-  protected readonly source = signal<UploadSource>(Platform.Portu);
-  protected readonly platformName = computed(() => platformNames[this.source()]);
+  protected readonly source = signal<UploadSource>('Portu');
+  protected readonly text = computed(() => sourceTexts[this.source()]);
+  protected readonly platformName = computed(() => platformNames[this.text().platform] ?? '');
 
   protected readonly accounts = listAccountsResource();
   protected readonly sourceAccounts = computed(() =>
-    (this.accounts.hasValue() ? this.accounts.value() : []).filter((account) => account.platform === this.source()),
+    (this.accounts.hasValue() ? this.accounts.value() : []).filter(
+      (account) => account.platform === this.text().platform,
+    ),
   );
 
   protected readonly maxFileBytes = maxFileBytes;
+  protected readonly maxFiles = computed(() => (this.source() === 'Trezor' ? maxTrezorFiles : 1));
   protected readonly upload = signal<Upload | undefined>(undefined);
   protected readonly addingAccount = signal(false);
 
   private readonly accountSelect = viewChild.required<ElementRef<HTMLSelectElement>>('accountSelect');
 
-  private readonly model = signal<UploadForm>({ accountId: '', file: null });
+  private readonly model = signal<UploadForm>({ accountId: '', files: [] });
 
   protected readonly form = form(
     this.model,
     (path) => {
       required(path.accountId, { message: 'Vyberte účet.' });
-      validate(path.file, ({ value }) =>
-        value() === null ? { kind: 'required', message: 'Vyberte soubor.' } : undefined,
+      validate(path.files, ({ value }) =>
+        value().length === 0 ? { kind: 'required', message: 'Vyberte soubor.' } : undefined,
       );
     },
     {
       submission: {
         action: async (field) => {
-          const { accountId, file } = field().value();
-          if (file === null) return undefined;
+          const { accountId, files } = field().value();
+          if (files.length === 0) return undefined;
           this.upload.set(undefined);
 
           const account = this.accountName(accountId);
           try {
-            this.upload.set(
-              this.source() === Platform.Portu
-                ? {
-                    kind: 'saved',
-                    source: Platform.Portu,
-                    item: await firstValueFrom(this.portuImports.createPortuImport(accountId, { file })),
-                    account,
-                    finished: new Date(),
-                  }
-                : {
-                    kind: 'saved',
-                    source: Platform.Revolut,
-                    item: await firstValueFrom(this.revolutImports.createRevolutImport(accountId, { file })),
-                    account,
-                    finished: new Date(),
-                  },
-            );
-            field().reset({ accountId, file: null });
+            this.upload.set(await this.send(accountId, files, account));
+            field().reset({ accountId, files: [] });
           } catch (error) {
             const reason = problemOf(error);
             this.upload.set(reason === undefined ? { kind: 'failed' } : { kind: 'rejected', reason });
@@ -146,7 +199,7 @@ export class AccountUpload {
           let created: AccountItem;
           try {
             created = await firstValueFrom(
-              this.accountsService.createAccount({ platform: this.source(), name: field().value().name }),
+              this.accountsService.createAccount({ platform: this.text().platform, name: field().value().name }),
             );
           } catch (error) {
             const message =
@@ -166,6 +219,29 @@ export class AccountUpload {
     },
   );
 
+  /** Sends the files to the chosen source. */
+  private async send(accountId: string, files: readonly File[], account: string): Promise<SavedUpload> {
+    const [file] = files as [File];
+    switch (this.source()) {
+      case 'Portu': {
+        const item = await firstValueFrom(this.portuImports.createPortuImport(accountId, { file }));
+        return { kind: 'saved', source: 'Portu', item, account, finished: new Date() };
+      }
+      case 'Revolut': {
+        const item = await firstValueFrom(this.revolutImports.createRevolutImport(accountId, { file }));
+        return { kind: 'saved', source: 'Revolut', item, account, finished: new Date() };
+      }
+      case 'Trezor': {
+        const item = await firstValueFrom(this.trezorImports.createTrezorImport(accountId, { files: [...files] }));
+        return { kind: 'saved', source: 'Trezor', item, account, finished: new Date() };
+      }
+      case 'AnyCoin': {
+        const item = await firstValueFrom(this.anyCoinImports.createAnyCoinImport(accountId, { file }));
+        return { kind: 'saved', source: 'AnyCoin', item, account, finished: new Date() };
+      }
+    }
+  }
+
   constructor() {
     // The first account of the platform is chosen until the user chooses.
     effect(() => {
@@ -177,16 +253,18 @@ export class AccountUpload {
   /** Another platform takes another account and file. */
   protected chooseSource(source: UploadSource): void {
     if (source === this.source()) return;
+    const platform = sourceTexts[source].platform;
+    const sameAccounts = platform === this.text().platform;
     this.source.set(source);
-    this.form().reset({ accountId: '', file: null });
+    this.form().reset({ accountId: sameAccounts ? this.model().accountId : '', files: [] });
     this.accountForm().reset({ name: '' });
     this.addingAccount.set(false);
     this.upload.set(undefined);
   }
 
-  protected chooseFile(file: File | undefined): void {
-    this.form.file().value.set(file ?? null);
-    this.form.file().markAsTouched();
+  protected chooseFiles(files: readonly File[]): void {
+    this.form.files().value.set(files);
+    this.form.files().markAsTouched();
   }
 
   /** Clears the result and offers the form for the file of another account. */

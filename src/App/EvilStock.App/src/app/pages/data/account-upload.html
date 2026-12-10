@@ -1,12 +1,4 @@
-<app-card
-  heading="Nahrát soubor"
-  icon="upload"
-  [subtitle]="
-    source() === 'Portu'
-      ? 'Portfolia a fondy se založí podle souboru'
-      : 'Mince a jejich portfolia se založí podle souboru'
-  "
->
+<app-card heading="Nahrát soubor" icon="upload" [subtitle]="text().subtitle">
   <div class="fields">
     <app-segmented
       label="Zdroj"
@@ -113,19 +105,18 @@
   }
 
   <form class="fields" [formRoot]="form">
-    <app-field for="upload-file" label="Soubor" [required]="true">
+    <app-field for="upload-file" [label]="maxFiles() > 1 ? 'Soubory' : 'Soubor'" [required]="true">
       <app-file-drop
         inputId="upload-file"
         accept=".csv,text/csv"
-        [dropText]="
-          source() === 'Portu' ? 'Přetáhněte sem export transakcí z Portu' : 'Přetáhněte sem výpis kryptoměn z Revolutu'
-        "
-        [pickText]="source() === 'Portu' ? 'Vyberte export transakcí z Portu' : 'Vyberte výpis kryptoměn z Revolutu'"
-        hint="CSV za jeden účet, nejvýš 5 MB. Opakované nahrání nic nezdvojí."
+        [dropText]="text().drop"
+        [pickText]="text().pick"
+        [hint]="text().hint"
         [maxBytes]="maxFileBytes"
-        [file]="form.file().value() ?? undefined"
-        [error]="form.file().touched() && form.file().invalid() ? form.file().errors()[0]?.message : undefined"
-        (fileChange)="chooseFile($event)"
+        [maxFiles]="maxFiles()"
+        [files]="form.files().value()"
+        [error]="form.files().touched() && form.files().invalid() ? form.files().errors()[0]?.message : undefined"
+        (filesChange)="chooseFiles($event)"
       />
     </app-field>
 

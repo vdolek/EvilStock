@@ -5,12 +5,14 @@ import { render, screen, waitFor, within } from '@testing-library/angular';
 import { userEvent } from '@testing-library/user-event';
 import type {
   AccountItem,
+  AnyCoinImportItem,
   ImportRunItem,
   PortuImportItem,
   PriceDownloadItem,
   PriceDownloadStateItem,
   RevolutImportItem,
   Trading212DownloadStateItem,
+  TrezorImportItem,
 } from '../../api/generated/model';
 import { Data } from './data';
 
@@ -35,6 +37,42 @@ const revolutImported: RevolutImportItem = {
   knownRows: 20,
   newAssets: ['BTC', 'XYZ'],
   newAssetsWithoutPriceSource: ['XYZ'],
+  warnings: [],
+};
+
+const wallet: AccountItem = {
+  id: '0193a000-0000-7000-8000-000000000004',
+  platform: 'Trezor',
+  name: 'Peněženka',
+  portfolios: [],
+};
+
+const trezorImported: TrezorImportItem = {
+  importRunId: '0193a000-0000-7000-8000-000000000013',
+  outcome: 'Succeeded',
+  newTransactions: 40,
+  knownTransactions: 0,
+  newPortfolios: ['BTC', 'ETH'],
+  newAssets: [],
+  pairedTransfers: 2,
+  unpairedTransfers: Array.from({ length: 7 }, (_, index) => ({
+    day: `2025-08-${String(10 + index)}`,
+    portfolio: 'BTC',
+    kind: 'TransferIn' as const,
+    symbol: 'BTC',
+    counterparty: null,
+  })),
+  skippedTokens: ['ABC', 'DEF'],
+  warnings: [],
+};
+
+const anyCoinImported: AnyCoinImportItem = {
+  importRunId: '0193a000-0000-7000-8000-000000000014',
+  outcome: 'Succeeded',
+  newPurchases: 12,
+  knownPurchases: 3,
+  pairedPurchases: 11,
+  waitingPurchases: [{ day: '2026-12-09', symbol: 'ETH' }],
   warnings: [],
 };
 
@@ -231,6 +269,70 @@ describe('Data', () => {
     expect(within(result).getByText(/Data účtu Revolut · Krypto jsou k/)).toBeTruthy();
     expect(within(result).getByText('Nové řádky')).toBeTruthy();
     expect(within(result).getByText(/Mince XYZ nemá zdroj ceny/)).toBeTruthy();
+  });
+
+  it('uploads several Trezor Suite exports at once and lists the first unpaired transfers', async () => {
+    await setup([classic, wallet]);
+    const user = userEvent.setup();
+
+    await user.click(screen.getByRole('button', { name: 'Trezor Suite' }));
+    await waitFor(() => {
+      expect(screen.getByRole<HTMLSelectElement>('combobox', { name: /Účet/ }).value).toBe(wallet.id);
+    });
+    await user.upload(screen.getByLabelText(/Vybrat soubory/), [
+      new File(['Timestamp'], 'bitcoin.csv', { type: 'text/csv' }),
+      new File(['Timestamp'], 'ethereum.csv', { type: 'text/csv' }),
+    ]);
+    await user.click(screen.getByRole('button', { name: 'Odebrat soubor ethereum.csv' }));
+    await user.upload(screen.getByLabelText(/Vybrat soubory/), new File(['Timestamp'], 'solana.csv'));
+    await user.click(screen.getByRole('button', { name: 'Nahrát' }));
+    const upload = await respond('POST', `/api/accounts/${wallet.id}/trezor-imports`, trezorImported, 201);
+    await respond('GET', '/api/import-runs', []);
+    await respond('GET', '/api/price-downloads', state);
+    await respond('GET', '/api/import-runs', []);
+
+    const sent = (upload.request.body as FormData).getAll('files').map((file) => (file as File).name);
+    expect(sent).toEqual(['bitcoin.csv', 'solana.csv']);
+    const result = await screen.findByRole('region', { name: 'Výsledek nahrání' });
+    expect(within(result).getByText(/Data účtu Trezor · Peněženka jsou k/)).toBeTruthy();
+    expect(within(result).getAllByText(/: příchod BTC do BTC/)).toHaveLength(5);
+    expect(within(result).getByText('a další 2')).toBeTruthy();
+    expect(within(result).getByText('Tokeny ABC a DEF nemají zdroj ceny a neuložily se.')).toBeTruthy();
+  });
+
+  it('refuses more Trezor Suite exports than one upload takes', async () => {
+    await setup([wallet]);
+    const user = userEvent.setup();
+
+    await user.click(screen.getByRole('button', { name: 'Trezor Suite' }));
+    const files = Array.from({ length: 21 }, (_, index) => new File(['Timestamp'], `ucet-${String(index)}.csv`));
+    await user.upload(screen.getByLabelText(/Vybrat soubory/), files);
+
+    expect(await screen.findByText('Najednou jde nahrát nejvýš 20 souborů.')).toBeTruthy();
+    expect(screen.queryByRole('list', { name: 'Vybrané soubory' })).toBeNull();
+  });
+
+  it('uploads an AnyCoin export to the Trezor account and lists the purchases still waiting', async () => {
+    await setup([wallet]);
+    const user = userEvent.setup();
+
+    await user.click(screen.getByRole('button', { name: 'Trezor Suite' }));
+    await user.click(screen.getByRole('button', { name: 'AnyCoin' }));
+    await waitFor(() => {
+      expect(screen.getByRole<HTMLSelectElement>('combobox', { name: /Účet/ }).value).toBe(wallet.id);
+    });
+    await chooseFile(new File(['UID,DATE'], 'anycoin.csv', { type: 'text/csv' }));
+    await user.click(screen.getByRole('button', { name: 'Nahrát' }));
+    await respond('POST', `/api/accounts/${wallet.id}/anycoin-imports`, anyCoinImported, 201);
+    await respond('GET', '/api/import-runs', []);
+    await respond('GET', '/api/price-downloads', state);
+    await respond('GET', '/api/import-runs', []);
+
+    const result = await screen.findByRole('region', { name: 'Výsledek nahrání' });
+    expect(within(result).getByText(/k účtu Trezor · Peněženka/)).toBeTruthy();
+    expect(within(result).queryByText(/Data účtu/)).toBeNull();
+    expect(within(result).getByText(/1 nákup čeká na příchod do peněženky/)).toBeTruthy();
+    expect(within(result).getByText('9. 12. 2026: ETH')).toBeTruthy();
   });
 
   it('clears the result and the chosen account when the source changes', async () => {
