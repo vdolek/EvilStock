@@ -3,7 +3,7 @@ import { firstValueFrom, Observable } from 'rxjs';
 import { TransactionKind } from '../../api/generated/model';
 import { formatDay } from '../../ui/format';
 
-/** One request on a transfer at a time; a failure leaves its sentence. */
+/** One request on a transfer at a time; after success it stays busy until the transfers reload. */
 export class TransferDecision {
   readonly busy = signal(false);
   readonly failed = signal<string | undefined>(undefined);
@@ -13,12 +13,12 @@ export class TransferDecision {
     this.failed.set(undefined);
     try {
       await firstValueFrom(request, { defaultValue: undefined });
-      done();
     } catch {
       this.failed.set(failure);
-    } finally {
       this.busy.set(false);
+      return;
     }
+    done();
   }
 }
 

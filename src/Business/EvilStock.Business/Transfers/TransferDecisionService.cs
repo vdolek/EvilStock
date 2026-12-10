@@ -52,11 +52,7 @@ internal sealed class TransferDecisionService(
         var received = transfers.Find(transfer => transfer.Id == transferInId);
 
         if (given is null || received is null)
-        {
-            var missing = given is null ? transferOutId : transferInId;
-
-            return await this.Missing(missing, TransferDecisionOutcome.NotExchangeable, token);
-        }
+            return await this.Refused(given is null ? transferOutId : transferInId, token);
 
         if (!CryptoExchanges.Fits(given, received))
             return TransferDecisionOutcome.NotExchangeable;
@@ -135,6 +131,17 @@ internal sealed class TransferDecisionService(
             .Where(transaction => !transaction.Confirmed
                 && ((transaction.Kind == TransactionKind.TransferIn && transaction.TransferOutTransactionId == null)
                     || (transaction.Kind == TransactionKind.TransferOut && !dbContext.Transactions.Any(other => other.TransferOutTransactionId == transaction.Id))));
+    }
+
+    /// <summary>
+    /// Why a side of an exchange was not among the open coin transfers.
+    /// </summary>
+    private async Task<TransferDecisionOutcome> Refused(Guid transactionId, CancellationToken token)
+    {
+        if (await this.Open().AnyAsync(open => open.Id == transactionId, token))
+            return TransferDecisionOutcome.NotExchangeable;
+
+        return await this.Missing(transactionId, TransferDecisionOutcome.NotOpen, token);
     }
 
     private async Task<TransferDecisionOutcome> Missing(Guid transactionId, TransferDecisionOutcome otherwise, CancellationToken token)

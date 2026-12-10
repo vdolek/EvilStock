@@ -158,7 +158,9 @@ internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, T
                     : null))
             .ToListAsync(token);
 
-        var candidates = await this.ListExchangeCandidates(transfers, token);
+        // A candidate is reported itself, so dust is none.
+        var candidates = (await this.ListExchangeCandidates(transfers, token))
+            .FindAll(candidate => transactionIds.Contains(candidate.Item.TransactionId));
 
         // The note is the type of the row, which names the counterparty.
         return transfers.ConvertAll(transfer => Settled(transfer, candidates));

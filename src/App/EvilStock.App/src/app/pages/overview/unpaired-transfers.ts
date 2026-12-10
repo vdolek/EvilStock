@@ -1,4 +1,4 @@
-import { Component, inject, input, output, signal } from '@angular/core';
+import { Component, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { TransactionsService } from '../../api/generated';
 import type { ExchangeCandidateItem, OpenTransferItem } from '../../api/generated/model';
 import { TransactionKind } from '../../api/generated/model';
@@ -25,6 +25,15 @@ export class UnpairedTransfers {
   /** The transfer out whose exchange candidates show. */
   protected readonly exchanging = signal<string | undefined>(undefined);
   protected readonly decision = new TransferDecision();
+
+  constructor() {
+    effect(() => {
+      this.transfers();
+      untracked(() => {
+        this.decision.busy.set(false);
+      });
+    });
+  }
   protected readonly describeTransfer = describeTransfer;
   protected readonly formatDay = formatDay;
   protected readonly outgoing = TransactionKind.TransferOut;
