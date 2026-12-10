@@ -13,5 +13,5 @@ internal enum LockName
 
     Trading212Download = 4,
 
-    RevolutImport = 5,
+    CryptoImport = 5,
 }

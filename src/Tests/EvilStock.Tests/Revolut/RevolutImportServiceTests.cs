@@ -1,5 +1,6 @@
 using System.Text;
 using EvilBrains.EvilStock.Api.Contract.Revolut;
+using EvilBrains.EvilStock.Business.Crypto;
 using EvilBrains.EvilStock.Business.ImportRuns;
 using EvilBrains.EvilStock.Business.Lock;
 using EvilBrains.EvilStock.Business.Portu;
@@ -164,7 +165,7 @@ public class RevolutImportServiceTests
             Assert.That(transferIn, Is.EqualTo(new { Portfolio = "ETH", Out = "BTC" }));
         }
 
-        var service = new ImportRunService(context, new PostgresDistributedLock(context), new PortuTransferPairing(context), TimeProvider.System, NullLogger<ImportRunService>.Instance);
+        var service = new ImportRunService(context, new PostgresDistributedLock(context), new PortuTransferPairing(context), new CryptoTransferPairing(context), TimeProvider.System, NullLogger<ImportRunService>.Instance);
 
         Assert.That(await service.DeleteImportRun(item.ImportRunId, CancellationToken.None), Is.EqualTo(ImportRunDeleteOutcome.Deleted));
     }
@@ -180,7 +181,7 @@ public class RevolutImportServiceTests
 
         await using (var context = TestDatabase.CreateContext(this.connectionString))
         {
-            var service = new ImportRunService(context, new PostgresDistributedLock(context), new PortuTransferPairing(context), TimeProvider.System, NullLogger<ImportRunService>.Instance);
+            var service = new ImportRunService(context, new PostgresDistributedLock(context), new PortuTransferPairing(context), new CryptoTransferPairing(context), TimeProvider.System, NullLogger<ImportRunService>.Instance);
 
             Assert.That(await service.DeleteImportRun(second.ImportRunId, CancellationToken.None), Is.EqualTo(ImportRunDeleteOutcome.Deleted));
         }
@@ -199,7 +200,7 @@ public class RevolutImportServiceTests
     {
         var context = TestDatabase.CreateContext(this.connectionString);
 
-        return new RevolutImportService(context, new PostgresDistributedLock(context), new PriceDownloadSignal(), TimeProvider.System, NullLogger<RevolutImportService>.Instance);
+        return new RevolutImportService(context, new PostgresDistributedLock(context), new CryptoTransferPairing(context), new PriceDownloadSignal(), TimeProvider.System, NullLogger<RevolutImportService>.Instance);
     }
 
     private async Task<RevolutImportItem> Import(Guid accountId, params string[] rows)
