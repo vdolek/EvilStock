@@ -12,9 +12,8 @@ import type {
   GetInvestmentHistoryParams,
   InvestmentHistoryItem,
   InvestmentPortfolioItem,
-  UnpairedTransferItem,
 } from '../../api/generated/model';
-import { Platform, TransactionKind } from '../../api/generated/model';
+import { Platform } from '../../api/generated/model';
 import { Alert } from '../../ui/alert/alert';
 import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
@@ -42,7 +41,9 @@ import { Sheet } from '../../ui/sheet/sheet';
 import { StatTile } from '../../ui/stat-tile/stat-tile';
 import { Trend } from '../../ui/trend/trend';
 import { followPendingDownload } from '../data/pending-download';
+import { ConfirmedTransfers } from './confirmed-transfers';
 import { Period, daysBetween, firstDay, periodRange, pragueDay } from './period';
+import { UnpairedTransfers } from './unpaired-transfers';
 
 const platformNames: Record<Platform, string> = {
   [Platform.Portu]: 'Portu',
@@ -91,6 +92,7 @@ function selectionTree(accounts: readonly AccountItem[]): CheckTreeNode[] {
     Button,
     Card,
     CheckTree,
+    ConfirmedTransfers,
     DataList,
     DateInput,
     EmptyState,
@@ -102,6 +104,7 @@ function selectionTree(accounts: readonly AccountItem[]): CheckTreeNode[] {
     Sheet,
     StatTile,
     Trend,
+    UnpairedTransfers,
   ],
   templateUrl: './overview.html',
   styleUrl: './overview.css',
@@ -199,7 +202,7 @@ export class Overview {
     },
   ).pending;
   protected readonly downloadOutcome = signal<'skipped' | 'failed' | undefined>(undefined);
-  protected readonly expanded = signal<ReadonlySet<'prices' | 'transfers'>>(new Set());
+  protected readonly expanded = signal(false);
 
   protected readonly selectionSummary = computed(() => {
     const total = this.allIds().length;
@@ -242,14 +245,6 @@ export class Overview {
   protected apply(checked: ReadonlySet<string>): void {
     this.excluded.set(new Set(this.allIds().filter((id) => !checked.has(id))));
     this.sheetOpen.set(false);
-  }
-
-  protected toggleExpanded(warning: 'prices' | 'transfers'): void {
-    this.expanded.update((expanded) => {
-      const next = new Set(expanded);
-      if (!next.delete(warning)) next.add(warning);
-      return next;
-    });
   }
 
   protected async downloadPrices(): Promise<void> {
@@ -305,15 +300,5 @@ export class Overview {
   protected assetsWithoutPrice(history: InvestmentHistoryItem): string {
     const count = new Set(history.assetsWithoutPrice.map((asset) => asset.symbol)).size;
     return `${formatCount(count)} ${plural(count, 'aktivum nemá', 'aktiva nemají', 'aktiv nemá')} cenu.`;
-  }
-
-  protected unpairedTransfers(history: InvestmentHistoryItem): string {
-    const count = history.unpairedTransfers.length;
-    return `${formatCount(count)} ${plural(count, 'nespárovaný přesun', 'nespárované přesuny', 'nespárovaných přesunů')}.`;
-  }
-
-  protected describeTransfer(transfer: UnpairedTransferItem): string {
-    const direction = transfer.kind === TransactionKind.TransferOut ? 'odchod' : 'příchod';
-    return `${formatDay(transfer.day)} · ${transfer.portfolio} · ${direction} ${transfer.symbol}`;
   }
 }

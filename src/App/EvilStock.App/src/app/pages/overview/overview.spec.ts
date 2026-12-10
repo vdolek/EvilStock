@@ -5,7 +5,13 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { render, screen, waitFor, within } from '@testing-library/angular';
 import { userEvent } from '@testing-library/user-event';
-import type { AccountItem, InvestmentHistoryItem, InvestmentPortfolioItem } from '../../api/generated/model';
+import type {
+  AccountItem,
+  ExchangeCandidateItem,
+  InvestmentHistoryItem,
+  InvestmentPortfolioItem,
+  OpenTransferItem,
+} from '../../api/generated/model';
 import { LineChart } from '../../ui/line-chart/line-chart';
 import { Overview } from './overview';
 import { pragueDay } from './period';
@@ -32,6 +38,18 @@ const classic: AccountItem = {
 };
 
 const today = pragueDay(new Date());
+
+function transferOut(symbol: string, exchangeCandidates: ExchangeCandidateItem[]): OpenTransferItem {
+  return {
+    transactionId: '0193a000-0000-7000-8000-000000000301',
+    day: '2025-03-14',
+    portfolio: 'Akciové',
+    kind: 'TransferOut',
+    symbol,
+    counterparty: null,
+    exchangeCandidates,
+  };
+}
 
 function portfolio(name: string, dataAsOf: string | null): InvestmentPortfolioItem {
   return {
@@ -67,6 +85,7 @@ function history(changes: Partial<InvestmentHistoryItem> = {}): InvestmentHistor
     portfolios: [portfolio('Akciové', today)],
     assetsWithoutPrice: [],
     unpairedTransfers: [],
+    confirmedTransfers: [],
     pricesAsOf: null,
     ...changes,
   };
@@ -186,17 +205,74 @@ describe('Overview', () => {
 
   it('lists the unpaired transfers by day, portfolio, direction and asset on showing them', async () => {
     await setup();
-    await respondHistory(
-      history({
-        unpairedTransfers: [
-          { day: '2025-03-14', portfolio: 'Akciové', kind: 'TransferOut', symbol: 'CZK', counterparty: 'DIP' },
-        ],
-      }),
-    );
+    await respondHistory(history({ unpairedTransfers: [transferOut('CZK', [])] }));
 
     await userEvent.setup().click(await screen.findByRole('button', { name: 'Zobrazit' }));
 
     expect(screen.getByText('14. 3. 2025 · Akciové · odchod CZK')).toBeTruthy();
+  });
+
+  it('confirms an unpaired transfer in as a deposit and reloads the history', async () => {
+    await setup();
+    const transferIn = { ...transferOut('BTC', []), kind: 'TransferIn' as const, portfolio: 'BTC' };
+    await respondHistory(history({ unpairedTransfers: [transferIn] }));
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: 'Zobrazit' }));
+    await user.click(screen.getByRole('button', { name: 'Je to vklad' }));
+    const http = TestBed.inject(HttpTestingController);
+    const request = await waitFor(() =>
+      http.expectOne({ method: 'PUT', url: `/api/transactions/${transferIn.transactionId}/confirmation` }),
+    );
+    request.flush(null, { status: 204, statusText: 'No Content' });
+    await respondHistory(history({ confirmedTransfers: [{ ...transferIn, exchangedFor: null }] }));
+
+    expect(await screen.findByText('1 potvrzený přesun.')).toBeTruthy();
+  });
+
+  it('pairs a transfer out with the chosen arrival of another coin as an exchange', async () => {
+    await setup();
+    const candidate = {
+      transactionId: '0193a000-0000-7000-8000-000000000302',
+      day: '2025-03-15',
+      portfolio: 'BNB',
+      symbol: 'BNB',
+    };
+    const sent = transferOut('XRP', [candidate]);
+    await respondHistory(history({ unpairedTransfers: [sent] }));
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: 'Zobrazit' }));
+    await user.click(screen.getByRole('button', { name: 'Je to výměna' }));
+    await user.click(screen.getByRole('button', { name: 'BNB · 15. 3. 2025' }));
+    const http = TestBed.inject(HttpTestingController);
+    const request = await waitFor(() =>
+      http.expectOne({ method: 'PUT', url: `/api/transactions/${sent.transactionId}/exchange` }),
+    );
+
+    expect(request.request.body).toEqual({ transferInId: candidate.transactionId });
+  });
+
+  it('takes back a confirmed exchange and says so when it fails', async () => {
+    await setup();
+    const exchanged = { ...transferOut('XRP', []), exchangedFor: 'BNB' };
+    await respondHistory(history({ confirmedTransfers: [exchanged] }));
+    const user = userEvent.setup();
+
+    const confirmed = await screen.findByRole('region', { name: 'Potvrzené přesuny' });
+    await user.click(within(confirmed).getByRole('button', { name: 'Zobrazit' }));
+    expect(within(confirmed).getByText('14. 3. 2025 · Akciové · odchod XRP · výměna za BNB')).toBeTruthy();
+    await user.click(within(confirmed).getByRole('button', { name: 'Vrátit' }));
+    const http = TestBed.inject(HttpTestingController);
+    const request = await waitFor(() =>
+      http.expectOne({ method: 'DELETE', url: `/api/transactions/${exchanged.transactionId}/confirmation` }),
+    );
+    request.flush(null, { status: 500, statusText: 'Server Error' });
+
+    expect(await within(confirmed).findByRole('alert')).toHaveProperty(
+      'textContent',
+      'Potvrzení se nepodařilo vrátit. Zkuste to znovu.',
+    );
   });
 
   it('dates the value by the chosen day before today', async () => {
