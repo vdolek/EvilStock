@@ -14,14 +14,18 @@ public static class TrezorExport
 
     public const int MaxRows = 20_000;
 
+    private const int LineMaxLength = 2_000;
+
+    private const int MaxPlaces = 18;
+
     private const int TransactionIdMaxLength = 128;
 
     private const int UnitMaxLength = 32;
 
     private const int AddressMaxLength = 128;
 
-    // A quantity bounded so a holding's value stays within a decimal.
-    private const decimal MaxNumber = 1e15m;
+    // A quantity bounded so it keeps its 18 places within a decimal.
+    private const decimal MaxNumber = 1e10m;
 
     private static readonly string[] HeaderColumns = Header.Split(',');
 
@@ -63,6 +67,9 @@ public static class TrezorExport
         {
             if (lines[index].Length == 0)
                 continue;
+
+            if (lines[index].Length > LineMaxLength)
+                throw new TrezorFormatException(index + 1, string.Create(CultureInfo.InvariantCulture, $"Řádek je delší než {LineMaxLength} znaků."));
 
             if (lines[index].Any(char.IsControl))
                 throw new TrezorFormatException(index + 1, "Řádek obsahuje řídicí znak.");
@@ -119,7 +126,10 @@ public static class TrezorExport
             return 0;
 
         if (!decimal.TryParse(cell, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var number) || number >= MaxNumber)
-            throw new TrezorFormatException(line, $"{name} není nezáporné číslo s desetinnou tečkou.");
+            throw new TrezorFormatException(line, $"{name} není nezáporné číslo s desetinnou tečkou menší než 10 miliard.");
+
+        if (number.Scale > MaxPlaces && number != Math.Round(number, MaxPlaces, MidpointRounding.ToZero))
+            throw new TrezorFormatException(line, string.Create(CultureInfo.InvariantCulture, $"{name} má víc než {MaxPlaces} desetinných míst."));
 
         return number;
     }

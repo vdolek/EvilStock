@@ -51,7 +51,12 @@ internal sealed class TrezorImportService(
 
             try
             {
-                exports.Add(TrezorExport.Parse(text, InvestmentHistoryService.FirstDay, PragueCalendar.Today(clock)));
+                var rows = TrezorExport.Parse(text, InvestmentHistoryService.FirstDay, PragueCalendar.Today(clock));
+
+                if (exports.Sum(static export => export.Count) + rows.Count > TrezorExport.MaxRows)
+                    throw new TrezorFormatException(rows[^1].Line, string.Create(CultureInfo.InvariantCulture, $"Soubory mají dohromady víc než {TrezorExport.MaxRows} řádků."));
+
+                exports.Add(rows);
             }
             catch (TrezorFormatException exception)
             {
@@ -270,11 +275,15 @@ internal sealed class TrezorImportService(
     /// </summary>
     private async Task<List<string>> FindBalanceWarnings(Guid accountId, CancellationToken token)
     {
-        var changes = await dbContext.Entries
+        // Summed here, as a database sum of 18 places may not fit a decimal.
+        var entries = await dbContext.Entries
             .Where(entry => entry.Transaction!.Portfolio!.AccountId == accountId)
-            .GroupBy(static entry => new { Portfolio = entry.Transaction!.Portfolio!.Name, entry.AssetId, entry.Asset!.Symbol, entry.Transaction.Day })
-            .Select(static group => new HoldingChange(group.Key.Portfolio, group.Key.AssetId, group.Key.Symbol, group.Key.Day, group.Sum(static entry => entry.Quantity)))
+            .Select(static entry => new HoldingChange(entry.Transaction!.Portfolio!.Name, entry.AssetId, entry.Asset!.Symbol, entry.Transaction.Day, entry.Quantity))
             .ToListAsync(token);
+        var changes = entries
+            .GroupBy(static change => (change.Portfolio, change.AssetId, change.Symbol, change.Day))
+            .Select(static day => new HoldingChange(day.Key.Portfolio, day.Key.AssetId, day.Key.Symbol, day.Key.Day, day.Sum(static change => change.Quantity)))
+            .ToList();
 
         return PortuBalances.Negative(changes);
     }
@@ -300,7 +309,9 @@ internal sealed class TrezorImportService(
     /// </summary>
     private static string FileName(string name)
     {
-        var file = new string([.. Path.GetFileName(name).Where(static character => !char.IsControl(character))]);
+        // A client may send a Windows path, which Path does not split on Linux.
+        var bare = Path.GetFileName(name[(name.LastIndexOf('\\', StringComparison.Ordinal) + 1)..]);
+        var file = new string([.. bare.Where(static character => !char.IsControl(character))]);
 
         return file.Length > FileNameMaxLength ? file[..FileNameMaxLength] : file;
     }

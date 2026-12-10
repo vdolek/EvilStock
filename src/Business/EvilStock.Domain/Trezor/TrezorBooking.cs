@@ -9,16 +9,17 @@ namespace EvilBrains.EvilStock.Domain.Trezor;
 /// The transactions of the Trezor Suite exports of one wallet, a portfolio for each coin. Every row carries the type of
 /// its whole transaction: a received one brings its coins in; any other brings in what it sends to an address of its own
 /// account and takes out what it sends elsewhere. The fee, on the first row, is the network's coin; a failed
-/// transaction is only its fee.
+/// transaction and one to the account itself are only their fee.
 /// </summary>
 public static class TrezorBooking
 {
     /// <summary>
-    /// What identifies a part of a blockchain transaction: the coins it brings in, takes out, or pays as the fee.
+    /// What identifies a part of a blockchain transaction: the coins it brings in to an address, takes out, or pays as
+    /// the fee.
     /// </summary>
-    public static string DedupeKey(string transactionId, string coin, TransactionKind kind)
+    public static string DedupeKey(string transactionId, string coin, TransactionKind kind, string address)
     {
-        var part = string.Create(CultureInfo.InvariantCulture, $"{transactionId}/{coin}/{(int)kind}");
+        var part = string.Create(CultureInfo.InvariantCulture, $"{transactionId}/{coin}/{(int)kind}/{address}");
 
         return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(part)));
     }
@@ -33,7 +34,7 @@ public static class TrezorBooking
         var keys = new HashSet<string>(StringComparer.Ordinal);
         var skipped = new SortedSet<string>(StringComparer.Ordinal);
 
-        void Add(TrezorRow row, string coin, TransactionKind kind, decimal quantity)
+        void Add(TrezorRow row, string coin, TransactionKind kind, decimal quantity, string address)
         {
             if (CryptoPrices.YahooSymbolOrDefault(coin) is null)
             {
@@ -42,7 +43,7 @@ public static class TrezorBooking
                 return;
             }
 
-            var key = DedupeKey(row.TransactionId, coin, kind);
+            var key = DedupeKey(row.TransactionId, coin, kind, address);
 
             if (keys.Add(key))
                 transactions.Add(new TrezorTransaction(row, coin, kind, key, quantity));
@@ -60,9 +61,9 @@ public static class TrezorBooking
                 var first = group.First();
 
                 if (first.Type != TrezorRowType.Received && first.Fee > 0)
-                    Add(first, first.FeeUnit, TransactionKind.Fee, -first.Fee);
+                    Add(first, first.FeeUnit, TransactionKind.Fee, -first.Fee, "");
 
-                if (first.Type == TrezorRowType.Failed)
+                if (first.Type is TrezorRowType.Failed or TrezorRowType.Self)
                     continue;
 
                 var moves = group
@@ -73,7 +74,10 @@ public static class TrezorBooking
                 {
                     var quantity = move.Sum(static row => row.Amount);
 
-                    Add(move.First(), move.Key.Coin, move.Key.In ? TransactionKind.TransferIn : TransactionKind.TransferOut, move.Key.In ? quantity : -quantity);
+                    // Two accounts can receive one transaction; each is known by its own address.
+                    var address = move.Key.In ? move.Select(static row => row.Address).Min(StringComparer.Ordinal) ?? "" : "";
+
+                    Add(move.First(), move.Key.Coin, move.Key.In ? TransactionKind.TransferIn : TransactionKind.TransferOut, move.Key.In ? quantity : -quantity, address);
                 }
             }
         }

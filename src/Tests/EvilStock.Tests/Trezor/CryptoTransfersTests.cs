@@ -45,6 +45,24 @@ public class CryptoTransfersTests
     }
 
     [Test]
+    public void TransfersOfOneTransactionAndCoinWithDifferentQuantitiesStayUnpaired()
+    {
+        var transferOut = Transfer(TransactionKind.TransferOut, Trezor, Btc, 1.5m, "2026-01-05", "tx1");
+        var transferIn = Transfer(TransactionKind.TransferIn, Revolut, Btc, 0.5m, "2026-01-05", "tx1");
+
+        Assert.That(CryptoTransfers.Pair([transferOut, transferIn]), Is.Empty);
+    }
+
+    [Test]
+    public void TransfersOfTwoKnownTransactionsNeverPair()
+    {
+        var transferOut = Transfer(TransactionKind.TransferOut, Revolut, Btc, 1, "2026-01-05", "tx1");
+        var transferIn = Transfer(TransactionKind.TransferIn, Trezor, Btc, 1, "2026-01-05", "tx2");
+
+        Assert.That(CryptoTransfers.Pair([transferOut, transferIn]), Is.Empty);
+    }
+
+    [Test]
     public void TransfersOfOneAccountPairOnlyByTheirTransaction()
     {
         var transferOut = Transfer(TransactionKind.TransferOut, Trezor, Btc, 1, "2026-01-05", "tx1");

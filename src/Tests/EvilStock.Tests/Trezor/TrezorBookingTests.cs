@@ -38,12 +38,21 @@ public class TrezorBookingTests
         Assert.That(Booked(booking).Skip(1), Is.EqualTo([("BNB", TransactionKind.Fee, -0.01m), ("BNB", TransactionKind.TransferOut, -0.5m), ("COAI", TransactionKind.TransferIn, 700m)]));
     }
 
-    [Test]
-    public void AFailedTransactionIsOnlyItsFee()
+    [TestCase(TrezorRowType.Failed)]
+    [TestCase(TrezorRowType.Self)]
+    public void AFailedTransactionAndOneToTheAccountItselfAreOnlyTheirFee(TrezorRowType type)
     {
-        var booking = TrezorBooking.Book([[Row(TrezorRowType.Failed, "tx1", "contract", 1, "BNB", fee: 0.01m)]]);
+        var booking = TrezorBooking.Book([[Row(type, "tx1", "own1", 1, "BNB", fee: 0.01m)]]);
 
         Assert.That(Booked(booking), Is.EqualTo([("BNB", TransactionKind.Fee, -0.01m)]));
+    }
+
+    [Test]
+    public void ATransactionToTwoAccountsComesIntoBoth()
+    {
+        var booking = TrezorBooking.Book([[Row(TrezorRowType.Received, "tx1", "first", 1, "BTC")], [Row(TrezorRowType.Received, "tx1", "second", 2, "BTC")]]);
+
+        Assert.That(Booked(booking), Is.EqualTo([("BTC", TransactionKind.TransferIn, 1m), ("BTC", TransactionKind.TransferIn, 2m)]));
     }
 
     [Test]
