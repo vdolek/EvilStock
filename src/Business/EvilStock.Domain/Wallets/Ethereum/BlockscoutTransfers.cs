@@ -24,7 +24,7 @@ public static class BlockscoutTransfers
             transfers.Add(new EvmTransfer(transaction.Hash, Day(transaction.Timestamp!.Value), Coin, transaction.From.Hash, transaction.To?.Hash, EvmBooking.Quantity(transaction.Value, Decimals)));
 
         foreach (var call in calls.Where(static call => call.Success && call.Index != 0))
-            transfers.Add(new EvmTransfer(call.TransactionHash, Day(call.Timestamp), Coin, From: null, call.To?.Hash, EvmBooking.Quantity(call.Value, Decimals)));
+            transfers.Add(new EvmTransfer(call.TransactionHash, Day(call.Timestamp), Coin, call.From?.Hash, call.To?.Hash, EvmBooking.Quantity(call.Value, Decimals)));
 
         foreach (var transfer in tokens)
         {

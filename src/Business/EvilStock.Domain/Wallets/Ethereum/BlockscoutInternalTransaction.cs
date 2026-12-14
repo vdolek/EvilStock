@@ -12,4 +12,5 @@ public sealed record BlockscoutInternalTransaction(
     bool Success,
     string Value,
     int Index,
-    BlockscoutAccount? To = null);
+    BlockscoutAccount? To = null,
+    BlockscoutAccount? From = null);

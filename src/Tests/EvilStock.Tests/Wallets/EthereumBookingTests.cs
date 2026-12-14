@@ -46,6 +46,7 @@ public class EthereumBookingTests
             new(Swap, Block, Time, Success: true, "999", Index: 0, new BlockscoutAccount(Own)),
             new(Swap, Block, Time, Success: true, "300000000000000000", Index: 1, new BlockscoutAccount(Own)),
             new(Swap, Block, Time, Success: false, "700000000000000000", Index: 2, new BlockscoutAccount(Own)),
+            new(Self, Block, Time, Success: true, "100000000000000000", Index: 1, new BlockscoutAccount(Other), new BlockscoutAccount(Own)),
         ];
         BlockscoutTokenTransfer[] tokens =
         [
@@ -64,12 +65,13 @@ public class EthereumBookingTests
             new ChainMove(Payment, day, "ETH", TransactionKind.Fee, -0.000000000000042m, ""),
             new ChainMove(Failed, day, "ETH", TransactionKind.Fee, -0.000000000000063m, ""),
             new ChainMove(Self, day, "ETH", TransactionKind.Fee, -0.000000000000084m, ""),
+            new ChainMove(Self, day, "ETH", TransactionKind.TransferOut, -0.1m, ""),
             new ChainMove(Swap, day, "ETH", TransactionKind.Fee, -0.000000000000105m, ""),
             new ChainMove(Swap, day, "ETH", TransactionKind.TransferIn, 0.3m, Own),
             new ChainMove(Swap, day, "WEPE", TransactionKind.TransferIn, 5000m, Own),
         ];
 
-        Assert.That(moves, Is.EquivalentTo(expected), "a failed or self transaction costs only its fee, the first call is the transaction, a token counts only by its contract, and the parts of one coin are summed");
+        Assert.That(moves, Is.EquivalentTo(expected), "a failed or self transaction costs only its fee, a call from the address pays out, the first call is the transaction, a token counts only by its contract, and the parts of one coin are summed");
     }
 
     [Test]

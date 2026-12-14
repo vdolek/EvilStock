@@ -13,6 +13,8 @@ internal sealed class BlockscoutClient(HttpClient http) : IBlockscoutClient
 {
     private const int MaxParameterLength = 200;
 
+    private const int MaxParameters = 10;
+
     public async Task<BlockscoutAddress> GetAddress(string address, CancellationToken token)
     {
         return await http.GetFromJsonAsync<BlockscoutAddress>(Path(address, ""), SourceJson.Options, token) ?? throw new JsonException("The address is empty.");
@@ -20,6 +22,9 @@ internal sealed class BlockscoutClient(HttpClient http) : IBlockscoutClient
 
     public async Task<BlockscoutPage<T>> GetPage<T>(string address, BlockscoutList list, IReadOnlyDictionary<string, JsonElement>? next, CancellationToken token)
     {
+        if (next?.Count > MaxParameters)
+            throw new FormatException("The next page has too many parameters.");
+
         var query = new StringBuilder(list == BlockscoutList.TokenTransfers ? "?type=ERC-20" : "");
 
         foreach (var (name, value) in next ?? new Dictionary<string, JsonElement>(StringComparer.Ordinal))

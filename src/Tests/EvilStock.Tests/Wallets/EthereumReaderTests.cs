@@ -19,22 +19,33 @@ public class EthereumReaderTests
     private static readonly DateTimeOffset Time = new(2026, 1, 5, 12, 0, 0, TimeSpan.Zero);
 
     [Test]
-    public async Task ADownloadReadsTheListsFromTheBlockItLastReadAndWaitsForAPendingTransaction()
+    public async Task ADownloadRereadsTheDayBeforeTheBlockItLastReadAndWaitsForAPendingTransaction()
     {
         var client = new FakeBlockscoutClient();
 
-        client.Pages.Enqueue([Receipt('a', block: null), Receipt('b', 120)]);
-        client.Pages.Enqueue([Receipt('c', 100), Receipt('d', 90)]);
-        client.Pages.Enqueue([Receipt('e', 80)]);
+        client.Add(BlockscoutList.Transactions, [Receipt('a', block: null), Receipt('b', 10_100)]);
+        client.Add(BlockscoutList.Transactions, [Receipt('c', 3_000), Receipt('d', 2_000)]);
+        client.Add(BlockscoutList.Transactions, [Receipt('e', 1_000)]);
+        client.Add(BlockscoutList.InternalTransactions, [Call('7', 10_300), Call('8', 9_500)]);
 
-        var read = await new EthereumReader(client).Read(Own, JsonSerializer.Serialize(new BlockCursor(100)), CancellationToken.None);
+        var read = await new EthereumReader(client).Read(Own, JsonSerializer.Serialize(new BlockCursor(10_000)), CancellationToken.None);
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(read.Moves.Select(static move => move.TransactionId[2]), Is.EquivalentTo(['b', 'c']), "the block last read is read again, an older one and a pending transaction are not");
-            Assert.That(client.Pages, Has.Count.EqualTo(1), "the pages stop at the first older block");
-            Assert.That(BlockCursor.FromOrDefault(read.Cursor), Is.EqualTo(120));
+            Assert.That(read.Moves.Select(static move => move.TransactionId[2]), Is.EquivalentTo(['b', 'c', '7', '8']), "a call listed late in a block already read is read, a pending transaction and one older than a day are not");
+            Assert.That(client.Left(BlockscoutList.Transactions), Is.EqualTo(1), "the pages stop at the first block older than a day");
+            Assert.That(BlockCursor.FromOrDefault(read.Cursor), Is.EqualTo(10_300), "the cursor is the newest block of every list");
         }
+    }
+
+    [Test]
+    public void AListNamingTheSamePageAgainFailsTheRead()
+    {
+        var client = new FakeBlockscoutClient { Repeat = true };
+
+        client.Add(BlockscoutList.Transactions, [Receipt('a', 10_100)]);
+
+        Assert.That(async () => await new EthereumReader(client).Read(Own, cursor: null, CancellationToken.None), Throws.TypeOf<FormatException>(), "a source that pages in a circle is broken");
     }
 
     [Test]
@@ -79,11 +90,37 @@ public class EthereumReaderTests
         return new BlockscoutTransaction("0x" + new string(hash, 64), "1000000000000000000", new BlockscoutAccount(Other), block, Time, "ok", To: new BlockscoutAccount(Own));
     }
 
+    private static BlockscoutInternalTransaction Call(char hash, long block)
+    {
+        return new BlockscoutInternalTransaction("0x" + new string(hash, 64), block, Time, Success: true, "1000000000000000000", Index: 1, new BlockscoutAccount(Own), new BlockscoutAccount(Other));
+    }
+
     private sealed class FakeBlockscoutClient : IBlockscoutClient
     {
-        public Queue<IReadOnlyList<BlockscoutTransaction>> Pages { get; } = [];
+        private readonly Dictionary<BlockscoutList, Queue<object[]>> pages = [];
+
+        /// <summary>
+        /// Every page names the same next page.
+        /// </summary>
+        public bool Repeat { get; init; }
 
         public List<BlockscoutTokenBalance> Balances { get; } = [];
+
+        public void Add(BlockscoutList list, object[] items)
+        {
+            if (!this.pages.TryGetValue(list, out var queue))
+            {
+                queue = [];
+                this.pages[list] = queue;
+            }
+
+            queue.Enqueue(items);
+        }
+
+        public int Left(BlockscoutList list)
+        {
+            return this.pages[list].Count;
+        }
 
         public Task<BlockscoutAddress> GetAddress(string address, CancellationToken token)
         {
@@ -92,11 +129,11 @@ public class EthereumReaderTests
 
         public Task<BlockscoutPage<T>> GetPage<T>(string address, BlockscoutList list, IReadOnlyDictionary<string, JsonElement>? next, CancellationToken token)
         {
-            if (list != BlockscoutList.Transactions || this.Pages.Count == 0)
+            if (!this.pages.TryGetValue(list, out var queue) || queue.Count == 0)
                 return Task.FromResult(new BlockscoutPage<T>([]));
 
-            var items = this.Pages.Dequeue().Cast<T>().ToList();
-            var more = this.Pages.Count > 0 ? new Dictionary<string, JsonElement>(StringComparer.Ordinal) { ["page"] = JsonSerializer.SerializeToElement(this.Pages.Count) } : null;
+            var items = (this.Repeat ? queue.Peek() : queue.Dequeue()).Cast<T>().ToList();
+            var more = this.Repeat || queue.Count > 0 ? new Dictionary<string, JsonElement>(StringComparer.Ordinal) { ["page"] = JsonSerializer.SerializeToElement(queue.Count) } : null;
 
             return Task.FromResult(new BlockscoutPage<T>(items, more));
         }
