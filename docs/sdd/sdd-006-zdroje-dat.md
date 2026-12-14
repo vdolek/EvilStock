@@ -67,9 +67,16 @@ a unstake množství nemění; odměna je příjem bez vkladu. Odeslání je př
 Každá mince má v účtu vlastní portfolio pojmenované podle mince; účty sítí se nerozlišují.
 
 Uživatel zadá veřejné adresy; u Bitcoinu veřejný klíč účtu, ze kterého aplikace adresy odvodí.
-Čtou se sítě Bitcoin, Ethereum, BNB Smart Chain, Solana a XRP a tokeny, jejichž kontrakt
-uživatel zadal. Z přesunu mezi vlastními adresami je ztrátou jen jeho poplatek. Výměna
+Veřejný klíč aplikaci neopouští. Čtou se sítě Bitcoin, Ethereum, BNB Smart Chain, Solana a XRP
+a tokeny, které aplikace umí ocenit; token se pozná podle kontraktu, ne podle názvu. Čtou se jen
+potvrzené transakce. Z přesunu mezi vlastními adresami je ztrátou jen jeho poplatek. Výměna
 v peněžence je výměna aktiva: získaná mince převezme pořizovací cenu odevzdané.
+
+BNB Smart Chain se čte přes službu s klíčem; klíč je tajemství nasazení. Bez klíče se tato síť
+nečte. Aplikace ji čte od poslední transakce, kterou eviduje; starší historii dává export.
+
+Síť, kterou se nepodaří přečíst, je varování stažení; ostatní sítě se uloží a příští stažení
+pokračuje tam, kde skončilo. Zůstatek se s blockchainem porovnává za každou minci.
 
 Export z Trezor Suite je soubor za účet sítě; nahrát jich jde víc najednou. Nese stejné
 identifikátory transakcí jako blockchain; oba zdroje se doplňují a nic nezdvojí. Řádek jiné než
@@ -121,6 +128,12 @@ Přehled u každého portfolia ukáže den, ke kterému má data.
 - Pies v Trading 212: jedno portfolio za účet / portfolio za Pie. Platí portfolio za Pie.
 - Revolut: jedno portfolio za účet / portfolio za minci. Platí portfolio za minci.
 - Trezor: portfolio za účet sítě / portfolio za minci. Platí portfolio za minci.
+- Bitcoin v Trezoru: jednotlivé adresy / veřejný klíč účtu. Platí veřejný klíč; nové adresy
+  najde aplikace sama.
+- Tokeny v Trezoru: kontrakt zadá uživatel / kontrakty zná aplikace. Platí aplikace; token bez
+  zdroje ceny hodnotu nemá.
+- BNB Smart Chain: jen export / služba s klíčem. Platí služba s klíčem; historii této sítě bez
+  klíče žádný zdroj nedává.
 - Nákup z AnyCoinu: vlastní účet, na kterém mince čeká / vklad ke dni příchodu do peněženky.
   Platí vklad ke dni příchodu.
 - Hotovost v Pie: v portfoliu Pie / v portfoliu Mimo Pies. Platí Mimo Pies; pohyby hotovosti
