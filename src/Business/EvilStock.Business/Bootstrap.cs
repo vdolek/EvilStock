@@ -16,6 +16,7 @@ using EvilBrains.EvilStock.Business.Shares;
 using EvilBrains.EvilStock.Business.Trading212;
 using EvilBrains.EvilStock.Business.Transfers;
 using EvilBrains.EvilStock.Business.Trezor;
+using EvilBrains.EvilStock.Business.Wallets;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
@@ -99,6 +100,7 @@ public static class Bootstrap
         services.AddScoped<ITransferDecisionService, TransferDecisionService>();
         services.AddScoped<ITrezorImportService, TrezorImportService>();
         services.AddScoped<Trading212Store>();
+        services.AddScoped<IWalletAddressService, WalletAddressService>();
     }
 
     /// <summary>
