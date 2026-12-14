@@ -46,6 +46,9 @@ function transferOut(symbol: string, exchangeCandidates: ExchangeCandidateItem[]
     portfolio: 'Akciové',
     kind: 'TransferOut',
     symbol,
+    quantity: 2.5,
+    value: 1250,
+    explorerUrl: null,
     counterparty: null,
     exchangeCandidates,
   };
@@ -203,13 +206,17 @@ describe('Overview', () => {
     expect(await screen.findByText(/Právě běží jiné stažení/)).toBeTruthy();
   });
 
-  it('lists the unpaired transfers by day, portfolio, direction and asset on showing them', async () => {
+  it('lists the unpaired transfers with their quantity, value and transaction on showing them', async () => {
     await setup();
-    await respondHistory(history({ unpairedTransfers: [transferOut('CZK', [])] }));
+    const explorerUrl = 'https://mempool.space/tx/ab12';
+    await respondHistory(
+      history({ unpairedTransfers: [{ ...transferOut('BTC', []), quantity: 0.00258111, explorerUrl }] }),
+    );
 
     await userEvent.setup().click(await screen.findByRole('button', { name: 'Zobrazit' }));
 
-    expect(screen.getByText('14. 3. 2025 · Akciové · odchod CZK')).toBeTruthy();
+    expect(screen.getByText('14. 3. 2025 · Akciové · odchod 0,00258111 BTC · 1 250 Kč')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Transakce' })).toHaveProperty('href', explorerUrl);
   });
 
   it('confirms an unpaired transfer in as a deposit and reloads the history', async () => {
@@ -255,13 +262,13 @@ describe('Overview', () => {
 
   it('takes back a confirmed exchange and says so when it fails', async () => {
     await setup();
-    const exchanged = { ...transferOut('XRP', []), exchangedFor: 'BNB' };
+    const exchanged = { ...transferOut('XRP', []), value: null, exchangedFor: 'BNB' };
     await respondHistory(history({ confirmedTransfers: [exchanged] }));
     const user = userEvent.setup();
 
     const confirmed = await screen.findByRole('region', { name: 'Potvrzené přesuny' });
     await user.click(within(confirmed).getByRole('button', { name: 'Zobrazit' }));
-    expect(within(confirmed).getByText('14. 3. 2025 · Akciové · odchod XRP · výměna za BNB')).toBeTruthy();
+    expect(within(confirmed).getByText('14. 3. 2025 · Akciové · odchod 2,5 XRP · výměna za BNB')).toBeTruthy();
     await user.click(within(confirmed).getByRole('button', { name: 'Vrátit' }));
     const http = TestBed.inject(HttpTestingController);
     const request = await waitFor(() =>
