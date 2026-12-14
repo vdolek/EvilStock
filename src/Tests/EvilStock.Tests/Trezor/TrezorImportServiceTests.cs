@@ -143,7 +143,15 @@ public class TrezorImportServiceTests
     {
         var context = TestDatabase.CreateContext(this.connectionString);
 
-        return new TrezorImportService(context, new PostgresDistributedLock(context), new CryptoTransferPairing(context), new AnyCoinPurchasePairing(context), new PriceDownloadSignal(), TimeProvider.System, NullLogger<TrezorImportService>.Instance);
+        return new TrezorImportService(
+            context,
+            new PostgresDistributedLock(context),
+            new TrezorLedger(context),
+            new CryptoTransferPairing(context),
+            new AnyCoinPurchasePairing(context),
+            new PriceDownloadSignal(),
+            TimeProvider.System,
+            NullLogger<TrezorImportService>.Instance);
     }
 
     private async Task<TrezorImportItem> Import(Guid accountId, params string[][] files)

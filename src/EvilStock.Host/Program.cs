@@ -144,7 +144,8 @@ builder.Services
                 .SetSampler(new HealthCheckSampler())
                 .AddSource("Microsoft.AspNetCore")
                 .AddSource("System.Net.Http")
-                .AddNpgsql();
+                .AddNpgsql()
+                .AddProcessor<WalletRequestRedaction>();
 
             if (otlp)
                 tracing.AddOtlpExporter();

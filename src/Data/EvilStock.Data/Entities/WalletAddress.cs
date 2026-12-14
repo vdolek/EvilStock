@@ -25,5 +25,10 @@ public sealed record WalletAddress
     [MaxLength(AddressMaxLength)]
     public required string Address { get; init; }
 
+    /// <summary>
+    /// Where the last download of the address stopped, in the form its network's reader keeps; none before the first.
+    /// </summary>
+    public string? Cursor { get; init; }
+
     public DateTime Created { get; init; }
 }

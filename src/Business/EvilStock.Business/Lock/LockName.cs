@@ -16,4 +16,6 @@ internal enum LockName
     CryptoImport = 5,
 
     ShareEntry = 6,
+
+    WalletDownload = 7,
 }

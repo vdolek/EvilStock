@@ -31,7 +31,7 @@ internal sealed class CryptoTransferPairing(ApplicationDbContext dbContext)
                 transaction.Portfolio!.AccountId,
                 transaction.Entries.Single().AssetId,
                 transaction.Entries.Single().Quantity,
-                transaction.RawRecord!.ImportRun!.Source == DataSource.Trezor ? transaction.RawRecord.Content : null))
+                transaction.RawRecord!.ImportRun!.Source == DataSource.Trezor || transaction.RawRecord.ImportRun.Source == DataSource.Blockchain ? transaction.RawRecord.Content : null))
             .ToListAsync(token);
 
         var transfers = unpaired.ConvertAll(static row => new CryptoTransfer(row.Id, row.Kind, row.Day, row.AccountId, row.AssetId, Math.Abs(row.Quantity), TransactionId(row.Content)));
@@ -59,7 +59,7 @@ internal sealed class CryptoTransferPairing(ApplicationDbContext dbContext)
     }
 
     /// <summary>
-    /// The blockchain transaction of a Trezor export row.
+    /// The blockchain transaction of a Trezor export row or of a transaction read from the chain.
     /// </summary>
     internal static string? TransactionId(string? content)
     {

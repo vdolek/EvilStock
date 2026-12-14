@@ -1,0 +1,31 @@
+using System.Diagnostics;
+using EvilBrains.EvilStock.Host;
+
+namespace EvilBrains.EvilStock.Tests.Hosting;
+
+public class WalletRequestRedactionTests
+{
+    [Test]
+    public void ASpanOfAWalletSourceKeepsNoPath()
+    {
+        using var wallet = Request("mempool.space", "https://mempool.space/api/address/bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu");
+        using var price = Request("api.cnb.cz", "https://api.cnb.cz/cnbapi/exrates/daily");
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(wallet.GetTagItem("url.full"), Is.EqualTo("https://mempool.space/"), "a trace never holds an address");
+            Assert.That(price.GetTagItem("url.full"), Is.EqualTo("https://api.cnb.cz/cnbapi/exrates/daily"));
+        }
+    }
+
+    private static Activity Request(string host, string url)
+    {
+        var activity = new Activity("System.Net.Http.HttpRequestOut");
+
+        activity.SetTag("server.address", host);
+        activity.SetTag("url.full", url);
+        new WalletRequestRedaction().OnEnd(activity);
+
+        return activity;
+    }
+}

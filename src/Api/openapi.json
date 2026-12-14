@@ -1346,6 +1346,49 @@
           }
         }
       }
+    },
+    "/api/wallet-downloads": {
+      "get": {
+        "tags": [
+          "WalletDownloads"
+        ],
+        "summary": "The addresses entered, the last run, the next scheduled download and whether one runs.",
+        "operationId": "GetWalletDownloadState",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalletDownloadStateItem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "WalletDownloads"
+        ],
+        "summary": "Asks for a download of every Trezor account now; it runs in the background.",
+        "operationId": "CreateWalletDownload",
+        "responses": {
+          "202": {
+            "description": "Accepted"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1543,7 +1586,8 @@
           "Trading212",
           "Revolut",
           "Trezor",
-          "AnyCoin"
+          "AnyCoin",
+          "Blockchain"
         ]
       },
       "ExchangeCandidateItem": {
@@ -2680,6 +2724,49 @@
         },
         "description": "A public address of a Trezor account in its network's canonical form; on Bitcoin the zpub of the account."
       },
+      "WalletDownloadStateItem": {
+        "required": [
+          "addresses",
+          "networks",
+          "running"
+        ],
+        "type": "object",
+        "properties": {
+          "addresses": {
+            "type": "integer",
+            "description": "The addresses of every Trezor account; without one there is no download.",
+            "format": "int32"
+          },
+          "networks": {
+            "type": "integer",
+            "description": "The networks those addresses belong to.",
+            "format": "int32"
+          },
+          "lastRun": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The newest download of any Trezor account.",
+                "$ref": "#/components/schemas/ImportRunItem"
+              }
+            ]
+          },
+          "nextDownload": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The start of the last download plus the interval; none before the first download or without an address.",
+            "format": "date-time"
+          },
+          "running": {
+            "type": "boolean",
+            "description": "Whether this instance is downloading or about to start a download asked for."
+          }
+        }
+      },
       "WalletNetwork": {
         "enum": [
           "Bitcoin",
@@ -2731,6 +2818,9 @@
     },
     {
       "name": "WalletAddresses"
+    },
+    {
+      "name": "WalletDownloads"
     }
   ]
 }

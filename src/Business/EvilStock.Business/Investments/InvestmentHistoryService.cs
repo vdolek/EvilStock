@@ -166,7 +166,7 @@ internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, T
                     Counterparty = transaction.Note,
                     ExchangeCandidates = Array.Empty<ExchangeCandidateItem>(),
                 },
-                transaction.RawRecord!.ImportRun!.Source == DataSource.Trezor ? transaction.RawRecord.Content : null,
+                transaction.RawRecord!.ImportRun!.Source == DataSource.Trezor || transaction.RawRecord.ImportRun.Source == DataSource.Blockchain ? transaction.RawRecord.Content : null,
                 transaction.Portfolio.AccountId,
                 transaction.Entries.Count == 1 && transaction.Entries.All(static entry => entry.Asset!.Kind == AssetKind.Crypto)
                     ? transaction.Entries.Select(static entry => (Guid?)entry.AssetId).FirstOrDefault()
@@ -275,7 +275,7 @@ internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, T
                             .SelectMany(static other => other.Entries)
                             .Min(static entry => entry.Asset!.Symbol),
                 },
-                transaction.RawRecord!.ImportRun!.Source == DataSource.Trezor ? transaction.RawRecord.Content : null))
+                transaction.RawRecord!.ImportRun!.Source == DataSource.Trezor || transaction.RawRecord.ImportRun.Source == DataSource.Blockchain ? transaction.RawRecord.Content : null))
             .ToListAsync(token);
 
         return transfers.ConvertAll(transfer => Detailed(transfer, values));
@@ -362,7 +362,7 @@ internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, T
     private sealed record AccountUpload(Guid AccountId, DateTime Finished);
 
     /// <summary>
-    /// <c>TrezorContent</c> is the row of a Trezor export; <c>AssetId</c> is the coin of a coin transfer.
+    /// <c>TrezorContent</c> is the row of a Trezor export or the record of a chain transaction; <c>AssetId</c> is the coin of a coin transfer.
     /// </summary>
     private sealed record OpenTransfer(OpenTransferItem Item, string? TrezorContent, Guid AccountId, Guid? AssetId);
 
