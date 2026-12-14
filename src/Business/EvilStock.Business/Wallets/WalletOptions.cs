@@ -9,5 +9,5 @@ public sealed class WalletOptions
     /// <summary>
     /// The least time between two requests to one public source.
     /// </summary>
-    public TimeSpan RequestSpacing { get; init; } = TimeSpan.FromMilliseconds(300);
+    public TimeSpan RequestSpacing { get; init; } = TimeSpan.FromSeconds(1);
 }
