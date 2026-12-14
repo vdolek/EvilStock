@@ -13,7 +13,7 @@ public static class BitcoinBooking
 
     private const decimal SatoshisPerCoin = 100_000_000m;
 
-    public static List<ChainMove> Book(IEnumerable<MempoolTransaction> transactions, IReadOnlySet<string> own)
+    public static List<ChainMove> Book(IEnumerable<EsploraTransaction> transactions, IReadOnlySet<string> own)
     {
         var moves = new List<ChainMove>();
 
@@ -50,7 +50,7 @@ public static class BitcoinBooking
     /// <summary>
     /// The confirmed balance of an address in coins.
     /// </summary>
-    public static decimal Balance(MempoolStats stats)
+    public static decimal Balance(EsploraStats stats)
     {
         return (stats.FundedTxoSum - stats.SpentTxoSum) / SatoshisPerCoin;
     }

@@ -5,7 +5,7 @@ namespace EvilBrains.EvilStock.Business.Wallets;
 /// </summary>
 public static class WalletHosts
 {
-    public static readonly Uri Mempool = new("https://mempool.space/");
+    public static readonly Uri Blockstream = new("https://blockstream.info/");
 
     public static readonly Uri Blockscout = new("https://eth.blockscout.com/");
 
@@ -15,7 +15,7 @@ public static class WalletHosts
 
     public static readonly Uri NodeReal = new("https://bsc-mainnet.nodereal.io/");
 
-    public static IReadOnlyList<Uri> All { get; } = [Mempool, Blockscout, Solana, Xrpl, NodeReal];
+    public static IReadOnlyList<Uri> All { get; } = [Blockstream, Blockscout, Solana, Xrpl, NodeReal];
 
     /// <summary>
     /// The least time between two requests to a host beyond the configured one: the public Solana node refuses faster

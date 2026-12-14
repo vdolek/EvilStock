@@ -9,7 +9,7 @@ namespace EvilBrains.EvilStock.Business.Wallets.Bitcoin;
 /// An address whose count or newest transaction differs from the last download is read whole; the dedupe keys keep
 /// what was booked. Only the derived addresses leave the application.
 /// </summary>
-internal sealed class BitcoinReader(IMempoolClient client) : IWalletReader
+internal sealed class BitcoinReader(IEsploraClient client) : IWalletReader
 {
     private const int Gap = 20;
 
@@ -57,7 +57,7 @@ internal sealed class BitcoinReader(IMempoolClient client) : IWalletReader
             }
         }
 
-        var transactions = new List<MempoolTransaction>();
+        var transactions = new List<EsploraTransaction>();
         var booked = new Dictionary<string, BitcoinAddressMark>(StringComparer.Ordinal);
 
         foreach (var own in used)
@@ -97,14 +97,14 @@ internal sealed class BitcoinReader(IMempoolClient client) : IWalletReader
         }
     }
 
-    private static MempoolStats Checked(MempoolStats? stats)
+    private static EsploraStats Checked(EsploraStats? stats)
     {
         return stats is { TxCount: >= 0, FundedTxoSum: >= 0, SpentTxoSum: >= 0 } && stats.SpentTxoSum <= stats.FundedTxoSum
             ? stats
             : throw new FormatException("The address reports no counts or negative ones.");
     }
 
-    private static bool IsValid(MempoolTransaction? transaction)
+    private static bool IsValid(EsploraTransaction? transaction)
     {
         return transaction is { Fee: >= 0, Vin: not null, Vout: not null, Status: not null }
             && transaction.Txid is { Length: 64 } txid
@@ -117,9 +117,9 @@ internal sealed class BitcoinReader(IMempoolClient client) : IWalletReader
     /// <summary>
     /// Every transaction of the address, from its newest page on.
     /// </summary>
-    private async Task<List<MempoolTransaction>> ListAll(UsedAddress own, List<MempoolTransaction> newest, CancellationToken token)
+    private async Task<List<EsploraTransaction>> ListAll(UsedAddress own, List<EsploraTransaction> newest, CancellationToken token)
     {
-        var transactions = new List<MempoolTransaction>(newest);
+        var transactions = new List<EsploraTransaction>(newest);
         var seen = newest.Select(static transaction => transaction.Txid).ToHashSet(StringComparer.Ordinal);
         var page = newest;
 
@@ -139,12 +139,12 @@ internal sealed class BitcoinReader(IMempoolClient client) : IWalletReader
         return transactions;
     }
 
-    private async Task<List<MempoolTransaction>> ListPage(string address, string? afterTxid, CancellationToken token)
+    private async Task<List<EsploraTransaction>> ListPage(string address, string? afterTxid, CancellationToken token)
     {
         var page = await client.ListTransactions(address, afterTxid, token);
 
         return page.TrueForAll(IsValid) ? page : throw new FormatException("A transaction is empty or out of range.");
     }
 
-    private sealed record UsedAddress(string Key, string Address, MempoolStats Stats);
+    private sealed record UsedAddress(string Key, string Address, EsploraStats Stats);
 }

@@ -113,7 +113,7 @@ public static class Bootstrap
         services.AddSingleton<WalletRequestSpacing>();
         services.AddTransient<WalletSpacingHandler>();
 
-        AddWalletClient<IMempoolClient, MempoolClient>(services, WalletHosts.Mempool);
+        AddWalletClient<IEsploraClient, EsploraClient>(services, WalletHosts.Blockstream);
         AddWalletClient<IBlockscoutClient, BlockscoutClient>(services, WalletHosts.Blockscout);
         AddWalletClient<ISolanaClient, SolanaClient>(services, WalletHosts.Solana);
         AddWalletClient<IXrplClient, XrplClient>(services, WalletHosts.Xrpl);
