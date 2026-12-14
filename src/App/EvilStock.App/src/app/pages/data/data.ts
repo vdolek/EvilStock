@@ -10,6 +10,7 @@ import { EmptyState } from '../../ui/empty-state/empty-state';
 import { formatCount, formatDateTime } from '../../ui/format';
 import { PageHeader } from '../../ui/page-header/page-header';
 import { AccountUpload } from './account-upload';
+import { EmployeeShares } from './employee-shares';
 import { PriceSources } from './price-sources';
 import { outcomeLabel, runNote, sourceLabel } from './run-labels';
 import { Trading212Download } from './trading212-download';
@@ -23,6 +24,7 @@ import { Trading212Download } from './trading212-download';
     Button,
     Card,
     DataList,
+    EmployeeShares,
     EmptyState,
     PageHeader,
     PriceSources,

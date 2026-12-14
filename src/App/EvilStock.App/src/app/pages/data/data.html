@@ -2,7 +2,10 @@
   <app-page-header heading="Data" subtitle="Nahrání exportů, stahování účtů a cen." />
 
   <div class="columns">
-    <app-account-upload class="main" (uploaded)="reloadRuns(); prices.refresh()" />
+    <div class="main">
+      <app-account-upload (uploaded)="reloadRuns(); prices.refresh()" />
+      <app-employee-shares (changed)="prices.refresh()" />
+    </div>
     <div class="side">
       <app-trading212-download (downloaded)="prices.refresh()" />
       <app-price-sources #prices (downloaded)="reloadRuns()" />

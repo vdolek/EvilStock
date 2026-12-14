@@ -159,7 +159,15 @@ async function setup(
 ) {
   await render(Data, { providers: [provideHttpClient(), provideHttpClientTesting()] });
   http = TestBed.inject(HttpTestingController);
-  await respond('GET', '/api/accounts', accounts);
+  // The upload and the employee shares each list the accounts.
+  const controller = http;
+  const lists = await waitFor(() => {
+    const requests = controller.match({ method: 'GET', url: '/api/accounts' });
+    if (requests.length === 0) throw new Error('No account list was requested.');
+    return requests;
+  });
+  for (const list of lists) list.flush(accounts);
+  if (lists.length === 1) await respond('GET', '/api/accounts', accounts);
   await respond('GET', '/api/trading212-downloads', trading212);
   await respond('GET', '/api/price-downloads', state);
   await respond('GET', '/api/import-runs', runs);
@@ -167,6 +175,13 @@ async function setup(
 
 async function chooseFile(file = new File(['Datum;Portfolio'], 'portu.csv', { type: 'text/csv' })) {
   await userEvent.setup().upload(screen.getByLabelText(/Vybrat soubor/), file);
+}
+
+/** The account select of the upload card. */
+function uploadAccount() {
+  return within(screen.getByRole('region', { name: 'Nahrát soubor' })).getByRole<HTMLSelectElement>('combobox', {
+    name: /Účet/,
+  });
 }
 
 describe('Data', () => {
@@ -255,7 +270,7 @@ describe('Data', () => {
 
     await user.click(screen.getByRole('button', { name: 'Výpis Revolut' }));
     await waitFor(() => {
-      expect(screen.getByRole<HTMLSelectElement>('combobox', { name: /Účet/ }).value).toBe(crypto.id);
+      expect(uploadAccount().value).toBe(crypto.id);
     });
     expect(screen.queryByRole('option', { name: /Portu/ })).toBeNull();
     await chooseFile(new File(['Symbol,Type'], 'revolut.csv', { type: 'text/csv' }));
@@ -277,7 +292,7 @@ describe('Data', () => {
 
     await user.click(screen.getByRole('button', { name: 'Trezor Suite' }));
     await waitFor(() => {
-      expect(screen.getByRole<HTMLSelectElement>('combobox', { name: /Účet/ }).value).toBe(wallet.id);
+      expect(uploadAccount().value).toBe(wallet.id);
     });
     await user.upload(screen.getByLabelText(/Vybrat soubory/), [
       new File(['Timestamp'], 'bitcoin.csv', { lastModified: 1 }),
@@ -331,7 +346,7 @@ describe('Data', () => {
     await user.click(screen.getByRole('button', { name: 'Trezor Suite' }));
     await user.click(screen.getByRole('button', { name: 'AnyCoin' }));
     await waitFor(() => {
-      expect(screen.getByRole<HTMLSelectElement>('combobox', { name: /Účet/ }).value).toBe(wallet.id);
+      expect(uploadAccount().value).toBe(wallet.id);
     });
     await chooseFile(new File(['UID,DATE'], 'anycoin.csv', { type: 'text/csv' }));
     await user.click(screen.getByRole('button', { name: 'Nahrát' }));
@@ -362,7 +377,7 @@ describe('Data', () => {
 
     expect(screen.queryByRole('region', { name: 'Výsledek nahrání' })).toBeNull();
     await waitFor(() => {
-      expect(screen.getByRole<HTMLSelectElement>('combobox', { name: /Účet/ }).value).toBe(crypto.id);
+      expect(uploadAccount().value).toBe(crypto.id);
     });
   });
 
@@ -424,7 +439,7 @@ describe('Data', () => {
 
     expect(create.request.body).toEqual({ platform: 'Portu', name: 'DIP' });
     await waitFor(() => {
-      expect(screen.getByRole<HTMLSelectElement>('combobox', { name: /Účet/ }).value).toBe(dip.id);
+      expect(uploadAccount().value).toBe(dip.id);
     });
   });
 

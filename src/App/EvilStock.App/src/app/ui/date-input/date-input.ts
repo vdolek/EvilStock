@@ -1,4 +1,4 @@
-import { Component, ElementRef, input, linkedSignal, output, viewChild } from '@angular/core';
+import { Component, ElementRef, computed, input, linkedSignal, output, viewChild } from '@angular/core';
 import { Button } from '../button/button';
 import { formatDay } from '../format';
 import { InputFrame } from '../input-frame/input-frame';
@@ -22,15 +22,19 @@ export function parseDay(text: string): string | undefined {
 /**
  * A day field written and shown as `9. 12. 2026` whatever the browser's language; its button opens the browser's
  * calendar, limited to `min` and `max`. It emits the API's form, or an empty string for text that is not a day.
+ * With `inputId` it is a form field of full height inside an `app-field`.
  */
 @Component({
   selector: 'app-date-input',
   imports: [Button, InputFrame],
   templateUrl: './date-input.html',
   styleUrl: './date-input.css',
+  host: { '[class.field]': 'inputId() !== undefined' },
 })
 export class DateInput {
   readonly label = input.required<string>();
+  /** The id of the input inside an `app-field`, whose label replaces the one inside. */
+  readonly inputId = input<string>();
   readonly value = input.required<string>();
   readonly min = input<string>();
   readonly max = input<string>();
@@ -38,7 +42,8 @@ export class DateInput {
   readonly describedBy = input<string>();
   readonly valueChange = output<string>();
 
-  protected readonly id = `date-input-${String(nextId++)}`;
+  private readonly ownId = `date-input-${String(nextId++)}`;
+  protected readonly id = computed(() => this.inputId() ?? this.ownId);
   /** Text that is not a day stays as typed. */
   protected readonly text = linkedSignal<string, string>({
     source: this.value,

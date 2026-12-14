@@ -6,15 +6,18 @@ export async function uploadNewAccount(page: Page, account: string, portfolio: s
   await page.goto('/data');
   await expect(page.getByRole('heading', { level: 1, name: 'Data' })).toBeVisible();
 
-  await page.getByRole('button', { name: 'Nový účet' }).click();
-  await page.getByRole('textbox', { name: 'Název nového účtu Portu' }).fill(account);
-  await page.getByRole('button', { name: 'Založit účet' }).click();
-  await expect(page.getByRole('combobox', { name: /Účet/ }).locator('option:checked')).toHaveText(`Portu · ${account}`);
+  const upload = page.getByRole('region', { name: 'Nahrát soubor' });
+  await upload.getByRole('button', { name: 'Nový účet' }).click();
+  await upload.getByRole('textbox', { name: 'Název nového účtu Portu' }).fill(account);
+  await upload.getByRole('button', { name: 'Založit účet' }).click();
+  await expect(upload.getByRole('combobox', { name: /Účet/ }).locator('option:checked')).toHaveText(
+    `Portu · ${account}`,
+  );
 
-  await page.getByRole('button', { name: /Vybrat soubor/ }).setInputFiles({
+  await upload.getByRole('button', { name: /Vybrat soubor/ }).setInputFiles({
     name: 'portu.csv',
     mimeType: 'text/csv',
     buffer: portuExport(portfolio),
   });
-  await page.getByRole('button', { name: 'Nahrát', exact: true }).click();
+  await upload.getByRole('button', { name: 'Nahrát', exact: true }).click();
 }

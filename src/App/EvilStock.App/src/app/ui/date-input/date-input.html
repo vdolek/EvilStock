@@ -1,8 +1,10 @@
 <app-input-frame>
-  <label class="label" [for]="id">{{ label() }}</label>
+  @if (inputId() === undefined) {
+    <label class="label" [for]="id()">{{ label() }}</label>
+  }
   <input
     #field
-    [id]="id"
+    [id]="id()"
     type="text"
     inputmode="decimal"
     autocomplete="off"
