@@ -58,11 +58,32 @@
         <app-icon name="chevron-right" />
       </button>
 
-      <app-sheet class="selection" heading="Výběr portfolií" icon="filter" [(open)]="sheetOpen">
+      <app-sheet class="selection" heading="Výběr" icon="filter" [(open)]="sheetOpen">
         <button sheetActions appButton type="button" variant="ghost" icon="x" [small]="true" (click)="apply(emptySet)">
           Zrušit
         </button>
-        <app-check-tree allLabel="Vše" [nodes]="tree()" [checked]="treeChecked()" (checkedChange)="select($event)" />
+        @if (tagNodes().length > 0) {
+          <app-segmented
+            class="mode"
+            label="Vybírat podle"
+            [options]="modes"
+            [value]="mode()"
+            (valueChange)="chooseMode($event)"
+          />
+        }
+        @if (mode() === 'tags') {
+          <app-check-tree
+            allLabel="Vše"
+            [nodes]="tagNodes()"
+            [checked]="treeChecked()"
+            (checkedChange)="select($event)"
+          />
+          <a class="edit-tags" appButton variant="ghost" icon="pencil" [small]="true" routerLink="/settings">
+            Upravit štítky v Nastavení
+          </a>
+        } @else {
+          <app-check-tree allLabel="Vše" [nodes]="tree()" [checked]="treeChecked()" (checkedChange)="select($event)" />
+        }
         <button sheetFooter appButton type="button" icon="x" (click)="draft.set(emptySet)">Zrušit výběr</button>
         <button sheetFooter appButton type="button" variant="primary" icon="circle-check" (click)="apply(draft())">
           Použít
@@ -103,7 +124,10 @@
 
         @if (checked().size === 0) {
           <app-card>
-            <app-empty-state icon="filter" text="Vyberte alespoň jedno portfolio." />
+            <app-empty-state
+              icon="filter"
+              [text]="mode() === 'tags' ? 'Vyberte alespoň jeden štítek.' : 'Vyberte alespoň jedno portfolio.'"
+            />
           </app-card>
         } @else if (rangeError()) {
           <app-card>
@@ -220,7 +244,13 @@
             }
           </app-card>
 
-          <app-card heading="Portfolia" [flush]="true">
+          <app-card
+            [heading]="mode() === 'tags' ? 'Štítky' : 'Portfolia'"
+            [subtitle]="
+              mode() === 'tags' ? 'Portfolio s více štítky je v každém z nich, součet je v dlaždicích' : undefined
+            "
+            [flush]="true"
+          >
             @for (line of staleAccounts(data); track line) {
               <app-alert class="stale" tone="warning" iconName="clock">
                 <div class="warning-body">
@@ -230,51 +260,95 @@
               </app-alert>
             }
             <app-sort-select [options]="sortOptions()" [(sort)]="sort" />
-            <table appDataList class="portfolios" aria-label="Portfolia" [(sort)]="sort">
-              <thead>
-                <tr>
-                  <th scope="col"><button appSortHeader="name" first="ascending">Portfolio</button></th>
-                  <th scope="col" class="end"><button appSortHeader="value">Hodnota</button></th>
-                  <th scope="col" class="end"><button appSortHeader="invested">Investováno</button></th>
-                  <th scope="col" class="end"><button appSortHeader="profit">Zisk celkem</button></th>
-                  <th scope="col" class="end">
-                    <button appSortHeader="return">Výnos {{ periodName() }}</button>
-                  </th>
-                  <th scope="col" class="end"><button appSortHeader="dataAsOf" first="ascending">Data k</button></th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (portfolio of portfolioRows(); track portfolio.portfolioId) {
+            @if (mode() === 'tags') {
+              <table appDataList class="portfolios" aria-label="Štítky" [(sort)]="sort">
+                <thead>
                   <tr>
-                    <th scope="row" class="name">
-                      {{ portfolio.name }}
-                      <span class="where">{{ platformName(portfolio.platform) }} · {{ portfolio.account }}</span>
+                    <th scope="col"><button appSortHeader="name" first="ascending">Štítek</button></th>
+                    <th scope="col" class="end"><button appSortHeader="value">Hodnota</button></th>
+                    <th scope="col" class="end"><button appSortHeader="invested">Investováno</button></th>
+                    <th scope="col" class="end"><button appSortHeader="profit">Zisk celkem</button></th>
+                    <th scope="col" class="end">
+                      <button appSortHeader="return">Výnos {{ periodName() }}</button>
                     </th>
-                    <td class="end numeric value">{{ formatMoney(portfolio.value) }}</td>
-                    <td class="end numeric invested" data-label="Investováno">{{ formatMoney(portfolio.invested) }}</td>
-                    <td class="end profit">
-                      <app-trend [value]="portfolio.profit" [text]="formatSignedMoney(portfolio.profit)" />
-                    </td>
-                    <td class="end return" [attr.data-label]="'Výnos ' + periodName()">
-                      <app-trend
-                        [value]="portfolio.timeWeightedReturn"
-                        [text]="formatPercent(portfolio.timeWeightedReturn)"
-                      />
-                    </td>
-                    <td class="end numeric as-of" [class.stale-day]="isStale(portfolio)">
-                      @if (portfolio.dataAsOf; as dataAsOf) {
-                        @if (isStale(portfolio)) {
-                          <app-icon name="clock" />
-                        }
-                        {{ formatDay(dataAsOf) }}
-                      } @else {
-                        –
-                      }
-                    </td>
+                    <th scope="col" class="end"><button appSortHeader="dataAsOf" first="ascending">Data k</button></th>
                   </tr>
-                }
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  @for (tag of tagRows(); track tag.tagId) {
+                    <tr>
+                      <th scope="row" class="name">{{ tagName(tag) }}</th>
+                      <td class="end numeric value">{{ formatMoney(tag.value) }}</td>
+                      <td class="end numeric invested" data-label="Investováno">{{ formatMoney(tag.invested) }}</td>
+                      <td class="end profit">
+                        <app-trend [value]="tag.profit" [text]="formatSignedMoney(tag.profit)" />
+                      </td>
+                      <td class="end return" [attr.data-label]="'Výnos ' + periodName()">
+                        <app-trend [value]="tag.timeWeightedReturn" [text]="formatPercent(tag.timeWeightedReturn)" />
+                      </td>
+                      <td class="end numeric as-of" [class.stale-day]="isStale(tag)">
+                        @if (tag.dataAsOf; as dataAsOf) {
+                          @if (isStale(tag)) {
+                            <app-icon name="clock" />
+                          }
+                          {{ formatDay(dataAsOf) }}
+                        } @else {
+                          –
+                        }
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            } @else {
+              <table appDataList class="portfolios" aria-label="Portfolia" [(sort)]="sort">
+                <thead>
+                  <tr>
+                    <th scope="col"><button appSortHeader="name" first="ascending">Portfolio</button></th>
+                    <th scope="col" class="end"><button appSortHeader="value">Hodnota</button></th>
+                    <th scope="col" class="end"><button appSortHeader="invested">Investováno</button></th>
+                    <th scope="col" class="end"><button appSortHeader="profit">Zisk celkem</button></th>
+                    <th scope="col" class="end">
+                      <button appSortHeader="return">Výnos {{ periodName() }}</button>
+                    </th>
+                    <th scope="col" class="end"><button appSortHeader="dataAsOf" first="ascending">Data k</button></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (portfolio of portfolioRows(); track portfolio.portfolioId) {
+                    <tr>
+                      <th scope="row" class="name">
+                        {{ portfolio.name }}
+                        <span class="where">{{ platformName(portfolio.platform) }} · {{ portfolio.account }}</span>
+                      </th>
+                      <td class="end numeric value">{{ formatMoney(portfolio.value) }}</td>
+                      <td class="end numeric invested" data-label="Investováno">
+                        {{ formatMoney(portfolio.invested) }}
+                      </td>
+                      <td class="end profit">
+                        <app-trend [value]="portfolio.profit" [text]="formatSignedMoney(portfolio.profit)" />
+                      </td>
+                      <td class="end return" [attr.data-label]="'Výnos ' + periodName()">
+                        <app-trend
+                          [value]="portfolio.timeWeightedReturn"
+                          [text]="formatPercent(portfolio.timeWeightedReturn)"
+                        />
+                      </td>
+                      <td class="end numeric as-of" [class.stale-day]="isStale(portfolio)">
+                        @if (portfolio.dataAsOf; as dataAsOf) {
+                          @if (isStale(portfolio)) {
+                            <app-icon name="clock" />
+                          }
+                          {{ formatDay(dataAsOf) }}
+                        } @else {
+                          –
+                        }
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            }
           </app-card>
         } @else {
           <app-card><app-empty-state icon="loader-2" text="Počítám přehled…" /></app-card>

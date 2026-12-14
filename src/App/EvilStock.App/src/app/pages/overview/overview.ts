@@ -6,17 +6,19 @@ import {
   getInvestmentHistoryResource,
   getPriceDownloadStateResource,
   listAccountsResource,
+  listTagsResource,
 } from '../../api/generated';
 import type {
   GetInvestmentHistoryParams,
   InvestmentHistoryItem,
   InvestmentPortfolioItem,
+  InvestmentTagItem,
 } from '../../api/generated/model';
 import { Platform } from '../../api/generated/model';
 import { Alert } from '../../ui/alert/alert';
 import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
-import { CheckTree, leafIds } from '../../ui/check-tree/check-tree';
+import { CheckTree, CheckTreeNode, leafIds } from '../../ui/check-tree/check-tree';
 import { DataList } from '../../ui/data-list/data-list';
 import { Sort, SortValue, sortRows } from '../../ui/data-list/sort';
 import { SortHeader } from '../../ui/data-list/sort-header';
@@ -56,6 +58,12 @@ const periodNames: Record<Period, string> = {
   custom: 'za období',
 };
 
+type Mode = 'tags' | 'portfolios';
+
+/** The check of the portfolios without a tag in the tag list. */
+const untaggedId = 'untagged';
+const untaggedName = 'Bez štítku';
+
 const defaultSort: Sort = { column: 'value', direction: 'descending' };
 
 const portfolioSortValues: Record<string, (portfolio: InvestmentPortfolioItem) => SortValue> = {
@@ -65,6 +73,15 @@ const portfolioSortValues: Record<string, (portfolio: InvestmentPortfolioItem) =
   profit: (portfolio) => portfolio.profit,
   return: (portfolio) => portfolio.timeWeightedReturn,
   dataAsOf: (portfolio) => portfolio.dataAsOf,
+};
+
+const tagSortValues: Record<string, (tag: InvestmentTagItem) => SortValue> = {
+  name: (tag) => tag.name ?? untaggedName,
+  value: (tag) => tag.value,
+  invested: (tag) => tag.invested,
+  profit: (tag) => tag.profit,
+  return: (tag) => tag.timeWeightedReturn,
+  dataAsOf: (tag) => tag.dataAsOf,
 };
 
 /** An account's data older than this many days before the end day is stale. */
@@ -116,9 +133,45 @@ export class Overview {
 
   /** Unchecked portfolios, so a new portfolio starts checked. */
   private readonly excluded = signal<ReadonlySet<string>>(new Set());
-  protected readonly checked = computed<ReadonlySet<string>>(
+  private readonly checkedPortfolios = computed<ReadonlySet<string>>(
     () => new Set(this.allIds().filter((id) => !this.excluded().has(id))),
   );
+
+  protected readonly tags = listTagsResource();
+  private readonly tagList = computed(() => (this.tags.hasValue() ? this.tags.value() : []));
+  private readonly untaggedIds = computed(() => {
+    const tagged = new Set(this.tagList().flatMap((tag) => tag.portfolioIds));
+    return this.allIds().filter((id) => !tagged.has(id));
+  });
+  protected readonly tagNodes = computed<CheckTreeNode[]>(() => [
+    ...this.tagList().map((tag) => ({ id: tag.id, label: tag.name, icon: 'tag' as const })),
+    ...(this.untaggedIds().length > 0 ? [{ id: untaggedId, label: untaggedName, icon: 'tag-off' as const }] : []),
+  ]);
+  private readonly allTagIds = computed(() => leafIds(this.tagNodes()));
+  /** Unchecked tags, so a new tag starts checked. */
+  private readonly excludedTags = signal<ReadonlySet<string>>(new Set());
+  private readonly checkedTags = computed<ReadonlySet<string>>(
+    () => new Set(this.allTagIds().filter((id) => !this.excludedTags().has(id))),
+  );
+
+  /** The overview starts by tags when there is one. */
+  protected readonly mode = linkedSignal<Mode>(() => (this.tagList().length > 0 ? 'tags' : 'portfolios'));
+  protected readonly modes: readonly SegmentedOption<Mode>[] = [
+    { value: 'tags', label: 'Štítky' },
+    { value: 'portfolios', label: 'Portfolia' },
+  ];
+  /** The checked tags or portfolios, by the mode. */
+  protected readonly checked = computed(() => (this.mode() === 'tags' ? this.checkedTags() : this.checkedPortfolios()));
+  /** The portfolios the checked tags or portfolios select. */
+  private readonly selectedPortfolios = computed<ReadonlySet<string>>(() => {
+    if (this.mode() === 'portfolios') return this.checkedPortfolios();
+    const checked = this.checkedTags();
+    const known = new Set(this.allIds());
+    const tagged = this.tagList()
+      .filter((tag) => checked.has(tag.id))
+      .flatMap((tag) => tag.portfolioIds.filter((id) => known.has(id)));
+    return new Set([...tagged, ...(checked.has(untaggedId) ? this.untaggedIds() : [])]);
+  });
   /** On a phone the sheet edits a draft, which applies on confirming. */
   protected readonly sheetOpen = signal(false);
   protected readonly draft = signal<ReadonlySet<string>>(new Set());
@@ -139,8 +192,11 @@ export class Overview {
 
   private readonly params = computed<GetInvestmentHistoryParams | undefined>(() => {
     const checked = this.checked();
-    if (checked.size === 0 || this.rangeError()) return undefined;
+    const tagsKnown = this.tags.hasValue() || this.tags.error() !== undefined;
+    if (checked.size === 0 || this.rangeError() || !tagsKnown) return undefined;
     const range = periodRange(this.period(), this.to(), this.customFrom());
+    if (this.mode() === 'tags')
+      return { ...range, tagIds: [...checked].filter((id) => id !== untaggedId), untagged: checked.has(untaggedId) };
     const all = checked.size === this.allIds().length;
     return { ...range, ...(all ? {} : { portfolioIds: [...checked] }) };
   });
@@ -158,6 +214,11 @@ export class Overview {
     computation: (source, previous) => source.value ?? (source.loading ? previous?.value : undefined),
   });
   protected readonly sort = signal(defaultSort);
+  protected readonly tagRows = computed(() => {
+    const tags = this.data()?.tags ?? [];
+    const sort = this.sort();
+    return sortRows(tags, sort.direction, tagSortValues[sort.column] ?? tagSortValues['value']);
+  });
   protected readonly portfolioRows = computed(() => {
     const portfolios = this.data()?.portfolios ?? [];
     const sort = this.sort();
@@ -169,7 +230,7 @@ export class Overview {
     { column: 'profit', label: 'Zisk celkem', first: 'descending' },
     { column: 'return', label: `Výnos ${this.periodName()}`, first: 'descending' },
     { column: 'dataAsOf', label: 'Data k', first: 'ascending' },
-    { column: 'name', label: 'Název', first: 'ascending' },
+    { column: 'name', label: this.mode() === 'tags' ? 'Štítek' : 'Portfolio', first: 'ascending' },
   ]);
   protected readonly lastDay = computed(() => this.data()?.days.at(-1));
   protected readonly chartDays = computed(() => this.data()?.days.map((day) => day.day) ?? []);
@@ -206,13 +267,16 @@ export class Overview {
   protected readonly expanded = signal(false);
 
   protected readonly selectionSummary = computed(() => {
-    const total = this.allIds().length;
+    const byTags = this.mode() === 'tags';
+    const total = byTags ? this.allTagIds().length : this.allIds().length;
     const count = this.checked().size;
-    if (count === total) return 'vše';
-    return count === 0 ? 'nic' : `${formatCount(count)} z ${formatCount(total)}`;
+    const tagWord = byTags ? ` ${plural(total, 'štítku', 'štítků', 'štítků')}` : '';
+    if (count === total)
+      return byTags ? `vše, ${formatCount(total)} ${plural(total, 'štítek', 'štítky', 'štítků')}` : 'vše';
+    return count === 0 ? 'nic' : `${formatCount(count)} z ${formatCount(total)}${tagWord}`;
   });
   protected readonly portfolioCount = computed(() => {
-    const count = this.checked().size;
+    const count = this.selectedPortfolios().size;
     return `${formatCount(count)} ${plural(count, 'portfolio', 'portfolia', 'portfolií')}`;
   });
   protected readonly periodName = computed(() => periodNames[this.period()]);
@@ -233,6 +297,12 @@ export class Overview {
     this.period.set(period);
   }
 
+  protected chooseMode(mode: Mode): void {
+    this.mode.set(mode);
+    this.sort.set(defaultSort);
+    this.draft.set(this.checked());
+  }
+
   protected openSheet(): void {
     this.draft.set(this.checked());
     this.sheetOpen.set(true);
@@ -244,7 +314,8 @@ export class Overview {
   }
 
   protected apply(checked: ReadonlySet<string>): void {
-    this.excluded.set(new Set(this.allIds().filter((id) => !checked.has(id))));
+    if (this.mode() === 'tags') this.excludedTags.set(new Set(this.allTagIds().filter((id) => !checked.has(id))));
+    else this.excluded.set(new Set(this.allIds().filter((id) => !checked.has(id))));
     this.sheetOpen.set(false);
   }
 
@@ -281,8 +352,12 @@ export class Overview {
       : `Ceny z ${formatDateTime(pricesAsOf)}`;
   }
 
-  protected isStale(portfolio: InvestmentPortfolioItem): boolean {
-    return !!portfolio.dataAsOf && daysBetween(portfolio.dataAsOf, this.to()) > staleDays;
+  protected isStale(row: { dataAsOf?: string | null }): boolean {
+    return !!row.dataAsOf && daysBetween(row.dataAsOf, this.to()) > staleDays;
+  }
+
+  protected tagName(tag: InvestmentTagItem): string {
+    return tag.name ?? untaggedName;
   }
 
   /** One line per account whose data is stale. */
