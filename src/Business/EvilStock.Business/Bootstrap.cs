@@ -135,7 +135,7 @@ public static class Bootstrap
             {
                 http.BaseAddress = host;
                 http.Timeout = SourceTimeout;
-                http.MaxResponseContentBufferSize = SourceMaxResponse;
+                http.MaxResponseContentBufferSize = WalletSpacingHandler.MaxResponse;
             })
             .ConfigurePrimaryHttpMessageHandler(static () => new SocketsHttpHandler { AllowAutoRedirect = false })
             .AddHttpMessageHandler<WalletSpacingHandler>()

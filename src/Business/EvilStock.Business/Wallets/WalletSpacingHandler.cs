@@ -11,10 +11,14 @@ internal sealed class WalletSpacingHandler(WalletRequestSpacing spacing, TimePro
 {
     private const int MaxRetries = 3;
 
-    // The wallet clients' response limit; the answer is read whole here so that a connection lost mid-answer is asked again.
-    private const int MaxResponse = 10 * 1024 * 1024;
+    public const int MaxResponse = 10 * 1024 * 1024;
 
     private static readonly TimeSpan MaxPause = TimeSpan.FromSeconds(5);
+
+    /// <summary>
+    /// The first pause where the host names none; each further one doubles it.
+    /// </summary>
+    public TimeSpan Backoff { get; init; } = TimeSpan.FromSeconds(1);
 
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
@@ -31,7 +35,7 @@ internal sealed class WalletSpacingHandler(WalletRequestSpacing spacing, TimePro
             }
             catch (Exception exception) when (retry < MaxRetries && IsBrokenConnection(exception) && !cancellationToken.IsCancellationRequested)
             {
-                await Task.Delay(TimeSpan.FromSeconds(1 << retry), clock, cancellationToken);
+                await Task.Delay(this.Backoff * (1 << retry), clock, cancellationToken);
 
                 continue;
             }
@@ -39,7 +43,7 @@ internal sealed class WalletSpacingHandler(WalletRequestSpacing spacing, TimePro
             if (!IsTransient(response.StatusCode) || retry == MaxRetries)
                 return response;
 
-            var pause = response.Headers.RetryAfter?.Delta ?? TimeSpan.FromSeconds(1 << retry);
+            var pause = response.Headers.RetryAfter?.Delta ?? (this.Backoff * (1 << retry));
 
             response.Dispose();
             await Task.Delay(pause < MaxPause ? pause : MaxPause, clock, cancellationToken);
@@ -63,7 +67,11 @@ internal sealed class WalletSpacingHandler(WalletRequestSpacing spacing, TimePro
     private static bool IsBrokenConnection(Exception exception)
     {
         return exception is IOException
-            or HttpRequestException { HttpRequestError: not HttpRequestError.ConfigurationLimitExceeded and not HttpRequestError.UserAuthenticationError };
+            or HttpRequestException
+        {
+            HttpRequestError: HttpRequestError.ConnectionError or HttpRequestError.ResponseEnded or HttpRequestError.HttpProtocolError or HttpRequestError.NameResolutionError,
+        }
+            or HttpRequestException { HttpRequestError: HttpRequestError.Unknown, InnerException: IOException };
     }
 
     private static bool IsTransient(HttpStatusCode status)

@@ -9,12 +9,13 @@ namespace EvilBrains.EvilStock.Tests.Wallets;
 public class WalletSpacingHandlerTests
 {
     [Test]
-    public async Task ARequestRefusedAsTooFastIsAskedAgainAtMostThreeTimes()
+    public async Task ARequestRefusedAsTooFastOrUnavailableIsAskedAgainAtMostThreeTimes()
     {
         using var recovering = new FakeHandler();
         using var refusing = new FakeHandler();
 
         recovering.Responses.Enqueue(TooMany());
+        recovering.Responses.Enqueue(new HttpResponseMessage(HttpStatusCode.ServiceUnavailable));
         recovering.Responses.Enqueue(FakeHandler.Json("{}"));
 
         for (var index = 0; index < 4; index++)
@@ -48,7 +49,7 @@ public class WalletSpacingHandlerTests
     [Test]
     public async Task AnAnswerOverTheLimitIsNotAskedAgain()
     {
-        using var inner = new FailingHandler(failures: 0, new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(new byte[(10 * 1024 * 1024) + 1]) });
+        using var inner = new FailingHandler(failures: 0, new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(new byte[WalletSpacingHandler.MaxResponse + 1]) });
 
         await Assert.ThatAsync(async () => await Send(inner), Throws.TypeOf<HttpRequestException>());
         Assert.That(inner.Attempts, Is.EqualTo(1), "an answer over the limit fails the network at once");
@@ -57,7 +58,7 @@ public class WalletSpacingHandlerTests
     private static async Task<HttpResponseMessage> Send(HttpMessageHandler inner)
     {
         var spacing = new WalletRequestSpacing(Options.Create(new WalletOptions { RequestSpacing = TimeSpan.Zero }), TimeProvider.System);
-        using var http = new HttpClient(new WalletSpacingHandler(spacing, TimeProvider.System) { InnerHandler = inner }, disposeHandler: false);
+        using var http = new HttpClient(new WalletSpacingHandler(spacing, TimeProvider.System) { InnerHandler = inner, Backoff = TimeSpan.Zero }, disposeHandler: false);
 
         return await http.PostAsJsonAsync(new Uri("https://example.com/"), new { method = "test" });
     }
