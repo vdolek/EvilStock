@@ -18,6 +18,9 @@ import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
 import { CheckTree, leafIds } from '../../ui/check-tree/check-tree';
 import { DataList } from '../../ui/data-list/data-list';
+import { Sort, SortValue, sortRows } from '../../ui/data-list/sort';
+import { SortHeader } from '../../ui/data-list/sort-header';
+import { SortOption, SortSelect } from '../../ui/data-list/sort-select';
 import { DateInput } from '../../ui/date-input/date-input';
 import { EmptyState } from '../../ui/empty-state/empty-state';
 import {
@@ -53,6 +56,17 @@ const periodNames: Record<Period, string> = {
   custom: 'za období',
 };
 
+const defaultSort: Sort = { column: 'value', direction: 'descending' };
+
+const portfolioSortValues: Record<string, (portfolio: InvestmentPortfolioItem) => SortValue> = {
+  name: (portfolio) => portfolio.name,
+  value: (portfolio) => portfolio.value,
+  invested: (portfolio) => portfolio.invested,
+  profit: (portfolio) => portfolio.profit,
+  return: (portfolio) => portfolio.timeWeightedReturn,
+  dataAsOf: (portfolio) => portfolio.dataAsOf,
+};
+
 /** An account's data older than this many days before the end day is stale. */
 const staleDays = 7;
 
@@ -73,6 +87,8 @@ const staleDays = 7;
     RouterLink,
     Segmented,
     Sheet,
+    SortHeader,
+    SortSelect,
     StatTile,
     Trend,
     UnpairedTransfers,
@@ -141,6 +157,20 @@ export class Overview {
     }),
     computation: (source, previous) => source.value ?? (source.loading ? previous?.value : undefined),
   });
+  protected readonly sort = signal(defaultSort);
+  protected readonly portfolioRows = computed(() => {
+    const portfolios = this.data()?.portfolios ?? [];
+    const sort = this.sort();
+    return sortRows(portfolios, sort.direction, portfolioSortValues[sort.column] ?? portfolioSortValues['value']);
+  });
+  protected readonly sortOptions = computed<SortOption[]>(() => [
+    { column: 'value', label: 'Hodnota', first: 'descending' },
+    { column: 'invested', label: 'Investováno', first: 'descending' },
+    { column: 'profit', label: 'Zisk celkem', first: 'descending' },
+    { column: 'return', label: `Výnos ${this.periodName()}`, first: 'descending' },
+    { column: 'dataAsOf', label: 'Data k', first: 'ascending' },
+    { column: 'name', label: 'Název', first: 'ascending' },
+  ]);
   protected readonly lastDay = computed(() => this.data()?.days.at(-1));
   protected readonly chartDays = computed(() => this.data()?.days.map((day) => day.day) ?? []);
   protected readonly chartSeries = computed<ChartSeries[]>(() => {

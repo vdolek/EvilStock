@@ -253,8 +253,4 @@
   .return {
     font-size: var(--font-size-caption);
   }
-
-  tfoot .as-of {
-    display: none;
-  }
 }
