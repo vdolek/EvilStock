@@ -166,7 +166,7 @@ describe('Overview', () => {
     await setup();
     expect((await respondHistory()).params.has('portfolioIds')).toBe(false);
 
-    const tree = screen.getByRole('region', { name: 'Výběr' });
+    const tree = screen.getByRole('region', { name: 'Výběr portfolií' });
     await userEvent.setup().click(within(tree).getByRole('checkbox', { name: 'Dluhopisové' }));
 
     const request = await historyRequest();
@@ -221,6 +221,29 @@ describe('Overview', () => {
 
       const selection = screen.getByRole('region', { name: 'Výběr' });
       expect(within(selection).queryByRole('checkbox', { name: 'Bez štítku' })).toBeNull();
+    });
+
+    it('offers no switch without a tag', async () => {
+      await setup([classic], []);
+      await respondHistory();
+
+      expect(screen.queryByRole('group', { name: 'Vybírat podle' })).toBeNull();
+    });
+
+    it('applies a mode chosen in the open sheet on confirming', async () => {
+      await setup([classic], [shares]);
+      await respondHistory();
+      const user = userEvent.setup();
+
+      const opener = document.querySelector<HTMLButtonElement>('.selection-button');
+      if (!opener) throw new Error('The selection opens from its button.');
+      await user.click(opener);
+      const sheet = screen.getByRole('dialog', { name: 'Výběr' });
+      await user.click(within(sheet).getByRole('button', { name: 'Portfolia' }));
+      http.expectNone((request) => request.url === '/api/investment-history');
+      await user.click(within(sheet).getByRole('button', { name: 'Použít', hidden: true }));
+
+      expect((await respondHistory()).params.has('tagIds')).toBe(false);
     });
 
     it('asks for the checked tags and counts a portfolio once', async () => {

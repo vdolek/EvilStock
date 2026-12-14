@@ -6,7 +6,7 @@ import { uploadNewAccount } from './upload';
 async function openSelection(page: Page, isMobile: boolean) {
   await expect(page.getByRole('table')).toBeVisible();
   if (isMobile) await page.getByRole('button', { name: /Výběr:/ }).click();
-  const selection = page.getByRole(isMobile ? 'dialog' : 'region', { name: 'Výběr' });
+  const selection = page.getByRole(isMobile ? 'dialog' : 'region', { name: /^Výběr/ });
   await expect(selection.getByRole('checkbox', { name: 'Vše' })).toBeVisible();
   return selection;
 }

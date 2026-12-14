@@ -58,20 +58,25 @@
         <app-icon name="chevron-right" />
       </button>
 
-      <app-sheet class="selection" heading="Výběr" icon="filter" [(open)]="sheetOpen">
+      <app-sheet
+        class="selection"
+        [heading]="hasTags() ? 'Výběr' : 'Výběr portfolií'"
+        icon="filter"
+        [(open)]="sheetOpen"
+      >
         <button sheetActions appButton type="button" variant="ghost" icon="x" [small]="true" (click)="apply(emptySet)">
           Zrušit
         </button>
-        @if (tagNodes().length > 0) {
+        @if (hasTags()) {
           <app-segmented
             class="mode"
             label="Vybírat podle"
             [options]="modes"
-            [value]="mode()"
+            [value]="selectionMode()"
             (valueChange)="chooseMode($event)"
           />
         }
-        @if (mode() === 'tags') {
+        @if (selectionMode() === 'tags') {
           <app-check-tree
             allLabel="Vše"
             [nodes]="tagNodes()"

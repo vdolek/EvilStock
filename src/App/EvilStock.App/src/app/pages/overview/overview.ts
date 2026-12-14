@@ -175,7 +175,11 @@ export class Overview {
   /** On a phone the sheet edits a draft, which applies on confirming. */
   protected readonly sheetOpen = signal(false);
   protected readonly draft = signal<ReadonlySet<string>>(new Set());
+  protected readonly draftMode = signal<Mode>('tags');
   protected readonly treeChecked = computed(() => (this.sheetOpen() ? this.draft() : this.checked()));
+  /** The mode the selection shows: on a phone the sheet's draft. */
+  protected readonly selectionMode = computed(() => (this.sheetOpen() ? this.draftMode() : this.mode()));
+  protected readonly hasTags = computed(() => this.tagList().length > 0);
 
   protected readonly period = signal<Period>('start');
   protected readonly to = signal(this.today);
@@ -203,15 +207,20 @@ export class Overview {
 
   protected readonly history = getInvestmentHistoryResource(this.params);
   /** The last history while the next one loads. */
+  /** The last history while the next one of the same mode loads. */
   protected readonly data = linkedSignal<
-    { value?: InvestmentHistoryItem; loading: boolean },
+    { value?: InvestmentHistoryItem; loading: boolean; mode: Mode },
     InvestmentHistoryItem | undefined
   >({
     source: () => ({
       value: this.history.hasValue() ? this.history.value() : undefined,
       loading: this.history.isLoading(),
+      mode: this.mode(),
     }),
-    computation: (source, previous) => source.value ?? (source.loading ? previous?.value : undefined),
+    computation: (source, previous) => {
+      if (!source.loading) return source.value;
+      return previous?.source.mode === source.mode ? (source.value ?? previous.value) : undefined;
+    },
   });
   protected readonly sort = signal(defaultSort);
   protected readonly tagRows = computed(() => {
@@ -298,12 +307,20 @@ export class Overview {
   }
 
   protected chooseMode(mode: Mode): void {
+    if (this.sheetOpen()) {
+      this.draftMode.set(mode);
+      this.draft.set(mode === 'tags' ? this.checkedTags() : this.checkedPortfolios());
+    } else this.commitMode(mode);
+  }
+
+  private commitMode(mode: Mode): void {
+    if (mode === this.mode()) return;
     this.mode.set(mode);
     this.sort.set(defaultSort);
-    this.draft.set(this.checked());
   }
 
   protected openSheet(): void {
+    this.draftMode.set(this.mode());
     this.draft.set(this.checked());
     this.sheetOpen.set(true);
   }
@@ -314,7 +331,9 @@ export class Overview {
   }
 
   protected apply(checked: ReadonlySet<string>): void {
-    if (this.mode() === 'tags') this.excludedTags.set(new Set(this.allTagIds().filter((id) => !checked.has(id))));
+    const mode = this.selectionMode();
+    this.commitMode(mode);
+    if (mode === 'tags') this.excludedTags.set(new Set(this.allTagIds().filter((id) => !checked.has(id))));
     else this.excluded.set(new Set(this.allIds().filter((id) => !checked.has(id))));
     this.sheetOpen.set(false);
   }
