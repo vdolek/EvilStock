@@ -11,4 +11,8 @@ public enum DataSource
     Trading212 = 4,
 
     Revolut = 5,
+
+    Trezor = 6,
+
+    AnyCoin = 7,
 }

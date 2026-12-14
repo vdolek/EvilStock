@@ -36,6 +36,10 @@ export function sourceLabel(run: ImportRunItem): string {
       return run.accountName ? `Trading 212 · ${run.accountName}` : 'Trading 212';
     case DataSource.Revolut:
       return run.accountName ? `Revolut · ${run.accountName}` : 'Revolut';
+    case DataSource.Trezor:
+      return run.accountName ? `Trezor · ${run.accountName}` : 'Trezor';
+    case DataSource.AnyCoin:
+      return run.accountName ? `AnyCoin · ${run.accountName}` : 'AnyCoin';
   }
 }
 
@@ -54,5 +58,5 @@ export function runNote(run: ImportRunItem): string {
 
 /** Whether the run is an upload of a file, whose error is the reason the server refused it. */
 function uploaded(run: ImportRunItem): boolean {
-  return run.source === DataSource.Portu || run.source === DataSource.Revolut;
+  return run.source !== DataSource.Cnb && run.source !== DataSource.Yahoo && run.source !== DataSource.Trading212;
 }

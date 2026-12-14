@@ -8,11 +8,16 @@ namespace EvilBrains.EvilStock.Domain.Investments;
 /// </summary>
 internal sealed class InvestmentLedger
 {
+    // An unpaired transfer in of coins worth less than this on its day is dust: no deposit and no cost.
+    private const decimal DustValue = 1;
+
     private readonly IReadOnlyList<HistoryAsset> assets;
 
     private readonly Dictionary<Guid, int> assetIndex;
 
     private readonly bool[] cash;
+
+    private readonly bool[] crypto;
 
     private readonly int[] quote;
 
@@ -56,6 +61,7 @@ internal sealed class InvestmentLedger
 
         this.assetIndex = indexOfAsset;
         this.cash = [.. assets.Select(static asset => asset.Kind == AssetKind.Currency)];
+        this.crypto = [.. assets.Select(static asset => asset.Kind == AssetKind.Crypto)];
         this.quote = [.. assets.Select(asset => asset.QuoteAssetId is { } quoteAssetId ? indexOfAsset[quoteAssetId] : -1)];
 
         var priceLookup = WithTradePrices(prices, transactions, assets, indexOfAsset)
@@ -212,9 +218,10 @@ internal sealed class InvestmentLedger
                 ? transferOutTransactionId
                 : null;
 
-        var (market, costMoved) = this.BookEntries(transaction, pairedTransferOutId);
+        var dust = transaction.Kind == TransactionKind.TransferIn && pairedTransferOutId is null && this.Dust(transaction);
+        var (market, costMoved) = this.BookEntries(transaction, pairedTransferOutId, dust);
 
-        if (!this.portfolioIds.Contains(transaction.PortfolioId))
+        if (!this.portfolioIds.Contains(transaction.PortfolioId) || dust)
             return new Flows(0, 0);
 
         var otherPortfolioId = transaction.Kind switch
@@ -228,7 +235,7 @@ internal sealed class InvestmentLedger
         };
         var transfer = transaction.Kind is TransactionKind.TransferOut or TransactionKind.TransferIn;
 
-        if (transfer && otherPortfolioId is null && inRange)
+        if (transfer && otherPortfolioId is null && inRange && !transaction.Confirmed)
             this.UnpairedTransfers.Add(transaction.Id);
 
         // A transfer within the selection changes nothing; an unpaired one is a deposit or a withdrawal at its value of the day.
@@ -270,16 +277,28 @@ internal sealed class InvestmentLedger
     }
 
     /// <summary>
-    /// Moves the quantities and costs; answers the value of the day of every entry and the cost that came or went with
-    /// them. What an exchange gives away passes its cost to what it receives.
+    /// Whether every entry is a coin and all of them are worth less than <see cref="DustValue"/> on the day; a coin
+    /// without a price is worth nothing.
     /// </summary>
-    private BookedEntries BookEntries(HistoryTransaction transaction, Guid? pairedTransferOutId)
+    private bool Dust(HistoryTransaction transaction)
+    {
+        return transaction.Entries.All(entry => this.crypto[this.assetIndex[entry.AssetId]])
+            && transaction.Entries.Sum(entry => Math.Abs(entry.Quantity) * (this.czkPrices[this.assetIndex[entry.AssetId]] ?? 0)) < DustValue;
+    }
+
+    /// <summary>
+    /// Moves the quantities and costs; answers the value of the day of every entry and the cost that came or went with
+    /// them. What an exchange gives away passes its cost to what it receives; so does a paired transfer out to the
+    /// assets its transfer in receives and it did not give. Dust adds no cost.
+    /// </summary>
+    private BookedEntries BookEntries(HistoryTransaction transaction, Guid? pairedTransferOutId, bool dust)
     {
         var portfolio = this.portfolioIndex[transaction.PortfolioId];
         var quantity = this.quantities[portfolio];
         var cost = this.costs[portfolio];
 
         var transferred = pairedTransferOutId is { } transferOutId ? this.transferredCosts.GetValueOrDefault(transferOutId) : null;
+        var brought = transferred is null ? null : this.Brought(transaction, transferred);
         var taken = transaction.Kind == TransactionKind.TransferOut && this.transferIns.ContainsKey(transaction.Id)
             ? new Dictionary<int, decimal>()
             : null;
@@ -302,6 +321,9 @@ internal sealed class InvestmentLedger
                 // Cash carries no cost; it moves at its value of the day.
                 costMoved += entryMarket;
                 costGiven += entry.Quantity < 0 ? entryMarket : 0;
+
+                if (entry.Quantity < 0)
+                    taken?[asset] = taken.GetValueOrDefault(asset) + entryMarket;
             }
             else if (entry.Quantity < 0)
             {
@@ -316,7 +338,7 @@ internal sealed class InvestmentLedger
             }
             else if (entry.Quantity > 0)
             {
-                var added = this.AddedCost(transaction, entryMarket, costGiven, transferred?.GetValueOrDefault(asset, entryMarket) ?? entryMarket);
+                var added = this.AddedCost(transaction, entryMarket, costGiven, brought?.GetValueOrDefault(asset, entryMarket) ?? (dust ? 0 : entryMarket));
 
                 cost[asset] += added;
                 costMoved += added;
@@ -329,6 +351,41 @@ internal sealed class InvestmentLedger
             this.transferredCosts[transaction.Id] = taken;
 
         return new BookedEntries(market, costMoved);
+    }
+
+    /// <summary>
+    /// The cost a paired transfer out took, by asset, for its transfer in to bring. What it took of assets the transfer
+    /// in does not receive goes to the received assets it did not give, by their value of the day, or evenly where none
+    /// has a price.
+    /// </summary>
+    private Dictionary<int, decimal> Brought(HistoryTransaction transferIn, Dictionary<int, decimal> transferred)
+    {
+        var received = transferIn.Entries
+            .Where(static entry => entry.Quantity > 0)
+            .Select(entry => this.assetIndex[entry.AssetId])
+            .Distinct()
+            .ToList();
+        var given = transferred
+            .Where(pair => !received.Contains(pair.Key))
+            .Sum(static pair => pair.Value);
+        var taking = received.FindAll(asset => !transferred.ContainsKey(asset));
+
+        if (taking.Count == 0)
+            return transferred;
+
+        var markets = taking.ToDictionary(
+            static asset => asset,
+            asset => transferIn.Entries
+                .Where(entry => this.assetIndex[entry.AssetId] == asset)
+                .Sum(entry => entry.Quantity * (this.czkPrices[asset] ?? 0)));
+        var total = markets.Values.Sum();
+
+        var brought = new Dictionary<int, decimal>(transferred);
+
+        foreach (var (asset, assetMarket) in markets)
+            brought[asset] = total > 0 ? given * assetMarket / total : given / taking.Count;
+
+        return brought;
     }
 
     /// <summary>

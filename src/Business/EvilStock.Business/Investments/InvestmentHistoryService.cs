@@ -74,6 +74,7 @@ internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, T
                 transaction.Day,
                 transaction.Kind,
                 transaction.TransferOutTransactionId,
+                transaction.Confirmed,
                 transaction.Entries
                     .Select(static entry => new HistoryEntry(entry.AssetId, entry.Quantity))
                     .ToList()))

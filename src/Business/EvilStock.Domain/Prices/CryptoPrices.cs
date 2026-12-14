@@ -12,6 +12,7 @@ public static class CryptoPrices
         ["AVAX"] = "AVAX-USD",
         ["BNB"] = "BNB-USD",
         ["BTC"] = "BTC-USD",
+        ["COAI"] = "COAI38489-USD",
         ["DOGE"] = "DOGE-USD",
         ["DOT"] = "DOT-USD",
         ["ETH"] = "ETH-USD",
@@ -31,6 +32,7 @@ public static class CryptoPrices
         ["TRX"] = "TRX-USD",
         ["VET"] = "VET-USD",
         ["WAXL"] = "AXL17799-USD",
+        ["WEPE"] = "WEPE-USD",
         ["XRP"] = "XRP-USD",
     };
 

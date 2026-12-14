@@ -16,6 +16,8 @@ public class InvestmentHistoryTests
 
     private static readonly Guid Coin = Guid.CreateVersion7();
 
+    private static readonly Guid Token = Guid.CreateVersion7();
+
     private static readonly Guid Source = Guid.CreateVersion7();
 
     private static readonly Guid Target = Guid.CreateVersion7();
@@ -27,6 +29,7 @@ public class InvestmentHistoryTests
         new(Fund, AssetKind.Fund, Czk, "FUND"),
         new(EuroFund, AssetKind.Fund, Eur, "EUROFUND"),
         new(Coin, AssetKind.Crypto, Czk, "COIN"),
+        new(Token, AssetKind.Crypto, Czk, "TOKEN"),
     ];
 
     [Test]
@@ -358,6 +361,100 @@ public class InvestmentHistoryTests
         }
     }
 
+    [TestCase("0.99", 0, 0)]
+    [TestCase("1", 1, 1)]
+    public void AnUnpairedTransferInOfCoinsWorthLessThanAKorunaIsDust(decimal value, decimal deposits, int reported)
+    {
+        var history = Calculate(
+            [Price(Coin, "2026-01-06", value)],
+            [Transaction(Target, "2026-01-06", TransactionKind.TransferIn, (Coin, 1))],
+            [Target],
+            from: null,
+            to: "2026-01-06");
+
+        var last = history.Days[^1];
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That((last.Value, last.Deposits, last.Invested), Is.EqualTo((value, deposits, deposits)), "dust is held, but neither deposited nor invested");
+            Assert.That(history.UnpairedTransfers, Has.Count.EqualTo(reported), "dust is no unpaired transfer");
+        }
+    }
+
+    [Test]
+    public void APairedTransferOfCoinsWorthLessThanAKorunaStaysATransfer()
+    {
+        var history = Calculate(
+            [Price(Coin, "2026-01-06", 0.5m)],
+            [Transaction(Source, "2026-01-05", TransactionKind.Reward, (Coin, 1)), .. Transfer("2026-01-06", Coin, 1)],
+            [Target],
+            from: null,
+            to: "2026-01-06");
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(history.Days[^1].Deposits, Is.Zero, "a paired transfer is no deposit");
+            Assert.That(history.Days[^1].Invested, Is.Zero, "the coins bring the cost of the reward");
+        }
+    }
+
+    [Test]
+    public void ATransferPairedWithAnotherAssetIsAnExchangeThatPassesOnTheCost()
+    {
+        HistoryPrice[] prices = [Price(Coin, "2026-01-05", 100), Price(Coin, "2026-01-06", 120), Price(Token, "2026-01-06", 4)];
+        var transferOut = Transaction(Source, "2026-01-06", TransactionKind.TransferOut, (Coin, -10));
+        var transferIn = Transaction(Target, "2026-01-06", TransactionKind.TransferIn, (Token, 290)) with { TransferOutTransactionId = transferOut.Id };
+        HistoryTransaction[] transactions =
+        [
+            Deposit(Source, "2026-01-05", 1000),
+            Transaction(Source, "2026-01-05", TransactionKind.Buy, (Czk, -1000), (Coin, 10)),
+            transferOut,
+            transferIn,
+        ];
+
+        var both = Calculate(prices, transactions, [Source, Target], from: null, to: "2026-01-06").Days[^1];
+        var target = Calculate(prices, transactions, [Target], from: null, to: "2026-01-06").Days[^1];
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That((both.Value, both.Deposits, both.Withdrawals, both.Invested), Is.EqualTo((1160m, 1000m, 0m, 1000m)), "an exchange within the selection is no flow");
+            Assert.That((target.Value, target.Deposits, target.Invested), Is.EqualTo((1160m, 0m, 1000m)), "the tokens carry the cost of the coins given for them");
+        }
+    }
+
+    [Test]
+    public void ATransferPairedWithCashPassesItsValueOnAsTheCost()
+    {
+        var transferOut = Transaction(Source, "2026-01-06", TransactionKind.TransferOut, (Czk, -900));
+        var transferIn = Transaction(Source, "2026-01-06", TransactionKind.TransferIn, (Coin, 10)) with { TransferOutTransactionId = transferOut.Id };
+
+        var history = Calculate([Price(Coin, "2026-01-06", 100)], [Deposit(Source, "2026-01-06", 900), transferOut, transferIn], [Source], from: null, to: "2026-01-06");
+
+        var last = history.Days[^1];
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That((last.Value, last.Deposits, last.Invested, last.Profit), Is.EqualTo((1000m, 900m, 900m, 100m)), "the coins cost the cash paid");
+            Assert.That(history.UnpairedTransfers, Is.Empty);
+        }
+    }
+
+    [Test]
+    public void AConfirmedTransferCountsAsBeforeButIsNotReported()
+    {
+        HistoryPrice[] prices = [Price(Fund, "2026-01-06", 110)];
+        var unpaired = Transaction(Target, "2026-01-06", TransactionKind.TransferIn, (Fund, 10));
+
+        var reported = Calculate(prices, [unpaired], [Target], from: null, to: "2026-01-06");
+        var confirmed = Calculate(prices, [unpaired with { Confirmed = true }], [Target], from: null, to: "2026-01-06");
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(confirmed.Days, Is.EqualTo(reported.Days));
+            Assert.That(confirmed.UnpairedTransfers, Is.Empty);
+        }
+    }
+
     [Test]
     public void ASaleListedBeforeATransferInOfTheSameDayTakesTheTransferredCost()
     {
@@ -498,6 +595,7 @@ public class InvestmentHistoryTests
             DateOnly.Parse(day, CultureInfo.InvariantCulture),
             kind,
             TransferOutTransactionId: null,
+            Confirmed: false,
             [.. entries.Select(static entry => new HistoryEntry(entry.AssetId, entry.Quantity))]);
     }
 

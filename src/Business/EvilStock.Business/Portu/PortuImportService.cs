@@ -305,6 +305,7 @@ internal sealed class PortuImportService(
     {
         // A Portu transfer moves one asset.
         var transfers = await pairing.Unpaired()
+            .Where(static transaction => !transaction.Confirmed)
             .OrderBy(static transaction => transaction.Day)
             .ThenBy(static transaction => transaction.Id)
             .Select(static transaction => new UnpairedTransferItem
