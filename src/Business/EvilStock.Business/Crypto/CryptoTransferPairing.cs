@@ -58,7 +58,10 @@ internal sealed class CryptoTransferPairing(ApplicationDbContext dbContext)
                 || (transaction.Kind == TransactionKind.TransferOut && !dbContext.Transactions.Any(other => other.TransferOutTransactionId == transaction.Id)));
     }
 
-    private static string? TransactionId(string? content)
+    /// <summary>
+    /// The blockchain transaction of a Trezor export row.
+    /// </summary>
+    internal static string? TransactionId(string? content)
     {
         if (content is null)
             return null;

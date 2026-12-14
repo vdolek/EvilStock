@@ -114,6 +114,12 @@ internal sealed class InvestmentLedger
 
     public List<Guid> UnpairedTransfers { get; } = [];
 
+    /// <summary>
+    /// The value of the day of each selected transfer without its other side, confirmed or not; none where an asset
+    /// had no price.
+    /// </summary>
+    public Dictionary<Guid, decimal?> TransferValues { get; } = [];
+
     public IReadOnlyList<Guid> AssetsWithoutPrice => [.. this.withoutPrice.Select(asset => this.assets[asset].Id)];
 
     /// <summary>
@@ -235,6 +241,9 @@ internal sealed class InvestmentLedger
         };
         var transfer = transaction.Kind is TransactionKind.TransferOut or TransactionKind.TransferIn;
 
+        if (transfer && otherPortfolioId is null)
+            this.TransferValues[transaction.Id] = this.Priced(transaction) ? market : null;
+
         if (transfer && otherPortfolioId is null && inRange && !transaction.Confirmed)
             this.UnpairedTransfers.Add(transaction.Id);
 
@@ -274,6 +283,11 @@ internal sealed class InvestmentLedger
             quantity[this.assetIndex[entry.AssetId]] += entry.Quantity;
 
         return new Flows(0, 0);
+    }
+
+    private bool Priced(HistoryTransaction transaction)
+    {
+        return transaction.Entries.All(entry => this.czkPrices[this.assetIndex[entry.AssetId]] is not null);
     }
 
     /// <summary>

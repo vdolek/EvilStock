@@ -21,6 +21,21 @@ public sealed record ConfirmedTransferItem
     public required string Symbol { get; init; }
 
     /// <summary>
+    /// The quantity of the asset moved.
+    /// </summary>
+    public required decimal Quantity { get; init; }
+
+    /// <summary>
+    /// The value of the day in CZK; none without a price or for an exchange.
+    /// </summary>
+    public decimal? Value { get; init; }
+
+    /// <summary>
+    /// The transaction in a blockchain explorer, where the source knows it.
+    /// </summary>
+    public string? ExplorerUrl { get; init; }
+
+    /// <summary>
     /// For an exchange, the coin on its other side; none for a deposit or a withdrawal.
     /// </summary>
     public string? ExchangedFor { get; init; }

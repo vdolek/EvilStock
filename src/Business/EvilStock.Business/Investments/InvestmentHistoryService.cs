@@ -1,7 +1,9 @@
 using EvilBrains.EvilStock.Api.Contract.Investments;
+using EvilBrains.EvilStock.Business.Crypto;
 using EvilBrains.EvilStock.Data;
 using EvilBrains.EvilStock.Domain.Investments;
 using EvilBrains.EvilStock.Domain.Portu;
+using EvilBrains.EvilStock.Domain.Trezor;
 using Microsoft.EntityFrameworkCore;
 
 namespace EvilBrains.EvilStock.Business.Investments;
@@ -45,8 +47,8 @@ internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, T
                     .OrderBy(static asset => asset.Symbol, StringComparer.Ordinal)
                     .ThenBy(static asset => asset.Portfolio, StringComparer.Ordinal),
             ],
-            UnpairedTransfers = await this.ListUnpairedTransfers(history.UnpairedTransfers, token),
-            ConfirmedTransfers = await this.ListConfirmedTransfers(selection, lastDay, token),
+            UnpairedTransfers = await this.ListUnpairedTransfers(history.UnpairedTransfers, history.TransferValues, token),
+            ConfirmedTransfers = await this.ListConfirmedTransfers(selection, lastDay, history.TransferValues, token),
             PricesAsOf = pricesAsOf,
         };
     }
@@ -145,7 +147,7 @@ internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, T
         return uploaded.TryGetValue(portfolio.AccountId, out var day) ? day : null;
     }
 
-    private async Task<List<OpenTransferItem>> ListUnpairedTransfers(IReadOnlyList<Guid> transactionIds, CancellationToken token)
+    private async Task<List<OpenTransferItem>> ListUnpairedTransfers(IReadOnlyList<Guid> transactionIds, IReadOnlyDictionary<Guid, decimal?> values, CancellationToken token)
     {
         // A transfer moves one asset.
         var transfers = await dbContext.Transactions
@@ -160,9 +162,11 @@ internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, T
                     Portfolio = transaction.Portfolio!.Name,
                     Kind = transaction.Kind,
                     Symbol = transaction.Entries.Min(static entry => entry.Asset!.Symbol) ?? "",
+                    Quantity = transaction.Entries.Sum(static entry => Math.Abs(entry.Quantity)),
                     Counterparty = transaction.Note,
                     ExchangeCandidates = Array.Empty<ExchangeCandidateItem>(),
                 },
+                transaction.RawRecord!.ImportRun!.Source == DataSource.Trezor ? transaction.RawRecord.Content : null,
                 transaction.Portfolio.AccountId,
                 transaction.Entries.Count == 1 && transaction.Entries.All(static entry => entry.Asset!.Kind == AssetKind.Crypto)
                     ? transaction.Entries.Select(static entry => (Guid?)entry.AssetId).FirstOrDefault()
@@ -174,7 +178,7 @@ internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, T
             .FindAll(candidate => transactionIds.Contains(candidate.Item.TransactionId));
 
         // The note is the type of the row, which names the counterparty.
-        return transfers.ConvertAll(transfer => Settled(transfer, candidates));
+        return transfers.ConvertAll(transfer => Settled(transfer, candidates, values));
     }
 
     /// <summary>
@@ -215,10 +219,12 @@ internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, T
             .ToListAsync(token);
     }
 
-    private static OpenTransferItem Settled(OpenTransfer transfer, List<ExchangeCandidate> candidates)
+    private static OpenTransferItem Settled(OpenTransfer transfer, List<ExchangeCandidate> candidates, IReadOnlyDictionary<Guid, decimal?> values)
     {
         return transfer.Item with
         {
+            Value = TransferValue(values, transfer.Item.TransactionId),
+            ExplorerUrl = ExplorerUrl(transfer.Item.Symbol, transfer.TrezorContent),
             Counterparty = PortuCsv.CounterpartyOrDefault(transfer.Item.Counterparty ?? ""),
             ExchangeCandidates = ExchangeCandidates(transfer, candidates),
         };
@@ -239,31 +245,61 @@ internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, T
         ];
     }
 
-    private async Task<List<ConfirmedTransferItem>> ListConfirmedTransfers(IReadOnlySet<Guid> selection, DateOnly lastDay, CancellationToken token)
+    private async Task<List<ConfirmedTransferItem>> ListConfirmedTransfers(
+        IReadOnlySet<Guid> selection,
+        DateOnly lastDay,
+        IReadOnlyDictionary<Guid, decimal?> values,
+        CancellationToken token)
     {
         // An exchange shows by its transfer out; a transfer in of one names the coin it was given for.
-        return await dbContext.Transactions
+        var transfers = await dbContext.Transactions
             .Where(transaction => transaction.Confirmed
                 && transaction.Day <= lastDay
                 && selection.Contains(transaction.PortfolioId)
                 && (transaction.TransferOutTransactionId == null || !selection.Contains(transaction.TransferOutTransaction!.PortfolioId)))
             .OrderBy(static transaction => transaction.Day)
             .ThenBy(static transaction => transaction.Id)
-            .Select(transaction => new ConfirmedTransferItem
-            {
-                TransactionId = transaction.Id,
-                Day = transaction.Day,
-                Portfolio = transaction.Portfolio!.Name,
-                Kind = transaction.Kind,
-                Symbol = transaction.Entries.Min(static entry => entry.Asset!.Symbol) ?? "",
-                ExchangedFor = transaction.Kind == TransactionKind.TransferIn
-                    ? transaction.TransferOutTransaction!.Entries.Min(static entry => entry.Asset!.Symbol)
-                    : dbContext.Transactions
-                        .Where(other => other.TransferOutTransactionId == transaction.Id)
-                        .SelectMany(static other => other.Entries)
-                        .Min(static entry => entry.Asset!.Symbol),
-            })
+            .Select(transaction => new ConfirmedTransfer(
+                new ConfirmedTransferItem
+                {
+                    TransactionId = transaction.Id,
+                    Day = transaction.Day,
+                    Portfolio = transaction.Portfolio!.Name,
+                    Kind = transaction.Kind,
+                    Symbol = transaction.Entries.Min(static entry => entry.Asset!.Symbol) ?? "",
+                    Quantity = transaction.Entries.Sum(static entry => Math.Abs(entry.Quantity)),
+                    ExchangedFor = transaction.Kind == TransactionKind.TransferIn
+                        ? transaction.TransferOutTransaction!.Entries.Min(static entry => entry.Asset!.Symbol)
+                        : dbContext.Transactions
+                            .Where(other => other.TransferOutTransactionId == transaction.Id)
+                            .SelectMany(static other => other.Entries)
+                            .Min(static entry => entry.Asset!.Symbol),
+                },
+                transaction.RawRecord!.ImportRun!.Source == DataSource.Trezor ? transaction.RawRecord.Content : null))
             .ToListAsync(token);
+
+        return transfers.ConvertAll(transfer => Detailed(transfer, values));
+    }
+
+    private static ConfirmedTransferItem Detailed(ConfirmedTransfer transfer, IReadOnlyDictionary<Guid, decimal?> values)
+    {
+        return transfer.Item with
+        {
+            Value = transfer.Item.ExchangedFor is null ? TransferValue(values, transfer.Item.TransactionId) : null,
+            ExplorerUrl = ExplorerUrl(transfer.Item.Symbol, transfer.TrezorContent),
+        };
+    }
+
+    private static decimal? TransferValue(IReadOnlyDictionary<Guid, decimal?> values, Guid transactionId)
+    {
+        return values.GetValueOrDefault(transactionId) is { } value ? Koruna(Math.Abs(value)) : null;
+    }
+
+    private static string? ExplorerUrl(string symbol, string? trezorContent)
+    {
+        return CryptoTransferPairing.TransactionId(trezorContent) is { } transactionId
+            ? BlockExplorer.TransactionUrl(symbol, transactionId)?.AbsoluteUri
+            : null;
     }
 
     private static InvestmentHistoryFailure? RangeFailure(DateOnly? from, DateOnly lastDay, DateOnly today)
@@ -326,9 +362,11 @@ internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, T
     private sealed record AccountUpload(Guid AccountId, DateTime Finished);
 
     /// <summary>
-    /// <c>AssetId</c> is the coin of a coin transfer.
+    /// <c>TrezorContent</c> is the row of a Trezor export; <c>AssetId</c> is the coin of a coin transfer.
     /// </summary>
-    private sealed record OpenTransfer(OpenTransferItem Item, Guid AccountId, Guid? AssetId);
+    private sealed record OpenTransfer(OpenTransferItem Item, string? TrezorContent, Guid AccountId, Guid? AssetId);
+
+    private sealed record ConfirmedTransfer(ConfirmedTransferItem Item, string? TrezorContent);
 
     private sealed record ExchangeCandidate(ExchangeCandidateItem Item, Guid AccountId, Guid AssetId);
 }

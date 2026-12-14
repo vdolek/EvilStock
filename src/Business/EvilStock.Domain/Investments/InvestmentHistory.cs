@@ -79,7 +79,7 @@ public static class InvestmentHistory
             moneyWeighted,
             longerThanYear && moneyWeighted is { } rate ? Math.Pow(1 + rate, 1 / years) - 1 : null);
 
-        return new History(days, period, ledger.AssetsWithoutPrice, ledger.UnpairedTransfers);
+        return new History(days, period, ledger.AssetsWithoutPrice, ledger.UnpairedTransfers, ledger.TransferValues);
     }
 
     /// <summary>
