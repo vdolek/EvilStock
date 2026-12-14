@@ -107,10 +107,13 @@ internal sealed class BnbSmartChainReader(INodeRealClient client, IOptions<Walle
             if (page.Transfers.Any(static transfer => transfer is null))
                 throw new FormatException("A list holds an empty transfer.");
 
-            listed += page.Transfers.Count;
+            if (!page.Transfers.All(IsValid))
+                throw new FormatException("A list holds a transfer of another shape.");
 
-            if (listed > MaxItems || !page.Transfers.All(IsValid))
-                throw new FormatException("A list is beyond range or holds a transfer of another shape.");
+            listed += page.Transfers.Count(NodeRealTransfers.IsKept);
+
+            if (listed > MaxItems)
+                throw new FormatException("A list is beyond range.");
 
             var blocks = page.Transfers
                 .Select(static transfer => (Transfer: transfer, Block: Block(transfer)))

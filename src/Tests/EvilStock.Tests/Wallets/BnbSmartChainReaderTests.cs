@@ -75,6 +75,21 @@ public class BnbSmartChainReaderTests
         Assert.That(async () => await new BnbSmartChainReader(client, Options).Read(Own, cursor: null, CancellationToken.None), Throws.TypeOf<FormatException>(), "a source that pages in a circle is broken");
     }
 
+    [Test]
+    public async Task ATokenOfAnotherContractDoesNotCountTowardTheLimitOfAList()
+    {
+        var client = new FakeNodeRealClient();
+        var spam = Enumerable.Range(0, 10_001)
+            .Select(static index => Received('b', 1_000_050) with { Category = NodeRealTransfers.Token, ContractAddress = Other, LogIndex = index })
+            .ToArray();
+
+        client.Add(NodeRealDirection.To, [Received('a', 1_000_100), .. spam]);
+
+        var read = await new BnbSmartChainReader(client, Options).Read(Own, cursor: null, CancellationToken.None);
+
+        Assert.That(read.Moves.Select(static move => move.TransactionId[2]), Is.EquivalentTo(['a']), "token spam fails no download");
+    }
+
     [TestCaseSource(nameof(OfAnotherShape))]
     public void ATransferOfAnotherShapeFailsTheRead(NodeRealTransfer transfer)
     {

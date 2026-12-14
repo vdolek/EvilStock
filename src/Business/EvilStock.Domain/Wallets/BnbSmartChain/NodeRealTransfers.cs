@@ -49,6 +49,15 @@ public static class NodeRealTransfers
         ];
     }
 
+    /// <summary>
+    /// Whether a transfer is booked: a transaction, a call or a token of a known contract.
+    /// </summary>
+    public static bool IsKept(NodeRealTransfer transfer)
+    {
+        return transfer.Category is External or Internal
+            || KnownTokens.TokenOrDefault(WalletNetwork.BnbSmartChain, transfer.ContractAddress ?? "") is not null;
+    }
+
     public static DateOnly Day(NodeRealTransfer transfer)
     {
         return PragueCalendar.Day(DateTimeOffset.FromUnixTimeSeconds(transfer.BlockTimeStamp));
