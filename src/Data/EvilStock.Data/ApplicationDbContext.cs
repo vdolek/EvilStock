@@ -21,6 +21,8 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
 
     public DbSet<Portfolio> Portfolios => this.Set<Portfolio>();
 
+    public DbSet<PortfolioTag> PortfolioTags => this.Set<PortfolioTag>();
+
     public DbSet<Price> Prices => this.Set<Price>();
 
     public DbSet<RawRecord> RawRecords => this.Set<RawRecord>();
@@ -28,6 +30,8 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<RefreshToken> RefreshTokens => this.Set<RefreshToken>();
 
     public DbSet<Split> Splits => this.Set<Split>();
+
+    public DbSet<Tag> Tags => this.Set<Tag>();
 
     public DbSet<Transaction> Transactions => this.Set<Transaction>();
 
