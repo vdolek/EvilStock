@@ -58,7 +58,7 @@ public class BitcoinBookingTests
     [Test]
     public void AnUnconfirmedTransactionWaits()
     {
-        var pending = new MempoolTransaction("d4", [new MempoolInput(Output(Other, 2_000))], [Output(OwnA, 1_000)], 1_000, new MempoolStatus(Confirmed: false, BlockTime: null));
+        var pending = new EsploraTransaction("d4", [new EsploraInput(Output(Other, 2_000))], [Output(OwnA, 1_000)], 1_000, new EsploraStatus(Confirmed: false, BlockTime: null));
 
         Assert.That(BitcoinBooking.Book([pending], Own), Is.Empty);
     }
@@ -84,13 +84,13 @@ public class BitcoinBookingTests
         Assert.That(chainKeys, Is.EquivalentTo(exportKeys), "the chain and the export book a transaction once");
     }
 
-    private static MempoolTransaction Transaction(string txid, MempoolOutput[] inputs, MempoolOutput[] outputs, long fee)
+    private static EsploraTransaction Transaction(string txid, EsploraOutput[] inputs, EsploraOutput[] outputs, long fee)
     {
-        return new MempoolTransaction(txid, [.. inputs.Select(static output => new MempoolInput(output))], outputs, fee, new MempoolStatus(Confirmed: true, BlockTime));
+        return new EsploraTransaction(txid, [.. inputs.Select(static output => new EsploraInput(output))], outputs, fee, new EsploraStatus(Confirmed: true, BlockTime));
     }
 
-    private static MempoolOutput Output(string address, long value)
+    private static EsploraOutput Output(string address, long value)
     {
-        return new MempoolOutput(value, address);
+        return new EsploraOutput(value, address);
     }
 }

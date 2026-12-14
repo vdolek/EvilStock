@@ -29,7 +29,7 @@ public class BitcoinReaderTests
         var account = WalletAddressFormat.BitcoinAccountKey(Zpub);
         var first = WalletAddressFormat.BitcoinAddress(account, change: false, 0);
         var late = WalletAddressFormat.BitcoinAddress(account, change: false, 19);
-        var client = new FakeMempoolClient();
+        var client = new FakeEsploraClient();
 
         client.Receive(first, Receipt1, 10_000_000);
         client.Receive(late, Receipt2, 5_000_000);
@@ -54,7 +54,7 @@ public class BitcoinReaderTests
     {
         var account = WalletAddressFormat.BitcoinAccountKey(Zpub);
         var first = WalletAddressFormat.BitcoinAddress(account, change: false, 0);
-        var client = new FakeMempoolClient();
+        var client = new FakeEsploraClient();
 
         client.Receive(first, Receipt1, 10_000_000);
         client.Receive(first, Receipt2, 10_000_000);
@@ -70,7 +70,7 @@ public class BitcoinReaderTests
     {
         var account = WalletAddressFormat.BitcoinAccountKey(Zpub);
         var first = WalletAddressFormat.BitcoinAddress(account, change: false, 0);
-        var client = new FakeMempoolClient { Hidden = 1 };
+        var client = new FakeEsploraClient { Hidden = 1 };
 
         client.Receive(first, Receipt1, 10_000_000);
         client.Receive(first, Receipt2, 10_000_000);
@@ -78,9 +78,9 @@ public class BitcoinReaderTests
         Assert.That(async () => await new BitcoinReader(client).Read(Zpub, cursor: null, CancellationToken.None), Throws.TypeOf<FormatException>(), "a download never books part of an address and moves on");
     }
 
-    private sealed class FakeMempoolClient : IMempoolClient
+    private sealed class FakeEsploraClient : IEsploraClient
     {
-        private readonly Dictionary<string, List<MempoolTransaction>> transactions = [with(StringComparer.Ordinal)];
+        private readonly Dictionary<string, List<EsploraTransaction>> transactions = [with(StringComparer.Ordinal)];
 
         public List<string> Derived { get; } = [];
 
@@ -91,12 +91,12 @@ public class BitcoinReaderTests
 
         public void Receive(string address, string txid, long value)
         {
-            var transaction = new MempoolTransaction(
+            var transaction = new EsploraTransaction(
                 txid,
-                [new MempoolInput(new MempoolOutput(value + 1_000, Other))],
-                [new MempoolOutput(value, address)],
+                [new EsploraInput(new EsploraOutput(value + 1_000, Other))],
+                [new EsploraOutput(value, address)],
                 1_000,
-                new MempoolStatus(Confirmed: true, BlockTime));
+                new EsploraStatus(Confirmed: true, BlockTime));
 
             if (!this.transactions.TryGetValue(address, out var list))
             {
@@ -107,17 +107,17 @@ public class BitcoinReaderTests
             list.Insert(0, transaction);
         }
 
-        public Task<MempoolAddress> GetAddress(string address, CancellationToken token)
+        public Task<EsploraAddress> GetAddress(string address, CancellationToken token)
         {
             this.Derived.Add(address);
 
             var list = this.transactions.GetValueOrDefault(address) ?? [];
             var funded = list.Sum(static transaction => transaction.Vout.Sum(static output => output.Value));
 
-            return Task.FromResult(new MempoolAddress(new MempoolStats(funded, 0, list.Count)));
+            return Task.FromResult(new EsploraAddress(new EsploraStats(funded, 0, list.Count)));
         }
 
-        public Task<List<MempoolTransaction>> ListTransactions(string address, string? afterTxid, CancellationToken token)
+        public Task<List<EsploraTransaction>> ListTransactions(string address, string? afterTxid, CancellationToken token)
         {
             var list = this.transactions.GetValueOrDefault(address) ?? [];
             var start = afterTxid is null ? 0 : list.FindIndex(transaction => string.Equals(transaction.Txid, afterTxid, StringComparison.Ordinal)) + 1;
