@@ -17,6 +17,11 @@ public sealed record InvestmentHistoryItem
     public required IReadOnlyList<InvestmentPortfolioItem> Portfolios { get; init; }
 
     /// <summary>
+    /// The requested tags by name, then the portfolios without a tag when requested; none for a selection of portfolios.
+    /// </summary>
+    public required IReadOnlyList<InvestmentTagItem> Tags { get; init; }
+
+    /// <summary>
     /// What the selection held in the range with no price to value it, by symbol and portfolio.
     /// </summary>
     public required IReadOnlyList<AssetWithoutPriceItem> AssetsWithoutPrice { get; init; }

@@ -413,7 +413,7 @@
         "tags": [
           "InvestmentHistory"
         ],
-        "summary": "Every portfolio without portfolioIds, from the selection's first transaction without\nfrom, to today without to.",
+        "summary": "The portfolios of the tagIds and, with untagged, those without a tag, each\nonce, with a row a tag; else the portfolioIds, every portfolio without any. From the\nselection's first transaction without from, to today without to.",
         "operationId": "GetInvestmentHistory",
         "parameters": [
           {
@@ -425,6 +425,24 @@
                 "type": "string",
                 "format": "uuid"
               }
+            }
+          },
+          {
+            "name": "tagIds",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
+          {
+            "name": "untagged",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
             }
           },
           {
@@ -1995,6 +2013,7 @@
           "period",
           "total",
           "portfolios",
+          "tags",
           "assetsWithoutPrice",
           "unpairedTransfers",
           "confirmedTransfers"
@@ -2020,6 +2039,13 @@
               "$ref": "#/components/schemas/InvestmentPortfolioItem"
             },
             "description": "By platform, account and name."
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InvestmentTagItem"
+            },
+            "description": "The requested tags by name, then the portfolios without a tag when requested; none for a selection of portfolios."
           },
           "assetsWithoutPrice": {
             "type": "array",
@@ -2177,6 +2203,66 @@
           }
         },
         "description": "One portfolio of the selection at the last day, in CZK."
+      },
+      "InvestmentTagItem": {
+        "required": [
+          "value",
+          "invested",
+          "profit",
+          "timeWeightedReturn",
+          "timeWeightedReturnAnnual"
+        ],
+        "type": "object",
+        "properties": {
+          "tagId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "value": {
+            "type": "number",
+            "format": "double"
+          },
+          "invested": {
+            "type": "number",
+            "format": "double"
+          },
+          "profit": {
+            "type": "number",
+            "description": "Since the first transaction of the tag's portfolios.",
+            "format": "double"
+          },
+          "timeWeightedReturn": {
+            "type": "number",
+            "description": "Of the range, as a fraction.",
+            "format": "double"
+          },
+          "timeWeightedReturnAnnual": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "Of the range, for a range longer than a year.",
+            "format": "double"
+          },
+          "dataAsOf": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The oldest data day of the tag's portfolios; none when none has one.",
+            "format": "date"
+          }
+        },
+        "description": "All portfolios of one tag together at the last day, in CZK; the portfolios without a tag have no tag id and name."
       },
       "LoginRequest": {
         "required": [

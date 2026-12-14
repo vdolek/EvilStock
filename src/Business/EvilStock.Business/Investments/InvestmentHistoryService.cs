@@ -12,7 +12,13 @@ internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, T
 {
     public static readonly DateOnly FirstDay = new(2000, 1, 1);
 
-    public async Task<InvestmentHistoryResult> GetInvestmentHistory(IReadOnlyList<Guid>? portfolioIds, DateOnly? from, DateOnly? to, CancellationToken token)
+    public async Task<InvestmentHistoryResult> GetInvestmentHistory(
+        IReadOnlyList<Guid>? portfolioIds,
+        IReadOnlyList<Guid>? tagIds,
+        bool untagged,
+        DateOnly? from,
+        DateOnly? to,
+        CancellationToken token)
     {
         var today = PragueCalendar.Today(clock);
         var lastDay = to ?? today;
@@ -20,11 +26,13 @@ internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, T
         if (RangeFailure(from, lastDay, today) is { } failure)
             return failure;
 
-        var selection = portfolioIds is { Count: > 0 }
-            ? [.. portfolioIds]
-            : await dbContext.Portfolios
-                .Select(static portfolio => portfolio.Id)
-                .ToHashSetAsync(token);
+        var byTags = tagIds is { Count: > 0 } || untagged;
+
+        if (byTags && portfolioIds is { Count: > 0 })
+            return InvestmentHistoryFailure.MixedSelection;
+
+        var groups = byTags ? await this.ListTagGroups(tagIds ?? [], untagged, token) : [];
+        var selection = byTags ? Union(groups) : await this.SelectPortfolios(portfolioIds, token);
 
         var inputs = await this.LoadInputs(lastDay, token);
         var history = inputs.Calculate(selection, from, lastDay);
@@ -41,6 +49,7 @@ internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, T
             Period = PeriodItem(history.Period),
             Total = PeriodItem(total.Period),
             Portfolios = rows.Portfolios,
+            Tags = groups.ConvertAll(group => TagRow(inputs, group, rows.Portfolios, history.Period.From, lastDay)),
             AssetsWithoutPrice =
             [
                 .. rows.AssetsWithoutPrice
@@ -50,6 +59,75 @@ internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, T
             UnpairedTransfers = await this.ListUnpairedTransfers(history.UnpairedTransfers, history.TransferValues, token),
             ConfirmedTransfers = await this.ListConfirmedTransfers(selection, lastDay, history.TransferValues, token),
             PricesAsOf = pricesAsOf,
+        };
+    }
+
+    private async Task<HashSet<Guid>> SelectPortfolios(IReadOnlyList<Guid>? portfolioIds, CancellationToken token)
+    {
+        return portfolioIds is { Count: > 0 }
+            ? [.. portfolioIds]
+            : await dbContext.Portfolios
+                .Select(static portfolio => portfolio.Id)
+                .ToHashSetAsync(token);
+    }
+
+    /// <summary>
+    /// The known requested tags by name with their portfolios, then the portfolios without a tag when requested.
+    /// </summary>
+    private async Task<List<TagGroup>> ListTagGroups(IReadOnlyList<Guid> tagIds, bool untagged, CancellationToken token)
+    {
+        var groups = await dbContext.Tags
+            .Where(tag => tagIds.Contains(tag.Id))
+            .OrderBy(static tag => tag.Name)
+            .Select(static tag => new TagGroup(
+                tag.Id,
+                tag.Name,
+                tag.Portfolios
+                    .OrderBy(static portfolioTag => portfolioTag.PortfolioId)
+                    .Select(static portfolioTag => portfolioTag.PortfolioId)
+                    .ToList()))
+            .ToListAsync(token);
+
+        if (!untagged)
+            return groups;
+
+        var portfolioIds = await dbContext.Portfolios
+            .Where(portfolio => !dbContext.PortfolioTags.Any(portfolioTag => portfolioTag.PortfolioId == portfolio.Id))
+            .Select(static portfolio => portfolio.Id)
+            .ToListAsync(token);
+
+        groups.Add(new TagGroup(TagId: null, Name: null, portfolioIds));
+
+        return groups;
+    }
+
+    private static HashSet<Guid> Union(List<TagGroup> groups)
+    {
+        return [.. groups.SelectMany(static group => group.PortfolioIds)];
+    }
+
+    /// <summary>
+    /// The tag's portfolios together: their state at the last day, their return from <paramref name="firstDay"/>, and
+    /// the oldest data day of the <paramref name="portfolios"/> rows among them.
+    /// </summary>
+    private static InvestmentTagItem TagRow(HistoryInputs inputs, TagGroup group, List<InvestmentPortfolioItem> portfolios, DateOnly firstDay, DateOnly lastDay)
+    {
+        var members = group.PortfolioIds.ToHashSet();
+        var period = inputs.Calculate(members, firstDay, lastDay);
+        var last = period.Days[^1];
+
+        return new InvestmentTagItem
+        {
+            TagId = group.TagId,
+            Name = group.Name,
+            Value = Koruna(last.Value),
+            Invested = Koruna(last.Invested),
+            Profit = Koruna(last.Profit),
+            TimeWeightedReturn = period.Period.TimeWeightedReturn,
+            TimeWeightedReturnAnnual = period.Period.TimeWeightedReturnAnnual,
+            DataAsOf = portfolios
+                .Where(portfolio => members.Contains(portfolio.PortfolioId))
+                .Min(static portfolio => portfolio.DataAsOf),
         };
     }
 
@@ -354,6 +432,8 @@ internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, T
             return InvestmentHistory.Calculate(this.Assets, this.Prices, this.Transactions, portfolioIds, from, to);
         }
     }
+
+    private sealed record TagGroup(Guid? TagId, string? Name, List<Guid> PortfolioIds);
 
     private sealed record PortfolioRows(List<InvestmentPortfolioItem> Portfolios, List<AssetWithoutPriceItem> AssetsWithoutPrice);
 
