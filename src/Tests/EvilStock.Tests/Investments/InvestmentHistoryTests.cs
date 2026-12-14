@@ -278,6 +278,25 @@ public class InvestmentHistoryTests
     }
 
     [Test]
+    public void AVestingOnAWeekendIsADepositAtTheLastKnownPrice()
+    {
+        var history = Calculate(
+            [Price(Fund, "2026-01-09", 100), Price(Fund, "2026-01-12", 110)],
+            [Transaction(Source, "2026-01-10", TransactionKind.Vesting, (Fund, 10))],
+            [Source],
+            from: null,
+            to: "2026-01-12");
+
+        var last = history.Days[^1];
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(history.Days[0].Deposits, Is.EqualTo(1000m), "Friday's close prices the Saturday vesting");
+            Assert.That((last.Value, last.Deposits, last.Invested, last.Profit), Is.EqualTo((1100m, 1000m, 1000m, 100m)));
+        }
+    }
+
+    [Test]
     public void AnExchangeListedBeforeTheBuyOfItsDayPassesOnTheCostWithoutFlow()
     {
         HistoryPrice[] prices = [Price(Fund, "2026-01-05", 100), Price(Coin, "2026-01-05", 300), Price(Coin, "2026-01-06", 360)];

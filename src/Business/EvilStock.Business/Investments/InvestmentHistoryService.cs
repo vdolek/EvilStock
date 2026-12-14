@@ -125,13 +125,24 @@ internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, T
                 Profit = Koruna(last.Profit),
                 TimeWeightedReturn = period.Period.TimeWeightedReturn,
                 TimeWeightedReturnAnnual = period.Period.TimeWeightedReturnAnnual,
-                DataAsOf = uploaded.TryGetValue(portfolio.AccountId, out var day) ? day : null,
+                DataAsOf = this.DataAsOf(portfolio, uploaded),
             });
 
             rows.AssetsWithoutPrice.AddRange(period.AssetsWithoutPrice.Select(assetId => new AssetWithoutPriceItem { Symbol = symbols[assetId], Portfolio = portfolio.Name }));
         }
 
         return rows;
+    }
+
+    /// <summary>
+    /// The day of the account's last upload; an account the user enters by hand is current.
+    /// </summary>
+    private DateOnly? DataAsOf(SelectedPortfolio portfolio, Dictionary<Guid, DateOnly> uploaded)
+    {
+        if (portfolio.Platform == Platform.Ibi)
+            return PragueCalendar.Today(clock);
+
+        return uploaded.TryGetValue(portfolio.AccountId, out var day) ? day : null;
     }
 
     private async Task<List<OpenTransferItem>> ListUnpairedTransfers(IReadOnlyList<Guid> transactionIds, CancellationToken token)

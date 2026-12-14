@@ -29,4 +29,9 @@ public enum TransactionKind
     Reward = 13,
 
     Exchange = 14,
+
+    /// <summary>
+    /// Employee shares released to the holder; a deposit of the shares at their value of the day.
+    /// </summary>
+    Vesting = 15,
 }

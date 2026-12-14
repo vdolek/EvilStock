@@ -642,6 +642,266 @@
         }
       }
     },
+    "/api/accounts/{accountId}/share-entries": {
+      "get": {
+        "tags": [
+          "ShareEntries"
+        ],
+        "summary": "The employee shares entered into the IBI account, newest first, and the shares held.",
+        "operationId": "ListShareEntries",
+        "parameters": [
+          {
+            "name": "accountId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShareEntriesItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/accounts/{accountId}/share-vestings": {
+      "post": {
+        "tags": [
+          "ShareEntries"
+        ],
+        "summary": "Adds the shares released on a day; the account may hold at most a million shares.",
+        "operationId": "CreateShareVesting",
+        "parameters": [
+          {
+            "name": "accountId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShareVestingCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShareEntryItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/accounts/{accountId}/share-sales": {
+      "post": {
+        "tags": [
+          "ShareEntries"
+        ],
+        "summary": "Adds a sale of shares and the withdrawal of its proceeds less the fee; it may not leave fewer than no shares\nheld at the end of any day.",
+        "operationId": "CreateShareSale",
+        "parameters": [
+          {
+            "name": "accountId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShareSaleCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShareEntryItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/accounts/{accountId}/share-entries/{entryId}": {
+      "delete": {
+        "tags": [
+          "ShareEntries"
+        ],
+        "summary": "Deletes a vesting, or a sale whole; it may not leave fewer than no shares held at the end of any day.",
+        "operationId": "DeleteShareEntry",
+        "parameters": [
+          {
+            "name": "accountId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "entryId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/trading212-downloads": {
       "get": {
         "tags": [
@@ -1801,6 +2061,131 @@
           }
         }
       },
+      "ShareEntriesItem": {
+        "required": [
+          "held",
+          "entries"
+        ],
+        "type": "object",
+        "properties": {
+          "held": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShareEntryItem"
+            }
+          }
+        },
+        "description": "The employee shares of an account: the entries newest first and the shares held after the last of them."
+      },
+      "ShareEntryItem": {
+        "required": [
+          "id",
+          "day",
+          "kind",
+          "quantity"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "day": {
+            "type": "string",
+            "format": "date"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ShareEntryKind"
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pricePerShare": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "Of a sale, in US dollars.",
+            "format": "double"
+          },
+          "fee": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "Of a sale, in US dollars.",
+            "format": "double"
+          }
+        },
+        "description": "A vesting or a sale the user entered."
+      },
+      "ShareEntryKind": {
+        "enum": [
+          "Vesting",
+          "Sale"
+        ]
+      },
+      "ShareSaleCreate": {
+        "required": [
+          "day",
+          "quantity",
+          "pricePerShare",
+          "fee"
+        ],
+        "type": "object",
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date"
+          },
+          "quantity": {
+            "maximum": 1000000,
+            "minimum": 1,
+            "type": "integer",
+            "format": "int32"
+          },
+          "pricePerShare": {
+            "maximum": 1000000,
+            "exclusiveMinimum": 0,
+            "type": "number",
+            "description": "In US dollars.",
+            "format": "double"
+          },
+          "fee": {
+            "maximum": 1000000,
+            "minimum": 0,
+            "type": "number",
+            "description": "In US dollars, less than the proceeds.",
+            "format": "double"
+          }
+        },
+        "description": "Employee shares sold on a day; the proceeds less the fee leave the account."
+      },
+      "ShareVestingCreate": {
+        "required": [
+          "day",
+          "quantity"
+        ],
+        "type": "object",
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date"
+          },
+          "quantity": {
+            "maximum": 1000000,
+            "minimum": 1,
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "description": "Employee shares released on a day."
+      },
       "SignedInUser": {
         "required": [
           "email",
@@ -1868,7 +2253,8 @@
           "Interest",
           "StockSplit",
           "Reward",
-          "Exchange"
+          "Exchange",
+          "Vesting"
         ]
       },
       "TransferExchange": {
@@ -2060,6 +2446,9 @@
     },
     {
       "name": "RevolutImports"
+    },
+    {
+      "name": "ShareEntries"
     },
     {
       "name": "Trading212Downloads"

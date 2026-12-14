@@ -12,6 +12,7 @@ using EvilBrains.EvilStock.Business.Prices;
 using EvilBrains.EvilStock.Business.Prices.Cnb;
 using EvilBrains.EvilStock.Business.Prices.Yahoo;
 using EvilBrains.EvilStock.Business.Revolut;
+using EvilBrains.EvilStock.Business.Shares;
 using EvilBrains.EvilStock.Business.Trading212;
 using EvilBrains.EvilStock.Business.Transfers;
 using EvilBrains.EvilStock.Business.Trezor;
@@ -93,6 +94,7 @@ public static class Bootstrap
         services.AddScoped<PortuTransferPairing>();
         services.AddScoped<IPriceDownloadService, PriceDownloadService>();
         services.AddScoped<IRevolutImportService, RevolutImportService>();
+        services.AddScoped<IShareEntryService, ShareEntryService>();
         services.AddScoped<ITrading212DownloadService, Trading212DownloadService>();
         services.AddScoped<ITransferDecisionService, TransferDecisionService>();
         services.AddScoped<ITrezorImportService, TrezorImportService>();

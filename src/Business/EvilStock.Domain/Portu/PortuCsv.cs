@@ -189,7 +189,8 @@ public static class PortuCsv
             TransactionKind.TransferIn => row.Value >= 0,
             TransactionKind.Buy or TransactionKind.Sell or TransactionKind.CurrencyExchange or TransactionKind.Dividend
                 or TransactionKind.CapitalReturn or TransactionKind.Fee => true,
-            TransactionKind.Interest or TransactionKind.StockSplit or TransactionKind.Reward or TransactionKind.Exchange => throw new UnreachableException(),
+            TransactionKind.Interest or TransactionKind.StockSplit or TransactionKind.Reward or TransactionKind.Exchange
+                or TransactionKind.Vesting => throw new UnreachableException(),
             _ => throw new UnreachableException(),
         };
 

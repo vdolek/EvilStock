@@ -14,4 +14,6 @@ internal enum LockName
     Trading212Download = 4,
 
     CryptoImport = 5,
+
+    ShareEntry = 6,
 }
