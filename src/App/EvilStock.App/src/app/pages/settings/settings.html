@@ -2,7 +2,10 @@
   <app-page-header heading="Nastavení" [subtitle]="email() ? 'Účet ' + email() : undefined" />
 
   <div class="columns">
-    <app-wallet-addresses class="addresses" />
+    <div class="main">
+      <app-tags />
+      <app-wallet-addresses />
+    </div>
 
     <app-card class="password" heading="Změna hesla" icon="key">
       @switch (outcome()) {

@@ -30,7 +30,14 @@ async function setup(accounts: AccountItem[] = [], addresses: WalletAddressItem[
   await render(Settings, { providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])] });
   http = TestBed.inject(HttpTestingController);
   const controller = http;
-  (await waitFor(() => controller.expectOne({ method: 'GET', url: '/api/accounts' }))).flush(accounts);
+  // The tag card and the wallet card each read the accounts.
+  const accountReads = await waitFor(() => {
+    const found = controller.match({ method: 'GET', url: '/api/accounts' });
+    expect(found).toHaveLength(2);
+    return found;
+  });
+  for (const request of accountReads) request.flush(accounts);
+  (await waitFor(() => controller.expectOne({ method: 'GET', url: '/api/tags' }))).flush([]);
   if (accounts.length > 0)
     (await waitFor(() => controller.expectOne({ method: 'GET', url: addressesUrl }))).flush(addresses);
   return http;
