@@ -1,0 +1,29 @@
+using System.ComponentModel.DataAnnotations;
+using EvilBrains.EvilStock.Domain.Wallets;
+using Microsoft.EntityFrameworkCore;
+
+namespace EvilBrains.EvilStock.Data.Entities;
+
+/// <summary>
+/// A public address of a Trezor account on a network, in the network's canonical form; on Bitcoin the public key of
+/// the account.
+/// </summary>
+[Index(nameof(Network), nameof(Address), IsUnique = true)]
+public sealed record WalletAddress
+{
+    public const int AddressMaxLength = 128;
+
+    [Key]
+    public Guid Id { get; init; }
+
+    public Guid AccountId { get; init; }
+
+    public Account? Account { get; init; }
+
+    public WalletNetwork Network { get; init; }
+
+    [MaxLength(AddressMaxLength)]
+    public required string Address { get; init; }
+
+    public DateTime Created { get; init; }
+}

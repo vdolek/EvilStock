@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261210131154_ConfirmedTransfers";
+    public override string LastMigrationId => "20261214183349_WalletAddresses";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -458,6 +458,38 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("Users");
             });
 
+        modelBuilder.Entity("EvilBrains.EvilStock.Data.Entities.WalletAddress", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("AccountId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Address")
+                    .IsRequired()
+                    .HasMaxLength(128)
+                    .HasColumnType("character varying(128)");
+
+                b.Property<DateTime>("Created")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("timestamp with time zone")
+                    .HasDefaultValueSql("now()");
+
+                b.Property<int>("Network")
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.HasIndex("AccountId");
+
+                b.HasIndex("Network", "Address")
+                    .IsUnique();
+
+                b.ToTable("WalletAddresses");
+            });
+
         modelBuilder.Entity("EvilBrains.EvilStock.Data.Entities.Asset", b =>
             {
                 b.HasOne("EvilBrains.EvilStock.Data.Entities.Asset", "QuoteAsset")
@@ -572,6 +604,17 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("RawRecord");
 
                 b.Navigation("TransferOutTransaction");
+            });
+
+        modelBuilder.Entity("EvilBrains.EvilStock.Data.Entities.WalletAddress", b =>
+            {
+                b.HasOne("EvilBrains.EvilStock.Data.Entities.Account", "Account")
+                    .WithMany()
+                    .HasForeignKey("AccountId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Account");
             });
 
         modelBuilder.Entity("EvilBrains.EvilStock.Data.Entities.Account", b =>

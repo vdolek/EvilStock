@@ -6,10 +6,12 @@
 
   <ItemGroup>
     <!-- Lifts the vulnerable version Microsoft.IdentityModel.Tokens pulls in. -->
+    <PackageReference Include="BouncyCastle.Cryptography" />
     <PackageReference Include="Microsoft.Bcl.Cryptography" />
     <PackageReference Include="Microsoft.Extensions.Http" />
     <PackageReference Include="Microsoft.Extensions.Identity.Core" />
     <PackageReference Include="Microsoft.IdentityModel.JsonWebTokens" />
+    <PackageReference Include="NBitcoin" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\Api\EvilStock.Api.Contract\EvilStock.Api.Contract.csproj" />
