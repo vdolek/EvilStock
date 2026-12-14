@@ -6,6 +6,8 @@ import { provideRouter } from '@angular/router';
 import { render, screen, waitFor, within } from '@testing-library/angular';
 import { userEvent } from '@testing-library/user-event';
 import type {
+  InvestmentTagItem,
+  TagItem,
   AccountItem,
   ExchangeCandidateItem,
   InvestmentHistoryItem,
@@ -107,7 +109,7 @@ async function respondHistory(body: InvestmentHistoryItem = history()): Promise<
   return request.request;
 }
 
-async function setup(accounts: AccountItem[] = [classic]) {
+async function setup(accounts: AccountItem[] = [classic], tags: TagItem[] = []) {
   await render(Overview, {
     providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     configureTestBed: (testBed) => {
@@ -117,6 +119,7 @@ async function setup(accounts: AccountItem[] = [classic]) {
   http = TestBed.inject(HttpTestingController);
   const request = await waitFor(() => http.expectOne('/api/accounts'));
   request.flush(accounts);
+  (await waitFor(() => http.expectOne('/api/tags'))).flush(tags);
 }
 
 describe('Overview', () => {
@@ -169,6 +172,107 @@ describe('Overview', () => {
     const request = await historyRequest();
     expect(request.params.getAll('portfolioIds')).toEqual(['0193a000-0000-7000-8000-000000000101']);
     expect(within(tree).getByRole('checkbox', { name: 'Klasický' })).toHaveProperty('indeterminate', true);
+  });
+
+  describe('by tags', () => {
+    const shares: TagItem = {
+      id: '0193a000-0000-7000-8000-000000000401',
+      name: 'Akcie',
+      portfolioIds: ['0193a000-0000-7000-8000-000000000101'],
+    };
+    const bonds: TagItem = {
+      id: '0193a000-0000-7000-8000-000000000402',
+      name: 'Dluhopisy',
+      portfolioIds: ['0193a000-0000-7000-8000-000000000102'],
+    };
+
+    function tagRow(tagId: string | null, name: string | null, value: number): InvestmentTagItem {
+      return {
+        tagId,
+        name,
+        value,
+        invested: value,
+        profit: 0,
+        timeWeightedReturn: 0,
+        timeWeightedReturnAnnual: null,
+        dataAsOf: today,
+      };
+    }
+
+    it('starts by every tag and the portfolios without one, sorted by value', async () => {
+      await setup([classic], [shares]);
+      const request = await respondHistory(history({ tags: [tagRow(shares.id, 'Akcie', 10), tagRow(null, null, 20)] }));
+      expect(request.params.getAll('tagIds')).toEqual([shares.id]);
+      expect(request.params.get('untagged')).toBe('true');
+      expect(request.params.has('portfolioIds')).toBe(false);
+
+      const table = await screen.findByRole('table', { name: 'Štítky' });
+      expect(
+        within(table)
+          .getAllByRole('rowheader')
+          .map((cell) => cell.textContent.trim()),
+      ).toEqual(['Bez štítku', 'Akcie']);
+      expect(screen.getByText('Výběr: vše, 2 štítky, 2 portfolia.')).toBeTruthy();
+    });
+
+    it('offers no untagged check when every portfolio has a tag', async () => {
+      await setup([classic], [shares, bonds]);
+      await respondHistory();
+
+      const selection = screen.getByRole('region', { name: 'Výběr' });
+      expect(within(selection).queryByRole('checkbox', { name: 'Bez štítku' })).toBeNull();
+    });
+
+    it('offers no switch without a tag', async () => {
+      await setup([classic], []);
+      await respondHistory();
+
+      expect(screen.queryByRole('group', { name: 'Vybírat podle' })).toBeNull();
+    });
+
+    it('applies a mode chosen in the open sheet on confirming', async () => {
+      await setup([classic], [shares]);
+      await respondHistory();
+      const user = userEvent.setup();
+
+      const opener = document.querySelector<HTMLButtonElement>('.selection-button');
+      if (!opener) throw new Error('The selection opens from its button.');
+      await user.click(opener);
+      const sheet = screen.getByRole('dialog', { name: 'Výběr' });
+      await user.click(within(sheet).getByRole('button', { name: 'Portfolia' }));
+      http.expectNone((request) => request.url === '/api/investment-history');
+      await user.click(within(sheet).getByRole('button', { name: 'Použít', hidden: true }));
+
+      expect((await respondHistory()).params.has('tagIds')).toBe(false);
+    });
+
+    it('asks for the checked tags and counts a portfolio once', async () => {
+      const both: TagItem = { ...bonds, portfolioIds: [...shares.portfolioIds, ...bonds.portfolioIds] };
+      await setup([classic], [shares, both]);
+      await respondHistory();
+
+      await userEvent.setup().click(screen.getByRole('checkbox', { name: 'Akcie' }));
+
+      const request = await historyRequest();
+      expect(request.params.getAll('tagIds')).toEqual([both.id]);
+      expect(request.params.get('untagged')).toBe('false');
+      expect(screen.getByText('Výběr: 1 z 2 štítků, 2 portfolia.')).toBeTruthy();
+    });
+
+    it('switches to portfolios and sorts by value again', async () => {
+      await setup([classic], [shares]);
+      await respondHistory();
+      const user = userEvent.setup();
+      await user.click(
+        within(await screen.findByRole('table', { name: 'Štítky' })).getByRole('button', { name: 'Štítek' }),
+      );
+
+      await user.click(screen.getByRole('button', { name: 'Portfolia' }));
+
+      expect((await respondHistory()).params.has('tagIds')).toBe(false);
+      const table = await screen.findByRole('table', { name: 'Portfolia' });
+      expect(within(table).getByRole('columnheader', { name: 'Hodnota' }).getAttribute('aria-sort')).toBe('descending');
+    });
   });
 
   it('asks for nothing and prompts for a selection with nothing checked', async () => {

@@ -254,3 +254,11 @@
     font-size: var(--font-size-caption);
   }
 }
+
+.mode {
+  margin-bottom: var(--space-3);
+}
+
+.edit-tags {
+  margin-top: var(--space-3);
+}
