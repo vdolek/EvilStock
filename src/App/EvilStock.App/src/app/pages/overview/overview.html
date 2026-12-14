@@ -229,19 +229,22 @@
                 </div>
               </app-alert>
             }
-            <table appDataList class="portfolios" aria-label="Portfolia">
+            <app-sort-select [options]="sortOptions()" [(sort)]="sort" />
+            <table appDataList class="portfolios" aria-label="Portfolia" [(sort)]="sort">
               <thead>
                 <tr>
-                  <th scope="col">Portfolio</th>
-                  <th scope="col" class="end">Hodnota</th>
-                  <th scope="col" class="end">Investováno</th>
-                  <th scope="col" class="end">Zisk celkem</th>
-                  <th scope="col" class="end">Výnos {{ periodName() }}</th>
-                  <th scope="col" class="end">Data k</th>
+                  <th scope="col"><button appSortHeader="name" first="ascending">Portfolio</button></th>
+                  <th scope="col" class="end"><button appSortHeader="value">Hodnota</button></th>
+                  <th scope="col" class="end"><button appSortHeader="invested">Investováno</button></th>
+                  <th scope="col" class="end"><button appSortHeader="profit">Zisk celkem</button></th>
+                  <th scope="col" class="end">
+                    <button appSortHeader="return">Výnos {{ periodName() }}</button>
+                  </th>
+                  <th scope="col" class="end"><button appSortHeader="dataAsOf" first="ascending">Data k</button></th>
                 </tr>
               </thead>
               <tbody>
-                @for (portfolio of data.portfolios; track portfolio.portfolioId) {
+                @for (portfolio of portfolioRows(); track portfolio.portfolioId) {
                   <tr>
                     <th scope="row" class="name">
                       {{ portfolio.name }}
@@ -271,25 +274,6 @@
                   </tr>
                 }
               </tbody>
-              <tfoot>
-                <tr>
-                  <th scope="row" class="name">Celkem</th>
-                  <td class="end numeric value">{{ last ? formatMoney(last.value) : '–' }}</td>
-                  <td class="end numeric invested" data-label="Investováno">
-                    {{ last ? formatMoney(last.invested) : '–' }}
-                  </td>
-                  <td class="end profit">
-                    <app-trend [value]="data.total.profit" [text]="formatSignedMoney(data.total.profit)" />
-                  </td>
-                  <td class="end return" [attr.data-label]="'Výnos ' + periodName()">
-                    <app-trend
-                      [value]="data.period.timeWeightedReturn"
-                      [text]="formatPercent(data.period.timeWeightedReturn)"
-                    />
-                  </td>
-                  <td class="as-of"></td>
-                </tr>
-              </tfoot>
             </table>
           </app-card>
         } @else {

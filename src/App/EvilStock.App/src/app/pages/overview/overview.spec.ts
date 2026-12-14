@@ -128,6 +128,30 @@ describe('Overview', () => {
     expect(await screen.findByRole('table', { name: 'Portfolia' })).toBeTruthy();
   });
 
+  it('sorts the portfolios by value descending and by a clicked column', async () => {
+    await setup();
+    await respondHistory(
+      history({
+        portfolios: [
+          { ...portfolio('Akciové', today), value: 50_000 },
+          { ...portfolio('Dluhopisové', today), value: 90_000 },
+        ],
+      }),
+    );
+    const table = await screen.findByRole('table', { name: 'Portfolia' });
+    const names = () =>
+      within(table)
+        .getAllByRole('rowheader')
+        .map((cell) => cell.textContent.trim().split(/\s+/)[0]);
+
+    expect(names()).toEqual(['Dluhopisové', 'Akciové']);
+    await userEvent.click(within(table).getByRole('button', { name: 'Portfolio' }));
+    expect(names()).toEqual(['Akciové', 'Dluhopisové']);
+    await userEvent.click(within(table).getByRole('button', { name: 'Portfolio' }));
+    expect(names()).toEqual(['Dluhopisové', 'Akciové']);
+    expect(within(table).getByRole('columnheader', { name: 'Portfolio' }).getAttribute('aria-sort')).toBe('descending');
+  });
+
   it('offers an upload without a single portfolio', async () => {
     await setup([]);
 

@@ -1,0 +1,16 @@
+:host {
+  display: none;
+}
+
+@media (max-width: 40rem) {
+  :host {
+    display: flex;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-4);
+    border-bottom: var(--border-width) solid var(--color-border);
+  }
+
+  app-select {
+    flex: 1;
+  }
+}
