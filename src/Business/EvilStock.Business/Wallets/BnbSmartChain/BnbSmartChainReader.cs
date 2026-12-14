@@ -82,8 +82,9 @@ internal sealed class BnbSmartChainReader(INodeRealClient client, IOptions<Walle
             && transfer.Hash[2..].All(static character => char.IsAsciiDigit(character) || character is >= 'a' and <= 'f');
         var time = transfer.BlockTimeStamp >= First.ToUnixTimeSeconds() && transfer.BlockTimeStamp < Last.ToUnixTimeSeconds();
         var category = transfer.Category is NodeRealTransfers.External or NodeRealTransfers.Internal or NodeRealTransfers.Token;
+        var indexed = transfer.LogIndex is not null && transfer.TraceIndex is not null;
 
-        return hash && time && category;
+        return hash && time && category && indexed;
     }
 
     /// <summary>

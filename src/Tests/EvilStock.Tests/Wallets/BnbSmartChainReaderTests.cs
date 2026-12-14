@@ -75,12 +75,12 @@ public class BnbSmartChainReaderTests
         Assert.That(async () => await new BnbSmartChainReader(client, Options).Read(Own, cursor: null, CancellationToken.None), Throws.TypeOf<FormatException>(), "a source that pages in a circle is broken");
     }
 
-    [Test]
-    public void ATransferOfAnotherShapeFailsTheRead()
+    [TestCaseSource(nameof(OfAnotherShape))]
+    public void ATransferOfAnotherShapeFailsTheRead(NodeRealTransfer transfer)
     {
         var client = new FakeNodeRealClient();
 
-        client.Add(NodeRealDirection.From, [Sent('a', 1_000_100) with { BlockNum = "0xfffffffffffffffff" }]);
+        client.Add(NodeRealDirection.From, [transfer]);
 
         Assert.That(async () => await new BnbSmartChainReader(client, Options).Read(Own, cursor: null, CancellationToken.None), Throws.TypeOf<FormatException>());
     }
@@ -110,14 +110,21 @@ public class BnbSmartChainReaderTests
         }
     }
 
+    private static IEnumerable<NodeRealTransfer> OfAnotherShape()
+    {
+        yield return Sent('a', 1_000_100) with { BlockNum = "0xfffffffffffffffff" };
+        yield return Sent('a', 1_000_100) with { LogIndex = null };
+        yield return Sent('a', 1_000_100) with { TraceIndex = null };
+    }
+
     private static NodeRealTransfer Sent(char hash, long block)
     {
-        return new NodeRealTransfer(NodeRealTransfers.External, $"0x{block:x}", Time, "0x" + new string(hash, 64), Own, "0xde0b6b3a7640000", 1, Other, GasPrice: 0);
+        return new NodeRealTransfer(NodeRealTransfers.External, $"0x{block:x}", Time, "0x" + new string(hash, 64), Own, "0xde0b6b3a7640000", 1, Other, GasPrice: 0, GasUsed: 21_000, LogIndex: 0, TraceIndex: 0);
     }
 
     private static NodeRealTransfer Received(char hash, long block)
     {
-        return new NodeRealTransfer(NodeRealTransfers.External, $"0x{block:x}", Time, "0x" + new string(hash, 64), Other, "0xde0b6b3a7640000", 1, Own, GasPrice: 0);
+        return new NodeRealTransfer(NodeRealTransfers.External, $"0x{block:x}", Time, "0x" + new string(hash, 64), Other, "0xde0b6b3a7640000", 1, Own, GasPrice: 0, GasUsed: 21_000, LogIndex: 0, TraceIndex: 0);
     }
 
     private sealed class FakeNodeRealClient : INodeRealClient

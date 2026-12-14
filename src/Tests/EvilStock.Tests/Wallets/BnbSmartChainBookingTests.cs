@@ -51,7 +51,7 @@ public class BnbSmartChainBookingTests
             External(Receipt, Other, Own, "0xde0b6b3a7640000", gasUsed: 21_000),
             External(Self, Own, Own, "0x2c68af0bb140000", gasUsed: 21_000),
             External(Approval, Own, Coai, "0x0", gasUsed: 46_000),
-            new NodeRealTransfer(NodeRealTransfers.Internal, "0x10", Time, Refund, Router, "0x429d069189e0000", 1, Own),
+            new NodeRealTransfer(NodeRealTransfers.Internal, "0x10", Time, Refund, Router, "0x429d069189e0000", 1, Own, GasUsed: 0, LogIndex: 0, TraceIndex: 2),
         ];
 
         var moves = EvmBooking.Book(own, NodeRealTransfers.Transfers(transfers), NodeRealTransfers.Fees(transfers, own));
@@ -70,6 +70,14 @@ public class BnbSmartChainBookingTests
         ];
 
         Assert.That(moves, Is.EquivalentTo(expected), "a failed or self transaction costs only its gas, the sender pays the gas, a call moves BNB, and a token counts only by its contract");
+    }
+
+    [Test]
+    public void ATransactionWithoutTheGasItUsedIsRejected()
+    {
+        NodeRealTransfer[] transfers = [External(Swap, Own, Router, "0x0", gasUsed: 21_000) with { GasUsed = null }];
+
+        Assert.That(() => NodeRealTransfers.Fees(transfers, Own), Throws.TypeOf<FormatException>(), "a fee is never dropped");
     }
 
     [TestCase("0x0", "0")]
@@ -94,11 +102,11 @@ public class BnbSmartChainBookingTests
 
     private static NodeRealTransfer External(string hash, string from, string to, string value, long gasUsed, int status = 1)
     {
-        return new NodeRealTransfer(NodeRealTransfers.External, "0x10", Time, hash, from, value, status, to, Bnb, GasPrice, gasUsed);
+        return new NodeRealTransfer(NodeRealTransfers.External, "0x10", Time, hash, from, value, status, to, Bnb, GasPrice, gasUsed, LogIndex: 0, TraceIndex: 0);
     }
 
     private static NodeRealTransfer Token(string hash, string contract, string from, string to, string value)
     {
-        return new NodeRealTransfer(NodeRealTransfers.Token, "0x10", Time, hash, from, value, 1, to, contract, GasPrice, 150_000, LogIndex: 3);
+        return new NodeRealTransfer(NodeRealTransfers.Token, "0x10", Time, hash, from, value, 1, to, contract, GasPrice, 150_000, LogIndex: 3, TraceIndex: 0);
     }
 }

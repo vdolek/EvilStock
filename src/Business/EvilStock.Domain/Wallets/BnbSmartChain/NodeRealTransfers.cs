@@ -36,7 +36,8 @@ public static class NodeRealTransfers
     }
 
     /// <summary>
-    /// The gas of each transaction the address sent; a <see cref="FormatException"/> for one without a gas price.
+    /// The gas of each transaction the address sent; a <see cref="FormatException"/> for one without a gas price or the gas
+    /// it used.
     /// </summary>
     public static List<EvmFee> Fees(IEnumerable<NodeRealTransfer> transfers, string own)
     {
@@ -71,9 +72,9 @@ public static class NodeRealTransfers
 
     private static decimal Fee(NodeRealTransfer transfer)
     {
-        if (transfer.GasPrice is not { } price)
-            throw new FormatException("A transaction has no gas price.");
+        if (transfer.GasPrice is not { } price || transfer.GasUsed is not { } used)
+            throw new FormatException("A transaction has no gas price or gas used.");
 
-        return EvmBooking.Quantity((new BigInteger(price) * transfer.GasUsed).ToString(CultureInfo.InvariantCulture), Decimals);
+        return EvmBooking.Quantity((new BigInteger(price) * used).ToString(CultureInfo.InvariantCulture), Decimals);
     }
 }
