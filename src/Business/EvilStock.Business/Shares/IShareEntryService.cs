@@ -19,5 +19,5 @@ public interface IShareEntryService
     /// <summary>
     /// Deletes a vesting, or a sale with its fee and withdrawal; <see langword="null"/> when deleted.
     /// </summary>
-    public Task<ShareEntryFailure?> DeleteShareEntry(Guid accountId, Guid entryId, CancellationToken token);
+    public Task<ShareEntryRefusal?> DeleteShareEntry(Guid accountId, Guid entryId, CancellationToken token);
 }

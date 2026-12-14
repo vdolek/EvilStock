@@ -86,9 +86,9 @@ public class ShareEntryServiceTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(tooMany.Value, Is.EqualTo(ShareEntryFailure.HoldingBelowZero));
-            Assert.That(tooEarly.Value, Is.EqualTo(ShareEntryFailure.HoldingBelowZero), "a sale before the vesting leaves fewer than no shares");
-            Assert.That(vestingSoldFrom, Is.EqualTo(ShareEntryFailure.HoldingBelowZero), "a vesting already sold from cannot be deleted");
+            Assert.That(tooMany.Value, Is.EqualTo(new ShareEntryRejection("K 20. 5. 2026 je v držení 10 ks, prodat 11 ks nejde.")));
+            Assert.That(tooEarly.Value, Is.EqualTo(new ShareEntryRejection("K 14. 5. 2026 je v držení 0 ks, prodat 10 ks nejde.")), "a sale before the vesting leaves fewer than no shares");
+            Assert.That(vestingSoldFrom?.Value, Is.EqualTo(new ShareEntryRejection("Bez přidělení z 15. 5. 2026 by prodej z 15. 5. 2026 neměl dost kusů.")), "a vesting already sold from cannot be deleted");
             Assert.That(saleDeleted, Is.Null);
             Assert.That(afterSale, Is.EqualTo(1), "the sale is deleted with its fee and withdrawal");
             Assert.That(vestingDeleted, Is.Null);
@@ -112,8 +112,8 @@ public class ShareEntryServiceTests
             Assert.That((await this.Run(async service => await service.AddSale(accountId, Sale("2026-05-20", 2, 0.0000001m, 0), CancellationToken.None))).Value, Is.EqualTo(ShareEntryFailure.PriceTooPrecise));
             Assert.That((await this.Run(async service => await service.AddSale(accountId, Sale("2026-05-20", 2, 10, 0.0000001m), CancellationToken.None))).Value, Is.EqualTo(ShareEntryFailure.FeeTooPrecise));
             Assert.That((await this.Run(async service => await service.AddSale(accountId, Sale("2026-05-20", 2, 10, 20), CancellationToken.None))).Value, Is.EqualTo(ShareEntryFailure.FeeNotBelowProceeds));
-            Assert.That(await this.Delete(accountId, Guid.NewGuid()), Is.EqualTo(ShareEntryFailure.EntryNotFound));
-            Assert.That(await this.Delete(otherId, vesting.Id), Is.EqualTo(ShareEntryFailure.NotIbiAccount), "an entry is deleted only through its own account");
+            Assert.That((await this.Delete(accountId, Guid.NewGuid()))?.Value, Is.EqualTo(ShareEntryFailure.EntryNotFound));
+            Assert.That((await this.Delete(otherId, vesting.Id))?.Value, Is.EqualTo(ShareEntryFailure.NotIbiAccount), "an entry is deleted only through its own account");
             Assert.That((await this.Run(async service => await service.AddVesting(accountId, Vesting("2026-05-16", ShareLimits.MaxQuantity), CancellationToken.None))).Value, Is.EqualTo(ShareEntryFailure.HoldingAboveLimit));
             Assert.That(await this.CountTransactions(), Is.EqualTo(1));
         }
@@ -150,7 +150,7 @@ public class ShareEntryServiceTests
         return await action(service);
     }
 
-    private async Task<ShareEntryFailure?> Delete(Guid accountId, Guid entryId)
+    private async Task<ShareEntryRefusal?> Delete(Guid accountId, Guid entryId)
     {
         return await this.Run(async service => await service.DeleteShareEntry(accountId, entryId, CancellationToken.None));
     }

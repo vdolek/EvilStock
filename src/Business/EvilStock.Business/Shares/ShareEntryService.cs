@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using EvilBrains.EvilStock.Api.Contract.Shares;
 using EvilBrains.EvilStock.Business.Investments;
 using EvilBrains.EvilStock.Business.Lock;
@@ -87,6 +88,7 @@ internal sealed class ShareEntryService(
                 },
             ],
             static vesting => Item(vesting.Id, vesting.Day, ShareEntryKind.Vesting, quantity: (int)vesting.Entries.Single().Quantity, pricePerShare: null, fee: null),
+            static _ => throw new UnreachableException(),
             token);
     }
 
@@ -146,10 +148,11 @@ internal sealed class ShareEntryService(
                 return [sale, fee, withdrawal];
             },
             sale => Item(sale.Id, sale.Day, ShareEntryKind.Sale, request.Quantity, request.PricePerShare, request.Fee),
+            shortfall => SaleReason(request, shortfall),
             token);
     }
 
-    public async Task<ShareEntryFailure?> DeleteShareEntry(Guid accountId, Guid entryId, CancellationToken token)
+    public async Task<ShareEntryRefusal?> DeleteShareEntry(Guid accountId, Guid entryId, CancellationToken token)
     {
         if (await this.AccountFailure(accountId, token) is { } failure)
             return failure;
@@ -162,7 +165,7 @@ internal sealed class ShareEntryService(
                 && stored.Portfolio!.AccountId == accountId
                 && stored.Portfolio.Name == Symbol
                 && (stored.Kind == TransactionKind.Vesting || stored.Kind == TransactionKind.Sell))
-            .Select(static stored => new DeletedEntry(stored.Id, stored.PortfolioId))
+            .Select(static stored => new DeletedEntry(stored.Id, stored.PortfolioId, stored.Day))
             .SingleOrDefaultAsync(token);
 
         if (entry is null)
@@ -174,8 +177,9 @@ internal sealed class ShareEntryService(
             .Where(stored => stored.Id == entry.EntryId || (stored.PortfolioId == entry.PortfolioId && parts.Contains(stored.DedupeKey)))
             .ExecuteDeleteAsync(token);
 
-        if (await this.HoldingFailure(entry.PortfolioId, token) is { } negative)
-            return negative;
+        // Only a vesting adds shares, so only its delete can leave a later sale short.
+        if (ShareHoldings.FirstShortfall(await this.ListShareChanges(entry.PortfolioId, token)) is { } shortfall)
+            return new ShareEntryRejection($"Bez přidělení z {Day(entry.Day)} by prodej z {Day(shortfall.Day)} neměl dost kusů.");
 
         await dbContext.Portfolios
             .Where(portfolio => portfolio.Id == entry.PortfolioId && !dbContext.Transactions.Any(other => other.PortfolioId == portfolio.Id))
@@ -195,6 +199,7 @@ internal sealed class ShareEntryService(
         Guid accountId,
         Func<Guid, Guid, IReadOnlyList<Transaction>> plan,
         Func<Transaction, ShareEntryItem> answer,
+        Func<ShareShortfall, string> reason,
         CancellationToken token)
     {
         await using var transaction = await dbContext.Database.BeginTransactionAsync(token);
@@ -208,8 +213,13 @@ internal sealed class ShareEntryService(
         await dbContext.SaveChangesAsync(token);
         dbContext.ChangeTracker.Clear();
 
-        if (await this.HoldingFailure(portfolioId, token) is { } negative)
-            return negative;
+        var changes = await this.ListShareChanges(portfolioId, token);
+
+        if (ShareHoldings.FirstShortfall(changes) is { } shortfall)
+            return new ShareEntryRejection(reason(shortfall));
+
+        if (changes.Sum(static change => change.Quantity) > ShareLimits.MaxQuantity)
+            return ShareEntryFailure.HoldingAboveLimit;
 
         await transaction.CommitAsync(token);
         await this.AnnounceNewTransactions(planned);
@@ -252,17 +262,12 @@ internal sealed class ShareEntryService(
         return day < InvestmentHistoryService.FirstDay || day > PragueCalendar.Today(clock) ? ShareEntryFailure.DayOutOfRange : null;
     }
 
-    private async Task<ShareEntryFailure?> HoldingFailure(Guid portfolioId, CancellationToken token)
+    private async Task<List<ShareChange>> ListShareChanges(Guid portfolioId, CancellationToken token)
     {
-        var changes = await dbContext.Entries
+        return await dbContext.Entries
             .Where(entry => entry.Transaction!.PortfolioId == portfolioId && entry.Asset!.Kind == AssetKind.Stock)
             .Select(static entry => new ShareChange(entry.Transaction!.Day, entry.Quantity))
             .ToListAsync(token);
-
-        if (ShareHoldings.FirstNegativeDay(changes) is not null)
-            return ShareEntryFailure.HoldingBelowZero;
-
-        return changes.Sum(static change => change.Quantity) > ShareLimits.MaxQuantity ? ShareEntryFailure.HoldingAboveLimit : null;
     }
 
     private async Task<Guid> ResolvePortfolio(Guid accountId, CancellationToken token)
@@ -310,6 +315,24 @@ internal sealed class ShareEntryService(
         return asset.Id;
     }
 
+    /// <summary>
+    /// Why a sale is refused: it sells more than its day holds, or it leaves a later sale short.
+    /// </summary>
+    private static string SaleReason(ShareSaleCreate request, ShareShortfall shortfall)
+    {
+        if (shortfall.Day != request.Day)
+            return $"Po tomto prodeji by prodej z {Day(shortfall.Day)} neměl dost kusů.";
+
+        var held = shortfall.Held + request.Quantity;
+
+        return string.Create(CultureInfo.InvariantCulture, $"K {Day(request.Day)} je v držení {held:0} ks, prodat {request.Quantity} ks nejde.");
+    }
+
+    private static string Day(DateOnly day)
+    {
+        return day.ToString("d. M. yyyy", CultureInfo.InvariantCulture);
+    }
+
     private static ShareEntryItem Item(StoredTransaction transaction, Dictionary<string, decimal> fees)
     {
         var shares = transaction.Entries.Where(static entry => entry.Kind == AssetKind.Stock).Sum(static entry => entry.Quantity);
@@ -332,7 +355,7 @@ internal sealed class ShareEntryService(
     private sealed record StoredEntry(AssetKind Kind, decimal Quantity);
 
     /// <summary>
-    /// An entry to delete and its portfolio.
+    /// An entry to delete, its portfolio and its day.
     /// </summary>
-    private sealed record DeletedEntry(Guid EntryId, Guid PortfolioId);
+    private sealed record DeletedEntry(Guid EntryId, Guid PortfolioId, DateOnly Day);
 }

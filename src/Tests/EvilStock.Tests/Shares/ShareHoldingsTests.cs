@@ -17,8 +17,8 @@ public class ShareHoldingsTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(ShareHoldings.FirstNegativeDay(changes[..2]), Is.Null, "a sale listed before the vesting of its day");
-            Assert.That(ShareHoldings.FirstNegativeDay(changes), Is.EqualTo(new DateOnly(2026, 5, 20)));
+            Assert.That(ShareHoldings.FirstShortfall(changes[..2]), Is.Null, "a sale listed before the vesting of its day");
+            Assert.That(ShareHoldings.FirstShortfall(changes), Is.EqualTo(new ShareShortfall(new DateOnly(2026, 5, 20), -2)));
         }
     }
 }

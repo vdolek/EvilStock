@@ -64,9 +64,12 @@ public class ShareEntriesController : ControllerBase
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
     public async Task<ActionResult> DeleteShareEntry([FromServices] IShareEntryService shares, [FromRoute] Guid accountId, [FromRoute] Guid entryId, CancellationToken token)
     {
-        var failure = await shares.DeleteShareEntry(accountId, entryId, token);
-
-        return failure is { } refused ? this.Fail(refused) : this.NoContent();
+        return await shares.DeleteShareEntry(accountId, entryId, token) switch
+        {
+            null => this.NoContent(),
+            ShareEntryFailure failure => this.Fail(failure),
+            ShareEntryRejection rejection => this.Reject(rejection),
+        };
     }
 
     private ActionResult<ShareEntryItem> Created(ShareEntryResult result)
@@ -75,8 +78,17 @@ public class ShareEntriesController : ControllerBase
         {
             ShareEntryItem item => this.StatusCode(StatusCodes.Status201Created, item),
             ShareEntryFailure failure => this.Fail(failure),
+            ShareEntryRejection rejection => this.Reject(rejection),
             _ => throw new UnreachableException(),
         };
+    }
+
+    /// <summary>
+    /// The detail is the reason for the user.
+    /// </summary>
+    private ObjectResult Reject(ShareEntryRejection rejection)
+    {
+        return this.Problem(detail: rejection.Reason, statusCode: StatusCodes.Status409Conflict, title: "The account would hold fewer than no shares");
     }
 
     private ActionResult Fail(ShareEntryFailure failure)
@@ -85,7 +97,6 @@ public class ShareEntriesController : ControllerBase
         {
             ShareEntryFailure.AccountNotFound => (StatusCodes.Status404NotFound, "The account does not exist"),
             ShareEntryFailure.EntryNotFound => (StatusCodes.Status404NotFound, "The entry does not exist"),
-            ShareEntryFailure.HoldingBelowZero => (StatusCodes.Status409Conflict, "The account would hold fewer than no shares"),
             ShareEntryFailure.HoldingAboveLimit => (StatusCodes.Status409Conflict, "The account would hold more than 1000000 shares"),
             ShareEntryFailure.NotIbiAccount or ShareEntryFailure.DayOutOfRange or ShareEntryFailure.PriceTooPrecise
                 or ShareEntryFailure.FeeTooPrecise or ShareEntryFailure.FeeNotBelowProceeds => (StatusCodes.Status400BadRequest, null),
@@ -102,8 +113,7 @@ public class ShareEntriesController : ControllerBase
             ShareEntryFailure.PriceTooPrecise => (nameof(ShareSaleCreate.PricePerShare), "The price has more than 6 decimal places."),
             ShareEntryFailure.FeeTooPrecise => (nameof(ShareSaleCreate.Fee), "The fee has more than 6 decimal places."),
             ShareEntryFailure.FeeNotBelowProceeds => (nameof(ShareSaleCreate.Fee), "The fee is not less than the proceeds."),
-            ShareEntryFailure.AccountNotFound or ShareEntryFailure.EntryNotFound or ShareEntryFailure.HoldingBelowZero
-                or ShareEntryFailure.HoldingAboveLimit => throw new UnreachableException(),
+            ShareEntryFailure.AccountNotFound or ShareEntryFailure.EntryNotFound or ShareEntryFailure.HoldingAboveLimit => throw new UnreachableException(),
             _ => throw new UnreachableException(),
         };
 
