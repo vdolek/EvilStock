@@ -22,6 +22,8 @@ internal sealed class SolanaReader(ISolanaClient client) : IWalletReader
 
     public WalletNetwork Network => WalletNetwork.Solana;
 
+    public string? MissingSetting => null;
+
     public async Task<WalletRead> Read(string address, string? cursor, CancellationToken token)
     {
         var until = SolanaCursor.SignatureOrDefault(cursor);

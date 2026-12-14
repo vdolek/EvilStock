@@ -25,6 +25,8 @@ internal sealed class BitcoinReader(IMempoolClient client) : IWalletReader
 
     public WalletNetwork Network => WalletNetwork.Bitcoin;
 
+    public string? MissingSetting => null;
+
     public async Task<WalletRead> Read(string address, string? cursor, CancellationToken token)
     {
         var account = WalletAddressFormat.BitcoinAccountKey(address);

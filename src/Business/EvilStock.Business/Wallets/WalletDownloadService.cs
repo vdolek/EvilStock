@@ -180,13 +180,20 @@ internal sealed class WalletDownloadService(
     {
         var byNetwork = readers.ToDictionary(static reader => reader.Network);
         var reads = new List<AddressRead>();
-        var unread = new Unread([], []);
+        var unread = new Unread([], [], []);
 
         foreach (var network in addresses.GroupBy(static address => address.Network))
         {
             if (!byNetwork.TryGetValue(network.Key, out var reader))
             {
                 unread.Unsupported.Add(network.Key);
+
+                continue;
+            }
+
+            if (reader.MissingSetting is { } setting)
+            {
+                unread.Unconfigured.Add(new UnconfiguredNetwork(network.Key, setting));
 
                 continue;
             }
@@ -246,6 +253,7 @@ internal sealed class WalletDownloadService(
 
         var warnings = unread.Failed.ConvertAll(static network => $"{WalletNetworks.Name(network)}: nepodařilo se přečíst, příští stažení to zkusí znovu");
         warnings.AddRange(unread.Unsupported.Select(static network => $"{WalletNetworks.Name(network)}: tuto síť aplikace zatím nečte"));
+        warnings.AddRange(unread.Unconfigured.Select(static network => $"{WalletNetworks.Name(network.Network)}: chybí {network.Setting}, síť se nečte"));
         warnings.AddRange(PortuBalances.Negative(holdings));
         warnings.AddRange(DifferentBalances(reads, holdings));
         warnings.AddRange(AnyCoinWarnings.Ambiguous(bought.Ambiguous));
@@ -334,7 +342,9 @@ internal sealed class WalletDownloadService(
 
     private sealed record NetworkReads(List<AddressRead> Reads, Unread Unread);
 
-    private sealed record Unread(List<WalletNetwork> Failed, List<WalletNetwork> Unsupported);
+    private sealed record Unread(List<WalletNetwork> Failed, List<WalletNetwork> Unsupported, List<UnconfiguredNetwork> Unconfigured);
+
+    private sealed record UnconfiguredNetwork(WalletNetwork Network, string Setting);
 
     private sealed record SavedRun(Guid ImportRunId, int NewRows, int WarningCount);
 }
