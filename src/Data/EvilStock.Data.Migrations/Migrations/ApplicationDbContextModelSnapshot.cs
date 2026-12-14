@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261214191305_WalletCursors";
+    public override string LastMigrationId => "20261214230814_Tags";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -260,6 +260,21 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("Portfolios");
             });
 
+        modelBuilder.Entity("EvilBrains.EvilStock.Data.Entities.PortfolioTag", b =>
+            {
+                b.Property<Guid>("TagId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("PortfolioId")
+                    .HasColumnType("uuid");
+
+                b.HasKey("TagId", "PortfolioId");
+
+                b.HasIndex("PortfolioId");
+
+                b.ToTable("PortfolioTags");
+            });
+
         modelBuilder.Entity("EvilBrains.EvilStock.Data.Entities.Price", b =>
             {
                 b.Property<Guid>("AssetId")
@@ -377,6 +392,30 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("AssetId", "Day");
 
                 b.ToTable("Splits");
+            });
+
+        modelBuilder.Entity("EvilBrains.EvilStock.Data.Entities.Tag", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<DateTime>("Created")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("timestamp with time zone")
+                    .HasDefaultValueSql("now()");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("character varying(50)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("Name")
+                    .IsUnique();
+
+                b.ToTable("Tags");
             });
 
         modelBuilder.Entity("EvilBrains.EvilStock.Data.Entities.Transaction", b =>
@@ -542,6 +581,25 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Account");
             });
 
+        modelBuilder.Entity("EvilBrains.EvilStock.Data.Entities.PortfolioTag", b =>
+            {
+                b.HasOne("EvilBrains.EvilStock.Data.Entities.Portfolio", "Portfolio")
+                    .WithMany()
+                    .HasForeignKey("PortfolioId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("EvilBrains.EvilStock.Data.Entities.Tag", "Tag")
+                    .WithMany("Portfolios")
+                    .HasForeignKey("TagId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Portfolio");
+
+                b.Navigation("Tag");
+            });
+
         modelBuilder.Entity("EvilBrains.EvilStock.Data.Entities.Price", b =>
             {
                 b.HasOne("EvilBrains.EvilStock.Data.Entities.Asset", "Asset")
@@ -621,6 +679,11 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
             });
 
         modelBuilder.Entity("EvilBrains.EvilStock.Data.Entities.Account", b =>
+            {
+                b.Navigation("Portfolios");
+            });
+
+        modelBuilder.Entity("EvilBrains.EvilStock.Data.Entities.Tag", b =>
             {
                 b.Navigation("Portfolios");
             });
