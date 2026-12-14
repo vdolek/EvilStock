@@ -281,13 +281,17 @@
                 <td class="quantity end numeric" [class.added]="entry.kind === vesting">
                   {{ quantity(entry) }}<span class="unit"> ks</span>
                 </td>
-                <td class="price end numeric" [class.none]="entry.kind === vesting">
-                  {{ dollars(entry.pricePerShare) }}<span class="unit">/ks</span>
+                <td class="price end numeric">
+                  @if (entry.kind !== vesting) {
+                    {{ dollars(entry.pricePerShare) }}<span class="unit">/ks</span>
+                  }
                 </td>
-                <td class="fee end numeric" [class.none]="entry.kind === vesting">
-                  <span class="unit">poplatek </span>{{ dollars(entry.fee) }}
+                <td class="fee end numeric">
+                  @if (entry.kind !== vesting) {
+                    <span class="unit">poplatek </span>{{ dollars(entry.fee) }}
+                  }
                 </td>
-                <td class="actions">
+                <td class="actions" [class.confirming]="confirming() === entry.id">
                   @if (confirming() === entry.id) {
                     <span class="confirm">
                       <span class="question">Smazat zápis?</span>

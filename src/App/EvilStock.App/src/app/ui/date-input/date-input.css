@@ -40,10 +40,11 @@ input[type='text'] {
 }
 
 :host(.field) app-input-frame {
+  min-width: 0;
   min-height: var(--control-height);
 }
 
 :host(.field) input[type='text'] {
-  width: auto;
+  width: 100%;
   font-size: var(--font-size-body);
 }
