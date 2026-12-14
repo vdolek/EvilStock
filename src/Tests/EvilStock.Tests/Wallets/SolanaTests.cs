@@ -1,3 +1,4 @@
+using EvilBrains.EvilStock.Business.Wallets;
 using EvilBrains.EvilStock.Business.Wallets.Solana;
 using EvilBrains.EvilStock.Domain.Investments;
 using EvilBrains.EvilStock.Domain.Trezor;
@@ -21,10 +22,10 @@ public class SolanaTests
     [Test]
     public void ATransactionBooksTheChangeOfTheAddressAndThePayerItsFeeApart()
     {
-        var sent = SolanaBooking.Book(Own, Signature(1), Transaction([Own, Other], fee: 5_000, pre: [2_000_000_000, 0], post: [1_499_995_000, 500_000_000]));
-        var received = SolanaBooking.Book(Own, Signature(2), Transaction([Other, Own], fee: 5_000, pre: [1_000_000_000, 0], post: [749_995_000, 250_000_000]));
-        var failed = SolanaBooking.Book(Own, Signature(3), Transaction([Own, Other], fee: 5_000, pre: [1_000_000_000, 0], post: [999_995_000, 0]));
-        var foreign = SolanaBooking.Book(Own, Signature(4), Transaction([Other], fee: 5_000, pre: [1_000_000_000], post: [999_995_000]));
+        var sent = SolanaBooking.Book(Own, new SolanaSignature(Signature(1), 1), Transaction([Own, Other], fee: 5_000, pre: [2_000_000_000, 0], post: [1_499_995_000, 500_000_000]));
+        var received = SolanaBooking.Book(Own, new SolanaSignature(Signature(2), 1), Transaction([Other, Own], fee: 5_000, pre: [1_000_000_000, 0], post: [749_995_000, 250_000_000]));
+        var failed = SolanaBooking.Book(Own, new SolanaSignature(Signature(3), 1), Transaction([Own, Other], fee: 5_000, pre: [1_000_000_000, 0], post: [999_995_000, 0]));
+        var foreign = SolanaBooking.Book(Own, new SolanaSignature(Signature(4), 1), Transaction([Other], fee: 5_000, pre: [1_000_000_000], post: [999_995_000]));
 
         ChainMove[] expected =
         [
@@ -45,28 +46,35 @@ public class SolanaTests
     [Test]
     public void ATransactionWhoseBalancesDoNotFollowItsAccountsIsRejected()
     {
-        Assert.That(static () => SolanaBooking.Book(Own, Signature(1), Transaction([Own, Other], fee: 5_000, pre: [1], post: [1, 2])), Throws.TypeOf<FormatException>());
+        Assert.That(static () => SolanaBooking.Book(Own, new SolanaSignature(Signature(1), 1), Transaction([Own, Other], fee: 5_000, pre: [1], post: [1, 2])), Throws.TypeOf<FormatException>());
     }
 
     [Test]
-    public async Task ADownloadPagesBackToTheNewestTransactionTheLastOneReadAndStartsTheNextFromTheNewest()
+    public async Task ADownloadReadsTheOldest200NewTransactionsAndTheNextOneGoesOnFromThem()
     {
         var client = new FakeSolanaClient();
 
         for (var index = 1; index <= SolanaClient.PageSize + 5; index++)
             client.Receive(Signature(index));
 
-        var whole = await new SolanaReader(client).Read(Own, cursor: null, CancellationToken.None);
+        var reads = new List<WalletRead>();
+        string? cursor = null;
 
-        client.Receive(Signature(SolanaClient.PageSize + 6));
+        for (var download = 0; download < 6; download++)
+        {
+            var read = await new SolanaReader(client).Read(Own, cursor, CancellationToken.None);
 
-        var next = await new SolanaReader(client).Read(Own, whole.Cursor, CancellationToken.None);
+            reads.Add(read);
+            cursor = read.Cursor;
+        }
+
+        var booked = reads.SelectMany(static read => read.Moves).Select(static move => move.TransactionId).ToList();
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(whole.Moves, Has.Count.EqualTo(SolanaClient.PageSize + 5), "every page is read");
-            Assert.That(next.Moves.Select(static move => move.TransactionId), Is.EqualTo([Signature(SolanaClient.PageSize + 6)]), "the next download reads only the newer transactions");
-            Assert.That(whole.Balances.Single(), Is.EqualTo(new CoinBalance("SOL", 1.5m)));
+            Assert.That(reads[0].Moves.Select(static move => move.TransactionId), Is.EquivalentTo(Enumerable.Range(1, 200).Select(Signature)), "the oldest transactions come first");
+            Assert.That(booked, Is.EquivalentTo(Enumerable.Range(1, SolanaClient.PageSize + 5).Select(Signature)), "every transaction is read once across the downloads");
+            Assert.That(reads[0].Balances.Single(), Is.EqualTo(new CoinBalance("SOL", 1.5m)));
         }
     }
 

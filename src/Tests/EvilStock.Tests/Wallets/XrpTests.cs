@@ -25,6 +25,7 @@ public class XrpTests
         var sent = XrpBooking.Book(Own, Entry(Hash('1'), Own, Modified(Own, "100000000", "79999988"), Modified(Other, "0", "20000000")));
         var received = XrpBooking.Book(Own, Entry(Hash('2'), Other, Modified(Own, "100000000", "105000000"), TrustLine()));
         var funded = XrpBooking.Book(Own, Entry(Hash('3'), Other, new XrplAffectedNode(CreatedNode: new XrplNode("AccountRoot", NewFields: Fields(Own, "30000000")))));
+        var failed = XrpBooking.Book(Own, Entry(Hash('5'), Own, Modified(Own, "100000000", "99999988")));
         var pending = XrpBooking.Book(Own, Entry(Hash('4'), Other, Modified(Own, "100000000", "105000000")) with { Validated = false });
 
         ChainMove[] expected =
@@ -38,6 +39,7 @@ public class XrpTests
             Assert.That(sent, Is.EquivalentTo(expected));
             Assert.That(received, Is.EqualTo([new ChainMove(Hash('2'), Day, "XRP", TransactionKind.TransferIn, 5m, Own)]), "a trust line is no XRP");
             Assert.That(funded.Single().Quantity, Is.EqualTo(30m), "the payment that creates the account brings its whole balance");
+            Assert.That(failed.Select(static move => move.Kind), Is.EqualTo([TransactionKind.Fee]), "a failed transaction costs only its fee");
             Assert.That(pending, Is.Empty, "a transaction not yet validated waits");
             Assert.That(received.Single().DedupeKey, Is.EqualTo(TrezorBooking.DedupeKey(Hash('2'), "XRP", TransactionKind.TransferIn, Own)));
         }

@@ -9,7 +9,7 @@ namespace EvilBrains.EvilStock.Tests.Wallets;
 public class WalletSpacingHandlerTests
 {
     [Test]
-    public async Task ARequestRefusedAsTooFastIsAskedAgainAtMostFourTimes()
+    public async Task ARequestRefusedAsTooFastIsAskedAgainAtMostThreeTimes()
     {
         using var recovering = new FakeHandler();
         using var refusing = new FakeHandler();
@@ -17,7 +17,7 @@ public class WalletSpacingHandlerTests
         recovering.Responses.Enqueue(TooMany());
         recovering.Responses.Enqueue(FakeHandler.Json("{}"));
 
-        for (var index = 0; index < 5; index++)
+        for (var index = 0; index < 4; index++)
             refusing.Responses.Enqueue(TooMany());
 
         using var recovered = await Send(recovering);
@@ -27,7 +27,7 @@ public class WalletSpacingHandlerTests
         {
             Assert.That(recovered.StatusCode, Is.EqualTo(HttpStatusCode.OK));
             Assert.That(refused.StatusCode, Is.EqualTo(HttpStatusCode.TooManyRequests), "a source that keeps refusing fails the network");
-            Assert.That(refusing.Requests, Has.Count.EqualTo(5));
+            Assert.That(refusing.Requests, Has.Count.EqualTo(4));
         }
     }
 
@@ -36,7 +36,7 @@ public class WalletSpacingHandlerTests
         var spacing = new WalletRequestSpacing(Options.Create(new WalletOptions { RequestSpacing = TimeSpan.Zero }), TimeProvider.System);
         using var http = new HttpClient(new WalletSpacingHandler(spacing, TimeProvider.System) { InnerHandler = inner }, disposeHandler: false);
 
-        return await http.GetAsync(new Uri("https://example.com/"));
+        return await http.PostAsJsonAsync(new Uri("https://example.com/"), new { method = "test" });
     }
 
     private static HttpResponseMessage TooMany()

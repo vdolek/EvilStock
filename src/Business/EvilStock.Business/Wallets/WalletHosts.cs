@@ -13,5 +13,14 @@ public static class WalletHosts
 
     public static readonly Uri Xrpl = new("https://xrplcluster.com/");
 
+    /// <summary>
+    /// The least time between two requests to a host beyond the configured one; the public Solana node refuses faster
+    /// requests.
+    /// </summary>
+    public static TimeSpan LeastSpacing(string host)
+    {
+        return string.Equals(host, Solana.Host, StringComparison.OrdinalIgnoreCase) ? TimeSpan.FromSeconds(1) : TimeSpan.Zero;
+    }
+
     public static IReadOnlyList<Uri> All { get; } = [Mempool, Blockscout, Solana, Xrpl];
 }

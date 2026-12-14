@@ -7,12 +7,18 @@ namespace EvilBrains.EvilStock.Business.Wallets.Solana;
 
 /// <summary>
 /// Reads a Solana address from a public node: its finalized transactions newer than the one the last download read
-/// last, each from the change of the address's balance.
+/// last, each from the change of the address's balance. A download reads at most the oldest 200 of them, so an address
+/// with a long history comes in over several downloads.
 /// </summary>
 internal sealed class SolanaReader(ISolanaClient client) : IWalletReader
 {
     // Far beyond any wallet; a source that lists more is broken.
     private const int MaxSignatures = 10_000;
+
+    // One transaction a request; the reads of a network end within its deadline.
+    private const int MaxTransactions = 200;
+
+    private const string Alphabet = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
 
     public WalletNetwork Network => WalletNetwork.Solana;
 
@@ -40,13 +46,14 @@ internal sealed class SolanaReader(ISolanaClient client) : IWalletReader
             before = page[^1].Signature;
         }
 
+        var read = signatures.TakeLast(MaxTransactions).ToList();
         var moves = new List<ChainMove>();
 
-        foreach (var signature in signatures)
+        foreach (var signature in read)
         {
             var transaction = await client.GetTransaction(signature.Signature, token) ?? throw new FormatException("A listed transaction is unknown.");
 
-            moves.AddRange(SolanaBooking.Book(address, signature.Signature, transaction));
+            moves.AddRange(SolanaBooking.Book(address, signature, transaction));
         }
 
         var balance = await client.GetBalance(address, token);
@@ -54,7 +61,7 @@ internal sealed class SolanaReader(ISolanaClient client) : IWalletReader
         if (balance < 0)
             throw new FormatException("A balance is beyond range.");
 
-        var newest = signatures.Count > 0 ? signatures[0].Signature : until;
+        var newest = read.Count > 0 ? read[0].Signature : until;
 
         return new WalletRead(moves, [new CoinBalance(SolanaBooking.Coin, SolanaBooking.Quantity(balance))], JsonSerializer.Serialize(newest is null ? null : new SolanaCursor(newest)));
     }
@@ -63,7 +70,9 @@ internal sealed class SolanaReader(ISolanaClient client) : IWalletReader
     {
         try
         {
-            return signature.Length <= 88 && Encoders.Base58.DecodeData(signature).Length == 64;
+            return signature.Length <= 88
+                && signature.All(static character => Alphabet.Contains(character, StringComparison.Ordinal))
+                && Encoders.Base58.DecodeData(signature).Length == 64;
         }
         catch (FormatException)
         {

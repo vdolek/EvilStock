@@ -38,12 +38,12 @@ public static class XrpBooking
         foreach (var affected in entry.Meta.AffectedNodes)
         {
             if (affected.CreatedNode is { LedgerEntryType: AccountRoot, NewFields: { } created } && Is(created, own))
-                change += Drops(created.Balance);
+                change = checked(change + Drops(created.Balance));
 
             foreach (var node in (XrplNode?[])[affected.ModifiedNode, affected.DeletedNode])
             {
                 if (node is { LedgerEntryType: AccountRoot, FinalFields: { } final } && Is(final, own) && node.PreviousFields?.Balance is { } previous)
-                    change += Drops(final.Balance) - Drops(previous);
+                    change = checked(change + Drops(final.Balance) - Drops(previous));
             }
         }
 

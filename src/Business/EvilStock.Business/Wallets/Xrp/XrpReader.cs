@@ -13,6 +13,8 @@ internal sealed class XrpReader(IXrplClient client) : IWalletReader
     // Far beyond any wallet; a source that lists more is broken.
     private const int MaxEntries = 10_000;
 
+    private const int MaxPages = 1_000;
+
     private const string NotFound = "actNotFound";
 
     private const long MaxLedger = 10_000_000_000;
@@ -28,8 +30,11 @@ internal sealed class XrpReader(IXrplClient client) : IWalletReader
         var asked = new HashSet<string>(StringComparer.Ordinal);
         JsonElement? marker = null;
 
-        while (true)
+        for (var pages = 0; ; pages++)
         {
+            if (pages >= MaxPages)
+                throw new FormatException("The pages go on without end.");
+
             var page = await client.ListTransactions(address, from, marker, token);
 
             if (string.Equals(page.Error, NotFound, StringComparison.Ordinal))

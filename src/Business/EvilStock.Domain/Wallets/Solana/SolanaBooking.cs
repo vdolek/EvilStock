@@ -18,7 +18,7 @@ public static class SolanaBooking
     /// The moves of the address in the transaction, none where it is not among its accounts; a
     /// <see cref="FormatException"/> for one of another shape.
     /// </summary>
-    public static List<ChainMove> Book(string own, string signature, SolanaTransaction transaction)
+    public static List<ChainMove> Book(string own, SolanaSignature signature, SolanaTransaction transaction)
     {
         var keys = transaction.Transaction.Message.AccountKeys;
         var meta = transaction.Meta;
@@ -27,20 +27,22 @@ public static class SolanaBooking
         if (index < 0)
             return [];
 
+        var time = transaction.BlockTime ?? signature.BlockTime;
+
         if (meta.PreBalances.Count != keys.Count
             || meta.PostBalances.Count != keys.Count
             || meta.Fee < 0
-            || transaction.BlockTime is not (> 0 and < MaxTime)
+            || time is not (> 0 and < MaxTime)
             || meta.PreBalances[index] < 0
             || meta.PostBalances[index] < 0)
         {
             throw new FormatException("A transaction is of another shape.");
         }
 
-        var day = PragueCalendar.Day(DateTimeOffset.FromUnixTimeSeconds(transaction.BlockTime.Value));
+        var day = PragueCalendar.Day(DateTimeOffset.FromUnixTimeSeconds(time.Value));
         var change = (meta.PostBalances[index] - meta.PreBalances[index]) / LamportsPerSol;
 
-        return BalanceBooking.Book(signature, day, Coin, own, change, index == 0 ? meta.Fee / LamportsPerSol : null);
+        return BalanceBooking.Book(signature.Signature, day, Coin, own, change, index == 0 ? meta.Fee / LamportsPerSol : null);
     }
 
     public static decimal Quantity(long lamports)
