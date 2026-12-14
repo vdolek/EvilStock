@@ -12,16 +12,15 @@ namespace EvilBrains.EvilStock.Business.Wallets.BnbSmartChain;
 /// </summary>
 internal sealed class NodeRealClient(HttpClient http, IOptions<WalletOptions> options) : INodeRealClient
 {
-    // The most transfers NodeReal lists on a page, 1,000.
-    private const string PageSize = "0x3e8";
-
     private const string BalanceOf = "0x70a08231";
 
     private const string Latest = "latest";
 
-    private static readonly string[] Categories = [NodeRealTransfers.External, NodeRealTransfers.Internal, NodeRealTransfers.Token];
+    private static readonly string[] Coins = [NodeRealTransfers.External, NodeRealTransfers.Internal];
 
-    public async Task<NodeRealPage> ListTransfers(string address, NodeRealDirection direction, string? pageKey, CancellationToken token)
+    private static readonly string[] Tokens = [NodeRealTransfers.Token];
+
+    public async Task<NodeRealPage> ListTransfers(string address, NodeRealDirection direction, IReadOnlyList<string>? contracts, string? pageKey, CancellationToken token)
     {
         var side = direction switch
         {
@@ -31,11 +30,15 @@ internal sealed class NodeRealClient(HttpClient http, IOptions<WalletOptions> op
         };
         var filter = new Dictionary<string, object>(StringComparer.Ordinal)
         {
-            ["category"] = Categories,
+            ["category"] = contracts is null ? Coins : Tokens,
             [side] = address,
             ["order"] = "desc",
-            ["maxCount"] = PageSize,
+            ["maxCount"] = "0x" + NodeRealPage.MaxCount.ToString("x", CultureInfo.InvariantCulture),
         };
+
+        // In a call that also lists transactions and calls, the contract filter drops them.
+        if (contracts is not null)
+            filter["contractAddresses"] = contracts;
 
         if (pageKey is not null)
             filter["pageKey"] = pageKey;

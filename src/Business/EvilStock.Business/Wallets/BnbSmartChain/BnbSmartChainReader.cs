@@ -6,8 +6,9 @@ namespace EvilBrains.EvilStock.Business.Wallets.BnbSmartChain;
 
 /// <summary>
 /// Reads a BNB Smart Chain address from NodeReal: the transactions, calls and known token transfers it sent and those it
-/// received, from a day before the newest block the last download read on. A transfer of the address to itself is
-/// listed in both directions and read once.
+/// received, from a day before the newest block the last download read on. Each direction lists the transactions and
+/// calls apart from the token transfers of the known contracts. A transfer of the address to itself is listed in both
+/// directions and read once.
 /// </summary>
 internal sealed class BnbSmartChainReader(INodeRealClient client, IOptions<WalletOptions> options) : IWalletReader
 {
@@ -35,10 +36,21 @@ internal sealed class BnbSmartChainReader(INodeRealClient client, IOptions<Walle
     {
         var last = BlockCursor.FromOrDefault(cursor);
         var from = FirstBlock(last);
-        var sent = await this.List(address, NodeRealDirection.From, from, token);
-        var received = await this.List(address, NodeRealDirection.To, from, token);
-        var transfers = sent
-            .Concat(received)
+        var contracts = KnownTokens.TokensOf(WalletNetwork.BnbSmartChain)
+            .Select(static known => known.Contract)
+            .ToList();
+        var lists = new List<TransferList>();
+
+        foreach (var direction in (NodeRealDirection[])[NodeRealDirection.From, NodeRealDirection.To])
+        {
+            lists.Add(await this.List(address, direction, contracts: null, from, token));
+
+            if (contracts.Count > 0)
+                lists.Add(await this.List(address, direction, contracts, from, token));
+        }
+
+        var transfers = lists
+            .SelectMany(static list => list.Transfers)
             .Distinct()
             .ToList();
 
@@ -49,7 +61,7 @@ internal sealed class BnbSmartChainReader(INodeRealClient client, IOptions<Walle
 
         var moves = EvmBooking.Book(address, NodeRealTransfers.Transfers(transfers), NodeRealTransfers.Fees(transfers, address));
 
-        return new WalletRead(moves, balances, BlockCursor.Next(last, transfers.Select(Block)));
+        return new WalletRead(moves, balances, BlockCursor.Next(last, lists.Select(static list => list.Newest)));
     }
 
     /// <summary>
@@ -88,11 +100,12 @@ internal sealed class BnbSmartChainReader(INodeRealClient client, IOptions<Walle
     }
 
     /// <summary>
-    /// The transfers of a direction in a block from <paramref name="from"/> on.
+    /// The booked transfers of a list in a block from <paramref name="from"/> on, and the newest block it lists.
     /// </summary>
-    private async Task<List<NodeRealTransfer>> List(string address, NodeRealDirection direction, long? from, CancellationToken token)
+    private async Task<TransferList> List(string address, NodeRealDirection direction, IReadOnlyList<string>? contracts, long? from, CancellationToken token)
     {
         var transfers = new List<NodeRealTransfer>();
+        long newest = 0;
         var listed = 0;
         var asked = new HashSet<string>(StringComparer.Ordinal);
         string? pageKey = null;
@@ -102,7 +115,7 @@ internal sealed class BnbSmartChainReader(INodeRealClient client, IOptions<Walle
             if (pages >= MaxPages)
                 throw new FormatException("The list pages on without end.");
 
-            var page = await client.ListTransfers(address, direction, pageKey, token);
+            var page = await client.ListTransfers(address, direction, contracts, pageKey, token);
 
             if (page.Transfers.Any(static transfer => transfer is null))
                 throw new FormatException("A list holds an empty transfer.");
@@ -110,7 +123,7 @@ internal sealed class BnbSmartChainReader(INodeRealClient client, IOptions<Walle
             if (!page.Transfers.All(IsValid))
                 throw new FormatException("A list holds a transfer of another shape.");
 
-            listed += page.Transfers.Count(NodeRealTransfers.IsKept);
+            listed += page.Transfers.Count;
 
             if (listed > MaxItems)
                 throw new FormatException("A list is beyond range.");
@@ -119,12 +132,18 @@ internal sealed class BnbSmartChainReader(INodeRealClient client, IOptions<Walle
                 .Select(static transfer => (Transfer: transfer, Block: Block(transfer)))
                 .ToList();
 
+            newest = blocks
+                .Select(static entry => entry.Block)
+                .Append(newest)
+                .Max();
+
+            // The source is untrusted: a token of another contract is not kept.
             transfers.AddRange(blocks
-                .Where(entry => entry.Block >= (from ?? 0))
+                .Where(entry => entry.Block >= (from ?? 0) && NodeRealTransfers.IsKept(entry.Transfer))
                 .Select(static entry => entry.Transfer));
 
             if (string.IsNullOrEmpty(page.PageKey) || blocks.Exists(entry => entry.Block < from))
-                return transfers;
+                return new TransferList(transfers, newest);
 
             if (page.PageKey.Length > MaxPageKeyLength || !asked.Add(page.PageKey))
                 throw new FormatException("A list names an odd or the same page again.");
@@ -132,4 +151,6 @@ internal sealed class BnbSmartChainReader(INodeRealClient client, IOptions<Walle
             pageKey = page.PageKey;
         }
     }
+
+    private sealed record TransferList(List<NodeRealTransfer> Transfers, long Newest);
 }

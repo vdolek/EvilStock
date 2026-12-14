@@ -76,18 +76,21 @@ public class BnbSmartChainReaderTests
     }
 
     [Test]
-    public async Task ATokenOfAnotherContractDoesNotCountTowardTheLimitOfAList()
+    public async Task EachDirectionListsTheTransactionsAndCallsApartFromTheTokensOfTheKnownContracts()
     {
         var client = new FakeNodeRealClient();
-        var spam = Enumerable.Range(0, 10_001)
-            .Select(static index => Received('b', 1_000_050) with { Category = NodeRealTransfers.Token, ContractAddress = Other, LogIndex = index })
-            .ToArray();
 
-        client.Add(NodeRealDirection.To, [Received('a', 1_000_100), .. spam]);
+        client.Add(NodeRealDirection.To, [Received('a', 1_000_100)]);
+        client.Add(NodeRealDirection.To, [Token('b', 1_000_050, Coai), Token('c', 1_000_200, Other)], tokens: true);
 
         var read = await new BnbSmartChainReader(client, Options).Read(Own, cursor: null, CancellationToken.None);
 
-        Assert.That(read.Moves.Select(static move => move.TransactionId[2]), Is.EquivalentTo(['a']), "token spam fails no download");
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(client.Asked, Is.EquivalentTo([(NodeRealDirection.From, ""), (NodeRealDirection.From, Coai), (NodeRealDirection.To, ""), (NodeRealDirection.To, Coai)]), "a token of another contract is never asked for");
+            Assert.That(read.Moves.Select(static move => move.TransactionId[2]), Is.EquivalentTo(['a', 'b']), "a token of another contract is not booked, whatever the source lists");
+            Assert.That(BlockCursor.FromOrDefault(read.Cursor), Is.EqualTo(1_000_200), "the cursor is the newest block listed");
+        }
     }
 
     [TestCaseSource(nameof(OfAnotherShape))]
@@ -109,6 +112,37 @@ public class BnbSmartChainReaderTests
     }
 
     [Test]
+    public async Task AContractFilterGoesOnlyIntoACallOfTokens()
+    {
+        using var handler = new FakeHandler();
+        using var http = new HttpClient(handler) { BaseAddress = WalletHosts.NodeReal };
+        var client = new NodeRealClient(http, Options);
+
+        handler.Responses.Enqueue(FakeHandler.Json("""{"jsonrpc": "2.0", "id": 1, "result": {"transfers": []}}"""));
+        handler.Responses.Enqueue(FakeHandler.Json("""{"jsonrpc": "2.0", "id": 1, "result": {"transfers": []}}"""));
+
+        await client.ListTransfers(Own, NodeRealDirection.To, contracts: null, pageKey: null, CancellationToken.None);
+        await client.ListTransfers(Own, NodeRealDirection.To, [Coai], pageKey: null, CancellationToken.None);
+
+        var filters = new List<JsonElement>();
+
+        foreach (var request in handler.Requests)
+        {
+            using var body = JsonDocument.Parse(await request.Content!.ReadAsStringAsync());
+
+            filters.Add(body.RootElement.GetProperty("params")[0].Clone());
+        }
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(filters[0].GetProperty("category").EnumerateArray().Select(static category => category.GetString()), Is.EqualTo(["external", "internal"]));
+            Assert.That(filters[0].TryGetProperty("contractAddresses", out _), Is.False, "a contract filter drops the transactions and calls");
+            Assert.That(filters[1].GetProperty("category").EnumerateArray().Select(static category => category.GetString()), Is.EqualTo(["20"]));
+            Assert.That(filters[1].GetProperty("contractAddresses").EnumerateArray().Select(static contract => contract.GetString()), Is.EqualTo([Coai]), "only the tokens of the known contracts are listed");
+        }
+    }
+
+    [Test]
     public async Task TheKeyIsThePathOfARequestAndAnErrorOfTheNodeFailsTheCallWithoutIt()
     {
         using var handler = new FakeHandler();
@@ -116,7 +150,7 @@ public class BnbSmartChainReaderTests
 
         handler.Responses.Enqueue(FakeHandler.Json($$$"""{"jsonrpc": "2.0", "id": 1, "error": {"code": -32000, "message": "invalid key {{{Key}}}"}}"""));
 
-        var thrown = await Assert.ThrowsAsync<HttpRequestException>(async () => await new NodeRealClient(http, Options).ListTransfers(Own, NodeRealDirection.To, pageKey: null, CancellationToken.None));
+        var thrown = await Assert.ThrowsAsync<HttpRequestException>(async () => await new NodeRealClient(http, Options).ListTransfers(Own, NodeRealDirection.To, contracts: null, pageKey: null, CancellationToken.None));
 
         using (Assert.EnterMultipleScope())
         {
@@ -142,21 +176,31 @@ public class BnbSmartChainReaderTests
         return new NodeRealTransfer(NodeRealTransfers.External, $"0x{block:x}", Time, "0x" + new string(hash, 64), Other, "0xde0b6b3a7640000", 1, Own, GasPrice: 0, GasUsed: 21_000, LogIndex: 0, TraceIndex: 0);
     }
 
+    private static NodeRealTransfer Token(char hash, long block, string contract)
+    {
+        return Received(hash, block) with { Category = NodeRealTransfers.Token, ContractAddress = contract, GasPrice = null };
+    }
+
     private sealed class FakeNodeRealClient : INodeRealClient
     {
-        private readonly Dictionary<NodeRealDirection, Queue<NodeRealTransfer[]>> pages = [];
+        private readonly Dictionary<(NodeRealDirection Direction, bool Tokens), Queue<NodeRealTransfer[]>> pages = [];
 
         /// <summary>
         /// Every page names the same next page.
         /// </summary>
         public bool Repeat { get; init; }
 
-        public void Add(NodeRealDirection direction, NodeRealTransfer[] transfers)
+        /// <summary>
+        /// The direction and the contracts of every first page asked, none for the transactions and calls.
+        /// </summary>
+        public List<(NodeRealDirection Direction, string Contracts)> Asked { get; } = [];
+
+        public void Add(NodeRealDirection direction, NodeRealTransfer[] transfers, bool tokens = false)
         {
-            if (!this.pages.TryGetValue(direction, out var queue))
+            if (!this.pages.TryGetValue((direction, tokens), out var queue))
             {
                 queue = [];
-                this.pages[direction] = queue;
+                this.pages[(direction, tokens)] = queue;
             }
 
             queue.Enqueue(transfers);
@@ -164,12 +208,15 @@ public class BnbSmartChainReaderTests
 
         public int Left(NodeRealDirection direction)
         {
-            return this.pages[direction].Count;
+            return this.pages[(direction, false)].Count;
         }
 
-        public Task<NodeRealPage> ListTransfers(string address, NodeRealDirection direction, string? pageKey, CancellationToken token)
+        public Task<NodeRealPage> ListTransfers(string address, NodeRealDirection direction, IReadOnlyList<string>? contracts, string? pageKey, CancellationToken token)
         {
-            if (!this.pages.TryGetValue(direction, out var queue) || queue.Count == 0)
+            if (pageKey is null)
+                this.Asked.Add((direction, string.Join(',', contracts ?? [])));
+
+            if (!this.pages.TryGetValue((direction, contracts is not null), out var queue) || queue.Count == 0)
                 return Task.FromResult(new NodeRealPage([]));
 
             var transfers = this.Repeat ? queue.Peek() : queue.Dequeue();
