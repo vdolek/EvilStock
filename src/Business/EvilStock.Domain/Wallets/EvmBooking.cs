@@ -56,6 +56,20 @@ public static class EvmBooking
         return (decimal)value / (decimal)BigInteger.Pow(10, decimals);
     }
 
+    /// <summary>
+    /// An amount of the smallest units in hexadecimal, <c>0x</c> and up to 64 digits, as a quantity of the coin; a
+    /// <see cref="FormatException"/> for another shape or one beyond 10^28 units.
+    /// </summary>
+    public static decimal HexQuantity(string units, int decimals)
+    {
+        if (units.Length is < 3 or > 66 || !units.StartsWith("0x", StringComparison.Ordinal) || !units.Skip(2).All(char.IsAsciiHexDigit))
+            throw new FormatException("An amount is not a hexadecimal number of units.");
+
+        var value = BigInteger.Parse("0" + units[2..], NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture);
+
+        return Quantity(value.ToString(CultureInfo.InvariantCulture), decimals);
+    }
+
     private static bool Is(string? address, string own)
     {
         return string.Equals(address, own, StringComparison.OrdinalIgnoreCase);

@@ -18,6 +18,7 @@ using EvilBrains.EvilStock.Business.Transfers;
 using EvilBrains.EvilStock.Business.Trezor;
 using EvilBrains.EvilStock.Business.Wallets;
 using EvilBrains.EvilStock.Business.Wallets.Bitcoin;
+using EvilBrains.EvilStock.Business.Wallets.BnbSmartChain;
 using EvilBrains.EvilStock.Business.Wallets.Ethereum;
 using EvilBrains.EvilStock.Business.Wallets.Solana;
 using EvilBrains.EvilStock.Business.Wallets.Xrp;
@@ -31,6 +32,8 @@ public static class Bootstrap
     private const int SourceMaxResponse = 10 * 1024 * 1024;
 
     private const int Trading212MaxResponse = 32 * 1024 * 1024;
+
+    private const int MaxKeyLength = 128;
 
     private static readonly TimeSpan SourceTimeout = TimeSpan.FromSeconds(30);
 
@@ -88,8 +91,8 @@ public static class Bootstrap
     }
 
     /// <summary>
-    /// The wallet download. The path of a request to a source holds an address: the clients log nothing and follow no
-    /// redirect.
+    /// The wallet download. The path of a request to a source holds an address or the NodeReal key: the clients log
+    /// nothing and follow no redirect.
     /// </summary>
     private static void AddWallets(IServiceCollection services)
     {
@@ -101,7 +104,10 @@ public static class Bootstrap
                 $"{WalletOptions.Section}:{nameof(WalletOptions.Interval)} is not between 15 minutes and a day.")
             .Validate(
                 static options => options.RequestSpacing >= TimeSpan.Zero && options.RequestSpacing <= TimeSpan.FromSeconds(10),
-                $"{WalletOptions.Section}:{nameof(WalletOptions.RequestSpacing)} is not between nothing and 10 seconds.");
+                $"{WalletOptions.Section}:{nameof(WalletOptions.RequestSpacing)} is not between nothing and 10 seconds.")
+            .Validate(
+                static options => options.NodeRealApiKey is not { Length: > 0 } key || (key.Length <= MaxKeyLength && key.All(char.IsAsciiLetterOrDigit)),
+                $"{WalletOptions.Section}:{nameof(WalletOptions.NodeRealApiKey)} is not up to {MaxKeyLength} letters and digits.");
 
         services.AddSingleton<WalletDownloadSignal>();
         services.AddSingleton<WalletRequestSpacing>();
@@ -111,11 +117,13 @@ public static class Bootstrap
         AddWalletClient<IBlockscoutClient, BlockscoutClient>(services, WalletHosts.Blockscout);
         AddWalletClient<ISolanaClient, SolanaClient>(services, WalletHosts.Solana);
         AddWalletClient<IXrplClient, XrplClient>(services, WalletHosts.Xrpl);
+        AddWalletClient<INodeRealClient, NodeRealClient>(services, WalletHosts.NodeReal);
 
         services.AddScoped<IWalletReader, BitcoinReader>();
         services.AddScoped<IWalletReader, EthereumReader>();
         services.AddScoped<IWalletReader, SolanaReader>();
         services.AddScoped<IWalletReader, XrpReader>();
+        services.AddScoped<IWalletReader, BnbSmartChainReader>();
     }
 
     private static void AddWalletClient<TClient, TImplementation>(IServiceCollection services, Uri host)

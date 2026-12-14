@@ -46,6 +46,7 @@ Settings come from `appsettings.json`, overridden by environment variables with 
 
 - `Trading212__ApiKey`, `Trading212__ApiSecret` (no default, secret) — the API key of the Trading 212 Invest account; without both the download is off. The key needs only the read permissions `account`, `history:orders`, `history:dividends`, `history:transactions`, `metadata`, `portfolio` and `pies:read`, never `orders:execute` or `pies:write`, and is restricted to the server's IP address. It is created in the Trading 212 app under Settings → API (Beta).
 - `Trading212__BaseUrl` (default `https://live.trading212.com/`, or `https://demo.trading212.com/`), `Trading212__AccountName` (default `Invest`), `Trading212__CashPortfolioName` (default `Mimo Pies`), `Trading212__Interval` (default `01:00:00`, 15 minutes to a day) — the account and portfolio names the download creates, and how often it runs. Every replica checks each minute and downloads once the last run started an interval ago, under its own advisory lock; a manual download starts within a minute.
+- `Wallets__NodeRealApiKey` (no default, secret) — the NodeReal API key, letters and digits, that reads the BNB Smart Chain addresses of the wallet download; without it the download skips the network with a warning. Requests to NodeReal are at least two seconds apart, within the free plan.
 
 ## Outbound access
 

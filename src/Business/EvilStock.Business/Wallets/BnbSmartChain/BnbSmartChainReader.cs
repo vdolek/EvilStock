@@ -1,0 +1,124 @@
+using EvilBrains.EvilStock.Domain.Wallets;
+using EvilBrains.EvilStock.Domain.Wallets.BnbSmartChain;
+using Microsoft.Extensions.Options;
+
+namespace EvilBrains.EvilStock.Business.Wallets.BnbSmartChain;
+
+/// <summary>
+/// Reads a BNB Smart Chain address from NodeReal: the transactions, calls and known token transfers it sent and those it
+/// received, from a day before the newest block the last download read on. A transfer of the address to itself is
+/// listed in both directions and read once.
+/// </summary>
+internal sealed class BnbSmartChainReader(INodeRealClient client, IOptions<WalletOptions> options) : IWalletReader
+{
+    // Far beyond any wallet; a source that pages on is broken.
+    private const int MaxPages = 1_000;
+
+    private const int MaxItems = 10_000;
+
+    // About a day of blocks.
+    private const long Window = 200_000;
+
+    private const long MaxBlock = 10_000_000_000;
+
+    private const int MaxPageKeyLength = 200;
+
+    private static readonly DateTimeOffset First = new(2020, 8, 29, 0, 0, 0, TimeSpan.Zero);
+
+    private static readonly DateTimeOffset Last = new(2100, 1, 1, 0, 0, 0, TimeSpan.Zero);
+
+    public WalletNetwork Network => WalletNetwork.BnbSmartChain;
+
+    public string? MissingSetting => string.IsNullOrEmpty(options.Value.NodeRealApiKey) ? "klíč NodeReal" : null;
+
+    public async Task<WalletRead> Read(string address, string? cursor, CancellationToken token)
+    {
+        var last = BlockCursor.FromOrDefault(cursor);
+        var from = FirstBlock(last);
+        var sent = await this.List(address, NodeRealDirection.From, from, token);
+        var received = await this.List(address, NodeRealDirection.To, from, token);
+        var transfers = sent.Concat(received).Distinct().ToList();
+
+        var balances = new List<CoinBalance> { new(NodeRealTransfers.Coin, EvmBooking.HexQuantity(await client.GetBalance(address, token), NodeRealTransfers.Decimals)) };
+
+        foreach (var known in KnownTokens.TokensOf(WalletNetwork.BnbSmartChain))
+            balances.Add(new CoinBalance(known.Coin, EvmBooking.HexQuantity(await client.GetTokenBalance(known.Contract, address, token), known.Decimals)));
+
+        var moves = EvmBooking.Book(address, NodeRealTransfers.Transfers(transfers), NodeRealTransfers.Fees(transfers, address));
+
+        return new WalletRead(moves, balances, BlockCursor.Next(last, transfers.Select(Block)));
+    }
+
+    /// <summary>
+    /// The block a download reads from: a day before the newest block the last one read, or none to read the whole
+    /// history of an address read first.
+    /// </summary>
+    private static long? FirstBlock(long? last)
+    {
+        return last is { } block ? Math.Max(0, block - Window) : null;
+    }
+
+    private static long Block(NodeRealTransfer transfer)
+    {
+        var digits = transfer.BlockNum.StartsWith("0x", StringComparison.Ordinal) ? transfer.BlockNum[2..] : "";
+
+        if (digits.Length is 0 or > 16
+            || !long.TryParse(digits, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var block)
+            || block is < 0 or > MaxBlock)
+        {
+            throw new FormatException("A block is of another shape or beyond range.");
+        }
+
+        return block;
+    }
+
+    private static bool IsValid(NodeRealTransfer transfer)
+    {
+        var hash = transfer.Hash.Length == 66
+            && transfer.Hash.StartsWith("0x", StringComparison.Ordinal)
+            && transfer.Hash.Skip(2).All(static character => char.IsAsciiDigit(character) || character is >= 'a' and <= 'f');
+        var time = transfer.BlockTimeStamp >= First.ToUnixTimeSeconds() && transfer.BlockTimeStamp < Last.ToUnixTimeSeconds();
+        var category = transfer.Category is NodeRealTransfers.External or NodeRealTransfers.Internal or NodeRealTransfers.Token;
+
+        return hash && time && category;
+    }
+
+    /// <summary>
+    /// The transfers of a direction in a block from <paramref name="from"/> on.
+    /// </summary>
+    private async Task<List<NodeRealTransfer>> List(string address, NodeRealDirection direction, long? from, CancellationToken token)
+    {
+        var transfers = new List<NodeRealTransfer>();
+        var listed = 0;
+        var asked = new HashSet<string>(StringComparer.Ordinal);
+        string? pageKey = null;
+
+        for (var pages = 0; ; pages++)
+        {
+            if (pages >= MaxPages)
+                throw new FormatException("The list pages on without end.");
+
+            var page = await client.ListTransfers(address, direction, pageKey, token);
+
+            if (page.Transfers.Any(static transfer => transfer is null))
+                throw new FormatException("A list holds an empty transfer.");
+
+            listed += page.Transfers.Count;
+
+            if (listed > MaxItems || !page.Transfers.All(IsValid))
+                throw new FormatException("A list is beyond range or holds a transfer of another shape.");
+
+            var blocks = page.Transfers.Select(static transfer => (Transfer: transfer, Block: Block(transfer))).ToList();
+
+            transfers.AddRange(blocks.Where(entry => entry.Block >= (from ?? 0)).Select(static entry => entry.Transfer));
+
+            if (string.IsNullOrEmpty(page.PageKey) || blocks.Exists(entry => entry.Block < from))
+                return transfers;
+
+            if (page.PageKey.Length > MaxPageKeyLength || !asked.Add(page.PageKey))
+                throw new FormatException("A list names an odd or the same page again.");
+
+            pageKey = page.PageKey;
+        }
+    }
+}
