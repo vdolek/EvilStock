@@ -14,7 +14,8 @@ které se počítá, patří [SDD-004](sdd-004-evidence-investic.md), původ cen
 ### Výběr, den a období
 
 Každý ukazatel se počítá pro výběr portfolií, ke zvolenému dni a jako denní řada pro graf. Výběr
-je libovolná kombinace platforem, účtů a portfolií, i vše dohromady. Vše je v korunách.
+je libovolná kombinace platforem, účtů a portfolií, i vše dohromady, nebo sjednocení portfolií
+zvolených štítků, kde se každé portfolio počítá jednou. Vše je v korunách.
 
 Zisk a oba výnosy se počítají za celou historii i za zvolené období: letošní rok, posledních 12
 měsíců nebo vlastní rozsah dní.

@@ -65,7 +65,8 @@ Obrazovka se skládá z komponent v `src/app/ui/`. Vlastní styl stránky jen ro
 - `app-file-drop` — plocha pro přetažení jednoho souboru s tlačítkem pro výběr; ukáže název
   a velikost vybraného souboru.
 - `app-data-list` — tabulka se záhlavím sloupců; na mobilu se řádek zalomí do více řádků
-  a hodnota nese popisek sloupce. Čísla jsou zarovnaná vpravo.
+  a hodnota nese popisek sloupce. Čísla jsou zarovnaná vpravo. Řaditelný sloupec má v záhlaví
+  tlačítko se šipkou směru; na mobilu se řazení volí nad seznamem.
 - `app-stat-tile` — dlaždice s popiskem, velkým číslem a druhým řádkem.
 - `app-segmented` — přepínač jedné volby z několika vedle sebe.
 - `app-check-tree` — strom zaškrtávátek; rodič je zaškrtnutý, částečně zaškrtnutý nebo prázdný.
