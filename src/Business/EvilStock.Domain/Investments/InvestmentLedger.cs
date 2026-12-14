@@ -230,7 +230,7 @@ internal sealed class InvestmentLedger
             TransactionKind.TransferIn => pairedTransferOutId is { } transferOutId ? this.transferOutPortfolios[transferOutId] : null,
             TransactionKind.Deposit or TransactionKind.Withdrawal or TransactionKind.Buy or TransactionKind.Sell or TransactionKind.CurrencyExchange
                 or TransactionKind.Dividend or TransactionKind.CapitalReturn or TransactionKind.Fee or TransactionKind.Interest
-                or TransactionKind.StockSplit or TransactionKind.Reward or TransactionKind.Exchange => null,
+                or TransactionKind.StockSplit or TransactionKind.Reward or TransactionKind.Exchange or TransactionKind.Vesting => null,
             _ => throw new UnreachableException(),
         };
         var transfer = transaction.Kind is TransactionKind.TransferOut or TransactionKind.TransferIn;
@@ -244,7 +244,7 @@ internal sealed class InvestmentLedger
 
         var (deposit, withdrawal, inflow, outflow, invested) = transaction.Kind switch
         {
-            TransactionKind.Deposit => (market, 0m, market, 0m, market),
+            TransactionKind.Deposit or TransactionKind.Vesting => (market, 0m, market, 0m, market),
             TransactionKind.TransferIn when otherPortfolioId is null => (market, 0m, market, 0m, market),
             TransactionKind.Withdrawal => (0m, market, 0m, market, -market),
             TransactionKind.TransferOut when otherPortfolioId is null => (0m, market, 0m, market, -market),
@@ -398,7 +398,7 @@ internal sealed class InvestmentLedger
         {
             TransactionKind.Buy => this.Paid(transaction),
             TransactionKind.Exchange => given,
-            TransactionKind.Deposit => market,
+            TransactionKind.Deposit or TransactionKind.Vesting => market,
             TransactionKind.TransferIn => transferred,
             TransactionKind.Withdrawal or TransactionKind.Sell or TransactionKind.CurrencyExchange or TransactionKind.Dividend or TransactionKind.Interest
                 or TransactionKind.CapitalReturn or TransactionKind.Fee or TransactionKind.TransferOut or TransactionKind.StockSplit
