@@ -21,7 +21,7 @@ internal sealed class ImportRunService(
     TimeProvider clock,
     ILogger<ImportRunService> logger) : IImportRunService
 {
-    private const int Count = 20;
+    private const int Count = 100;
 
     private static readonly DataSource[] Uploads = [DataSource.Portu, DataSource.Revolut, DataSource.Trezor, DataSource.AnyCoin];
 
