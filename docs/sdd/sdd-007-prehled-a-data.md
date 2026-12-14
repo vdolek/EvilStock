@@ -70,7 +70,7 @@ aktivum a zda jde o vklad, výběr nebo výměnu za jinou minci. Vrátit potvrze
 znovu nespárovaný; u výměny obě její strany. Seznam není varování.
 
 Den dat portfolia je den posledního úspěšného nesmazaného nahrání nebo stažení transakcí jeho účtu.
-Nahrání AnyCoinu den dat nemění.
+Nahrání AnyCoinu den dat nemění. Účet s ručním zápisem má dnem dat dnešek.
 
 ### Přehled: akce a stavy
 
@@ -99,6 +99,14 @@ Karta ukazuje, zda je klíč nastaven, výsledek a čas posledního stažení, p
 varování a čas dalšího plánovaného stažení. Stáhnout teď stažení vyžádá; proběhne na serveru
 a karta do jeho konce ukazuje, že se stahuje. Bez klíče karta řekne, že se klíč nastavuje
 v nasazení, a stažení nenabízí.
+
+### Data: zaměstnanecké akcie
+
+Uživatel vybere účet IBI, nebo založí nový zadáním názvu, zvolí přidělení nebo prodej a zadá
+den a počet kusů, u prodeje i cenu za kus a poplatek v dolarech. Den je předvyplněn dneškem.
+Karta ukazuje počet kusů v držení a seznam zápisů od nejnovějšího: den, druh, kusy a u prodeje
+cenu a poplatek. Zápis jde smazat; smazání se potvrzuje přímo v řádku. Odmítnutý zápis ukáže
+důvod a nic neuloží.
 
 ### Data: ceny a kurzy
 
