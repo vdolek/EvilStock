@@ -61,9 +61,13 @@ desetinné místo, roční výnos dvě. Datum má tvar 8. 12. 2026.
 - Nespárovaný přesun: počet, a po rozbalení den, portfolio, směr a aktivum. Odchod se počítá jako
   výběr, příchod jako vklad. Příchod jde potvrdit jako vklad, odchod jako výběr; potvrzený
   přesun z varování zmizí. Odchod kryptoměny jde spojit jako výměnu s nespárovaným příchodem jiné
-  mince téhož účtu ze stejného nebo následujícího dne. Potvrzení i spojení jde vzít zpět.
+  mince téhož účtu ze stejného nebo následujícího dne.
 - Stará data: účet, jehož den dat je o víc než 7 dní starší než den „Ke dni“, má u tabulky
   upozornění s odkazem na Data.
+
+Pod varováními je rozbalovací seznam potvrzených přesunů, když nějaký je: den, portfolio, směr,
+aktivum a zda jde o vklad, výběr nebo výměnu za jinou minci. Vrátit potvrzení zruší a přesun je
+znovu nespárovaný; u výměny obě její strany. Seznam není varování.
 
 Den dat portfolia je den posledního úspěšného nesmazaného nahrání nebo stažení transakcí jeho účtu.
 Nahrání AnyCoinu den dat nemění.
@@ -127,6 +131,8 @@ v seznamu jako Smazáno a smazat jde pak předchozí nahrání účtu.
   Platí nahrání nebo stažení; portfolio bez pohybu není zastaralé.
 - Upozornění na stará data: hned / po 7 dnech. Platí po 7 dnech.
 - Založení účtu Portu, Revolut a Trezor: v Nastavení / u nahrání. Platí u nahrání.
+- Vrácení potvrzeného přesunu: na Přehledu pod varováními / na stránce Data / nikde. Platí na
+  Přehledu; vrací se tam, kde se potvrzuje.
 - Smazání nahrání: kteréhokoli / jen posledního nesmazaného nahrání účtu. Platí poslední; starší
   nahrání drží i řádky, které pozdější soubor přeskočil jako známé.
 - Smazaný běh: zmizí ze seznamu / zůstane jako Smazáno. Platí zůstane.
