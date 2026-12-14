@@ -73,7 +73,7 @@ potvrzené transakce. Z přesunu mezi vlastními adresami je ztrátou jen jeho p
 v peněžence je výměna aktiva: získaná mince převezme pořizovací cenu odevzdané.
 
 BNB Smart Chain se čte přes službu s klíčem; klíč je tajemství nasazení. Bez klíče se tato síť
-nečte. Aplikace ji čte od poslední transakce, kterou eviduje; starší historii dává export.
+nečte.
 
 Síť, kterou se nepodaří přečíst, je varování stažení; ostatní sítě se uloží a příští stažení
 pokračuje tam, kde skončilo. Zůstatek se s blockchainem porovnává za každou minci.
