@@ -5,14 +5,30 @@ namespace EvilBrains.EvilStock.Domain.Trezor;
 /// </summary>
 public static class BlockExplorer
 {
+    private const string Ethereum = "https://etherscan.io/tx/";
+
+    private const string BnbSmartChain = "https://bscscan.com/tx/";
+
+    private const string Polygon = "https://polygonscan.com/tx/";
+
+    // A token of several chains has no link.
     private static readonly Dictionary<string, string> Pages = new(StringComparer.Ordinal)
     {
+        ["AAVE"] = Ethereum,
+        ["ADA"] = "https://cardanoscan.io/transaction/",
+        ["BNB"] = BnbSmartChain,
         ["BTC"] = "https://mempool.space/tx/",
-        ["ETH"] = "https://etherscan.io/tx/",
-        ["WEPE"] = "https://etherscan.io/tx/",
-        ["BNB"] = "https://bscscan.com/tx/",
-        ["COAI"] = "https://bscscan.com/tx/",
+        ["COAI"] = BnbSmartChain,
+        ["DOGE"] = "https://blockchair.com/dogecoin/transaction/",
+        ["ETH"] = Ethereum,
+        ["LINK"] = Ethereum,
+        ["MATIC"] = Polygon,
+        ["MKR"] = Ethereum,
+        ["ONDO"] = Ethereum,
+        ["PEPE"] = Ethereum,
+        ["POL"] = Polygon,
         ["SOL"] = "https://solscan.io/tx/",
+        ["WEPE"] = Ethereum,
         ["XRP"] = "https://xrpscan.com/tx/",
     };
 

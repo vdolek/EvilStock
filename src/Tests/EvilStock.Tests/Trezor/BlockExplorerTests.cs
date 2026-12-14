@@ -14,7 +14,7 @@ public class BlockExplorerTests
         Assert.That(BlockExplorer.TransactionUrl(symbol, transactionId)?.AbsoluteUri, Is.EqualTo(url));
     }
 
-    [TestCase("DOGE", "ab12")]
+    [TestCase("ARB", "0xab12")]
     [TestCase("BTC", "")]
     [TestCase("BTC", "ab/../12")]
     [TestCase("BTC", "ab?x=1")]

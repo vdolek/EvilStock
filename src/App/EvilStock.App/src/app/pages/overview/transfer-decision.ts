@@ -31,6 +31,6 @@ export function describeTransfer(transfer: {
   value?: number | null;
 }): string {
   const direction = transfer.kind === TransactionKind.TransferOut ? 'odchod' : 'příchod';
-  const value = transfer.value == null ? '' : ` · ${formatMoney(transfer.value)}`;
+  const value = transfer.value == null || transfer.symbol === 'CZK' ? '' : ` · ${formatMoney(transfer.value)}`;
   return `${formatDay(transfer.day)} · ${transfer.portfolio} · ${direction} ${formatQuantity(transfer.quantity)} ${transfer.symbol}${value}`;
 }

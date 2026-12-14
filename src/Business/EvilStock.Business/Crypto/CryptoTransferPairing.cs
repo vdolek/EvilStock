@@ -68,7 +68,7 @@ internal sealed class CryptoTransferPairing(ApplicationDbContext dbContext)
 
         using var row = JsonDocument.Parse(content);
 
-        return row.RootElement.GetProperty(TransactionIdColumn).GetString();
+        return row.RootElement.TryGetProperty(TransactionIdColumn, out var cell) && cell.ValueKind == JsonValueKind.String ? cell.GetString() : null;
     }
 
     private sealed record UnpairedRow(Guid Id, TransactionKind Kind, DateOnly Day, Guid AccountId, Guid AssetId, decimal Quantity, string? Content);
