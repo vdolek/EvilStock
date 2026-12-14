@@ -33,11 +33,16 @@ public class BnbSmartChainReaderTests
         client.Add(NodeRealDirection.To, [Received('7', 1_000_300), Received('8', 500_000)]);
 
         var read = await new BnbSmartChainReader(client, Options).Read(Own, JsonSerializer.Serialize(new BlockCursor(1_000_000)), CancellationToken.None);
-        var sent = read.Moves.Where(static move => move.Quantity < 0).Select(static move => (move.TransactionId[2], move.Quantity));
+        var sent = read.Moves
+            .Where(static move => move.Quantity < 0)
+            .Select(static move => (move.TransactionId[2], move.Quantity));
+        var transactions = read.Moves
+            .Select(static move => move.TransactionId[2])
+            .Distinct();
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(read.Moves.Select(static move => move.TransactionId[2]).Distinct(), Is.EquivalentTo(['a', 'b', 'c', '7']), "a transfer older than a day is not read");
+            Assert.That(transactions, Is.EquivalentTo(['a', 'b', 'c', '7']), "a transfer older than a day is not read");
             Assert.That(sent, Is.EquivalentTo([('a', -1m), ('b', -1m), ('c', -1m)]), "a transfer listed on two pages is booked once");
             Assert.That(client.Left(NodeRealDirection.From), Is.EqualTo(1), "the pages stop at the first block older than a day");
             Assert.That(BlockCursor.FromOrDefault(read.Cursor), Is.EqualTo(1_000_300), "the cursor is the newest block of both directions");
@@ -53,8 +58,11 @@ public class BnbSmartChainReaderTests
         client.Add(NodeRealDirection.From, [Sent('b', 5)]);
 
         var read = await new BnbSmartChainReader(client, Options).Read(Own, cursor: null, CancellationToken.None);
+        var sent = read.Moves
+            .Where(static move => move.Quantity < 0)
+            .Select(static move => move.TransactionId[2]);
 
-        Assert.That(read.Moves.Where(static move => move.Quantity < 0).Select(static move => move.TransactionId[2]), Is.EquivalentTo(['a', 'b']));
+        Assert.That(sent, Is.EquivalentTo(['a', 'b']));
     }
 
     [Test]

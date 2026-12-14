@@ -50,10 +50,13 @@ internal sealed class NodeRealClient(HttpClient http, IOptions<WalletOptions> op
 
     public async Task<string> GetTokenBalance(string contract, string address, CancellationToken token)
     {
+        var owner = address[2..]
+            .ToLowerInvariant()
+            .PadLeft(64, '0');
         var call = new Dictionary<string, object>(StringComparer.Ordinal)
         {
             ["to"] = contract,
-            ["data"] = BalanceOf + address[2..].ToLowerInvariant().PadLeft(64, '0'),
+            ["data"] = BalanceOf + owner,
         };
 
         return await this.Call<string>("eth_call", [call, Latest], token) ?? throw new JsonException("The balance is empty.");

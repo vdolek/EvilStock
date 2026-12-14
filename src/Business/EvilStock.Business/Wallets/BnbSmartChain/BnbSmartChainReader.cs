@@ -37,7 +37,10 @@ internal sealed class BnbSmartChainReader(INodeRealClient client, IOptions<Walle
         var from = FirstBlock(last);
         var sent = await this.List(address, NodeRealDirection.From, from, token);
         var received = await this.List(address, NodeRealDirection.To, from, token);
-        var transfers = sent.Concat(received).Distinct().ToList();
+        var transfers = sent
+            .Concat(received)
+            .Distinct()
+            .ToList();
 
         var balances = new List<CoinBalance> { new(NodeRealTransfers.Coin, EvmBooking.HexQuantity(await client.GetBalance(address, token), NodeRealTransfers.Decimals)) };
 
@@ -76,7 +79,7 @@ internal sealed class BnbSmartChainReader(INodeRealClient client, IOptions<Walle
     {
         var hash = transfer.Hash.Length == 66
             && transfer.Hash.StartsWith("0x", StringComparison.Ordinal)
-            && transfer.Hash.Skip(2).All(static character => char.IsAsciiDigit(character) || character is >= 'a' and <= 'f');
+            && transfer.Hash[2..].All(static character => char.IsAsciiDigit(character) || character is >= 'a' and <= 'f');
         var time = transfer.BlockTimeStamp >= First.ToUnixTimeSeconds() && transfer.BlockTimeStamp < Last.ToUnixTimeSeconds();
         var category = transfer.Category is NodeRealTransfers.External or NodeRealTransfers.Internal or NodeRealTransfers.Token;
 
@@ -108,9 +111,13 @@ internal sealed class BnbSmartChainReader(INodeRealClient client, IOptions<Walle
             if (listed > MaxItems || !page.Transfers.All(IsValid))
                 throw new FormatException("A list is beyond range or holds a transfer of another shape.");
 
-            var blocks = page.Transfers.Select(static transfer => (Transfer: transfer, Block: Block(transfer))).ToList();
+            var blocks = page.Transfers
+                .Select(static transfer => (Transfer: transfer, Block: Block(transfer)))
+                .ToList();
 
-            transfers.AddRange(blocks.Where(entry => entry.Block >= (from ?? 0)).Select(static entry => entry.Transfer));
+            transfers.AddRange(blocks
+                .Where(entry => entry.Block >= (from ?? 0))
+                .Select(static entry => entry.Transfer));
 
             if (string.IsNullOrEmpty(page.PageKey) || blocks.Exists(entry => entry.Block < from))
                 return transfers;

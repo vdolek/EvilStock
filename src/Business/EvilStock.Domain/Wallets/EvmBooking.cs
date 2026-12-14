@@ -62,7 +62,7 @@ public static class EvmBooking
     /// </summary>
     public static decimal HexQuantity(string units, int decimals)
     {
-        if (units.Length is < 3 or > 66 || !units.StartsWith("0x", StringComparison.Ordinal) || !units.Skip(2).All(char.IsAsciiHexDigit))
+        if (units.Length is < 3 or > 66 || !units.StartsWith("0x", StringComparison.Ordinal) || !units[2..].All(char.IsAsciiHexDigit))
             throw new FormatException("An amount is not a hexadecimal number of units.");
 
         var value = BigInteger.Parse("0" + units[2..], NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture);
