@@ -1,5 +1,6 @@
 using System.Data;
 using EvilBrains.EvilStock.Api.Contract.ImportRuns;
+using EvilBrains.EvilStock.Business.AnyCoin;
 using EvilBrains.EvilStock.Business.Crypto;
 using EvilBrains.EvilStock.Business.Lock;
 using EvilBrains.EvilStock.Business.Portu;
@@ -16,10 +17,13 @@ internal sealed class ImportRunService(
     IDistributedLock locks,
     PortuTransferPairing pairing,
     CryptoTransferPairing cryptoPairing,
+    AnyCoinPurchasePairing purchasePairing,
     TimeProvider clock,
     ILogger<ImportRunService> logger) : IImportRunService
 {
     private const int Count = 20;
+
+    private static readonly DataSource[] Uploads = [DataSource.Portu, DataSource.Revolut, DataSource.Trezor, DataSource.AnyCoin];
 
     public async Task<IReadOnlyList<ImportRunItem>> ListImportRuns(CancellationToken token)
     {
@@ -68,6 +72,8 @@ internal sealed class ImportRunService(
 
         var transactions = await imported.ExecuteDeleteAsync(token);
 
+        await purchasePairing.RemoveWithoutArrival(token);
+
         // The run and its rows as they came stay; the list shows the run as deleted.
         await dbContext.ImportRuns
             .Where(run => run.Id == id)
@@ -79,6 +85,7 @@ internal sealed class ImportRunService(
 
         await pairing.Pair(token);
         await cryptoPairing.Pair(token);
+        await purchasePairing.Pair(accountId: null, token);
         await transaction.CommitAsync(token);
 
         logger.LogInformation(
@@ -96,7 +103,7 @@ internal sealed class ImportRunService(
     private IQueryable<ImportRun> DeletableRuns()
     {
         return dbContext.ImportRuns
-            .Where(static run => (run.Source == DataSource.Portu || run.Source == DataSource.Revolut || run.Source == DataSource.Trezor) && run.AccountId != null && run.Outcome != ImportOutcome.Failed && run.Deleted == null)
+            .Where(static run => Uploads.Contains(run.Source) && run.AccountId != null && run.Outcome != ImportOutcome.Failed && run.Deleted == null)
             .Where(run => !dbContext.ImportRuns.Any(later => later.AccountId == run.AccountId
                 && later.Source == run.Source
                 && later.Outcome != ImportOutcome.Failed

@@ -19,9 +19,9 @@ internal sealed class CryptoTransferPairing(ApplicationDbContext dbContext)
     /// </summary>
     public async Task<int> Pair(CancellationToken token)
     {
-        // A coin transfer moves one asset.
+        // A coin transfer moves one coin; an AnyCoin purchase pays koruna.
         var unpaired = await this.Unpaired()
-            .Where(static transaction => !transaction.Confirmed && transaction.Entries.Count == 1)
+            .Where(static transaction => !transaction.Confirmed && transaction.Entries.Count == 1 && transaction.Entries.All(static entry => entry.Asset!.Kind == AssetKind.Crypto))
             .OrderBy(static transaction => transaction.Day)
             .ThenBy(static transaction => transaction.Id)
             .Select(static transaction => new UnpairedRow(

@@ -27,7 +27,7 @@ public sealed record TrezorImportItem
     public required IReadOnlyList<string> NewAssets { get; init; }
 
     /// <summary>
-    /// Transfers of the coin accounts the upload paired.
+    /// Transfers of the coin accounts and AnyCoin purchases the upload paired.
     /// </summary>
     public required int PairedTransfers { get; init; }
 

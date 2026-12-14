@@ -1,6 +1,7 @@
 using System.Net.Http.Headers;
 using System.Text;
 using EvilBrains.EvilStock.Business.Accounts;
+using EvilBrains.EvilStock.Business.AnyCoin;
 using EvilBrains.EvilStock.Business.Auth;
 using EvilBrains.EvilStock.Business.Crypto;
 using EvilBrains.EvilStock.Business.ImportRuns;
@@ -44,18 +45,7 @@ public static class Bootstrap
 
         services.AddSingleton<IValidateOptions<Trading212Options>, Trading212OptionsValidator>();
 
-        services.AddScoped<IAccountService, AccountService>();
-        services.AddScoped<IAuthService, AuthService>();
-        services.AddScoped<CryptoTransferPairing>();
-        services.AddScoped<IImportRunService, ImportRunService>();
-        services.AddScoped<IInvestmentHistoryService, InvestmentHistoryService>();
-        services.AddScoped<IPortuImportService, PortuImportService>();
-        services.AddScoped<PortuTransferPairing>();
-        services.AddScoped<IPriceDownloadService, PriceDownloadService>();
-        services.AddScoped<IRevolutImportService, RevolutImportService>();
-        services.AddScoped<ITrading212DownloadService, Trading212DownloadService>();
-        services.AddScoped<ITrezorImportService, TrezorImportService>();
-        services.AddScoped<Trading212Store>();
+        AddFeatures(services);
 
         services.AddHttpClient<ICnbClient, CnbClient>(static http =>
         {
@@ -87,6 +77,24 @@ public static class Bootstrap
             .ConfigurePrimaryHttpMessageHandler(static () => new SocketsHttpHandler { AllowAutoRedirect = false });
 
         return services;
+    }
+
+    private static void AddFeatures(IServiceCollection services)
+    {
+        services.AddScoped<IAccountService, AccountService>();
+        services.AddScoped<IAnyCoinImportService, AnyCoinImportService>();
+        services.AddScoped<AnyCoinPurchasePairing>();
+        services.AddScoped<IAuthService, AuthService>();
+        services.AddScoped<CryptoTransferPairing>();
+        services.AddScoped<IImportRunService, ImportRunService>();
+        services.AddScoped<IInvestmentHistoryService, InvestmentHistoryService>();
+        services.AddScoped<IPortuImportService, PortuImportService>();
+        services.AddScoped<PortuTransferPairing>();
+        services.AddScoped<IPriceDownloadService, PriceDownloadService>();
+        services.AddScoped<IRevolutImportService, RevolutImportService>();
+        services.AddScoped<ITrading212DownloadService, Trading212DownloadService>();
+        services.AddScoped<ITrezorImportService, TrezorImportService>();
+        services.AddScoped<Trading212Store>();
     }
 
     /// <summary>
