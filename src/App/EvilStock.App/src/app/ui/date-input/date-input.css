@@ -38,3 +38,12 @@ input[type='text'] {
   opacity: 0;
   pointer-events: none;
 }
+
+:host(.field) app-input-frame {
+  min-height: var(--control-height);
+}
+
+:host(.field) input[type='text'] {
+  width: auto;
+  font-size: var(--font-size-body);
+}
