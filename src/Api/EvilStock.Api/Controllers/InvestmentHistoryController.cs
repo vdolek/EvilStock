@@ -11,8 +11,9 @@ namespace EvilBrains.EvilStock.Api.Controllers;
 public class InvestmentHistoryController : ControllerBase
 {
     /// <summary>
-    /// Every portfolio without <paramref name="portfolioIds"/>, from the selection's first transaction without
-    /// <paramref name="from"/>, to today without <paramref name="to"/>.
+    /// The portfolios of the <paramref name="tagIds"/> and, with <paramref name="untagged"/>, those without a tag, each
+    /// once, with a row a tag; else the <paramref name="portfolioIds"/>, every portfolio without any. From the
+    /// selection's first transaction without <paramref name="from"/>, to today without <paramref name="to"/>.
     /// </summary>
     [HttpGet("")]
     [ProducesResponseType(StatusCodes.Status200OK)]
@@ -20,11 +21,13 @@ public class InvestmentHistoryController : ControllerBase
     public async Task<ActionResult<InvestmentHistoryItem>> GetInvestmentHistory(
         [FromServices] IInvestmentHistoryService history,
         [FromQuery] Guid[]? portfolioIds,
+        [FromQuery] Guid[]? tagIds,
+        [FromQuery] bool untagged,
         [FromQuery] DateOnly? from,
         [FromQuery] DateOnly? to,
         CancellationToken token)
     {
-        var result = await history.GetInvestmentHistory(portfolioIds, from, to, token);
+        var result = await history.GetInvestmentHistory(portfolioIds, tagIds, untagged, from, to, token);
 
         if (result is InvestmentHistoryItem item)
             return this.Ok(item);
@@ -34,6 +37,7 @@ public class InvestmentHistoryController : ControllerBase
             InvestmentHistoryFailure.FromAfterTo => (nameof(from), "The from day must not be after the to day."),
             InvestmentHistoryFailure.FromOutOfRange => (nameof(from), "The range must lie between 2000-01-01 and today."),
             InvestmentHistoryFailure.ToOutOfRange => (nameof(to), "The range must lie between 2000-01-01 and today."),
+            InvestmentHistoryFailure.MixedSelection => (nameof(portfolioIds), "Select portfolios or tags, not both."),
             _ => throw new UnreachableException(),
         };
 

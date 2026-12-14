@@ -22,6 +22,12 @@ public class InvestmentHistoryServiceTests
 
     private Guid fundPortfolioId;
 
+    private Guid cashTagId;
+
+    private Guid secondCashTagId;
+
+    private Guid emptyTagId;
+
     [OneTimeSetUp]
     public async Task CreateDatabase()
     {
@@ -58,10 +64,21 @@ public class InvestmentHistoryServiceTests
             new ImportRun { Source = DataSource.Cnb, Started = PricesEnd, Finished = PricesEnd, Outcome = ImportOutcome.SucceededWithWarnings },
             new ImportRun { Source = DataSource.Yahoo, Started = PricesEnd.AddHours(1), Finished = PricesEnd.AddHours(1), Outcome = ImportOutcome.Failed });
 
+        // Funds has no tag.
+        var cashTag = new Tag { Name = "Cash" };
+        var secondCashTag = new Tag { Name = "Also cash" };
+        var emptyTag = new Tag { Name = "Empty" };
+
+        context.Tags.AddRange(cashTag, secondCashTag, emptyTag);
+        context.PortfolioTags.AddRange(new PortfolioTag { Tag = cashTag, Portfolio = cash }, new PortfolioTag { Tag = secondCashTag, Portfolio = cash });
+
         await context.SaveChangesAsync();
 
         this.cashPortfolioId = cash.Id;
         this.fundPortfolioId = funds.Id;
+        this.cashTagId = cashTag.Id;
+        this.secondCashTagId = secondCashTag.Id;
+        this.emptyTagId = emptyTag.Id;
     }
 
     [Test]
@@ -126,12 +143,77 @@ public class InvestmentHistoryServiceTests
     }
 
     [Test]
+    public async Task APortfolioInTwoTagsCountsOnce()
+    {
+        var item = await this.TagHistory([this.cashTagId, this.secondCashTagId], untagged: false);
+        var cash = await this.History([this.cashPortfolioId]);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(item.Days.Select(static day => day.Value), Is.EqualTo(cash.Days.Select(static day => day.Value)));
+            Assert.That(item.Tags.Select(static tag => (tag.Name, tag.Value)), Is.EqualTo([("Also cash", 900m), ("Cash", 900m)]), "each tag row holds the portfolio");
+        }
+    }
+
+    [Test]
+    public async Task UntaggedSelectsThePortfoliosWithoutATag()
+    {
+        var item = await this.TagHistory([], untagged: true);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(item.Portfolios.Select(static portfolio => portfolio.Name), Is.EqualTo(["Funds"]));
+            Assert.That(item.Tags.Select(static tag => (tag.TagId, tag.Name)), Is.EqualTo([((Guid?)null, (string?)null)]));
+        }
+    }
+
+    [Test]
+    public async Task ATagRowIsTheHistoryOfItsPortfoliosAlone()
+    {
+        var item = await this.TagHistory([this.cashTagId, this.emptyTagId], untagged: true, from: Tuesday);
+        var cash = await this.History([this.cashPortfolioId], from: Tuesday);
+        var funds = await this.History([this.fundPortfolioId], from: Tuesday);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(item.Tags.Select(static tag => tag.Name), Is.EqualTo(["Cash", "Empty", null]), "by name, the untagged last");
+            Assert.That((item.Tags[0].Value, item.Tags[0].Profit, item.Tags[0].TimeWeightedReturn), Is.EqualTo((cash.Days[^1].Value, cash.Days[^1].Profit, cash.Period.TimeWeightedReturn)));
+            Assert.That((item.Tags[2].Value, item.Tags[2].Invested, item.Tags[2].TimeWeightedReturn), Is.EqualTo((funds.Days[^1].Value, funds.Days[^1].Invested, funds.Period.TimeWeightedReturn)));
+            Assert.That((item.Tags[1].Value, item.Tags[1].DataAsOf), Is.EqualTo((0m, (DateOnly?)null)), "a tag without portfolios is empty");
+            Assert.That(item.Tags[0].DataAsOf, Is.EqualTo(Tuesday));
+        }
+    }
+
+    [Test]
+    public async Task ATagWithoutPortfoliosSelectsNothing()
+    {
+        var item = await this.TagHistory([this.emptyTagId], untagged: false);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(item.Portfolios, Is.Empty);
+            Assert.That(item.Days.Select(static day => day.Value), Is.All.Zero);
+        }
+    }
+
+    [Test]
+    public async Task PortfoliosTogetherWithTagsAreRejected()
+    {
+        await using var context = TestDatabase.CreateContext(this.connectionString);
+        var service = new InvestmentHistoryService(context, TimeProvider.System);
+
+        var result = await service.GetInvestmentHistory([this.cashPortfolioId], [this.cashTagId], untagged: false, from: null, Tuesday, CancellationToken.None);
+
+        Assert.That(result.Value, Is.EqualTo(InvestmentHistoryFailure.MixedSelection));
+    }
+
+    [Test]
     public async Task FromAfterToIsRejected()
     {
         await using var context = TestDatabase.CreateContext(this.connectionString);
         var service = new InvestmentHistoryService(context, TimeProvider.System);
 
-        var result = await service.GetInvestmentHistory([this.fundPortfolioId], Tuesday, Monday, CancellationToken.None);
+        var result = await service.GetInvestmentHistory([this.fundPortfolioId], tagIds: null, untagged: false, Tuesday, Monday, CancellationToken.None);
 
         Assert.That(result.Value, Is.EqualTo(InvestmentHistoryFailure.FromAfterTo));
     }
@@ -143,9 +225,9 @@ public class InvestmentHistoryServiceTests
         var service = new InvestmentHistoryService(context, TimeProvider.System);
         var beforeFirstDay = new DateOnly(1999, 12, 31);
 
-        var fromBefore = await service.GetInvestmentHistory(portfolioIds: null, beforeFirstDay, to: null, CancellationToken.None);
-        var toBefore = await service.GetInvestmentHistory(portfolioIds: null, from: null, beforeFirstDay, CancellationToken.None);
-        var toAfter = await service.GetInvestmentHistory(portfolioIds: null, from: null, DateOnly.MaxValue, CancellationToken.None);
+        var fromBefore = await service.GetInvestmentHistory(portfolioIds: null, tagIds: null, untagged: false, beforeFirstDay, to: null, CancellationToken.None);
+        var toBefore = await service.GetInvestmentHistory(portfolioIds: null, tagIds: null, untagged: false, from: null, beforeFirstDay, CancellationToken.None);
+        var toAfter = await service.GetInvestmentHistory(portfolioIds: null, tagIds: null, untagged: false, from: null, DateOnly.MaxValue, CancellationToken.None);
 
         using (Assert.EnterMultipleScope())
         {
@@ -171,7 +253,17 @@ public class InvestmentHistoryServiceTests
         await using var context = TestDatabase.CreateContext(this.connectionString);
         var service = new InvestmentHistoryService(context, TimeProvider.System);
 
-        var result = await service.GetInvestmentHistory(portfolioIds, from, Tuesday, CancellationToken.None);
+        var result = await service.GetInvestmentHistory(portfolioIds, tagIds: null, untagged: false, from, Tuesday, CancellationToken.None);
+
+        return (InvestmentHistoryItem)result.Value;
+    }
+
+    private async Task<InvestmentHistoryItem> TagHistory(Guid[] tagIds, bool untagged, DateOnly? from = null)
+    {
+        await using var context = TestDatabase.CreateContext(this.connectionString);
+        var service = new InvestmentHistoryService(context, TimeProvider.System);
+
+        var result = await service.GetInvestmentHistory(portfolioIds: null, tagIds, untagged, from, Tuesday, CancellationToken.None);
 
         return (InvestmentHistoryItem)result.Value;
     }

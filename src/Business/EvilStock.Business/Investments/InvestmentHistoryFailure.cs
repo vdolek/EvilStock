@@ -13,4 +13,9 @@ public enum InvestmentHistoryFailure
     /// To before <see cref="InvestmentHistoryService.FirstDay"/> or after today.
     /// </summary>
     ToOutOfRange = 2,
+
+    /// <summary>
+    /// Portfolios together with tags.
+    /// </summary>
+    MixedSelection = 3,
 }
