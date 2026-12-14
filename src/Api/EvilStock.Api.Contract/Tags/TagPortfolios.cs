@@ -1,3 +1,5 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace EvilBrains.EvilStock.Api.Contract.Tags;
 
 /// <summary>
@@ -5,5 +7,6 @@ namespace EvilBrains.EvilStock.Api.Contract.Tags;
 /// </summary>
 public sealed record TagPortfolios
 {
+    [MaxLength(1000)]
     public required IReadOnlyList<Guid> PortfolioIds { get; init; }
 }
