@@ -18,6 +18,7 @@ using EvilBrains.EvilStock.Business.Transfers;
 using EvilBrains.EvilStock.Business.Trezor;
 using EvilBrains.EvilStock.Business.Wallets;
 using EvilBrains.EvilStock.Business.Wallets.Bitcoin;
+using EvilBrains.EvilStock.Business.Wallets.Ethereum;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
@@ -115,7 +116,19 @@ public static class Bootstrap
             .AddHttpMessageHandler<WalletSpacingHandler>()
             .RemoveAllLoggers();
 
+        services
+            .AddHttpClient<IBlockscoutClient, BlockscoutClient>(static http =>
+            {
+                http.BaseAddress = WalletHosts.Blockscout;
+                http.Timeout = SourceTimeout;
+                http.MaxResponseContentBufferSize = SourceMaxResponse;
+            })
+            .ConfigurePrimaryHttpMessageHandler(static () => new SocketsHttpHandler { AllowAutoRedirect = false })
+            .AddHttpMessageHandler<WalletSpacingHandler>()
+            .RemoveAllLoggers();
+
         services.AddScoped<IWalletReader, BitcoinReader>();
+        services.AddScoped<IWalletReader, EthereumReader>();
     }
 
     private static void AddFeatures(IServiceCollection services)
