@@ -215,8 +215,17 @@ internal sealed class WalletDownloadService(
             catch (Exception exception) when ((IsSourceFailure(exception) || exception is OperationCanceledException) && !token.IsCancellationRequested)
             {
                 // The record keeps the type, never content.
+                var failure = exception as HttpRequestException;
+
                 unread.Failed.Add(network.Key);
-                logger.LogWarning("Wallet download of account {AccountId} could not read {Network}: {ExceptionType} {StatusCode}", accountId, network.Key, exception.GetType().Name, (exception as HttpRequestException)?.StatusCode);
+                logger.LogWarning(
+                    "Wallet download of account {AccountId} could not read {Network}: {ExceptionType} {StatusCode} {RequestError} {InnerType}",
+                    accountId,
+                    network.Key,
+                    exception.GetType().Name,
+                    failure?.StatusCode,
+                    failure?.HttpRequestError,
+                    exception.InnerException?.GetType().Name);
             }
         }
 
