@@ -14,6 +14,7 @@ import { EmployeeShares } from './employee-shares';
 import { PriceSources } from './price-sources';
 import { outcomeLabel, runNote, sourceLabel } from './run-labels';
 import { Trading212Download } from './trading212-download';
+import { WalletDownload } from './wallet-download';
 
 @Component({
   selector: 'app-data',
@@ -29,6 +30,7 @@ import { Trading212Download } from './trading212-download';
     PageHeader,
     PriceSources,
     Trading212Download,
+    WalletDownload,
   ],
   templateUrl: './data.html',
   styleUrl: './data.css',

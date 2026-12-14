@@ -1,0 +1,270 @@
+<app-card heading="Adresy peněženky" icon="wallet" subtitle="Veřejné adresy, ze kterých se čte Trezor">
+  <div class="fields">
+    <app-field
+      for="wallet-account"
+      label="Účet"
+      [required]="true"
+      [error]="
+        form.accountId().touched() && form.accountId().invalid() ? form.accountId().errors()[0]?.message : undefined
+      "
+    >
+      <div class="account">
+        <app-select class="account-select" icon="wallet">
+          <select
+            id="wallet-account"
+            [formField]="form.accountId"
+            [attr.aria-invalid]="form.accountId().touched() && form.accountId().invalid()"
+            [attr.aria-describedby]="
+              form.accountId().touched() && form.accountId().invalid() ? 'wallet-account-message' : null
+            "
+          >
+            @if (trezorAccounts().length === 0) {
+              <option value="">Nejdřív založte účet</option>
+            }
+            @for (account of trezorAccounts(); track account.id) {
+              <option [value]="account.id">Trezor · {{ account.name }}</option>
+            }
+          </select>
+        </app-select>
+        <button
+          appButton
+          type="button"
+          icon="plus"
+          aria-label="Nový účet Trezor"
+          [collapseOnMobile]="true"
+          [attr.aria-expanded]="showAccountForm()"
+          [attr.aria-controls]="showAccountForm() ? 'new-trezor-account' : null"
+          [disabled]="noAccount()"
+          (click)="addingAccount.set(!showAccountForm())"
+        >
+          <span class="collapsible">Nový účet</span>
+        </button>
+      </div>
+    </app-field>
+
+    @if (accounts.error()) {
+      <app-alert tone="error">
+        Účty se nepodařilo načíst.
+        <button appButton type="button" icon="refresh" variant="ghost" [small]="true" (click)="accounts.reload()">
+          Zkusit znovu
+        </button>
+      </app-alert>
+    }
+  </div>
+
+  @if (showAccountForm()) {
+    <form id="new-trezor-account" class="new-account" [formRoot]="accountForm">
+      <app-field
+        for="trezor-account-name"
+        label="Název nového účtu Trezor"
+        [required]="true"
+        [error]="
+          accountForm.name().touched() && accountForm.name().invalid()
+            ? accountForm.name().errors()[0]?.message
+            : undefined
+        "
+      >
+        <app-input-frame icon="wallet">
+          <input
+            id="trezor-account-name"
+            type="text"
+            autocomplete="off"
+            [formField]="accountForm.name"
+            [attr.aria-invalid]="accountForm.name().touched() && accountForm.name().invalid()"
+            [attr.aria-describedby]="
+              accountForm.name().touched() && accountForm.name().invalid() ? 'trezor-account-name-message' : null
+            "
+          />
+        </app-input-frame>
+      </app-field>
+      <div class="new-account-actions">
+        <button
+          appButton
+          type="submit"
+          variant="primary"
+          icon="plus"
+          [small]="true"
+          [busy]="accountForm().submitting()"
+          [disabled]="accountForm().submitting()"
+        >
+          Založit účet
+        </button>
+        @if (!noAccount()) {
+          <button appButton type="button" variant="ghost" icon="x" [small]="true" (click)="addingAccount.set(false)">
+            Zrušit
+          </button>
+        }
+      </div>
+    </form>
+  }
+
+  <form class="fields" [formRoot]="form">
+    <div class="grid">
+      <app-field for="wallet-network" label="Síť" [required]="true">
+        <app-select icon="database">
+          <select id="wallet-network" [formField]="form.network">
+            @for (network of networks; track network) {
+              <option [value]="network">{{ networkTexts[network].name }}</option>
+            }
+          </select>
+        </app-select>
+      </app-field>
+
+      <app-field
+        for="wallet-address"
+        [label]="bitcoin() ? 'Veřejný klíč účtu' : 'Adresa'"
+        [required]="true"
+        [error]="form.address().touched() && form.address().invalid() ? form.address().errors()[0]?.message : undefined"
+      >
+        <app-input-frame [icon]="bitcoin() ? 'key' : 'hash'">
+          <input
+            id="wallet-address"
+            class="mono"
+            type="text"
+            autocomplete="off"
+            spellcheck="false"
+            [placeholder]="networkTexts[form.network().value()].placeholder"
+            [formField]="form.address"
+            [attr.aria-invalid]="form.address().touched() && form.address().invalid()"
+            [attr.aria-describedby]="
+              form.address().touched() && form.address().invalid() ? 'wallet-address-message' : 'wallet-address-note'
+            "
+          />
+        </app-input-frame>
+      </app-field>
+    </div>
+
+    <p id="wallet-address-note" class="note">
+      <app-icon name="shield" />
+      @if (bitcoin()) {
+        V Trezor Suite je v detailech účtu jako Veřejný klíč (XPUB). Aplikace z něj odvodí adresy účtu a nikam ho
+        neposílá.
+      } @else {
+        Stačí veřejná adresa. Soukromý klíč ani seed nikam nezadávejte.
+      }
+    </p>
+
+    @switch (outcome()) {
+      @case ('added') {
+        <app-alert tone="success">
+          <strong>Adresa je přidaná.</strong>
+          Transakce se stáhnou při příštím stažení. Hned to jde na stránce <a routerLink="/data">Data</a>.
+        </app-alert>
+      }
+      @case ('failed') {
+        <app-alert tone="error">Adresu se nepodařilo přidat. Zkuste to znovu.</app-alert>
+      }
+    }
+
+    <button
+      appButton
+      class="submit"
+      type="submit"
+      variant="primary"
+      icon="plus"
+      [busy]="form().submitting()"
+      [disabled]="form().submitting()"
+    >
+      Přidat adresu
+    </button>
+  </form>
+
+  <div class="list-header">
+    <h3><app-icon name="list" />Zadané adresy</h3>
+    @if (addresses.hasValue() && model().accountId !== '') {
+      <span class="count">{{ addressCount(addresses.value()?.length ?? 0) }}</span>
+    }
+  </div>
+
+  @if (deleteFailed()) {
+    <app-alert tone="error">Adresu se nepodařilo smazat. Zkuste to znovu.</app-alert>
+  }
+
+  @if (addresses.error()) {
+    <app-alert tone="error">
+      Adresy se nepodařilo načíst.
+      <button appButton type="button" icon="refresh" variant="ghost" [small]="true" (click)="addresses.reload()">
+        Zkusit znovu
+      </button>
+    </app-alert>
+  } @else if (model().accountId === '' || (addresses.hasValue() && (addresses.value()?.length ?? 0) === 0)) {
+    <app-empty-state icon="wallet" text="Zatím žádná adresa." />
+  } @else if (addresses.hasValue()) {
+    <div class="entries">
+      <table appDataList aria-label="Zadané adresy">
+        <thead>
+          <tr>
+            <th scope="col">Síť</th>
+            <th scope="col">Adresa</th>
+            <th scope="col" aria-label="Akce"></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of addresses.value(); track item.id) {
+            <tr>
+              <th scope="row" class="network">
+                {{ networkTexts[item.network].name }}
+                <span class="coin mono">{{ networkTexts[item.network].coin }}</span>
+              </th>
+              <td>
+                <div class="address">
+                  <span class="mono" [title]="item.address">{{ shortAddress(item.address) }}</span>
+                  @if (item.network === bitcoinNetwork) {
+                    <span class="kind">veřejný klíč účtu</span>
+                  }
+                </div>
+              </td>
+              <td class="actions" [class.confirming]="confirming() === item.id">
+                @if (confirming() === item.id) {
+                  <span class="confirm">
+                    <span class="question">Smazat adresu?</span>
+                    <button
+                      appButton
+                      type="button"
+                      variant="danger"
+                      icon="trash"
+                      [small]="true"
+                      [busy]="deleting()"
+                      [disabled]="deleting()"
+                      (click)="deleteAddress(item.id)"
+                    >
+                      Smazat
+                    </button>
+                    <button
+                      appButton
+                      type="button"
+                      variant="ghost"
+                      icon="x"
+                      [small]="true"
+                      [disabled]="deleting()"
+                      (click)="confirming.set(undefined)"
+                    >
+                      Zrušit
+                    </button>
+                  </span>
+                } @else {
+                  <button
+                    appButton
+                    type="button"
+                    variant="ghost"
+                    icon="trash"
+                    [small]="true"
+                    [iconOnly]="true"
+                    [attr.aria-label]="
+                      'Smazat adresu ' + networkTexts[item.network].name + ' ' + shortAddress(item.address)
+                    "
+                    [disabled]="deleting()"
+                    (click)="confirm(item.id)"
+                  ></button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <p class="note footnote"><app-icon name="info-circle" />Smazání adresy stažené transakce nemaže.</p>
+  } @else {
+    <p class="loading" role="status">Načítám adresy…</p>
+  }
+</app-card>

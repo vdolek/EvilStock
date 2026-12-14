@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { render, screen, waitFor, within } from '@testing-library/angular';
 import { userEvent } from '@testing-library/user-event';
 import type {
@@ -13,6 +14,7 @@ import type {
   RevolutImportItem,
   Trading212DownloadStateItem,
   TrezorImportItem,
+  WalletDownloadStateItem,
 } from '../../api/generated/model';
 import { Data } from './data';
 
@@ -143,6 +145,28 @@ const trading212On: Trading212DownloadStateItem = {
   running: false,
 };
 
+const walletNone: WalletDownloadStateItem = {
+  addresses: 0,
+  networks: 0,
+  lastRun: null,
+  nextDownload: null,
+  running: false,
+};
+
+const walletRun: ImportRunItem = {
+  id: '0193a000-0000-7000-8000-000000000030',
+  source: 'Blockchain',
+  accountId: '0193a000-0000-7000-8000-000000000004',
+  accountName: 'Hlavní',
+  started: '2026-12-09T10:00:00Z',
+  finished: '2026-12-09T10:00:40Z',
+  outcome: 'SucceededWithWarnings',
+  newRows: 1,
+  error: null,
+  warnings: ['Solana: nepodařilo se přečíst, příští stažení to zkusí znovu', 'XRP: v evidenci 1, na blockchainu 2'],
+  deletable: false,
+};
+
 let http: HttpTestingController | undefined;
 
 async function respond(method: string, url: string, body: unknown, status = 200) {
@@ -156,8 +180,9 @@ async function setup(
   accounts: AccountItem[] = [classic],
   runs: ImportRunItem[] = [],
   trading212: Trading212DownloadStateItem = trading212Off,
+  wallet: WalletDownloadStateItem = walletNone,
 ) {
-  await render(Data, { providers: [provideHttpClient(), provideHttpClientTesting()] });
+  await render(Data, { providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])] });
   http = TestBed.inject(HttpTestingController);
   // The upload and the employee shares each list the accounts.
   const controller = http;
@@ -169,6 +194,7 @@ async function setup(
   for (const list of lists) list.flush(accounts);
   if (lists.length === 1) await respond('GET', '/api/accounts', accounts);
   await respond('GET', '/api/trading212-downloads', trading212);
+  await respond('GET', '/api/wallet-downloads', wallet);
   await respond('GET', '/api/price-downloads', state);
   await respond('GET', '/api/import-runs', runs);
 }
@@ -509,4 +535,31 @@ describe('Data', () => {
     });
     expect(await screen.findByRole('rowheader', { name: 'Trading 212 · Invest' })).toBeTruthy();
   }, 10_000);
+
+  it('sends to the settings while no wallet address is entered', async () => {
+    await setup();
+
+    const card = screen.getByRole('region', { name: 'Trezor' });
+    expect(within(card).getByRole('link', { name: 'Zadat adresy v Nastavení' }).getAttribute('href')).toBe('/settings');
+    expect(within(card).queryByRole('button', { name: 'Stáhnout teď' })).toBeNull();
+  });
+
+  it('lists every warning of the last Trezor download', async () => {
+    await setup([classic], [], trading212Off, {
+      addresses: 6,
+      networks: 5,
+      lastRun: walletRun,
+      nextDownload: '2026-12-09T11:00:00Z',
+      running: false,
+    });
+
+    const card = screen.getByRole('region', { name: 'Trezor' });
+    const warnings = within(card).getByRole('list', { name: 'Varování' });
+    expect(
+      within(warnings)
+        .getAllByRole('listitem')
+        .map((item) => item.textContent.trim()),
+    ).toEqual(walletRun.warnings);
+    expect(within(card).getByText('6 adres v 5 sítích')).toBeTruthy();
+  });
 });
