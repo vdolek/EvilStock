@@ -8,6 +8,7 @@
     </div>
     <div class="side">
       <app-trading212-download (downloaded)="prices.refresh()" />
+      <app-wallet-download (downloaded)="prices.refresh()" />
       <app-price-sources #prices (downloaded)="reloadRuns()" />
     </div>
   </div>

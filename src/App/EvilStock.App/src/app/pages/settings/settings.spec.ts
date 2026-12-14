@@ -1,18 +1,46 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { render, screen, waitFor } from '@testing-library/angular';
+import { provideRouter } from '@angular/router';
+import { render, screen, waitFor, within } from '@testing-library/angular';
 import { userEvent } from '@testing-library/user-event';
+import type { AccountItem, WalletAddressItem } from '../../api/generated/model';
 import { Settings } from './settings';
 
 const url = '/api/auth/password';
 
+const trezor: AccountItem = {
+  id: '0193a000-0000-7000-8000-000000000004',
+  platform: 'Trezor',
+  name: 'Hlavní',
+  portfolios: [],
+};
+
+const addressesUrl = `/api/accounts/${trezor.id}/wallet-addresses`;
+
+const ethereum: WalletAddressItem = {
+  id: '0193a000-0000-7000-8000-000000000040',
+  network: 'Ethereum',
+  address: '0x1111111111111111111111111111111111111111',
+};
+
 let http: HttpTestingController | undefined;
 
-async function setup() {
-  await render(Settings, { providers: [provideHttpClient(), provideHttpClientTesting()] });
+async function setup(accounts: AccountItem[] = [], addresses: WalletAddressItem[] = []) {
+  await render(Settings, { providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])] });
   http = TestBed.inject(HttpTestingController);
+  const controller = http;
+  (await waitFor(() => controller.expectOne({ method: 'GET', url: '/api/accounts' }))).flush(accounts);
+  if (accounts.length > 0)
+    (await waitFor(() => controller.expectOne({ method: 'GET', url: addressesUrl }))).flush(addresses);
   return http;
+}
+
+async function addAddress(network: string, address: string) {
+  const user = userEvent.setup();
+  await user.selectOptions(screen.getByLabelText(/^Síť/), network);
+  await user.type(screen.getByLabelText(/^Adresa/), address);
+  await user.click(screen.getByRole('button', { name: 'Přidat adresu' }));
 }
 
 async function change(current: string, fresh: string, repeated = fresh) {
@@ -85,5 +113,64 @@ describe('Settings', () => {
     await respond(controller, 423);
 
     expect((await screen.findByRole('alert')).textContent).toContain('dočasně zamčené');
+  });
+
+  it('asks for a Trezor account while there is none', async () => {
+    await setup();
+
+    expect(await screen.findByLabelText(/^Název nového účtu Trezor/)).toBeTruthy();
+    expect(screen.getByText('Zatím žádná adresa.')).toBeTruthy();
+  });
+
+  it('adds an address to the chosen Trezor account and lists it', async () => {
+    const controller = await setup([trezor]);
+
+    await addAddress('Ethereum', ethereum.address);
+    const request = await waitFor(() => controller.expectOne({ method: 'POST', url: addressesUrl }));
+    request.flush(ethereum, { status: 201, statusText: 'Created' });
+    (await waitFor(() => controller.expectOne({ method: 'GET', url: addressesUrl }))).flush([ethereum]);
+
+    expect(request.request.body).toEqual({ network: 'Ethereum', address: ethereum.address });
+    expect(await screen.findByText('Adresa je přidaná.')).toBeTruthy();
+    const list = screen.getByRole('table', { name: 'Zadané adresy' });
+    expect(within(list).getByText('0x11111111…111111')).toBeTruthy();
+  });
+
+  it('shows a refused and a duplicate address at its field', async () => {
+    const controller = await setup([trezor], [ethereum]);
+
+    await addAddress('Ethereum', 'abc');
+    (await waitFor(() => controller.expectOne({ method: 'POST', url: addressesUrl }))).flush(
+      { errors: { Address: ['The address is not one of the network.'] } },
+      { status: 400, statusText: 'Bad Request' },
+    );
+    expect(await screen.findByText('Adresa neodpovídá síti Ethereum.')).toBeTruthy();
+
+    const user = userEvent.setup();
+    await user.clear(screen.getByLabelText(/^Adresa/));
+    await addAddress('Ethereum', ethereum.address);
+    (await waitFor(() => controller.expectOne({ method: 'POST', url: addressesUrl }))).flush(
+      {},
+      { status: 409, statusText: 'Conflict' },
+    );
+    expect(await screen.findByText('Tato adresa už je zadaná.')).toBeTruthy();
+  });
+
+  it('deletes an address after a confirmation', async () => {
+    const controller = await setup([trezor], [ethereum]);
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: 'Smazat adresu Ethereum 0x11111111…111111' }));
+    await user.click(screen.getByRole('button', { name: 'Smazat' }));
+    (await waitFor(() => controller.expectOne({ method: 'DELETE', url: `${addressesUrl}/${ethereum.id}` }))).flush(
+      null,
+      {
+        status: 204,
+        statusText: 'No Content',
+      },
+    );
+    (await waitFor(() => controller.expectOne({ method: 'GET', url: addressesUrl }))).flush([]);
+
+    expect(await screen.findByText('Zatím žádná adresa.')).toBeTruthy();
   });
 });

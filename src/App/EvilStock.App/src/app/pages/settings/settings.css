@@ -4,8 +4,21 @@
   gap: var(--space-6);
 }
 
+.columns {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-5);
+}
+
+.addresses {
+  flex: 3 1 var(--column-main);
+  min-width: 0;
+}
+
 .password {
-  max-width: var(--form-width);
+  flex: 2 1 var(--column-side);
+  min-width: 0;
 }
 
 .outcome {
