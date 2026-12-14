@@ -10,6 +10,7 @@ using EvilBrains.EvilStock.Domain.Investments;
 using EvilBrains.EvilStock.Domain.Trezor;
 using EvilBrains.EvilStock.Domain.Wallets;
 using EvilBrains.EvilStock.Tests.Data;
+using EvilBrains.EvilStock.Tests.ImportRuns;
 using EvilBrains.EvilStock.Tests.Prices;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -23,7 +24,9 @@ public class WalletDownloadServiceTests
 
     private static readonly string?[] NoCursors = [null, null];
 
-    private static readonly string?[] BitcoinCursors = [null, "BTC:1"];
+    private static readonly string?[] BitcoinCursors = [null, "[\"BTC\", 1]"];
+
+    private static readonly string?[] BitcoinCursorsAfterDelete = [null, null];
 
     private readonly FixedClock clock = new(new DateTimeOffset(2026, 6, 1, 12, 0, 0, TimeSpan.Zero));
 
@@ -104,6 +107,35 @@ public class WalletDownloadServiceTests
         {
             Assert.That(run.NewRows, Is.Zero, "the export and the chain book a transaction once");
             Assert.That(run.Warnings, Is.EqualTo("BTC: v evidenci 0.5, na blockchainu 0.6"));
+        }
+    }
+
+    [Test]
+    public async Task DeletingAnUploadMakesTheNextDownloadReadTheAddressesWhole()
+    {
+        var accountId = await this.CreateAccount();
+        await this.AddAddress(accountId, WalletNetwork.Bitcoin, "btc-account");
+        await this.Upload(accountId, "1767614400,,,RECV,aa01,,,own1,,0.5,BTC,,");
+
+        var bitcoin = new FakeReader(WalletNetwork.Bitcoin, "BTC");
+
+        bitcoin.Moves.Add(new ChainMove("aa01", Day, "BTC", TransactionKind.TransferIn, 0.5m, "own1"));
+        await this.Download(bitcoin);
+
+        await using (var context = TestDatabase.CreateContext(this.connectionString))
+        {
+            var upload = await context.ImportRuns.SingleAsync(static run => run.Source == DataSource.Trezor);
+
+            await ImportRunServices.Create(context).DeleteImportRun(upload.Id, CancellationToken.None);
+        }
+
+        this.clock.Now += TimeSpan.FromHours(2);
+        await this.Download(bitcoin);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(bitcoin.Cursors, Is.EqualTo(BitcoinCursorsAfterDelete).AsCollection, "a deleted upload forgets the cursors of its account");
+            Assert.That(await this.Holdings(accountId), Is.EqualTo(["BTC:0.5"]).AsCollection, "the download books again what the upload had");
         }
     }
 
@@ -213,7 +245,7 @@ public class WalletDownloadServiceTests
 
             var balance = this.Balance ?? this.Moves.Sum(static move => move.Quantity);
 
-            return Task.FromResult(new WalletRead([.. this.Moves], [new CoinBalance(coin, balance)], string.Create(CultureInfo.InvariantCulture, $"{coin}:{this.Moves.Count}")));
+            return Task.FromResult(new WalletRead([.. this.Moves], [new CoinBalance(coin, balance)], string.Create(CultureInfo.InvariantCulture, $"[\"{coin}\", {this.Moves.Count}]")));
         }
     }
 }

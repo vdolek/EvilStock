@@ -11,7 +11,7 @@ public partial class WalletCursors : Migration
         migrationBuilder.AddColumn<string>(
             name: "Cursor",
             table: "WalletAddresses",
-            type: "text",
+            type: "jsonb",
             nullable: true);
     }
 

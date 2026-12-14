@@ -88,9 +88,7 @@ internal sealed class ImportRunService(
             .Where(run => run.Id == id)
             .ExecuteUpdateAsync(setters => setters.SetProperty(static run => run.Deleted, clock.GetUtcNow().UtcDateTime), token);
 
-        var portfolios = await dbContext.Portfolios
-            .Where(portfolio => portfolio.AccountId == accountId && !dbContext.Transactions.Any(other => other.PortfolioId == portfolio.Id))
-            .ExecuteDeleteAsync(token);
+        var portfolios = await this.RemoveLeftovers(accountId.Value, token);
 
         await pairing.Pair(token);
         await cryptoPairing.Pair(token);
@@ -104,6 +102,23 @@ internal sealed class ImportRunService(
             portfolios);
 
         return ImportRunDeleteOutcome.Deleted;
+    }
+
+    /// <summary>
+    /// Deletes the account's empty portfolios and answers their number. A download skipped what the upload had booked,
+    /// so the next one reads the account's addresses whole again.
+    /// </summary>
+    private async Task<int> RemoveLeftovers(Guid accountId, CancellationToken token)
+    {
+        var portfolios = await dbContext.Portfolios
+            .Where(portfolio => portfolio.AccountId == accountId && !dbContext.Transactions.Any(other => other.PortfolioId == portfolio.Id))
+            .ExecuteDeleteAsync(token);
+
+        await dbContext.WalletAddresses
+            .Where(address => address.AccountId == accountId)
+            .ExecuteUpdateAsync(static setters => setters.SetProperty(static address => address.Cursor, (string?)null), token);
+
+        return portfolios;
     }
 
     /// <summary>

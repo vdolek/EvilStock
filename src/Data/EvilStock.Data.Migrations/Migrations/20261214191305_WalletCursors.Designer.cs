@@ -12,10 +12,9 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace EvilBrains.EvilStock.Data.Migrations.Migrations;
 
 [DbContext(typeof(ApplicationDbContext))]
-[Migration("20261214185328_WalletCursors")]
+[Migration("20261214191305_WalletCursors")]
 partial class WalletCursors
 {
-    /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
     {
 #pragma warning disable 612, 618
@@ -476,7 +475,7 @@ partial class WalletCursors
                     .HasDefaultValueSql("now()");
 
                 b.Property<string>("Cursor")
-                    .HasColumnType("text");
+                    .HasColumnType("jsonb");
 
                 b.Property<int>("Network")
                     .HasColumnType("integer");

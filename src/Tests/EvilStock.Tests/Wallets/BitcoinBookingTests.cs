@@ -1,3 +1,4 @@
+using EvilBrains.EvilStock.Business.Wallets;
 using EvilBrains.EvilStock.Domain.Investments;
 using EvilBrains.EvilStock.Domain.Trezor;
 using EvilBrains.EvilStock.Domain.Wallets;
@@ -13,7 +14,12 @@ public class BitcoinBookingTests
 
     private const string Change = "bc1q8c6fshw2dlwun7ekn9qwf37cu2rn755upcp6el";
 
-    private const string Other = "bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh";
+
+    // An address of the BIP 84 test account far beyond its gap.
+    private static readonly string Other = WalletAddressFormat.BitcoinAddress(
+        WalletAddressFormat.BitcoinAccountKey("zpub6rFR7y4Q2AijBEqTUquhVz398htDFrtymD9xYYfG1m4wAcvPhXNfE3EfH1r1ADqtfSdVCToUG868RvUUkgDKf31mGDtKsAYz2oz2AGutZYs"),
+        change: false,
+        1_000);
 
     // 2026-01-05 12:00 UTC.
     private const long BlockTime = 1_767_614_400;

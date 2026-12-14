@@ -1,6 +1,7 @@
 namespace EvilBrains.EvilStock.Business.Wallets.Bitcoin;
 
 /// <summary>
-/// The number of confirmed transactions of each used address of the account that the last download booked.
+/// What the last download booked of each used address of the account, keyed by its chain and index, such as
+/// <c>1/4</c> for the fifth change address.
 /// </summary>
-internal sealed record BitcoinCursor(Dictionary<string, int> Counts);
+internal sealed record BitcoinCursor(Dictionary<string, BitcoinAddressMark>? Addresses);

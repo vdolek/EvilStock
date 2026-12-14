@@ -38,6 +38,8 @@ internal sealed class WalletDownloadService(
 {
     private static readonly string TransactionIdColumn = TrezorExport.Columns[4];
 
+    private static readonly TimeSpan NetworkDeadline = TimeSpan.FromMinutes(10);
+
     public async Task DownloadWallets(WalletDownloadTrigger trigger, CancellationToken token)
     {
         // A scheduled check takes the lock only when due.
@@ -111,13 +113,16 @@ internal sealed class WalletDownloadService(
 
     private static bool IsSourceFailure(Exception exception)
     {
-        // An unreachable, refusing or slow source, or an answer of another shape.
+        // An unreachable, refusing or slow source, or an answer of another shape or out of range.
         return exception is HttpRequestException
             or TaskCanceledException { InnerException: TimeoutException }
             or JsonException
             or FormatException
             or NotSupportedException
-            or OverflowException;
+            or InvalidOperationException
+            or ArgumentException
+            or OverflowException
+            or NullReferenceException;
     }
 
     private static string Quantity(decimal quantity)
@@ -142,38 +147,14 @@ internal sealed class WalletDownloadService(
             .Select(static address => new StoredAddress(address.Id, address.Network, address.Address, address.Cursor))
             .ToListAsync(token);
 
-        var byNetwork = readers.ToDictionary(static reader => reader.Network);
-        var reads = new List<AddressRead>();
-        var failed = new List<WalletNetwork>();
-
-        foreach (var network in addresses.GroupBy(static address => address.Network))
-        {
-            if (!byNetwork.TryGetValue(network.Key, out var reader))
-                continue;
-
-            var networkReads = new List<AddressRead>();
-
-            try
-            {
-                foreach (var address in network)
-                    networkReads.Add(new AddressRead(address.Id, await reader.Read(address.Address, address.Cursor, token)));
-
-                reads.AddRange(networkReads);
-            }
-            catch (Exception exception) when (IsSourceFailure(exception) && !token.IsCancellationRequested)
-            {
-                // The record keeps the type, never content.
-                failed.Add(network.Key);
-                logger.LogWarning("Wallet download of account {AccountId} could not read {Network}: {ExceptionType} {StatusCode}", accountId, network.Key, exception.GetType().Name, (exception as HttpRequestException)?.StatusCode);
-            }
-        }
+        var (reads, unread) = await this.ReadNetworks(accountId, addresses, token);
 
         await using var transaction = await dbContext.Database.BeginTransactionAsync(token);
 
         // The uploads and downloads of all coin accounts pair transfers together, so they take turns.
         await locks.AcquireForTransaction(LockName.CryptoImport, token);
 
-        var saved = await this.Save(accountId, reads, failed, started, token);
+        var saved = await this.Save(accountId, reads, unread, started, token);
 
         await transaction.CommitAsync(token);
 
@@ -191,7 +172,50 @@ internal sealed class WalletDownloadService(
         logger.LogInformation("Wallet download {ImportRunId} of account {AccountId}: {NewRows} new, {WarningCount} warnings", saved.ImportRunId, accountId, saved.NewRows, saved.WarningCount);
     }
 
-    private async Task<SavedRun> Save(Guid accountId, List<AddressRead> reads, List<WalletNetwork> failed, DateTime started, CancellationToken token)
+    /// <summary>
+    /// The reads of each network whose every address could be read, and the networks that could not.
+    /// </summary>
+    private async Task<NetworkReads> ReadNetworks(Guid accountId, List<StoredAddress> addresses, CancellationToken token)
+    {
+        var byNetwork = readers.ToDictionary(static reader => reader.Network);
+        var reads = new List<AddressRead>();
+        var unread = new Unread([], []);
+
+        foreach (var network in addresses.GroupBy(static address => address.Network))
+        {
+            if (!byNetwork.TryGetValue(network.Key, out var reader))
+            {
+                unread.Unsupported.Add(network.Key);
+
+                continue;
+            }
+
+            var networkReads = new List<AddressRead>();
+
+            // A source that answers slowly page after page does not hold the lock for longer.
+            using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
+
+            deadline.CancelAfter(NetworkDeadline);
+
+            try
+            {
+                foreach (var address in network)
+                    networkReads.Add(new AddressRead(address.Id, await reader.Read(address.Address, address.Cursor, deadline.Token)));
+
+                reads.AddRange(networkReads);
+            }
+            catch (Exception exception) when ((IsSourceFailure(exception) || exception is OperationCanceledException) && !token.IsCancellationRequested)
+            {
+                // The record keeps the type, never content.
+                unread.Failed.Add(network.Key);
+                logger.LogWarning("Wallet download of account {AccountId} could not read {Network}: {ExceptionType} {StatusCode}", accountId, network.Key, exception.GetType().Name, (exception as HttpRequestException)?.StatusCode);
+            }
+        }
+
+        return new NetworkReads(reads, unread);
+    }
+
+    private async Task<SavedRun> Save(Guid accountId, List<AddressRead> reads, Unread unread, DateTime started, CancellationToken token)
     {
         var run = new ImportRun { Source = DataSource.Blockchain, AccountId = accountId, Started = started, Finished = started, Outcome = ImportOutcome.Failed };
 
@@ -219,12 +243,13 @@ internal sealed class WalletDownloadService(
         var bought = await purchases.Pair(accountId, token);
         var holdings = await ledger.ListHoldingChanges(accountId, token);
 
-        var warnings = failed.ConvertAll(static network => $"{WalletNetworks.Name(network)}: nepodařilo se přečíst, příští stažení to zkusí znovu");
+        var warnings = unread.Failed.ConvertAll(static network => $"{WalletNetworks.Name(network)}: nepodařilo se přečíst, příští stažení to zkusí znovu");
+        warnings.AddRange(unread.Unsupported.Select(static network => $"{WalletNetworks.Name(network)}: tuto síť aplikace zatím nečte"));
         warnings.AddRange(PortuBalances.Negative(holdings));
         warnings.AddRange(DifferentBalances(reads, holdings));
         warnings.AddRange(AnyCoinWarnings.Ambiguous(bought.Ambiguous));
 
-        var outcome = (reads.Count, failed.Count, warnings.Count) switch
+        var outcome = (reads.Count, unread.Failed.Count, warnings.Count) switch
         {
             (0, > 0, _) => ImportOutcome.Failed,
             (_, _, 0) => ImportOutcome.Succeeded,
@@ -305,6 +330,10 @@ internal sealed class WalletDownloadService(
     private sealed record StoredAddress(Guid Id, WalletNetwork Network, string Address, string? Cursor);
 
     private sealed record AddressRead(Guid AddressId, WalletRead Read);
+
+    private sealed record NetworkReads(List<AddressRead> Reads, Unread Unread);
+
+    private sealed record Unread(List<WalletNetwork> Failed, List<WalletNetwork> Unsupported);
 
     private sealed record SavedRun(Guid ImportRunId, int NewRows, int WarningCount);
 }

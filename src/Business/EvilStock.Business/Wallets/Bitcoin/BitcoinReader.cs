@@ -5,8 +5,9 @@ using EvilBrains.EvilStock.Domain.Wallets.Bitcoin;
 namespace EvilBrains.EvilStock.Business.Wallets.Bitcoin;
 
 /// <summary>
-/// Reads a native SegWit account from its zpub: the receiving and the change addresses until 20 unused ones in a row,
-/// and the new transactions of each used one. Only the derived addresses leave the application.
+/// Reads a native SegWit account from its zpub: the receiving and the change addresses until 20 unused ones in a row.
+/// An address whose count or newest transaction differs from the last download is read whole; the dedupe keys keep
+/// what was booked. Only the derived addresses leave the application.
 /// </summary>
 internal sealed class BitcoinReader(IMempoolClient client) : IWalletReader
 {
@@ -14,16 +15,21 @@ internal sealed class BitcoinReader(IMempoolClient client) : IWalletReader
 
     private const int PageSize = 25;
 
-    // Far beyond any wallet; a source that reports every address used is broken.
+    // Far beyond any wallet; a source that reports more is broken.
     private const uint MaxIndex = 10_000;
+
+    private const int MaxTransactions = 10_000;
+
+    // 2100-01-01; a block time beyond it is no answer of a working source.
+    private const long MaxBlockTime = 4_102_444_800;
 
     public WalletNetwork Network => WalletNetwork.Bitcoin;
 
     public async Task<WalletRead> Read(string address, string? cursor, CancellationToken token)
     {
         var account = WalletAddressFormat.BitcoinAccountKey(address);
-        var booked = cursor is null ? [] : JsonSerializer.Deserialize<BitcoinCursor>(cursor)!.Counts;
-        var used = new Dictionary<string, MempoolStats>(StringComparer.Ordinal);
+        var marks = Marks(cursor);
+        var used = new List<UsedAddress>();
 
         foreach (var change in (bool[])[false, true])
         {
@@ -35,7 +41,7 @@ internal sealed class BitcoinReader(IMempoolClient client) : IWalletReader
                     throw new FormatException("The account uses more addresses than any wallet.");
 
                 var derived = WalletAddressFormat.BitcoinAddress(account, change, index);
-                var stats = (await client.GetAddress(derived, token)).ChainStats;
+                var stats = Checked((await client.GetAddress(derived, token))?.ChainStats);
 
                 if (stats.TxCount == 0)
                 {
@@ -45,51 +51,98 @@ internal sealed class BitcoinReader(IMempoolClient client) : IWalletReader
                 }
 
                 unused = 0;
-                used[derived] = stats;
+                used.Add(new UsedAddress(string.Create(CultureInfo.InvariantCulture, $"{(change ? 1 : 0)}/{index}"), derived, stats));
             }
         }
 
         var transactions = new List<MempoolTransaction>();
+        var booked = new Dictionary<string, BitcoinAddressMark>(StringComparer.Ordinal);
 
-        foreach (var (own, stats) in used)
+        foreach (var own in used)
         {
-            var known = booked.GetValueOrDefault(own);
+            var newest = await this.ListPage(own.Address, afterTxid: null, token);
 
-            // A count below the booked one means the chain reorganised; the address is read again whole.
-            var unread = stats.TxCount >= known ? stats.TxCount - known : stats.TxCount;
+            if (newest.Count == 0)
+                throw new FormatException("A used address lists no transaction.");
 
-            transactions.AddRange(await this.ListNewest(own, unread, token));
+            var mark = new BitcoinAddressMark(own.Stats.TxCount, newest[0].Txid);
+
+            if (mark != marks.GetValueOrDefault(own.Key))
+                transactions.AddRange(await this.ListAll(own, newest, token));
+
+            booked[own.Key] = mark;
         }
 
-        var balance = used.Values.Sum(BitcoinBooking.Balance);
-        var counts = used.ToDictionary(static pair => pair.Key, static pair => pair.Value.TxCount, StringComparer.Ordinal);
-
         return new WalletRead(
-            BitcoinBooking.Book(transactions, used.Keys.ToHashSet(StringComparer.Ordinal)),
-            [new CoinBalance(BitcoinBooking.Coin, balance)],
-            JsonSerializer.Serialize(new BitcoinCursor(counts)));
+            BitcoinBooking.Book(transactions, used.Select(static own => own.Address).ToHashSet(StringComparer.Ordinal)),
+            [new CoinBalance(BitcoinBooking.Coin, used.Sum(static own => BitcoinBooking.Balance(own.Stats)))],
+            JsonSerializer.Serialize(new BitcoinCursor(booked)));
+    }
+
+    private static Dictionary<string, BitcoinAddressMark> Marks(string? cursor)
+    {
+        if (cursor is null)
+            return [];
+
+        try
+        {
+            return JsonSerializer.Deserialize<BitcoinCursor>(cursor)?.Addresses ?? [];
+        }
+        catch (JsonException)
+        {
+            // A cursor of another shape reads the account whole.
+            return [];
+        }
+    }
+
+    private static MempoolStats Checked(MempoolStats? stats)
+    {
+        return stats is { TxCount: >= 0, FundedTxoSum: >= 0, SpentTxoSum: >= 0 } && stats.SpentTxoSum <= stats.FundedTxoSum
+            ? stats
+            : throw new FormatException("The address reports no counts or negative ones.");
+    }
+
+    private static bool IsValid(MempoolTransaction? transaction)
+    {
+        return transaction is { Fee: >= 0, Vin: not null, Vout: not null, Status: not null }
+            && transaction.Txid is { Length: 64 } txid
+            && txid.All(char.IsAsciiHexDigitLower)
+            && transaction.Status.BlockTime is null or (>= 0 and < MaxBlockTime)
+            && transaction.Vin.All(static input => input is { Prevout: null or { Value: >= 0 } })
+            && transaction.Vout.All(static output => output is { Value: >= 0 });
     }
 
     /// <summary>
-    /// The newest <paramref name="count"/> transactions of an address, or all it has.
+    /// Every transaction of the address, from its newest page on.
     /// </summary>
-    private async Task<List<MempoolTransaction>> ListNewest(string address, int count, CancellationToken token)
+    private async Task<List<MempoolTransaction>> ListAll(UsedAddress own, List<MempoolTransaction> newest, CancellationToken token)
     {
-        var transactions = new List<MempoolTransaction>();
+        var transactions = new List<MempoolTransaction>(newest);
+        var seen = newest.Select(static transaction => transaction.Txid).ToHashSet(StringComparer.Ordinal);
+        var page = newest;
 
-        while (transactions.Count < count)
+        while (page.Count >= PageSize)
         {
-            var page = await client.ListTransactions(address, transactions.Count == 0 ? null : transactions[^1].Txid, token);
+            page = await this.ListPage(own.Address, transactions[^1].Txid, token);
 
-            if (page.Exists(static transaction => transaction.Txid.Length != 64 || !transaction.Txid.All(char.IsAsciiHexDigitLower)))
-                throw new FormatException("A transaction id is not 64 hexadecimal digits.");
+            if (page.Exists(transaction => !seen.Add(transaction.Txid)) || seen.Count > MaxTransactions)
+                throw new FormatException("The pages repeat a transaction or run on without end.");
 
             transactions.AddRange(page);
-
-            if (page.Count < PageSize)
-                break;
         }
 
-        return transactions.Count > count ? transactions[..count] : transactions;
+        if (transactions.Count < own.Stats.TxCount)
+            throw new FormatException("The address lists fewer transactions than it counts.");
+
+        return transactions;
     }
+
+    private async Task<List<MempoolTransaction>> ListPage(string address, string? afterTxid, CancellationToken token)
+    {
+        var page = await client.ListTransactions(address, afterTxid, token);
+
+        return page.TrueForAll(IsValid) ? page : throw new FormatException("A transaction is empty or out of range.");
+    }
+
+    private sealed record UsedAddress(string Key, string Address, MempoolStats Stats);
 }
