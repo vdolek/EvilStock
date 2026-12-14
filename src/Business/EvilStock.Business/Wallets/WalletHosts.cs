@@ -7,5 +7,7 @@ public static class WalletHosts
 {
     public static readonly Uri Mempool = new("https://mempool.space/");
 
-    public static IReadOnlyList<Uri> All { get; } = [Mempool];
+    public static readonly Uri Blockscout = new("https://eth.blockscout.com/");
+
+    public static IReadOnlyList<Uri> All { get; } = [Mempool, Blockscout];
 }
