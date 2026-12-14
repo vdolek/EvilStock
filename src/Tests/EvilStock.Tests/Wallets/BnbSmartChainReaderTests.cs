@@ -93,6 +93,19 @@ public class BnbSmartChainReaderTests
         }
     }
 
+    [Test]
+    public void APageOfMoreTransfersThanAskedFailsTheRead()
+    {
+        var client = new FakeNodeRealClient();
+        var transfers = Enumerable.Range(0, 1_001)
+            .Select(static index => Received('a', 1_000_100) with { LogIndex = index })
+            .ToArray();
+
+        client.Add(NodeRealDirection.To, transfers);
+
+        Assert.That(async () => await new BnbSmartChainReader(client, Options).Read(Own, cursor: null, CancellationToken.None), Throws.TypeOf<FormatException>(), "a page holds at most the 1,000 transfers asked");
+    }
+
     [TestCaseSource(nameof(OfAnotherShape))]
     public void ATransferOfAnotherShapeFailsTheRead(NodeRealTransfer transfer)
     {

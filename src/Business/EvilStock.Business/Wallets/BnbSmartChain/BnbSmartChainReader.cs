@@ -117,6 +117,9 @@ internal sealed class BnbSmartChainReader(INodeRealClient client, IOptions<Walle
 
             var page = await client.ListTransfers(address, direction, contracts, pageKey, token);
 
+            if (page.Transfers.Count > NodeRealPage.MaxCount)
+                throw new FormatException("A page holds more transfers than asked.");
+
             if (page.Transfers.Any(static transfer => transfer is null))
                 throw new FormatException("A list holds an empty transfer.");
 
