@@ -1,7 +1,7 @@
 import { signal } from '@angular/core';
 import { firstValueFrom, Observable } from 'rxjs';
 import { TransactionKind } from '../../api/generated/model';
-import { formatDay } from '../../ui/format';
+import { formatDay, formatMoney, formatQuantity } from '../../ui/format';
 
 /** One request on a transfer at a time; after success it stays busy until the transfers reload. */
 export class TransferDecision {
@@ -27,7 +27,10 @@ export function describeTransfer(transfer: {
   portfolio: string;
   kind: TransactionKind;
   symbol: string;
+  quantity: number;
+  value?: number | null;
 }): string {
   const direction = transfer.kind === TransactionKind.TransferOut ? 'odchod' : 'příchod';
-  return `${formatDay(transfer.day)} · ${transfer.portfolio} · ${direction} ${transfer.symbol}`;
+  const value = transfer.value == null || transfer.symbol === 'CZK' ? '' : ` · ${formatMoney(transfer.value)}`;
+  return `${formatDay(transfer.day)} · ${transfer.portfolio} · ${direction} ${formatQuantity(transfer.quantity)} ${transfer.symbol}${value}`;
 }

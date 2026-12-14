@@ -58,16 +58,18 @@ desetinné místo, roční výnos dvě. Datum má tvar 8. 12. 2026.
 ### Přehled: varování
 
 - Aktivum bez ceny: počet, a po rozbalení aktiva s portfolii. Počítá se s hodnotou nula.
-- Nespárovaný přesun: počet, a po rozbalení den, portfolio, směr a aktivum. Odchod se počítá jako
-  výběr, příchod jako vklad. Příchod jde potvrdit jako vklad, odchod jako výběr; potvrzený
-  přesun z varování zmizí. Odchod kryptoměny jde spojit jako výměnu s nespárovaným příchodem jiné
-  mince téhož účtu ze stejného nebo následujícího dne.
+- Nespárovaný přesun: počet, a po rozbalení den, portfolio, směr, aktivum, množství a hodnota dne
+  v korunách; přesun kryptoměny, jehož zdroj zná transakci na blockchainu, má odkaz na ni
+  v prohlížeči blockchainu. Odchod se počítá jako výběr, příchod jako vklad. Příchod jde potvrdit
+  jako vklad, odchod jako výběr; potvrzený přesun z varování zmizí. Odchod kryptoměny jde spojit
+  jako výměnu s nespárovaným příchodem jiné mince téhož účtu ze stejného nebo následujícího dne.
 - Stará data: účet, jehož den dat je o víc než 7 dní starší než den „Ke dni“, má u tabulky
   upozornění s odkazem na Data.
 
 Pod varováními je rozbalovací seznam potvrzených přesunů, když nějaký je: den, portfolio, směr,
-aktivum a zda jde o vklad, výběr nebo výměnu za jinou minci. Vrátit potvrzení zruší a přesun je
-znovu nespárovaný; u výměny obě její strany. Seznam není varování.
+aktivum, množství, hodnota dne a odkaz jako u nespárovaného přesunu a zda jde o vklad, výběr nebo
+výměnu za jinou minci; výměna hodnotu dne nemá. Vrátit potvrzení zruší a přesun je znovu
+nespárovaný; u výměny obě její strany. Seznam není varování.
 
 Den dat portfolia je den posledního úspěšného nesmazaného nahrání nebo stažení transakcí jeho účtu.
 Nahrání AnyCoinu den dat nemění. Účet s ručním zápisem má dnem dat dnešek.

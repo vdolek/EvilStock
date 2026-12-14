@@ -66,6 +66,13 @@ const annualPercent = new Intl.NumberFormat('cs-CZ', {
 });
 const compact = new Intl.NumberFormat('cs-CZ', { notation: 'compact', maximumFractionDigits: 1 });
 
+const quantity = new Intl.NumberFormat('cs-CZ', { maximumSignificantDigits: 15 });
+
+/** A quantity of an asset to the digits a number holds: `0,00258111`. */
+export function formatQuantity(value: number): string {
+  return quantity.format(value);
+}
+
 /** Crowns without hellers: `1 486 250 Kč`. */
 export function formatMoney(value: number): string {
   return `${money.format(value)} Kč`;

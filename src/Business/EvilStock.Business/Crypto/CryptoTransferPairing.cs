@@ -58,14 +58,17 @@ internal sealed class CryptoTransferPairing(ApplicationDbContext dbContext)
                 || (transaction.Kind == TransactionKind.TransferOut && !dbContext.Transactions.Any(other => other.TransferOutTransactionId == transaction.Id)));
     }
 
-    private static string? TransactionId(string? content)
+    /// <summary>
+    /// The blockchain transaction of a Trezor export row.
+    /// </summary>
+    internal static string? TransactionId(string? content)
     {
         if (content is null)
             return null;
 
         using var row = JsonDocument.Parse(content);
 
-        return row.RootElement.GetProperty(TransactionIdColumn).GetString();
+        return row.RootElement.TryGetProperty(TransactionIdColumn, out var cell) && cell.ValueKind == JsonValueKind.String ? cell.GetString() : null;
     }
 
     private sealed record UnpairedRow(Guid Id, TransactionKind Kind, DateOnly Day, Guid AccountId, Guid AssetId, decimal Quantity, string? Content);

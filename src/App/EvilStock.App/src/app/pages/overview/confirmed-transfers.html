@@ -20,6 +20,20 @@
       <li class="transfer">
         <span class="description" [id]="'confirmed-' + transfer.transactionId">{{ describe(transfer) }}</span>
         <div class="actions">
+          @if (transfer.explorerUrl; as explorerUrl) {
+            <a
+              appButton
+              variant="ghost"
+              icon="external-link"
+              [small]="true"
+              [href]="explorerUrl"
+              target="_blank"
+              rel="noopener noreferrer"
+              [attr.aria-describedby]="'confirmed-' + transfer.transactionId"
+            >
+              Transakce
+            </a>
+          }
           <button
             appButton
             type="button"

@@ -90,6 +90,7 @@ public class TransferDecisionServiceTests
             Assert.That(exchanged, Is.EqualTo(TransferDecisionOutcome.Done));
             Assert.That(after.UnpairedTransfers.Select(static transfer => transfer.TransactionId), Is.EqualTo([later.TransactionId]));
             Assert.That(after.ConfirmedTransfers.Select(static transfer => (transfer.TransactionId, transfer.ExchangedFor)), Is.EqualTo([(sent.TransactionId, "BNB")]), "an exchange shows once");
+            Assert.That(after.ConfirmedTransfers.Select(static transfer => transfer.Value), Is.EqualTo([(decimal?)null]), "an exchange has no value of the day");
             Assert.That(pairedAgain, Is.EqualTo(TransferDecisionOutcome.NotOpen), "a paired side is not open");
             Assert.That(takenBack, Is.EqualTo(TransferDecisionOutcome.Done));
             Assert.That(undone.UnpairedTransfers, Has.Count.EqualTo(3));
@@ -147,6 +148,31 @@ public class TransferDecisionServiceTests
             Assert.That(confirmed.UnpairedTransfers.Select(static transfer => transfer.Kind), Is.EqualTo([TransactionKind.TransferIn]), "the user's decision holds against pairing");
             Assert.That(takenBack.UnpairedTransfers, Is.Empty, "taking back pairs the send with its arrival");
             Assert.That(takenBack.ConfirmedTransfers, Is.Empty);
+        }
+    }
+
+    [Test]
+    public async Task ATransferStatesItsQuantityValueOfTheDayAndBlockchainTransaction()
+    {
+        var revolutId = await this.CreateAccount(Platform.Revolut, "Revolut");
+        var walletId = await this.CreateAccount(Platform.Trezor, "Wallet");
+        await this.ImportRevolut(revolutId, "BTC,Buy,0.002,\"2,000,000.00 CZK\",\"4,000.00 CZK\",0.00 CZK,\"Jan 4, 2026, 1:00:00 PM\"", "BTC,Send,0.001,\"2,000,000.00 CZK\",\"2,000.00 CZK\",0.00 CZK,\"Jan 5, 2026, 1:00:00 PM\"");
+        await this.ImportTrezor(walletId, [ReceivedBnb]);
+        await this.AddPrices();
+        var before = await this.History();
+        var received = before.UnpairedTransfers.Single(static transfer => string.Equals(transfer.Symbol, "BNB", StringComparison.Ordinal));
+        await this.Decide(async service => await service.ConfirmTransfer(received.TransactionId, CancellationToken.None));
+        var after = await this.History();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(
+                before.UnpairedTransfers.Select(static transfer => (transfer.Symbol, transfer.Quantity, transfer.Value, transfer.ExplorerUrl)),
+                Is.EqualTo([("BTC", 0.001m, (decimal?)1_000m, (string?)null), ("BNB", 0.2m, 200_000m, "https://bscscan.com/tx/bn01")]),
+                "only a Trezor transfer knows its blockchain transaction");
+            Assert.That(
+                after.ConfirmedTransfers.Select(static transfer => (transfer.Quantity, transfer.Value, transfer.ExplorerUrl)),
+                Is.EqualTo([(0.2m, (decimal?)200_000m, (string?)"https://bscscan.com/tx/bn01")]));
         }
     }
 

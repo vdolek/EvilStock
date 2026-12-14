@@ -1303,7 +1303,8 @@
           "day",
           "portfolio",
           "kind",
-          "symbol"
+          "symbol",
+          "quantity"
         ],
         "type": "object",
         "properties": {
@@ -1324,6 +1325,26 @@
           },
           "symbol": {
             "type": "string"
+          },
+          "quantity": {
+            "type": "number",
+            "description": "The quantity of the asset moved.",
+            "format": "double"
+          },
+          "value": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "The value of the day in CZK; none without a price or for an exchange.",
+            "format": "double"
+          },
+          "explorerUrl": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The transaction in a blockchain explorer, where the source knows it."
           },
           "exchangedFor": {
             "type": [
@@ -1712,6 +1733,7 @@
           "portfolio",
           "kind",
           "symbol",
+          "quantity",
           "exchangeCandidates"
         ],
         "type": "object",
@@ -1733,6 +1755,26 @@
           },
           "symbol": {
             "type": "string"
+          },
+          "quantity": {
+            "type": "number",
+            "description": "The quantity of the asset moved.",
+            "format": "double"
+          },
+          "value": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "The value of the day in CZK; none without a price or for an exchange.",
+            "format": "double"
+          },
+          "explorerUrl": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The transaction in a blockchain explorer, where the source knows it."
           },
           "counterparty": {
             "type": [
