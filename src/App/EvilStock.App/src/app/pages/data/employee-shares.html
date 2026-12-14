@@ -125,7 +125,7 @@
           inputId="shares-day"
           label="Den"
           [min]="firstDay"
-          [max]="today"
+          [max]="today()"
           [value]="form.day().value()"
           [invalid]="form.day().touched() && form.day().invalid()"
           [describedBy]="form.day().touched() && form.day().invalid() ? 'shares-day-message' : undefined"
@@ -210,10 +210,10 @@
       {{ sale() ? 'Prodej je zároveň výběr čistého výnosu z účtu.' : 'Přidělení je vklad akcií v ceně toho dne.' }}
     </p>
 
-    @if (refused(); as reason) {
+    @if (refused(); as refusal) {
       <app-alert tone="error">
-        <strong>Zápis odmítnut, nic se neuložilo.</strong>
-        {{ reason }}
+        <strong>{{ refusal.title }}</strong>
+        {{ refusal.reason }}
       </app-alert>
     }
 
@@ -302,6 +302,7 @@
                         icon="trash"
                         [small]="true"
                         [busy]="deleting()"
+                        [disabled]="deleting()"
                         (click)="deleteEntry(entry.id)"
                       >
                         Smazat

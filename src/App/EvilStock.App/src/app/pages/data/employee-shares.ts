@@ -66,6 +66,29 @@ export function parseDollars(text: string): number | undefined {
   return Number(amount) <= maxQuantity ? Number(amount) : undefined;
 }
 
+/** An amount parsed by `parseDollars` in exact millionths of a dollar, or undefined. */
+export function dollarMicros(text: string): bigint | undefined {
+  if (parseDollars(text) === undefined) return undefined;
+  const [whole = '0', fraction = ''] = text.replace(/\s/g, '').replace(',', '.').split('.');
+  return BigInt(whole + fraction.padEnd(maxDecimals, '0'));
+}
+
+/** Today in Prague, read anew so that a page left open past midnight accepts the new day. */
+function today(): string {
+  return pragueDay(new Date());
+}
+
+const dayMessage = 'Zadejte den mezi 1. 1. 2000 a dneškem.';
+const priceMessage = 'Zadejte kladnou cenu do milionu s nejvýš 6 desetinnými místy.';
+const feeMessage = 'Zadejte poplatek do milionu s nejvýš 6 desetinnými místy.';
+const feeAboveProceedsMessage = 'Poplatek musí být menší než výnos prodeje.';
+
+/** An entry the server did not save. */
+interface Refusal {
+  title: string;
+  reason: string;
+}
+
 @Component({
   selector: 'app-employee-shares',
   imports: [
@@ -98,7 +121,7 @@ export class EmployeeShares {
   protected readonly kinds = kinds;
   protected readonly kind = signal<ShareEntryKind>(ShareEntryKind.Vesting);
   protected readonly sale = computed(() => this.kind() === ShareEntryKind.Sale);
-  protected readonly today = pragueDay(new Date());
+  protected readonly today = today;
   protected readonly firstDay = firstDay;
 
   protected readonly accounts = listAccountsResource();
@@ -108,23 +131,21 @@ export class EmployeeShares {
   protected readonly addingAccount = signal(false);
 
   /** Why the server refused the last entry. */
-  protected readonly refused = signal<string | undefined>(undefined);
+  protected readonly refused = signal<Refusal | undefined>(undefined);
   /** The entry whose delete waits for a confirmation. */
   protected readonly confirming = signal<string | undefined>(undefined);
   protected readonly deleting = signal(false);
   /** Why the server refused the last delete. */
   protected readonly deleteRefused = signal<string | undefined>(undefined);
 
-  private readonly model = signal<EntryForm>({ accountId: '', day: this.today, quantity: '', price: '', fee: '' });
+  private readonly model = signal<EntryForm>({ accountId: '', day: today(), quantity: '', price: '', fee: '' });
 
   protected readonly form = form(
     this.model,
     (path) => {
       required(path.accountId, { message: 'Vyberte účet.' });
       validate(path.day, ({ value }) =>
-        value() === '' || value() < firstDay || value() > this.today
-          ? { kind: 'day', message: 'Zadejte den mezi 1. 1. 2000 a dneškem.' }
-          : undefined,
+        value() === '' || value() < firstDay || value() > today() ? { kind: 'day', message: dayMessage } : undefined,
       );
       validate(path.quantity, ({ value }) =>
         parseQuantity(value()) === undefined
@@ -132,18 +153,16 @@ export class EmployeeShares {
           : undefined,
       );
       validate(path.price, ({ value }) =>
-        this.sale() && !(parseDollars(value()) ?? 0)
-          ? { kind: 'price', message: 'Zadejte kladnou cenu s nejvýš 6 desetinnými místy.' }
-          : undefined,
+        this.sale() && !(parseDollars(value()) ?? 0) ? { kind: 'price', message: priceMessage } : undefined,
       );
       validate(path.fee, ({ value, valueOf }) => {
         if (!this.sale() || value().trim() === '') return undefined;
-        const fee = parseDollars(value());
-        if (fee === undefined) return { kind: 'fee', message: 'Zadejte poplatek s nejvýš 6 desetinnými místy.' };
+        const fee = dollarMicros(value());
+        if (fee === undefined) return { kind: 'fee', message: feeMessage };
         const quantity = parseQuantity(valueOf(path.quantity));
-        const price = parseDollars(valueOf(path.price));
-        return quantity !== undefined && price !== undefined && fee >= quantity * price
-          ? { kind: 'fee', message: 'Poplatek musí být menší než výnos prodeje.' }
+        const price = dollarMicros(valueOf(path.price));
+        return quantity !== undefined && price !== undefined && fee >= BigInt(quantity) * price
+          ? { kind: 'fee', message: feeAboveProceedsMessage }
           : undefined;
       });
     },
@@ -155,11 +174,13 @@ export class EmployeeShares {
           try {
             await firstValueFrom(this.send(entry));
           } catch (error) {
-            this.refused.set(refusalOf(error));
+            const refusal = refusalOf(error);
+            this.refused.set(refusal ?? unknownOutcome);
+            if (refusal === undefined) this.entries.reload();
             return undefined;
           }
 
-          field().reset({ accountId: entry.accountId, day: this.today, quantity: '', price: '', fee: '' });
+          field().reset({ accountId: this.model().accountId, day: today(), quantity: '', price: '', fee: '' });
           this.entries.reload();
           this.changed.emit();
           return undefined;
@@ -234,6 +255,7 @@ export class EmployeeShares {
   }
 
   protected async deleteEntry(entryId: string): Promise<void> {
+    if (this.deleting()) return;
     this.deleting.set(true);
     let deleted = false;
     try {
@@ -290,10 +312,29 @@ function detailOf(error: unknown): string | undefined {
   return error.status === 409 && typeof detail === 'string' ? detail : undefined;
 }
 
-/** Why the entry was not saved. */
-function refusalOf(error: unknown): string {
-  if (error instanceof HttpErrorResponse && error.status === 409) {
-    return detailOf(error) ?? 'Účet by držel víc než milion akcií.';
+const unknownOutcome: Refusal = {
+  title: 'Zápis se možná neuložil.',
+  reason: 'Spojení se serverem selhalo. Před dalším zápisem zkontrolujte seznam zápisů.',
+};
+
+/** Messages of the fields a 400 answer names. */
+const fieldMessages: Readonly<Record<string, string>> = {
+  accountId: 'Účet není účet IBI.',
+  Day: dayMessage,
+  PricePerShare: priceMessage,
+  Fee: `${feeAboveProceedsMessage} ${feeMessage}`,
+};
+
+/** Why the server refused the entry, or undefined when it is unknown whether it was saved. */
+function refusalOf(error: unknown): Refusal | undefined {
+  if (!(error instanceof HttpErrorResponse) || error.status < 400 || error.status >= 500) return undefined;
+  const title = 'Zápis odmítnut, nic se neuložilo.';
+  if (error.status === 409) return { title, reason: detailOf(error) ?? 'Účet by držel víc než milion akcií.' };
+  if (error.status === 400) {
+    const errors: unknown = (error.error as { errors?: unknown } | null)?.errors;
+    const key = typeof errors === 'object' && errors !== null ? Object.keys(errors).at(0) : undefined;
+    const reason = key === undefined ? undefined : fieldMessages[key];
+    return { title, reason: reason ?? 'Server zápis odmítl.' };
   }
-  return detailOf(error) ?? 'Server zápis neuložil. Zkuste to znovu.';
+  return { title, reason: detailOf(error) ?? 'Server zápis odmítl.' };
 }

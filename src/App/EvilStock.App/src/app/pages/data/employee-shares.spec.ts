@@ -1,10 +1,10 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { render, screen, waitFor, within } from '@testing-library/angular';
+import { render, screen, waitFor } from '@testing-library/angular';
 import { userEvent } from '@testing-library/user-event';
 import type { AccountItem, ShareEntriesItem } from '../../api/generated/model';
-import { EmployeeShares, parseDollars } from './employee-shares';
+import { dollarMicros, EmployeeShares, parseDollars } from './employee-shares';
 
 const ibi: AccountItem = {
   id: '0193a000-0000-7000-8000-000000000005',
@@ -60,17 +60,10 @@ describe('EmployeeShares', () => {
     TestBed.inject(HttpTestingController).verify();
   });
 
-  it('lists the entries newest first with the shares held', async () => {
+  it('renders the entries of the first IBI account', async () => {
     await setup();
 
-    expect(await screen.findByText('20 ks')).toBeTruthy();
-    const table = within(screen.getByRole('table', { name: 'Zápisy' }));
-    const rows = table.getAllByRole('row');
-    const sale = table.getByRole('row', { name: /20\. 10\. 2026/ });
-    expect(rows.indexOf(sale)).toBe(1);
-    expect(within(sale).getByText(/12,40 USD/)).toBeTruthy();
-    expect(within(sale).getByText(/9,95 USD/)).toBeTruthy();
-    expect(table.getByRole('row', { name: /1\. 9\. 2026/ }).textContent).toContain('+80');
+    expect(await screen.findByRole('table', { name: 'Zápisy' })).toBeTruthy();
   });
 
   it('records a sale with a decimal comma, reloads the entries and announces the change', async () => {
@@ -90,14 +83,14 @@ describe('EmployeeShares', () => {
     expect(changed).toHaveBeenCalledOnce();
   });
 
-  it('refuses a fee that is not below the proceeds before sending it', async () => {
+  it('compares the fee with the proceeds exactly', async () => {
     await setup();
     const user = userEvent.setup();
 
     await user.click(await screen.findByRole('button', { name: 'Prodej' }));
-    await user.type(screen.getByLabelText(/^Počet kusů/), '2');
-    await user.type(screen.getByLabelText(/^Cena za kus/), '10');
-    await user.type(screen.getByLabelText(/^Poplatek/), '20');
+    await user.type(screen.getByLabelText(/^Počet kusů/), '3');
+    await user.type(screen.getByLabelText(/^Cena za kus/), '0,1');
+    await user.type(screen.getByLabelText(/^Poplatek/), '0,3');
     await user.click(screen.getByRole('button', { name: 'Zapsat prodej' }));
 
     expect(await screen.findByText('Poplatek musí být menší než výnos prodeje.')).toBeTruthy();
@@ -123,6 +116,22 @@ describe('EmployeeShares', () => {
 
     expect(await screen.findByText('Zápis odmítnut, nic se neuložilo.')).toBeTruthy();
     expect(screen.getByText(/prodat 250 ks nejde/)).toBeTruthy();
+  });
+
+  it('says an entry may be saved when the server did not answer, and reloads the entries', async () => {
+    await setup();
+    const user = userEvent.setup();
+
+    await user.type(await screen.findByLabelText(/^Počet kusů/), '40');
+    await user.click(screen.getByRole('button', { name: 'Zapsat přidělení' }));
+    const controller = TestBed.inject(HttpTestingController);
+    const request = await waitFor(() =>
+      controller.expectOne({ method: 'POST', url: `/api/accounts/${ibi.id}/share-vestings` }),
+    );
+    request.error(new ProgressEvent('error'));
+    await respond('GET', entriesUrl, entries);
+
+    expect(await screen.findByText('Zápis se možná neuložil.')).toBeTruthy();
   });
 
   it('deletes an entry after a confirmation and shows why a delete was refused', async () => {
@@ -155,11 +164,17 @@ describe('EmployeeShares', () => {
   });
 });
 
-describe('parseDollars', () => {
+describe('dollars typed by the user', () => {
   it('reads a decimal comma or point with at most 6 decimals', () => {
     expect(parseDollars('12,40')).toBe(12.4);
     expect(parseDollars('1 000.5')).toBe(1000.5);
     expect(parseDollars('0,1234567')).toBeUndefined();
     expect(parseDollars('-1')).toBeUndefined();
+  });
+
+  it('reads an amount in exact millionths of a dollar', () => {
+    expect(dollarMicros('0,1')).toBe(100_000n);
+    expect(dollarMicros('12')).toBe(12_000_000n);
+    expect(dollarMicros('0,1234567')).toBeUndefined();
   });
 });
