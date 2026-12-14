@@ -67,6 +67,9 @@ internal sealed class ShareEntryService(
 
     public async Task<ShareEntryResult> AddVesting(Guid accountId, ShareVestingCreate request, CancellationToken token)
     {
+        if (await this.AccountFailure(accountId, token) is { } failure)
+            return failure;
+
         if (this.DayFailure(request.Day) is { } invalid)
             return invalid;
 
@@ -89,6 +92,9 @@ internal sealed class ShareEntryService(
 
     public async Task<ShareEntryResult> AddSale(Guid accountId, ShareSaleCreate request, CancellationToken token)
     {
+        if (await this.AccountFailure(accountId, token) is { } failure)
+            return failure;
+
         if (this.DayFailure(request.Day) is { } invalid)
             return invalid;
 
@@ -191,9 +197,6 @@ internal sealed class ShareEntryService(
         Func<Transaction, ShareEntryItem> answer,
         CancellationToken token)
     {
-        if (await this.AccountFailure(accountId, token) is { } failure)
-            return failure;
-
         await using var transaction = await dbContext.Database.BeginTransactionAsync(token);
         await locks.AcquireForTransaction(LockName.ShareEntry, token);
 
@@ -209,11 +212,26 @@ internal sealed class ShareEntryService(
             return negative;
 
         await transaction.CommitAsync(token);
-        priceDownloads.Notify();
+        await this.AnnounceNewTransactions(planned, token);
 
         logger.LogInformation("Share entry {EntryId} of kind {Kind} was added to account {AccountId}", planned[0].Id, planned[0].Kind, accountId);
 
         return answer(planned[0]);
+    }
+
+    /// <summary>
+    /// Stamps the transactions with the end of the commit and wakes the price download; one that listed its assets
+    /// before is not taken for one that saw them.
+    /// </summary>
+    private async Task AnnounceNewTransactions(IReadOnlyList<Transaction> planned, CancellationToken token)
+    {
+        var transactionIds = planned.Select(static transaction => transaction.Id).ToList();
+
+        await dbContext.Transactions
+            .Where(transaction => transactionIds.Contains(transaction.Id))
+            .ExecuteUpdateAsync(setters => setters.SetProperty(static transaction => transaction.Created, clock.GetUtcNow().UtcDateTime), token);
+
+        priceDownloads.Notify();
     }
 
     private async Task<ShareEntryFailure?> AccountFailure(Guid accountId, CancellationToken token)

@@ -204,21 +204,23 @@ public class PriceDownloadServiceTests
 
         await using (var context = TestDatabase.CreateContext(this.connectionString))
         {
-            context.Transactions.Add(new Transaction
+            var vesting = new Transaction
             {
                 Portfolio = new Portfolio { Name = "SMWB", Account = new Account { Platform = Platform.Ibi, Name = "IBI " + Guid.NewGuid() } },
                 Day = FirstEntry,
                 Kind = TransactionKind.Vesting,
                 Entries = [new Entry { Asset = new Asset { Kind = AssetKind.Stock, Symbol = "SMWB", QuoteAssetId = Asset.UsdId, PriceSource = PriceSource.Yahoo }, Quantity = 1 }],
-            });
+            };
 
+            context.Transactions.Add(vesting);
             await context.SaveChangesAsync();
+            await context.Transactions
+                .Where(transaction => transaction.Id == vesting.Id)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(static transaction => transaction.Created, this.clock.Now.UtcDateTime));
         }
 
         var pending = (await this.State()).Pending;
 
-        // The database stamps the entry with its own time.
-        this.clock.Now = DateTimeOffset.UtcNow.AddMinutes(1);
         await this.Download();
 
         using (Assert.EnterMultipleScope())

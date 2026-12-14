@@ -64,7 +64,7 @@ public class ShareEntryServiceTests
                     (new DateOnly(2026, 2, 15), ShareEntryKind.Vesting, 10, null, null),
                 ]));
             Assert.That(listed.Entries[0], Is.EqualTo(sale.Value));
-            Assert.That(dollars, Is.EqualTo([(TransactionKind.Sell, 62.5m), (TransactionKind.Fee, -1.25m), (TransactionKind.Withdrawal, -61.25m)]).AsCollection, "the portfolio keeps no cash");
+            Assert.That(dollars, Is.EqualTo([(TransactionKind.Sell, 62.5m), (TransactionKind.Fee, -1.25m), (TransactionKind.Withdrawal, -61.25m)]).AsCollection, "the portfolio keeps no cash after a sale");
         }
     }
 
@@ -87,12 +87,12 @@ public class ShareEntryServiceTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(tooMany.Value, Is.EqualTo(ShareEntryFailure.HoldingBelowZero));
-            Assert.That(tooEarly.Value, Is.EqualTo(ShareEntryFailure.HoldingBelowZero), "a sale before the vesting");
-            Assert.That(vestingSoldFrom, Is.EqualTo(ShareEntryFailure.HoldingBelowZero), "a vesting already sold from");
+            Assert.That(tooEarly.Value, Is.EqualTo(ShareEntryFailure.HoldingBelowZero), "a sale before the vesting leaves fewer than no shares");
+            Assert.That(vestingSoldFrom, Is.EqualTo(ShareEntryFailure.HoldingBelowZero), "a vesting already sold from cannot be deleted");
             Assert.That(saleDeleted, Is.Null);
-            Assert.That(afterSale, Is.EqualTo(1), "the sale goes with its fee and withdrawal");
+            Assert.That(afterSale, Is.EqualTo(1), "the sale is deleted with its fee and withdrawal");
             Assert.That(vestingDeleted, Is.Null);
-            Assert.That(await context.Portfolios.CountAsync(), Is.Zero, "the portfolio goes with its last entry");
+            Assert.That(await context.Portfolios.CountAsync(), Is.Zero, "the portfolio is deleted with its last entry");
         }
     }
 
@@ -107,13 +107,13 @@ public class ShareEntryServiceTests
         {
             Assert.That((await this.Run(static async service => await service.AddVesting(Guid.NewGuid(), Vesting("2026-05-15", 1), CancellationToken.None))).Value, Is.EqualTo(ShareEntryFailure.AccountNotFound));
             Assert.That((await this.Run(async service => await service.AddVesting(otherId, Vesting("2026-05-15", 1), CancellationToken.None))).Value, Is.EqualTo(ShareEntryFailure.NotIbiAccount));
-            Assert.That((await this.Run(async service => await service.AddVesting(accountId, Vesting("2026-06-02", 1), CancellationToken.None))).Value, Is.EqualTo(ShareEntryFailure.DayOutOfRange), "tomorrow");
+            Assert.That((await this.Run(async service => await service.AddVesting(accountId, Vesting("2026-06-02", 1), CancellationToken.None))).Value, Is.EqualTo(ShareEntryFailure.DayOutOfRange), "a day after today is refused");
             Assert.That((await this.Run(async service => await service.AddVesting(accountId, Vesting("1999-12-31", 1), CancellationToken.None))).Value, Is.EqualTo(ShareEntryFailure.DayOutOfRange));
             Assert.That((await this.Run(async service => await service.AddSale(accountId, Sale("2026-05-20", 2, 0.0000001m, 0), CancellationToken.None))).Value, Is.EqualTo(ShareEntryFailure.PriceTooPrecise));
             Assert.That((await this.Run(async service => await service.AddSale(accountId, Sale("2026-05-20", 2, 10, 0.0000001m), CancellationToken.None))).Value, Is.EqualTo(ShareEntryFailure.FeeTooPrecise));
             Assert.That((await this.Run(async service => await service.AddSale(accountId, Sale("2026-05-20", 2, 10, 20), CancellationToken.None))).Value, Is.EqualTo(ShareEntryFailure.FeeNotBelowProceeds));
             Assert.That(await this.Delete(accountId, Guid.NewGuid()), Is.EqualTo(ShareEntryFailure.EntryNotFound));
-            Assert.That(await this.Delete(otherId, vesting.Id), Is.EqualTo(ShareEntryFailure.NotIbiAccount), "an entry of another account");
+            Assert.That(await this.Delete(otherId, vesting.Id), Is.EqualTo(ShareEntryFailure.NotIbiAccount), "an entry is deleted only through its own account");
             Assert.That(await this.CountTransactions(), Is.EqualTo(1));
         }
     }

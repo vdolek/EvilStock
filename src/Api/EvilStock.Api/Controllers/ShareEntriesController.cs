@@ -61,7 +61,7 @@ public class ShareEntriesController : ControllerBase
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
-    public async Task<IActionResult> DeleteShareEntry([FromServices] IShareEntryService shares, [FromRoute] Guid accountId, [FromRoute] Guid entryId, CancellationToken token)
+    public async Task<ActionResult> DeleteShareEntry([FromServices] IShareEntryService shares, [FromRoute] Guid accountId, [FromRoute] Guid entryId, CancellationToken token)
     {
         var failure = await shares.DeleteShareEntry(accountId, entryId, token);
 
