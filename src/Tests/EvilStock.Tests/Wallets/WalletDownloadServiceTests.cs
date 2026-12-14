@@ -111,6 +111,29 @@ public class WalletDownloadServiceTests
     }
 
     [Test]
+    public async Task ANetworkWhoseReaderLacksASettingIsAWarningAndIsNotRead()
+    {
+        var accountId = await this.CreateAccount();
+        await this.AddAddress(accountId, WalletNetwork.Bitcoin, "btc-account");
+        await this.AddAddress(accountId, WalletNetwork.BnbSmartChain, "bsc-address");
+
+        var bitcoin = new FakeReader(WalletNetwork.Bitcoin, "BTC");
+        var bnb = new FakeReader(WalletNetwork.BnbSmartChain, "BNB") { MissingSetting = "klíč NodeReal" };
+
+        bitcoin.Moves.Add(new ChainMove("b1", Day, "BTC", TransactionKind.TransferIn, 0.5m, "own"));
+
+        await this.Download(bitcoin, bnb);
+        var run = await this.LastRun();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That((run.Outcome, run.NewRows), Is.EqualTo((ImportOutcome.SucceededWithWarnings, 1)), "the other networks are read");
+            Assert.That(run.Warnings, Is.EqualTo("BNB Smart Chain: chybí klíč NodeReal, síť se nečte"));
+            Assert.That(bnb.Cursors, Is.Empty, "a network without its setting is not read");
+        }
+    }
+
+    [Test]
     public async Task DeletingAnUploadMakesTheNextDownloadReadTheAddressesWhole()
     {
         var accountId = await this.CreateAccount();
@@ -222,7 +245,7 @@ public class WalletDownloadServiceTests
     }
 
     /// <summary>
-    /// Answers its moves and balance, records the cursor of each read and fails while asked to.
+    /// Answers its moves and balance, records the cursor of each read, fails while asked to and lacks the setting it is given.
     /// </summary>
     private sealed class FakeReader(WalletNetwork network, string coin) : IWalletReader
     {
@@ -233,6 +256,8 @@ public class WalletDownloadServiceTests
         public bool Failing { get; set; }
 
         public decimal? Balance { get; init; }
+
+        public string? MissingSetting { get; init; }
 
         public WalletNetwork Network => network;
 

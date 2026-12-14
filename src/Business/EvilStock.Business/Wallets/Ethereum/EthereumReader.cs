@@ -27,6 +27,8 @@ internal sealed class EthereumReader(IBlockscoutClient client) : IWalletReader
 
     public WalletNetwork Network => WalletNetwork.Ethereum;
 
+    public string? MissingSetting => null;
+
     public async Task<WalletRead> Read(string address, string? cursor, CancellationToken token)
     {
         var last = BlockCursor.FromOrDefault(cursor);

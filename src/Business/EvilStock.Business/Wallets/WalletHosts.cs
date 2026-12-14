@@ -13,14 +13,19 @@ public static class WalletHosts
 
     public static readonly Uri Xrpl = new("https://xrplcluster.com/");
 
+    public static readonly Uri NodeReal = new("https://bsc-mainnet.nodereal.io/");
+
+    public static IReadOnlyList<Uri> All { get; } = [Mempool, Blockscout, Solana, Xrpl, NodeReal];
+
     /// <summary>
-    /// The least time between two requests to a host beyond the configured one; the public Solana node refuses faster
-    /// requests.
+    /// The least time between two requests to a host beyond the configured one: the public Solana node refuses faster
+    /// requests, and NodeReal's free plan allows a listing of transfers every two seconds.
     /// </summary>
     public static TimeSpan LeastSpacing(string host)
     {
-        return string.Equals(host, Solana.Host, StringComparison.OrdinalIgnoreCase) ? TimeSpan.FromSeconds(1) : TimeSpan.Zero;
-    }
+        if (string.Equals(host, Solana.Host, StringComparison.OrdinalIgnoreCase))
+            return TimeSpan.FromSeconds(1);
 
-    public static IReadOnlyList<Uri> All { get; } = [Mempool, Blockscout, Solana, Xrpl];
+        return string.Equals(host, NodeReal.Host, StringComparison.OrdinalIgnoreCase) ? TimeSpan.FromSeconds(2) : TimeSpan.Zero;
+    }
 }

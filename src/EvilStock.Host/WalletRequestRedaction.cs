@@ -5,7 +5,7 @@ using OpenTelemetry;
 namespace EvilBrains.EvilStock.Host;
 
 /// <summary>
-/// Cuts the path from the span of a request to a wallet source, as the path holds an address.
+/// Cuts the path from the span of a request to a wallet source, as the path holds an address or a key.
 /// </summary>
 internal sealed class WalletRequestRedaction : BaseProcessor<Activity>
 {

@@ -23,6 +23,8 @@ internal sealed class XrpReader(IXrplClient client) : IWalletReader
 
     public WalletNetwork Network => WalletNetwork.Xrp;
 
+    public string? MissingSetting => null;
+
     public async Task<WalletRead> Read(string address, string? cursor, CancellationToken token)
     {
         var from = BlockCursor.FromOrDefault(cursor);
