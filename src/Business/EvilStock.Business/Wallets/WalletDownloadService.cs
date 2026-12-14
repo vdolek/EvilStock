@@ -115,6 +115,7 @@ internal sealed class WalletDownloadService(
     {
         // An unreachable, refusing or slow source, or an answer of another shape or out of range.
         return exception is HttpRequestException
+            or IOException
             or TaskCanceledException { InnerException: TimeoutException }
             or JsonException
             or FormatException
