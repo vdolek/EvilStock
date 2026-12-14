@@ -28,12 +28,13 @@ public class ShareEntriesController : ControllerBase
     }
 
     /// <summary>
-    /// Adds the shares released on a day.
+    /// Adds the shares released on a day; the account may hold at most a million shares.
     /// </summary>
     [HttpPost("share-vestings")]
     [ProducesResponseType(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
     public async Task<ActionResult<ShareEntryItem>> CreateShareVesting([FromServices] IShareEntryService shares, [FromRoute] Guid accountId, [FromBody] ShareVestingCreate request, CancellationToken token)
     {
         return this.Created(await shares.AddVesting(accountId, request, token));
@@ -85,6 +86,7 @@ public class ShareEntriesController : ControllerBase
             ShareEntryFailure.AccountNotFound => (StatusCodes.Status404NotFound, "The account does not exist"),
             ShareEntryFailure.EntryNotFound => (StatusCodes.Status404NotFound, "The entry does not exist"),
             ShareEntryFailure.HoldingBelowZero => (StatusCodes.Status409Conflict, "The account would hold fewer than no shares"),
+            ShareEntryFailure.HoldingAboveLimit => (StatusCodes.Status409Conflict, "The account would hold more than 1000000 shares"),
             ShareEntryFailure.NotIbiAccount or ShareEntryFailure.DayOutOfRange or ShareEntryFailure.PriceTooPrecise
                 or ShareEntryFailure.FeeTooPrecise or ShareEntryFailure.FeeNotBelowProceeds => (StatusCodes.Status400BadRequest, null),
             _ => throw new UnreachableException(),
@@ -100,7 +102,8 @@ public class ShareEntriesController : ControllerBase
             ShareEntryFailure.PriceTooPrecise => (nameof(ShareSaleCreate.PricePerShare), "The price has more than 6 decimal places."),
             ShareEntryFailure.FeeTooPrecise => (nameof(ShareSaleCreate.Fee), "The fee has more than 6 decimal places."),
             ShareEntryFailure.FeeNotBelowProceeds => (nameof(ShareSaleCreate.Fee), "The fee is not less than the proceeds."),
-            ShareEntryFailure.AccountNotFound or ShareEntryFailure.EntryNotFound or ShareEntryFailure.HoldingBelowZero => throw new UnreachableException(),
+            ShareEntryFailure.AccountNotFound or ShareEntryFailure.EntryNotFound or ShareEntryFailure.HoldingBelowZero
+                or ShareEntryFailure.HoldingAboveLimit => throw new UnreachableException(),
             _ => throw new UnreachableException(),
         };
 

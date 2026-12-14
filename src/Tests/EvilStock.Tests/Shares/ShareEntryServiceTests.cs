@@ -114,6 +114,7 @@ public class ShareEntryServiceTests
             Assert.That((await this.Run(async service => await service.AddSale(accountId, Sale("2026-05-20", 2, 10, 20), CancellationToken.None))).Value, Is.EqualTo(ShareEntryFailure.FeeNotBelowProceeds));
             Assert.That(await this.Delete(accountId, Guid.NewGuid()), Is.EqualTo(ShareEntryFailure.EntryNotFound));
             Assert.That(await this.Delete(otherId, vesting.Id), Is.EqualTo(ShareEntryFailure.NotIbiAccount), "an entry is deleted only through its own account");
+            Assert.That((await this.Run(async service => await service.AddVesting(accountId, Vesting("2026-05-16", ShareLimits.MaxQuantity), CancellationToken.None))).Value, Is.EqualTo(ShareEntryFailure.HoldingAboveLimit));
             Assert.That(await this.CountTransactions(), Is.EqualTo(1));
         }
     }

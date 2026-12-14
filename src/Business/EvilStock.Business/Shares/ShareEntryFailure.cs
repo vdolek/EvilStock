@@ -23,4 +23,9 @@ public enum ShareEntryFailure
     /// At the end of some day the account would hold fewer than no shares.
     /// </summary>
     HoldingBelowZero = 7,
+
+    /// <summary>
+    /// The account would hold more shares than one entry may add.
+    /// </summary>
+    HoldingAboveLimit = 8,
 }

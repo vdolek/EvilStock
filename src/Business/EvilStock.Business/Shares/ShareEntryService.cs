@@ -212,7 +212,7 @@ internal sealed class ShareEntryService(
             return negative;
 
         await transaction.CommitAsync(token);
-        await this.AnnounceNewTransactions(planned, token);
+        await this.AnnounceNewTransactions(planned);
 
         logger.LogInformation("Share entry {EntryId} of kind {Kind} was added to account {AccountId}", planned[0].Id, planned[0].Kind, accountId);
 
@@ -221,15 +221,15 @@ internal sealed class ShareEntryService(
 
     /// <summary>
     /// Stamps the transactions with the end of the commit and wakes the price download; one that listed its assets
-    /// before is not taken for one that saw them.
+    /// before is not taken for one that saw them. A request cancelled after the commit still does both.
     /// </summary>
-    private async Task AnnounceNewTransactions(IReadOnlyList<Transaction> planned, CancellationToken token)
+    private async Task AnnounceNewTransactions(IReadOnlyList<Transaction> planned)
     {
         var transactionIds = planned.Select(static transaction => transaction.Id).ToList();
 
         await dbContext.Transactions
             .Where(transaction => transactionIds.Contains(transaction.Id))
-            .ExecuteUpdateAsync(setters => setters.SetProperty(static transaction => transaction.Created, clock.GetUtcNow().UtcDateTime), token);
+            .ExecuteUpdateAsync(setters => setters.SetProperty(static transaction => transaction.Created, clock.GetUtcNow().UtcDateTime), CancellationToken.None);
 
         priceDownloads.Notify();
     }
@@ -259,7 +259,10 @@ internal sealed class ShareEntryService(
             .Select(static entry => new ShareChange(entry.Transaction!.Day, entry.Quantity))
             .ToListAsync(token);
 
-        return ShareHoldings.FirstNegativeDay(changes) is null ? null : ShareEntryFailure.HoldingBelowZero;
+        if (ShareHoldings.FirstNegativeDay(changes) is not null)
+            return ShareEntryFailure.HoldingBelowZero;
+
+        return changes.Sum(static change => change.Quantity) > ShareLimits.MaxQuantity ? ShareEntryFailure.HoldingAboveLimit : null;
     }
 
     private async Task<Guid> ResolvePortfolio(Guid accountId, CancellationToken token)

@@ -699,7 +699,7 @@
         "tags": [
           "ShareEntries"
         ],
-        "summary": "Adds the shares released on a day.",
+        "summary": "Adds the shares released on a day; the account may hold at most a million shares.",
         "operationId": "CreateShareVesting",
         "parameters": [
           {
@@ -745,6 +745,16 @@
           },
           "404": {
             "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
             "content": {
               "application/problem+json": {
                 "schema": {
