@@ -6,7 +6,19 @@ updates:
     schedule:
       interval: "weekly"
       day: "monday"
+      time: "06:00"
+      timezone: "Europe/Prague"
+    cooldown:
+      default-days: 7
+    # A dependency joins the first group it matches; a major update outside the groups gets its own
+    # pull request
     groups:
+      minor-and-patch:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
       # Keep tightly coupled framework packages in a single PR
       dotnet-framework:
         patterns:
@@ -14,18 +26,26 @@ updates:
           - "Microsoft.EntityFrameworkCore*"
           - "Microsoft.Extensions.*"
           - "Npgsql.*"
+        update-types:
+          - "major"
       test:
         patterns:
           - "Microsoft.NET.Test.Sdk"
           - "NUnit*"
           - "Testcontainers*"
+        update-types:
+          - "major"
       opentelemetry:
         patterns:
           - "OpenTelemetry*"
+        update-types:
+          - "major"
       analyzers:
         patterns:
           - "Roslynator.*"
           - "Meziantou.Analyzer"
+        update-types:
+          - "major"
 
   # .NET SDK version in src/global.json
   - package-ecosystem: "dotnet-sdk"
@@ -33,6 +53,10 @@ updates:
     schedule:
       interval: "weekly"
       day: "monday"
+      time: "06:00"
+      timezone: "Europe/Prague"
+    cooldown:
+      default-days: 7
 
   # npm packages of the Angular workspace, installed by pnpm (package.json, pnpm-lock.yaml)
   - package-ecosystem: "npm"
@@ -40,14 +64,24 @@ updates:
     schedule:
       interval: "weekly"
       day: "monday"
+      time: "06:00"
+      timezone: "Europe/Prague"
     cooldown:
       default-days: 7
     groups:
+      minor-and-patch:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
       angular:
         patterns:
           - "@angular/*"
           - "@angular-devkit/*"
           - "angular-eslint"
+        update-types:
+          - "major"
 
   # GitHub Actions used in .github/workflows
   - package-ecosystem: "github-actions"
@@ -55,6 +89,17 @@ updates:
     schedule:
       interval: "weekly"
       day: "monday"
+      time: "06:00"
+      timezone: "Europe/Prague"
+    cooldown:
+      default-days: 7
+    groups:
+      minor-and-patch:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
 
   # Base images in the Dockerfile
   - package-ecosystem: "docker"
@@ -62,3 +107,14 @@ updates:
     schedule:
       interval: "weekly"
       day: "monday"
+      time: "06:00"
+      timezone: "Europe/Prague"
+    cooldown:
+      default-days: 7
+    groups:
+      minor-and-patch:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
