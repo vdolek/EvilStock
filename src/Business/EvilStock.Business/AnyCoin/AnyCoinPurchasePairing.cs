@@ -86,10 +86,10 @@ internal sealed class AnyCoinPurchasePairing(ApplicationDbContext dbContext)
 
     private async Task<Dictionary<Guid, WaitingArrival>> ListArrivals(Guid accountId, CancellationToken token)
     {
-        // A Trezor transfer moves one coin.
+        // A Trezor transfer, uploaded or downloaded, moves one coin.
         return await dbContext.Transactions
             .Where(transaction => transaction.Portfolio!.AccountId == accountId
-                && transaction.RawRecord!.ImportRun!.Source == DataSource.Trezor
+                && (transaction.RawRecord!.ImportRun!.Source == DataSource.Trezor || transaction.RawRecord.ImportRun.Source == DataSource.Blockchain)
                 && transaction.Kind == TransactionKind.TransferIn
                 && transaction.TransferOutTransactionId == null
                 && !transaction.Confirmed)

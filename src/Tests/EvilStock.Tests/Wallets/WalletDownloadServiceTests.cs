@@ -1,0 +1,251 @@
+using System.Text;
+using EvilBrains.EvilStock.Business.AnyCoin;
+using EvilBrains.EvilStock.Business.Crypto;
+using EvilBrains.EvilStock.Business.Lock;
+using EvilBrains.EvilStock.Business.Prices;
+using EvilBrains.EvilStock.Business.Trezor;
+using EvilBrains.EvilStock.Business.Wallets;
+using EvilBrains.EvilStock.Data.Entities;
+using EvilBrains.EvilStock.Domain.Investments;
+using EvilBrains.EvilStock.Domain.Trezor;
+using EvilBrains.EvilStock.Domain.Wallets;
+using EvilBrains.EvilStock.Tests.Data;
+using EvilBrains.EvilStock.Tests.ImportRuns;
+using EvilBrains.EvilStock.Tests.Prices;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+
+namespace EvilBrains.EvilStock.Tests.Wallets;
+
+public class WalletDownloadServiceTests
+{
+    private static readonly DateOnly Day = new(2026, 1, 5);
+
+    private static readonly string?[] NoCursors = [null, null];
+
+    private static readonly string?[] BitcoinCursors = [null, "[\"BTC\", 1]"];
+
+    private static readonly string?[] BitcoinCursorsAfterDelete = [null, null];
+
+    private readonly FixedClock clock = new(new DateTimeOffset(2026, 6, 1, 12, 0, 0, TimeSpan.Zero));
+
+    private string connectionString = null!;
+
+    [OneTimeSetUp]
+    public async Task CreateDatabase()
+    {
+        this.connectionString = await TestDatabase.CreateMigratedDatabase("wallet_download");
+    }
+
+    [SetUp]
+    public async Task ClearAccounts()
+    {
+        await using var context = TestDatabase.CreateContext(this.connectionString);
+        await context.Transactions
+            .Where(static transaction => transaction.TransferOutTransactionId != null)
+            .ExecuteUpdateAsync(static setters => setters.SetProperty(static transaction => transaction.TransferOutTransactionId, (Guid?)null));
+        await context.Entries.ExecuteDeleteAsync();
+        await context.Transactions.ExecuteDeleteAsync();
+        await context.RawRecords.ExecuteDeleteAsync();
+        await context.ImportRuns.ExecuteDeleteAsync();
+        await context.WalletAddresses.ExecuteDeleteAsync();
+        await context.Portfolios.ExecuteDeleteAsync();
+        await context.Accounts.ExecuteDeleteAsync();
+        await context.Assets
+            .Where(static asset => asset.Id != Asset.CzkId && asset.Id != Asset.EurId && asset.Id != Asset.UsdId)
+            .ExecuteDeleteAsync();
+    }
+
+    [Test]
+    public async Task ANetworkThatFailsIsAWarningAndIsReadFromTheSamePlaceNextTime()
+    {
+        var accountId = await this.CreateAccount();
+        await this.AddAddress(accountId, WalletNetwork.Bitcoin, "btc-account");
+        await this.AddAddress(accountId, WalletNetwork.Ethereum, "eth-address");
+
+        var bitcoin = new FakeReader(WalletNetwork.Bitcoin, "BTC");
+        var ethereum = new FakeReader(WalletNetwork.Ethereum, "ETH") { Failing = true };
+
+        bitcoin.Moves.Add(new ChainMove("b1", Day, "BTC", TransactionKind.TransferIn, 0.5m, "own"));
+        ethereum.Moves.Add(new ChainMove("e1", Day, "ETH", TransactionKind.TransferIn, 2m, "own"));
+
+        await this.Download(bitcoin, ethereum);
+        var failedRun = await this.LastRun();
+
+        ethereum.Failing = false;
+        this.clock.Now += TimeSpan.FromHours(2);
+        await this.Download(bitcoin, ethereum);
+        var nextRun = await this.LastRun();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That((failedRun.Outcome, failedRun.NewRows), Is.EqualTo((ImportOutcome.SucceededWithWarnings, 1)), "the networks read are stored");
+            Assert.That(failedRun.Warnings, Does.StartWith("Ethereum:"));
+            Assert.That(ethereum.Cursors, Is.EqualTo(NoCursors).AsCollection, "a failed network keeps its cursor");
+            Assert.That(bitcoin.Cursors, Is.EqualTo(BitcoinCursors).AsCollection);
+            Assert.That((nextRun.Outcome, nextRun.NewRows), Is.EqualTo((ImportOutcome.Succeeded, 1)), "a transaction read again is not booked again");
+            Assert.That(await this.Holdings(accountId), Is.EqualTo(["BTC:0.5", "ETH:2"]).AsCollection);
+        }
+    }
+
+    [Test]
+    public async Task ATransactionOfTheExportIsBookedOnceAndABalanceOffTheChainIsAWarning()
+    {
+        var accountId = await this.CreateAccount();
+        await this.AddAddress(accountId, WalletNetwork.Bitcoin, "btc-account");
+        await this.Upload(accountId, "1767614400,,,RECV,aa01,,,own1,,0.5,BTC,,");
+
+        var bitcoin = new FakeReader(WalletNetwork.Bitcoin, "BTC") { Balance = 0.6m };
+
+        bitcoin.Moves.Add(new ChainMove("aa01", Day, "BTC", TransactionKind.TransferIn, 0.5m, "own1"));
+
+        await this.Download(bitcoin);
+        var run = await this.LastRun();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(run.NewRows, Is.Zero, "the export and the chain book a transaction once");
+            Assert.That(run.Warnings, Is.EqualTo("BTC: v evidenci 0.5, na blockchainu 0.6"));
+        }
+    }
+
+    [Test]
+    public async Task DeletingAnUploadMakesTheNextDownloadReadTheAddressesWhole()
+    {
+        var accountId = await this.CreateAccount();
+        await this.AddAddress(accountId, WalletNetwork.Bitcoin, "btc-account");
+        await this.Upload(accountId, "1767614400,,,RECV,aa01,,,own1,,0.5,BTC,,");
+
+        var bitcoin = new FakeReader(WalletNetwork.Bitcoin, "BTC");
+
+        bitcoin.Moves.Add(new ChainMove("aa01", Day, "BTC", TransactionKind.TransferIn, 0.5m, "own1"));
+        await this.Download(bitcoin);
+
+        await using (var context = TestDatabase.CreateContext(this.connectionString))
+        {
+            var upload = await context.ImportRuns.SingleAsync(static run => run.Source == DataSource.Trezor);
+
+            await ImportRunServices.Create(context).DeleteImportRun(upload.Id, CancellationToken.None);
+        }
+
+        this.clock.Now += TimeSpan.FromHours(2);
+        await this.Download(bitcoin);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(bitcoin.Cursors, Is.EqualTo(BitcoinCursorsAfterDelete).AsCollection, "a deleted upload forgets the cursors of its account");
+            Assert.That(await this.Holdings(accountId), Is.EqualTo(["BTC:0.5"]).AsCollection, "the download books again what the upload had");
+        }
+    }
+
+    private async Task Download(params FakeReader[] readers)
+    {
+        await using var context = TestDatabase.CreateContext(this.connectionString);
+        var service = new WalletDownloadService(
+            context,
+            new PostgresDistributedLock(context),
+            readers,
+            new TrezorLedger(context),
+            new CryptoTransferPairing(context),
+            new AnyCoinPurchasePairing(context),
+            new WalletDownloadSignal(),
+            new PriceDownloadSignal(),
+            Options.Create(new WalletOptions()),
+            this.clock,
+            NullLogger<WalletDownloadService>.Instance);
+
+        await service.DownloadWallets(WalletDownloadTrigger.Scheduled, CancellationToken.None);
+    }
+
+    private async Task Upload(Guid accountId, string row)
+    {
+        await using var context = TestDatabase.CreateContext(this.connectionString);
+        var service = new TrezorImportService(
+            context,
+            new PostgresDistributedLock(context),
+            new TrezorLedger(context),
+            new CryptoTransferPairing(context),
+            new AnyCoinPurchasePairing(context),
+            new PriceDownloadSignal(),
+            this.clock,
+            NullLogger<TrezorImportService>.Instance);
+        var file = new MemoryStream(Encoding.UTF8.GetBytes(TrezorExport.Header + "\n" + row));
+
+        await service.ImportTrezor(accountId, [new TrezorFile("btc.csv", file)], CancellationToken.None);
+    }
+
+    private async Task<ImportRun> LastRun()
+    {
+        await using var context = TestDatabase.CreateContext(this.connectionString);
+
+        return await context.ImportRuns
+            .Where(static run => run.Source == DataSource.Blockchain)
+            .OrderByDescending(static run => run.Started)
+            .FirstAsync();
+    }
+
+    private async Task<List<string>> Holdings(Guid accountId)
+    {
+        await using var context = TestDatabase.CreateContext(this.connectionString);
+        var entries = await context.Entries
+            .Where(entry => entry.Transaction!.Portfolio!.AccountId == accountId)
+            .Select(static entry => new { entry.Asset!.Symbol, entry.Quantity })
+            .ToListAsync();
+
+        return
+        [
+            .. entries
+                .GroupBy(static entry => entry.Symbol, StringComparer.Ordinal)
+                .OrderBy(static coin => coin.Key, StringComparer.Ordinal)
+                .Select(static coin => string.Create(CultureInfo.InvariantCulture, $"{coin.Key}:{coin.Sum(static entry => entry.Quantity):0.##}")),
+        ];
+    }
+
+    private async Task<Guid> CreateAccount()
+    {
+        await using var context = TestDatabase.CreateContext(this.connectionString);
+        var account = new Account { Platform = Platform.Trezor, Name = "Trezor" };
+
+        context.Accounts.Add(account);
+        await context.SaveChangesAsync();
+
+        return account.Id;
+    }
+
+    private async Task AddAddress(Guid accountId, WalletNetwork network, string address)
+    {
+        await using var context = TestDatabase.CreateContext(this.connectionString);
+
+        context.WalletAddresses.Add(new WalletAddress { AccountId = accountId, Network = network, Address = address });
+        await context.SaveChangesAsync();
+    }
+
+    /// <summary>
+    /// Answers its moves and balance, records the cursor of each read and fails while asked to.
+    /// </summary>
+    private sealed class FakeReader(WalletNetwork network, string coin) : IWalletReader
+    {
+        public List<ChainMove> Moves { get; } = [];
+
+        public List<string?> Cursors { get; } = [];
+
+        public bool Failing { get; set; }
+
+        public decimal? Balance { get; init; }
+
+        public WalletNetwork Network => network;
+
+        public Task<WalletRead> Read(string address, string? cursor, CancellationToken token)
+        {
+            this.Cursors.Add(cursor);
+
+            if (this.Failing)
+                throw new HttpRequestException("The source is down.");
+
+            var balance = this.Balance ?? this.Moves.Sum(static move => move.Quantity);
+
+            return Task.FromResult(new WalletRead([.. this.Moves], [new CoinBalance(coin, balance)], string.Create(CultureInfo.InvariantCulture, $"[\"{coin}\", {this.Moves.Count}]")));
+        }
+    }
+}

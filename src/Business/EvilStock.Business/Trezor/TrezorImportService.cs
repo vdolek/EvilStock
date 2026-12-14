@@ -11,7 +11,6 @@ using EvilBrains.EvilStock.Data;
 using EvilBrains.EvilStock.Data.Entities;
 using EvilBrains.EvilStock.Domain.Investments;
 using EvilBrains.EvilStock.Domain.Portu;
-using EvilBrains.EvilStock.Domain.Prices;
 using EvilBrains.EvilStock.Domain.Trezor;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -21,6 +20,7 @@ namespace EvilBrains.EvilStock.Business.Trezor;
 internal sealed class TrezorImportService(
     ApplicationDbContext dbContext,
     IDistributedLock locks,
+    TrezorLedger ledger,
     CryptoTransferPairing pairing,
     AnyCoinPurchasePairing purchases,
     PriceDownloadSignal priceDownloads,
@@ -97,17 +97,15 @@ internal sealed class TrezorImportService(
 
         dbContext.ImportRuns.Add(run);
 
-        var known = await dbContext.Transactions
-            .Where(transaction => transaction.Portfolio!.AccountId == accountId && transaction.DedupeKey != null)
-            .Select(static transaction => transaction.DedupeKey!)
-            .ToHashSetAsync(StringComparer.Ordinal, token);
+        var known = await ledger.ListDedupeKeys(accountId, token);
 
         var booking = TrezorBooking.Book(exports);
         var added = booking.Transactions
             .Where(planned => !known.Contains(planned.DedupeKey))
             .ToList();
-        var (portfolios, newPortfolios) = await this.ResolvePortfolios(accountId, added, token);
-        var (assets, newAssets) = await this.ResolveAssets(added, token);
+        var coins = added.ConvertAll(static transaction => transaction.Coin);
+        var (portfolios, newPortfolios) = await ledger.ResolvePortfolios(accountId, coins, token);
+        var (assets, newAssets) = await ledger.ResolveAssets(coins, token);
 
         this.AddTransactions(added, portfolios, assets, run);
         await dbContext.SaveChangesAsync(token);
@@ -115,7 +113,7 @@ internal sealed class TrezorImportService(
 
         var paired = await pairing.Pair(token);
         var bought = await purchases.Pair(accountId, token);
-        var warnings = await this.FindBalanceWarnings(accountId, token);
+        var warnings = PortuBalances.Negative(await ledger.ListHoldingChanges(accountId, token));
 
         warnings.AddRange(AnyCoinWarnings.Ambiguous(bought.Ambiguous));
         var outcome = warnings.Count == 0 ? ImportOutcome.Succeeded : ImportOutcome.SucceededWithWarnings;
@@ -214,85 +212,6 @@ internal sealed class TrezorImportService(
         return new TrezorImportRejection(file, exception.Line, exception.Reason);
     }
 
-    /// <summary>
-    /// The portfolio of each coin the transactions book, created with its first transaction.
-    /// </summary>
-    private async Task<ResolvedNames> ResolvePortfolios(Guid accountId, IReadOnlyList<TrezorTransaction> transactions, CancellationToken token)
-    {
-        var names = transactions
-            .Select(static transaction => transaction.Coin)
-            .Distinct(StringComparer.Ordinal)
-            .ToList();
-
-        var portfolios = await dbContext.Portfolios
-            .Where(portfolio => portfolio.AccountId == accountId && names.Contains(portfolio.Name))
-            .ToDictionaryAsync(static portfolio => portfolio.Name, static portfolio => portfolio.Id, StringComparer.Ordinal, token);
-
-        var created = names
-            .Where(name => !portfolios.ContainsKey(name))
-            .Order(StringComparer.Ordinal)
-            .ToList();
-
-        foreach (var name in created)
-            portfolios[name] = dbContext.Portfolios.Add(new Portfolio { AccountId = accountId, Name = name }).Entity.Id;
-
-        return new ResolvedNames(portfolios, created);
-    }
-
-    /// <summary>
-    /// Every coin the export books has a Yahoo symbol and is priced in US dollars.
-    /// </summary>
-    private async Task<ResolvedNames> ResolveAssets(IReadOnlyList<TrezorTransaction> transactions, CancellationToken token)
-    {
-        var coins = transactions
-            .Select(static transaction => transaction.Coin)
-            .Distinct(StringComparer.Ordinal)
-            .ToList();
-
-        var assets = await dbContext.Assets
-            .Where(asset => asset.Kind == AssetKind.Crypto && coins.Contains(asset.Symbol))
-            .ToDictionaryAsync(static asset => asset.Symbol, static asset => asset.Id, StringComparer.Ordinal, token);
-
-        var created = coins
-            .Where(coin => !assets.ContainsKey(coin))
-            .Order(StringComparer.Ordinal)
-            .ToList();
-
-        foreach (var coin in created)
-        {
-            assets[coin] = dbContext.Assets
-                .Add(new Asset
-                {
-                    Kind = AssetKind.Crypto,
-                    Symbol = coin,
-                    QuoteAssetId = Asset.UsdId,
-                    PriceSource = PriceSource.Yahoo,
-                    PriceSymbol = CryptoPrices.YahooSymbolOrDefault(coin),
-                })
-                .Entity.Id;
-        }
-
-        return new ResolvedNames(assets, created);
-    }
-
-    /// <summary>
-    /// The first end of a day on which the account holds less than nothing of a coin: a file of the wallet is missing.
-    /// </summary>
-    private async Task<List<string>> FindBalanceWarnings(Guid accountId, CancellationToken token)
-    {
-        // Summed here, as a database sum of 18 places may not fit a decimal.
-        var entries = await dbContext.Entries
-            .Where(entry => entry.Transaction!.Portfolio!.AccountId == accountId)
-            .Select(static entry => new HoldingChange(entry.Transaction!.Portfolio!.Name, entry.AssetId, entry.Asset!.Symbol, entry.Transaction.Day, entry.Quantity))
-            .ToListAsync(token);
-        var changes = entries
-            .GroupBy(static change => (change.Portfolio, change.AssetId, change.Symbol, change.Day))
-            .Select(static day => new HoldingChange(day.Key.Portfolio, day.Key.AssetId, day.Key.Symbol, day.Key.Day, day.Sum(static change => change.Quantity)))
-            .ToList();
-
-        return PortuBalances.Negative(changes);
-    }
-
     private async Task<List<UnpairedTransferItem>> ListUnpairedTransfers(Guid accountId, CancellationToken token)
     {
         return await pairing.Unpaired()
@@ -320,6 +239,4 @@ internal sealed class TrezorImportService(
 
         return file.Length > FileNameMaxLength ? file[..FileNameMaxLength] : file;
     }
-
-    private sealed record ResolvedNames(Dictionary<string, Guid> Ids, List<string> Created);
 }

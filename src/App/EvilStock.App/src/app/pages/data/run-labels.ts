@@ -38,6 +38,8 @@ export function sourceLabel(run: ImportRunItem): string {
       return run.accountName ? `Revolut · ${run.accountName}` : 'Revolut';
     case DataSource.Trezor:
       return run.accountName ? `Trezor · ${run.accountName}` : 'Trezor';
+    case DataSource.Blockchain:
+      return run.accountName ? `Blockchain · ${run.accountName}` : 'Blockchain';
     case DataSource.AnyCoin:
       return run.accountName ? `AnyCoin · ${run.accountName}` : 'AnyCoin';
   }

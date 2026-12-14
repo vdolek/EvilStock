@@ -17,6 +17,7 @@ using EvilBrains.EvilStock.Business.Trading212;
 using EvilBrains.EvilStock.Business.Transfers;
 using EvilBrains.EvilStock.Business.Trezor;
 using EvilBrains.EvilStock.Business.Wallets;
+using EvilBrains.EvilStock.Business.Wallets.Bitcoin;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
@@ -49,6 +50,7 @@ public static class Bootstrap
         services.AddSingleton<IValidateOptions<Trading212Options>, Trading212OptionsValidator>();
 
         AddFeatures(services);
+        AddWallets(services);
 
         services.AddHttpClient<ICnbClient, CnbClient>(static http =>
         {
@@ -82,6 +84,40 @@ public static class Bootstrap
         return services;
     }
 
+    /// <summary>
+    /// The wallet download. The path of a request to a source holds an address: the clients log nothing and follow no
+    /// redirect.
+    /// </summary>
+    private static void AddWallets(IServiceCollection services)
+    {
+        services
+            .AddOptions<WalletOptions>()
+            .BindConfiguration(WalletOptions.Section, static options => options.ErrorOnUnknownConfiguration = true)
+            .Validate(
+                static options => options.Interval >= TimeSpan.FromMinutes(15) && options.Interval <= TimeSpan.FromDays(1),
+                $"{WalletOptions.Section}:{nameof(WalletOptions.Interval)} is not between 15 minutes and a day.")
+            .Validate(
+                static options => options.RequestSpacing >= TimeSpan.Zero && options.RequestSpacing <= TimeSpan.FromSeconds(10),
+                $"{WalletOptions.Section}:{nameof(WalletOptions.RequestSpacing)} is not between nothing and 10 seconds.");
+
+        services.AddSingleton<WalletDownloadSignal>();
+        services.AddSingleton<WalletRequestSpacing>();
+        services.AddTransient<WalletSpacingHandler>();
+
+        services
+            .AddHttpClient<IMempoolClient, MempoolClient>(static http =>
+            {
+                http.BaseAddress = WalletHosts.Mempool;
+                http.Timeout = SourceTimeout;
+                http.MaxResponseContentBufferSize = SourceMaxResponse;
+            })
+            .ConfigurePrimaryHttpMessageHandler(static () => new SocketsHttpHandler { AllowAutoRedirect = false })
+            .AddHttpMessageHandler<WalletSpacingHandler>()
+            .RemoveAllLoggers();
+
+        services.AddScoped<IWalletReader, BitcoinReader>();
+    }
+
     private static void AddFeatures(IServiceCollection services)
     {
         services.AddScoped<IAccountService, AccountService>();
@@ -99,8 +135,10 @@ public static class Bootstrap
         services.AddScoped<ITrading212DownloadService, Trading212DownloadService>();
         services.AddScoped<ITransferDecisionService, TransferDecisionService>();
         services.AddScoped<ITrezorImportService, TrezorImportService>();
+        services.AddScoped<TrezorLedger>();
         services.AddScoped<Trading212Store>();
         services.AddScoped<IWalletAddressService, WalletAddressService>();
+        services.AddScoped<IWalletDownloadService, WalletDownloadService>();
     }
 
     /// <summary>
@@ -123,6 +161,12 @@ public static class Bootstrap
             .ValidateOnStart();
 
         services.AddHostedService<Trading212DownloadWorker>();
+
+        services
+            .AddOptions<WalletOptions>()
+            .ValidateOnStart();
+
+        services.AddHostedService<WalletDownloadWorker>();
 
         return services;
     }

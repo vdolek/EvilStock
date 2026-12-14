@@ -15,4 +15,9 @@ public enum DataSource
     Trezor = 6,
 
     AnyCoin = 7,
+
+    /// <summary>
+    /// The transactions of a Trezor account read from its public addresses.
+    /// </summary>
+    Blockchain = 8,
 }

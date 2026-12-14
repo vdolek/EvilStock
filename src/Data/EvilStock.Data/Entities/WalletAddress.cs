@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 using EvilBrains.EvilStock.Domain.Wallets;
 using Microsoft.EntityFrameworkCore;
 
@@ -24,6 +25,12 @@ public sealed record WalletAddress
 
     [MaxLength(AddressMaxLength)]
     public required string Address { get; init; }
+
+    /// <summary>
+    /// Where the last download of the address stopped, in the form its network's reader keeps; none before the first.
+    /// </summary>
+    [Column(TypeName = "jsonb")]
+    public string? Cursor { get; init; }
 
     public DateTime Created { get; init; }
 }

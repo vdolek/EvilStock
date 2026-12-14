@@ -233,7 +233,15 @@ public class TransferDecisionServiceTests
     private async Task<Guid> ImportTrezor(Guid accountId, params string[][] files)
     {
         await using var context = TestDatabase.CreateContext(this.connectionString);
-        var service = new TrezorImportService(context, new PostgresDistributedLock(context), new CryptoTransferPairing(context), new AnyCoinPurchasePairing(context), new PriceDownloadSignal(), TimeProvider.System, NullLogger<TrezorImportService>.Instance);
+        var service = new TrezorImportService(
+            context,
+            new PostgresDistributedLock(context),
+            new TrezorLedger(context),
+            new CryptoTransferPairing(context),
+            new AnyCoinPurchasePairing(context),
+            new PriceDownloadSignal(),
+            TimeProvider.System,
+            NullLogger<TrezorImportService>.Instance);
         var uploaded = files.Select(static (rows, index) => new TrezorFile(string.Create(CultureInfo.InvariantCulture, $"{index}.csv"), Stream(rows))).ToList();
 
         var result = await service.ImportTrezor(accountId, uploaded, CancellationToken.None);

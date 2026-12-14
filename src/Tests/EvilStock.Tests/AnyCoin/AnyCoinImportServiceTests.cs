@@ -175,6 +175,7 @@ public class AnyCoinImportServiceTests
         var service = new TrezorImportService(
             context,
             new PostgresDistributedLock(context),
+            new TrezorLedger(context),
             new CryptoTransferPairing(context),
             new AnyCoinPurchasePairing(context),
             new PriceDownloadSignal(),
