@@ -50,7 +50,7 @@ Settings come from `appsettings.json`, overridden by environment variables with 
 
 ## Outbound access
 
-The container reaches `https://api.cnb.cz` for exchange rates, `https://query1.finance.yahoo.com` for prices, and `https://live.trading212.com` for the Trading 212 account.
+The container reaches `https://api.cnb.cz` for exchange rates, `https://query1.finance.yahoo.com` for prices, `https://live.trading212.com` for the Trading 212 account, and for the wallet download `https://mempool.space` (Bitcoin), `https://eth.blockscout.com` (Ethereum), `https://api.mainnet-beta.solana.com` (Solana), `https://xrplcluster.com` (XRP) and `https://bsc-mainnet.nodereal.io` (BNB Smart Chain).
 
 ## Reverse proxy
 
