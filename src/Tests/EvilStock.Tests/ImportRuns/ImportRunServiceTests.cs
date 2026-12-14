@@ -55,7 +55,7 @@ public class ImportRunServiceTests
     }
 
     [Test]
-    public async Task TheListHoldsTheTwentyLatestRunsNewestFirst()
+    public async Task TheListHoldsTheHundredLatestRunsNewestFirst()
     {
         var start = new DateTime(2026, 12, 1, 8, 0, 0, DateTimeKind.Utc);
 
@@ -64,7 +64,7 @@ public class ImportRunServiceTests
             var account = new Account { Platform = Platform.Portu, Name = "Classic" };
 
             // One by one, so the database stores them in the order of their start.
-            foreach (var hour in Enumerable.Range(0, 22))
+            foreach (var hour in Enumerable.Range(0, 102))
             {
                 context.ImportRuns.Add(new ImportRun
                 {
@@ -84,12 +84,12 @@ public class ImportRunServiceTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(runs, Has.Count.EqualTo(20));
-            Assert.That(runs[0].Started, Is.EqualTo(start.AddHours(21)));
+            Assert.That(runs, Has.Count.EqualTo(100));
+            Assert.That(runs[0].Started, Is.EqualTo(start.AddHours(101)));
             Assert.That(runs[^1].Started, Is.EqualTo(start.AddHours(2)));
             Assert.That(runs[0].AccountName, Is.EqualTo("Classic"));
             Assert.That(runs[0].Warnings, Is.EqualTo(["First", "Second"]), "a warning is a line");
-            Assert.That(runs.Where(static run => run.Deletable).Select(static run => run.Started), Is.EqualTo([start.AddHours(21)]), "only the latest upload of an account is deletable");
+            Assert.That(runs.Where(static run => run.Deletable).Select(static run => run.Started), Is.EqualTo([start.AddHours(101)]), "only the latest upload of an account is deletable");
         }
     }
 

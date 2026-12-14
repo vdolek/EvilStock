@@ -127,7 +127,7 @@ konce ukazují, že se stahuje, a po něm se obnoví.
 
 ### Data: poslední běhy
 
-Seznam 20 posledních nahrání a stažení od nejnovějšího: čas, zdroj, u nahrání účet, výsledek,
+Seznam 100 posledních nahrání a stažení od nejnovějšího: čas, zdroj, u nahrání účet, výsledek,
 počet nových řádků a poznámka s chybou nebo varováním. Výsledek je V pořádku, S varováním,
 Odmítnuto u nahrání, které soubor odmítlo, Selhalo u stažení, které selhalo, a Smazáno u smazaného
 nahrání. Seznam se obnoví po nahrání, po stažení a tlačítkem Obnovit.
