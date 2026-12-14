@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
-import { form, FormField, FormRoot, maxLength, required, schema, validate } from '@angular/forms/signals';
+import { form, FormField, FormRoot, required, schema, validate } from '@angular/forms/signals';
 import { firstValueFrom } from 'rxjs';
 import { TagsService, listAccountsResource, listTagsResource } from '../../api/generated';
 import type { TagItem } from '../../api/generated/model';
@@ -32,7 +32,11 @@ const nameRules = schema<NameForm>((path) => {
       ? { kind: 'blank', message: 'Název nesmí obsahovat jen mezery.' }
       : undefined,
   );
-  maxLength(path.name, nameMaxLength, { message: `Název může mít nejvýše ${String(nameMaxLength)} znaků.` });
+  validate(path.name, ({ value }) =>
+    value().trim().length > nameMaxLength
+      ? { kind: 'maxLength', message: `Název může mít nejvýše ${String(nameMaxLength)} znaků.` }
+      : undefined,
+  );
 });
 
 @Component({
@@ -115,8 +119,10 @@ export class Tags {
   protected portfolios(tag: TagItem): string {
     const count = tag.portfolioIds.length;
     if (count === 0) return 'Žádné portfolio';
+    const counted = `${formatCount(count)} ${plural(count, 'portfolio', 'portfolia', 'portfolií')}`;
+    if (!this.accounts.hasValue()) return counted;
     const names = tag.portfolioIds.map((id) => this.portfolioNames().get(id) ?? '').filter((name) => name !== '');
-    return `${formatCount(count)} ${plural(count, 'portfolio', 'portfolia', 'portfolií')}: ${names.join(', ')}`;
+    return `${counted}: ${names.join(', ')}`;
   }
 
   protected isEditing(tagId: string, mode: Editing['mode']): boolean {
@@ -155,7 +161,7 @@ export class Tags {
 
   protected async savePortfolios(): Promise<void> {
     const editing = this.editing();
-    if (editing?.mode !== 'portfolios' || this.busy()) return;
+    if (editing?.mode !== 'portfolios' || this.busy() || !this.accounts.hasValue()) return;
     // Only portfolios the tree offers; the tree holds account and platform ids besides.
     const portfolioIds = leafIds(this.tree()).filter((id) => editing.checked.has(id));
     await this.run('Portfolia štítku se nepodařilo uložit.', () =>
