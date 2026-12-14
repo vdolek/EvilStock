@@ -31,7 +31,30 @@ public class WalletSpacingHandlerTests
         }
     }
 
-    private static async Task<HttpResponseMessage> Send(FakeHandler inner)
+    [Test]
+    public async Task ARequestWhoseConnectionBreaksIsAskedAgain()
+    {
+        using var inner = new FailingHandler(failures: 2, FakeHandler.Json("{}"));
+
+        using var response = await Send(inner);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+            Assert.That(inner.Attempts, Is.EqualTo(3));
+        }
+    }
+
+    [Test]
+    public async Task AnAnswerOverTheLimitIsNotAskedAgain()
+    {
+        using var inner = new FailingHandler(failures: 0, new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(new byte[(10 * 1024 * 1024) + 1]) });
+
+        await Assert.ThatAsync(async () => await Send(inner), Throws.TypeOf<HttpRequestException>());
+        Assert.That(inner.Attempts, Is.EqualTo(1), "an answer over the limit fails the network at once");
+    }
+
+    private static async Task<HttpResponseMessage> Send(HttpMessageHandler inner)
     {
         var spacing = new WalletRequestSpacing(Options.Create(new WalletOptions { RequestSpacing = TimeSpan.Zero }), TimeProvider.System);
         using var http = new HttpClient(new WalletSpacingHandler(spacing, TimeProvider.System) { InnerHandler = inner }, disposeHandler: false);
@@ -46,5 +69,19 @@ public class WalletSpacingHandlerTests
         response.Headers.RetryAfter = new RetryConditionHeaderValue(TimeSpan.Zero);
 
         return response;
+    }
+
+    private sealed class FailingHandler(int failures, HttpResponseMessage response) : HttpMessageHandler
+    {
+        public int Attempts { get; private set; }
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            await Task.CompletedTask;
+
+            return ++this.Attempts <= failures
+                ? throw new HttpRequestException(HttpRequestError.ConnectionError, "The connection was reset.")
+                : response;
+        }
     }
 }
