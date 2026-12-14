@@ -86,6 +86,7 @@ function history(changes: Partial<InvestmentHistoryItem> = {}): InvestmentHistor
     period,
     total: period,
     portfolios: [portfolio('Akciové', today)],
+    tags: [],
     assetsWithoutPrice: [],
     unpairedTransfers: [],
     confirmedTransfers: [],
