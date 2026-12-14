@@ -138,9 +138,10 @@ v seznamu jako Smazáno a smazat jde pak předchozí nahrání účtu.
 
 ### Nastavení: adresy peněženky
 
-Uživatel vybere účet Trezor a síť a zadá adresu, u Bitcoinu veřejný klíč účtu. Seznam ukazuje
-síť a adresu každého zápisu. Adresu, která síti neodpovídá nebo už zadaná je, stránka odmítne
-s důvodem. Adresa jde smazat; smazání se potvrzuje přímo v řádku a transakce nemaže.
+Uživatel vybere účet Trezor, nebo založí nový zadáním názvu, vybere síť a zadá adresu, u Bitcoinu
+veřejný klíč účtu. Seznam ukazuje síť a adresu každého zápisu. Adresu, která síti neodpovídá nebo
+už zadaná je, stránka odmítne s důvodem. Adresa jde smazat; smazání se potvrzuje přímo v řádku
+a transakce nemaže.
 
 ## Rozhodnutí
 
@@ -150,7 +151,8 @@ s důvodem. Adresa jde smazat; smazání se potvrzuje přímo v řádku a transa
 - Den dat portfolia: den poslední transakce / den posledního úspěšného nahrání nebo stažení.
   Platí nahrání nebo stažení; portfolio bez pohybu není zastaralé.
 - Upozornění na stará data: hned / po 7 dnech. Platí po 7 dnech.
-- Založení účtu Portu, Revolut a Trezor: v Nastavení / u nahrání. Platí u nahrání.
+- Založení účtu Portu, Revolut a Trezor: v Nastavení / u nahrání. Platí u nahrání; účet Trezor jde
+  založit i u adres peněženky.
 - Vrácení potvrzeného přesunu: na Přehledu pod varováními / na stránce Data / nikde. Platí na
   Přehledu; vrací se tam, kde se potvrzuje.
 - Smazání nahrání: kteréhokoli / jen posledního nesmazaného nahrání účtu. Platí poslední; starší
