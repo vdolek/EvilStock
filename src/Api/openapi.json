@@ -2809,8 +2809,6 @@
         "type": "object",
         "properties": {
           "name": {
-            "maxLength": 50,
-            "minLength": 0,
             "type": "string"
           }
         }
@@ -2862,8 +2860,6 @@
         "type": "object",
         "properties": {
           "name": {
-            "maxLength": 50,
-            "minLength": 0,
             "type": "string"
           }
         }

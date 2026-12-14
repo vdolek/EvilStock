@@ -3,7 +3,9 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using EvilBrains.EvilStock.Api.Contract.Accounts;
 using EvilBrains.EvilStock.Api.Contract.Portu;
+using EvilBrains.EvilStock.Api.Contract.Tags;
 using EvilBrains.EvilStock.Domain.Portu;
+using EvilBrains.EvilStock.Domain.Tags;
 using EvilBrains.EvilStock.Tests.Data;
 using EvilBrains.EvilStock.Tests.Hosting;
 
@@ -12,6 +14,8 @@ namespace EvilBrains.EvilStock.Tests.Controllers;
 public class InvestmentsApiTests
 {
     private static readonly Uri Accounts = new("/api/accounts", UriKind.Relative);
+
+    private static readonly Uri Tags = new("/api/tags", UriKind.Relative);
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
 
@@ -47,6 +51,24 @@ public class InvestmentsApiTests
         {
             Assert.That(created.StatusCode, Is.EqualTo(HttpStatusCode.Created));
             Assert.That(items?.Select(static account => account.Id), Does.Contain(item?.Id));
+        }
+    }
+
+    [Test]
+    public async Task ATagNameIsLimitedWithoutItsSurroundingSpaces()
+    {
+        var name = new string('a', TagName.MaxLength);
+
+        using var created = await this.client.PostAsJsonAsync(Tags, new { name = $"  {name}  " });
+        using var tooLong = await this.client.PostAsJsonAsync(Tags, new { name = name + "b" });
+
+        var item = await created.Content.ReadFromJsonAsync<TagItem>(Json);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(created.StatusCode, Is.EqualTo(HttpStatusCode.Created), "the limit counts the trimmed name");
+            Assert.That(item?.Name, Is.EqualTo(name));
+            Assert.That(tooLong.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
         }
     }
 
