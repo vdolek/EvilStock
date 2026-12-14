@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using System.Text;
 using EvilBrains.EvilStock.Domain.Wallets;
 using NBitcoin;
@@ -8,7 +9,7 @@ namespace EvilBrains.EvilStock.Business.Wallets;
 
 /// <summary>
 /// The address of a network in the form its blockchain and the Trezor Suite export write it: Bitcoin the public key of
-/// a native SegWit account as a zpub, Ethereum and BNB Smart Chain with the EIP-55 checksum, Solana a public key in
+/// a native SegWit account (zpub), Ethereum and BNB Smart Chain with the EIP-55 checksum, Solana a public key in
 /// base58, XRP a classic address.
 /// </summary>
 public static class WalletAddressFormat
@@ -23,7 +24,11 @@ public static class WalletAddressFormat
 
     private const int AccountDepth = 3;
 
-    private static readonly byte[] XpubVersion = [0x04, 0x88, 0xB2, 0x1E];
+    private const int VersionLength = 4;
+
+    private const int ChildNumberOffset = 9;
+
+    private const uint Hardened = 0x8000_0000;
 
     private static readonly byte[] ZpubVersion = [0x04, 0xB2, 0x47, 0x46];
 
@@ -54,7 +59,7 @@ public static class WalletAddressFormat
     {
         var data = Encoders.Base58Check.DecodeData(zpub);
 
-        return new ExtPubKey(data.AsSpan(XpubVersion.Length));
+        return new ExtPubKey(data.AsSpan(VersionLength));
     }
 
     /// <summary>
@@ -96,7 +101,8 @@ public static class WalletAddressFormat
     }
 
     /// <summary>
-    /// A zpub, or an xpub taken as the same key; only the key of an account, three levels below the root.
+    /// The zpub of an account: three levels below the root, the last one hardened. An xpub does not say which script
+    /// it derives, so it is refused.
     /// </summary>
     private static string? BitcoinAccountKeyOrDefault(string text)
     {
@@ -111,17 +117,17 @@ public static class WalletAddressFormat
             return null;
         }
 
-        if (data.Length != ExtendedKeyLength || data[XpubVersion.Length] != AccountDepth)
+        if (data.Length != ExtendedKeyLength
+            || !data.AsSpan(0, VersionLength).SequenceEqual(ZpubVersion)
+            || data[VersionLength] != AccountDepth
+            || BinaryPrimitives.ReadUInt32BigEndian(data.AsSpan(ChildNumberOffset)) < Hardened)
+        {
             return null;
-
-        var version = data.AsSpan(0, XpubVersion.Length);
-
-        if (!version.SequenceEqual(XpubVersion) && !version.SequenceEqual(ZpubVersion))
-            return null;
+        }
 
         try
         {
-            _ = new ExtPubKey(data.AsSpan(XpubVersion.Length));
+            _ = new ExtPubKey(data.AsSpan(VersionLength));
         }
         catch (FormatException)
         {
@@ -131,8 +137,6 @@ public static class WalletAddressFormat
         {
             return null;
         }
-
-        ZpubVersion.CopyTo(data, 0);
 
         return Encoders.Base58Check.EncodeData(data);
     }

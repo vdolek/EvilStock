@@ -75,7 +75,7 @@ public class WalletAddressesController : ControllerBase
         var (key, error) = failure switch
         {
             WalletAddressFailure.NotTrezorAccount => ("accountId", "The account is not a Trezor account."),
-            WalletAddressFailure.InvalidAddress => (nameof(WalletAddressCreate.Address), "The text is no address of the network; Bitcoin takes the zpub or xpub of a native SegWit account."),
+            WalletAddressFailure.InvalidAddress => (nameof(WalletAddressCreate.Address), "The text is no address of the network; Bitcoin takes the zpub of a native SegWit account."),
             WalletAddressFailure.AccountNotFound or WalletAddressFailure.AddressNotFound or WalletAddressFailure.DuplicateAddress => throw new UnreachableException(),
             _ => throw new UnreachableException(),
         };

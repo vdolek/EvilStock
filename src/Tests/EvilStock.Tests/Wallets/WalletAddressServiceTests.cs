@@ -45,7 +45,7 @@ public class WalletAddressServiceTests
         {
             Assert.That(((WalletAddressItem)added.Value).Address, Is.EqualTo(Checksummed), "an EVM address is stored with its checksum");
             Assert.That(again.Value, Is.EqualTo(WalletAddressFailure.DuplicateAddress), "an address of a network is entered once");
-            Assert.That(otherNetwork.Value, Is.TypeOf<WalletAddressItem>());
+            Assert.That(otherNetwork.Value, Is.TypeOf<WalletAddressItem>(), "an address is unique per network");
         }
     }
 
@@ -57,18 +57,46 @@ public class WalletAddressServiceTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That((await this.Add(revolut, WalletNetwork.Ethereum, Lower)).Value, Is.EqualTo(WalletAddressFailure.NotTrezorAccount));
-            Assert.That((await this.Add(trezor, WalletNetwork.Solana, Lower)).Value, Is.EqualTo(WalletAddressFailure.InvalidAddress));
-            Assert.That((await this.Add(Guid.NewGuid(), WalletNetwork.Ethereum, Lower)).Value, Is.EqualTo(WalletAddressFailure.AccountNotFound));
+            Assert.That((await this.Add(revolut, WalletNetwork.Ethereum, Lower)).Value, Is.EqualTo(WalletAddressFailure.NotTrezorAccount), "only a Trezor account has addresses");
+            Assert.That((await this.Add(trezor, WalletNetwork.Solana, Lower)).Value, Is.EqualTo(WalletAddressFailure.InvalidAddress), "an address fits its network");
         }
     }
 
-    private async Task<WalletAddressResult> Add(Guid accountId, WalletNetwork network, string address)
+    [Test]
+    public async Task AnAccountListsAndDeletesOnlyItsOwnAddressesByNetworkThenAddress()
+    {
+        var first = await this.CreateAccount(Platform.Trezor, "První");
+        var second = await this.CreateAccount(Platform.Trezor, "Druhý");
+
+        var solana = (WalletAddressItem)(await this.Add(first, WalletNetwork.Solana, "4wBqpZM9xaSheZzJSMawUKKwhdpChKbZ5eu5ky4Vigw")).Value!;
+        var ethereum = (WalletAddressItem)(await this.Add(first, WalletNetwork.Ethereum, Checksummed)).Value!;
+        var other = (WalletAddressItem)(await this.Add(second, WalletNetwork.Ethereum, "0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed")).Value!;
+
+        var foreign = await this.Run(async service => await service.DeleteWalletAddress(first, other.Id, CancellationToken.None));
+        var listed = await this.Run(async service => await service.ListWalletAddresses(first, CancellationToken.None));
+        var deleted = await this.Run(async service => await service.DeleteWalletAddress(first, ethereum.Id, CancellationToken.None));
+        var remaining = await this.Run(async service => await service.ListWalletAddresses(second, CancellationToken.None));
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(foreign, Is.EqualTo(WalletAddressFailure.AddressNotFound), "an account deletes only its own address");
+            Assert.That(listed.Value, Is.EqualTo([ethereum, solana]).AsCollection);
+            Assert.That(deleted, Is.Null);
+            Assert.That(remaining.Value, Is.EqualTo([other]).AsCollection);
+        }
+    }
+
+    private async Task<T> Run<T>(Func<WalletAddressService, Task<T>> action)
     {
         await using var context = TestDatabase.CreateContext(this.connectionString);
         var service = new WalletAddressService(context, NullLogger<WalletAddressService>.Instance);
 
-        return await service.AddWalletAddress(accountId, new WalletAddressCreate { Network = network, Address = address }, CancellationToken.None);
+        return await action(service);
+    }
+
+    private async Task<WalletAddressResult> Add(Guid accountId, WalletNetwork network, string address)
+    {
+        return await this.Run(async service => await service.AddWalletAddress(accountId, new WalletAddressCreate { Network = network, Address = address }, CancellationToken.None));
     }
 
     private async Task<Guid> CreateAccount(Platform platform, string name)

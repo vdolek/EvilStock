@@ -34,6 +34,10 @@ internal sealed class WalletAddressService(ApplicationDbContext dbContext, ILogg
         if (WalletAddressFormat.CanonicalOrDefault(request.Network, request.Address) is not { } canonical)
             return WalletAddressFailure.InvalidAddress;
 
+        // Checked first, so a duplicate does not fail an insert whose logged parameters hold the address.
+        if (await dbContext.WalletAddresses.AnyAsync(address => address.Network == request.Network && address.Address == canonical, token))
+            return WalletAddressFailure.DuplicateAddress;
+
         var address = new WalletAddress { AccountId = accountId, Network = request.Network, Address = canonical };
 
         dbContext.WalletAddresses.Add(address);

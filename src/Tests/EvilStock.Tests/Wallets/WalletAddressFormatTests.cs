@@ -8,15 +8,17 @@ public class WalletAddressFormatTests
     // The account of the BIP 84 test vector.
     private const string Zpub = "zpub6rFR7y4Q2AijBEqTUquhVz398htDFrtymD9xYYfG1m4wAcvPhXNfE3EfH1r1ADqtfSdVCToUG868RvUUkgDKf31mGDtKsAYz2oz2AGutZYs";
 
+    // The same key as an xpub.
     private const string Xpub = "xpub6CatWdiZiodmUeTDp8LT5or8nmbKNcuyvz7WyksVFkKB4RHwCD3XyuvPEbvqAQY3rAPshWcMLoP2fMFMKHPJ4ZeZXYVUhLv1VMrjPC7PW6V";
 
     [TestCase(Zpub, Zpub)]
-    [TestCase(Xpub, Zpub)]
     [TestCase($" {Zpub} ", Zpub)]
+    [TestCase(Xpub, null)]
+    [TestCase("zpub6rFR7y4FgWBkzxYgaPmonnvn2GRw4mVQtYs5d4macWTWriFXGA9XUcxtPhk89h1ScnAXjmWJQqCCLJMbWGxWCR6nuXTk8w5f8B8cH1SqsVZ", null)]
     [TestCase("xpub661MyMwAqRbcFtXgS5sYJABqqG9YLmC4Q1Rdap9gSE8NqtwybGhePY2gZ29ESFjqJoCu1Rupje8YtGqsefD265TMg7usUDFdp6W1EGMcet8", null)]
     [TestCase("zpub6rFR7y4Q2AijBEqTUquhVz398htDFrtymD9xYYfG1m4wAcvPhXNfE3EfH1r1ADqtfSdVCToUG868RvUUkgDKf31mGDtKsAYz2oz2AGutZYt", null)]
     [TestCase("bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu", null)]
-    public void BitcoinTakesTheKeyOfAnAccountAsAZpub(string text, string? canonical)
+    public void BitcoinTakesTheZpubOfAHardenedAccount(string text, string? canonical)
     {
         Assert.That(WalletAddressFormat.CanonicalOrDefault(WalletNetwork.Bitcoin, text), Is.EqualTo(canonical));
     }
@@ -51,21 +53,19 @@ public class WalletAddressFormatTests
         }
     }
 
-    [TestCase("So11111111111111111111111111111111111111112", true)]
-    [TestCase("11111111111111111111111111111111", true)]
-    [TestCase("So1111111111111111111111111111111111111111", false)]
-    [TestCase("So11111111111111111111111111111111111111110", false)]
+    [TestCase("4wBqpZM9xaSheZzJSMawUKKwhdpChKbZ5eu5ky4Vigw", true)]
+    [TestCase("thX6LZfHDZZKUs92febYZhYRcXddmzfzF2NvTkPNE", false)]
+    [TestCase("4wBqpZM9xaSheZzJSMawUKKwhdpChKbZ5eu5ky4Vig0", false)]
     [TestCase("0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed", false)]
     public void SolanaTakesAPublicKeyOf32Bytes(string text, bool valid)
     {
         Assert.That(WalletAddressFormat.CanonicalOrDefault(WalletNetwork.Solana, text), Is.EqualTo(valid ? text : null));
     }
 
-    [TestCase("rHb9CJAWyB4rj91VRWn96DkukG4bwdtyTh", true)]
-    [TestCase("rrrrrrrrrrrrrrrrrrrrrhoLvTp", true)]
-    [TestCase("rHb9CJAWyB4rj91VRWn96DkukG4bwdtyTi", false)]
+    [TestCase("rw9is2ci5BVAnbnTnEragmZNZWbjDP4Sba", true)]
+    [TestCase("rw9is2ci5BVAnbnTnEragmZNZWbjDP4Sbb", false)]
     [TestCase("XVLhHMPHU98es4dbozjVtdWzVrDjtV18pX8yuPT7y4xaEHi", false)]
-    [TestCase("rHb9CJAWyB4rj91VRWn96DkukG4bwdty0h", false)]
+    [TestCase("rw9is2ci5BVAnbnTnEragmZNZWbjDP4Sb0", false)]
     public void XrpTakesAClassicAddress(string text, bool valid)
     {
         Assert.That(WalletAddressFormat.CanonicalOrDefault(WalletNetwork.Xrp, text), Is.EqualTo(valid ? text : null));

@@ -3,7 +3,7 @@ using EvilBrains.EvilStock.Domain.Wallets;
 namespace EvilBrains.EvilStock.Api.Contract.Wallets;
 
 /// <summary>
-/// A public address of a Trezor account in its network's canonical form; on Bitcoin the account's public key.
+/// A public address of a Trezor account in its network's canonical form; on Bitcoin the zpub of the account.
 /// </summary>
 public sealed record WalletAddressItem
 {

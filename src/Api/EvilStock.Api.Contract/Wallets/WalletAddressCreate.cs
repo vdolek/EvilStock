@@ -4,7 +4,7 @@ using EvilBrains.EvilStock.Domain.Wallets;
 namespace EvilBrains.EvilStock.Api.Contract.Wallets;
 
 /// <summary>
-/// An address of the network; on Bitcoin the public key of a native SegWit account, a zpub or an xpub.
+/// An address of the network; on Bitcoin the zpub of a native SegWit account.
 /// </summary>
 public sealed record WalletAddressCreate
 {

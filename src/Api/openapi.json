@@ -2657,7 +2657,7 @@
             "type": "string"
           }
         },
-        "description": "An address of the network; on Bitcoin the public key of a native SegWit account, a zpub or an xpub."
+        "description": "An address of the network; on Bitcoin the zpub of a native SegWit account."
       },
       "WalletAddressItem": {
         "required": [
@@ -2678,7 +2678,7 @@
             "type": "string"
           }
         },
-        "description": "A public address of a Trezor account in its network's canonical form; on Bitcoin the account's public key."
+        "description": "A public address of a Trezor account in its network's canonical form; on Bitcoin the zpub of the account."
       },
       "WalletNetwork": {
         "enum": [
