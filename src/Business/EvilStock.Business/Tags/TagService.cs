@@ -84,6 +84,25 @@ internal sealed class TagService(ApplicationDbContext dbContext, ILogger<TagServ
 
     public async Task<TagResult> SetTagPortfolios(Guid tagId, TagPortfolios request, CancellationToken token)
     {
+        try
+        {
+            return await this.ReplaceTagPortfolios(tagId, request, token);
+        }
+        catch (DbUpdateException exception) when (exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        {
+            // A concurrent save added the same portfolio; the second attempt sees it.
+            dbContext.ChangeTracker.Clear();
+            return await this.ReplaceTagPortfolios(tagId, request, token);
+        }
+        catch (DbUpdateException exception) when (exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.ForeignKeyViolation })
+        {
+            dbContext.ChangeTracker.Clear();
+            return await dbContext.Tags.AnyAsync(tag => tag.Id == tagId, token) ? TagFailure.PortfolioNotFound : TagFailure.TagNotFound;
+        }
+    }
+
+    private async Task<TagResult> ReplaceTagPortfolios(Guid tagId, TagPortfolios request, CancellationToken token)
+    {
         if (!await dbContext.Tags.AnyAsync(tag => tag.Id == tagId, token))
             return TagFailure.TagNotFound;
 
