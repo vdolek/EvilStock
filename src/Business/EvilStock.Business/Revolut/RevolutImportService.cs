@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Json;
 using EvilBrains.EvilStock.Api.Contract.Revolut;
+using EvilBrains.EvilStock.Business.Crypto;
 using EvilBrains.EvilStock.Business.Investments;
 using EvilBrains.EvilStock.Business.Lock;
 using EvilBrains.EvilStock.Business.Prices;
@@ -18,6 +19,7 @@ namespace EvilBrains.EvilStock.Business.Revolut;
 internal sealed class RevolutImportService(
     ApplicationDbContext dbContext,
     IDistributedLock locks,
+    CryptoTransferPairing pairing,
     PriceDownloadSignal priceDownloads,
     TimeProvider clock,
     ILogger<RevolutImportService> logger) : IRevolutImportService
@@ -46,8 +48,8 @@ internal sealed class RevolutImportService(
 
             await using var transaction = await dbContext.Database.BeginTransactionAsync(token);
 
-            // An upload and the deletion of one take turns.
-            await locks.AcquireForTransaction(LockName.RevolutImport, token);
+            // The uploads of all coin accounts pair transfers together, so they take turns.
+            await locks.AcquireForTransaction(LockName.CryptoImport, token);
 
             var item = await this.Import(accountId, rows, started, token);
 
@@ -87,6 +89,7 @@ internal sealed class RevolutImportService(
         this.AddRows(booking, portfolios, assets, run);
         await dbContext.SaveChangesAsync(token);
         dbContext.ChangeTracker.Clear();
+        await pairing.Pair(token);
 
         var warnings = await this.FindBalanceWarnings(accountId, token);
         var outcome = warnings.Count == 0 ? ImportOutcome.Succeeded : ImportOutcome.SucceededWithWarnings;

@@ -617,6 +617,76 @@
           }
         }
       }
+    },
+    "/api/accounts/{accountId}/trezor-imports": {
+      "post": {
+        "tags": [
+          "TrezorImports"
+        ],
+        "summary": "Imports the Trezor Suite exports of the Trezor account, one file an account of the wallet; a row any file does not\nunderstand refuses the whole upload.",
+        "operationId": "CreateTrezorImport",
+        "parameters": [
+          {
+            "name": "accountId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "files": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/IFormFile"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrezorImportItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1399,6 +1469,78 @@
           "Exchange"
         ]
       },
+      "TrezorImportItem": {
+        "required": [
+          "importRunId",
+          "outcome",
+          "newTransactions",
+          "knownTransactions",
+          "newPortfolios",
+          "newAssets",
+          "pairedTransfers",
+          "unpairedTransfers",
+          "skippedTokens",
+          "warnings"
+        ],
+        "type": "object",
+        "properties": {
+          "importRunId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/ImportOutcome"
+          },
+          "newTransactions": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "knownTransactions": {
+            "type": "integer",
+            "description": "Transactions an earlier upload already brought.",
+            "format": "int32"
+          },
+          "newPortfolios": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The coins whose portfolio the files created."
+          },
+          "newAssets": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The symbols of the coins the files brought first."
+          },
+          "pairedTransfers": {
+            "type": "integer",
+            "description": "Transfers of the coin accounts the upload paired.",
+            "format": "int32"
+          },
+          "unpairedTransfers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UnpairedTransferItem"
+            },
+            "description": "Transfers of the account still waiting for the other side, by day; dust among them."
+          },
+          "skippedTokens": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The tokens no price source knows, which were not stored."
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "UnpairedTransferItem": {
         "required": [
           "day",
@@ -1503,6 +1645,9 @@
     },
     {
       "name": "Trading212Downloads"
+    },
+    {
+      "name": "TrezorImports"
     }
   ]
 }

@@ -2,6 +2,7 @@ using System.Net.Http.Headers;
 using System.Text;
 using EvilBrains.EvilStock.Business.Accounts;
 using EvilBrains.EvilStock.Business.Auth;
+using EvilBrains.EvilStock.Business.Crypto;
 using EvilBrains.EvilStock.Business.ImportRuns;
 using EvilBrains.EvilStock.Business.Investments;
 using EvilBrains.EvilStock.Business.Lock;
@@ -11,6 +12,7 @@ using EvilBrains.EvilStock.Business.Prices.Cnb;
 using EvilBrains.EvilStock.Business.Prices.Yahoo;
 using EvilBrains.EvilStock.Business.Revolut;
 using EvilBrains.EvilStock.Business.Trading212;
+using EvilBrains.EvilStock.Business.Trezor;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
@@ -44,6 +46,7 @@ public static class Bootstrap
 
         services.AddScoped<IAccountService, AccountService>();
         services.AddScoped<IAuthService, AuthService>();
+        services.AddScoped<CryptoTransferPairing>();
         services.AddScoped<IImportRunService, ImportRunService>();
         services.AddScoped<IInvestmentHistoryService, InvestmentHistoryService>();
         services.AddScoped<IPortuImportService, PortuImportService>();
@@ -51,6 +54,7 @@ public static class Bootstrap
         services.AddScoped<IPriceDownloadService, PriceDownloadService>();
         services.AddScoped<IRevolutImportService, RevolutImportService>();
         services.AddScoped<ITrading212DownloadService, Trading212DownloadService>();
+        services.AddScoped<ITrezorImportService, TrezorImportService>();
         services.AddScoped<Trading212Store>();
 
         services.AddHttpClient<ICnbClient, CnbClient>(static http =>
