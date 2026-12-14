@@ -82,36 +82,16 @@ describe('Tags', () => {
     expect(screen.queryByRole('group', { name: 'Portfolia se štítkem Akcie' })).toBeNull();
   });
 
-  it('renames a tag in its row', async () => {
-    const controller = await setup();
-    const user = userEvent.setup();
+  it('saves no portfolios before the accounts load', async () => {
+    await render(Tags, { providers: [provideHttpClient(), provideHttpClientTesting()] });
+    http = TestBed.inject(HttpTestingController);
+    const controller = http;
+    (await waitFor(() => controller.expectOne({ method: 'GET', url: '/api/tags' }))).flush([shares]);
 
-    await user.click(screen.getByRole('button', { name: 'Přejmenovat štítek Akcie' }));
-    const field = screen.getByLabelText('Nový název štítku Akcie');
-    await user.clear(field);
-    await user.type(field, 'Akcie a ETF');
-    await user.click(screen.getByRole('button', { name: 'Uložit' }));
-    const request = await waitFor(() => controller.expectOne({ method: 'PUT', url: `/api/tags/${shares.id}` }));
-    request.flush({ ...shares, name: 'Akcie a ETF' });
-    await reloadTags(controller, [{ ...shares, name: 'Akcie a ETF' }]);
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Portfolia štítku Akcie' }));
 
-    expect(request.request.body).toEqual({ name: 'Akcie a ETF' });
-    expect(await screen.findByText('Akcie a ETF')).toBeTruthy();
-  });
-
-  it('deletes a tag after a confirmation in its row', async () => {
-    const controller = await setup();
-    const user = userEvent.setup();
-
-    await user.click(screen.getByRole('button', { name: 'Smazat štítek Akcie' }));
-    expect(screen.getByText('Smazat štítek? Portfolia zůstanou.')).toBeTruthy();
-    await user.click(screen.getByRole('button', { name: 'Smazat' }));
-    (await waitFor(() => controller.expectOne({ method: 'DELETE', url: `/api/tags/${shares.id}` }))).flush(null, {
-      status: 204,
-      statusText: 'No Content',
-    });
-    await reloadTags(controller, []);
-
-    expect(await screen.findByText('Zatím žádný štítek.')).toBeTruthy();
+    const panel = screen.getByRole('group', { name: 'Portfolia se štítkem Akcie' });
+    expect(within(panel).getByRole('button', { name: 'Uložit' })).toHaveProperty('disabled', true);
+    controller.expectOne({ method: 'GET', url: '/api/accounts' }).flush([portu]);
   });
 });

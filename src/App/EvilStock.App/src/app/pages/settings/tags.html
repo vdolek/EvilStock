@@ -189,7 +189,9 @@
                 [attr.aria-label]="'Portfolia se štítkem ' + tag.name"
               >
                 <p class="panel-heading">Portfolia se štítkem {{ tag.name }}</p>
-                @if (tree().length === 0) {
+                @if (!accounts.hasValue()) {
+                  <app-empty-state icon="loader-2" text="Načítám portfolia…" />
+                } @else if (tree().length === 0) {
                   <app-empty-state icon="folder" text="Zatím žádné portfolio. Nahrajte data na stránce Data." />
                 } @else {
                   <app-check-tree
@@ -207,7 +209,7 @@
                     icon="check"
                     [small]="true"
                     [busy]="busy()"
-                    [disabled]="busy()"
+                    [disabled]="busy() || !accounts.hasValue()"
                     (click)="savePortfolios()"
                   >
                     Uložit
