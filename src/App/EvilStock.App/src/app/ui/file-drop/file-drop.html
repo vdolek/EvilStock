@@ -1,22 +1,27 @@
-@if (file(); as file) {
-  <div class="chosen">
-    <app-icon class="file-icon" name="file" />
-    <div class="file">
-      <span class="name">{{ file.name }}</span>
-      <span class="size numeric">{{ formatBytes(file.size) }}</span>
-    </div>
-    <button
-      appButton
-      type="button"
-      variant="ghost"
-      icon="x"
-      aria-label="Odebrat soubor"
-      [small]="true"
-      [iconOnly]="true"
-      (click)="remove()"
-    ></button>
-  </div>
-} @else {
+@if (files().length > 0) {
+  <ul class="chosen-list" [attr.aria-label]="multiple() ? 'Vybrané soubory' : 'Vybraný soubor'">
+    @for (file of files(); track file) {
+      <li class="chosen">
+        <app-icon class="file-icon" name="file" />
+        <div class="file">
+          <span class="name">{{ file.name }}</span>
+          <span class="size numeric">{{ formatBytes(file.size) }}</span>
+        </div>
+        <button
+          appButton
+          type="button"
+          variant="ghost"
+          icon="x"
+          [attr.aria-label]="'Odebrat soubor ' + file.name"
+          [small]="true"
+          [iconOnly]="true"
+          (click)="remove(file)"
+        ></button>
+      </li>
+    }
+  </ul>
+}
+@if (open()) {
   <div
     class="zone"
     [class.dragging]="dragging()"
@@ -28,13 +33,14 @@
     <span class="drop-text">{{ dropText() }}</span>
     <span class="pick-text">{{ pickText() }}</span>
     <label class="button secondary small pick">
-      <app-icon name="file" />Vybrat soubor
+      <app-icon name="file" />{{ multiple() ? 'Vybrat soubory' : 'Vybrat soubor' }}
       <input
         type="file"
         class="input"
         [id]="inputId()"
         [accept]="accept()"
-        [attr.aria-invalid]="!!(tooLarge() ?? error())"
+        [multiple]="multiple()"
+        [attr.aria-invalid]="!!(refused() ?? error())"
         [attr.aria-describedby]="inputId() + '-message'"
         (change)="picked($event)"
       />
@@ -42,6 +48,6 @@
     <span class="hint">{{ hint() }}</span>
   </div>
 }
-@if (tooLarge() ?? error(); as problem) {
+@if (refused() ?? error(); as problem) {
   <p class="error" [id]="inputId() + '-message'"><app-icon name="alert-circle" />{{ problem }}</p>
 }
