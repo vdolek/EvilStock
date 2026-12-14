@@ -1,0 +1,42 @@
+<div class="body">
+  <p>
+    <app-icon name="circle-check" /><strong>{{ summary() }}</strong> Potvrzení jde vzít zpět.
+  </p>
+  <button
+    appButton
+    type="button"
+    variant="ghost"
+    [small]="true"
+    [icon]="expanded() ? 'eye-off' : 'eye'"
+    [attr.aria-expanded]="expanded()"
+    (click)="expanded.set(!expanded())"
+  >
+    {{ expanded() ? 'Skrýt' : 'Zobrazit' }}
+  </button>
+</div>
+@if (expanded()) {
+  <ul class="list">
+    @for (transfer of transfers(); track transfer.transactionId) {
+      <li class="transfer">
+        <span class="description" [id]="'confirmed-' + transfer.transactionId">{{ describe(transfer) }}</span>
+        <div class="actions">
+          <button
+            appButton
+            type="button"
+            variant="ghost"
+            icon="arrow-left"
+            [small]="true"
+            [disabled]="decision.busy()"
+            [attr.aria-describedby]="'confirmed-' + transfer.transactionId"
+            (click)="takeBack(transfer)"
+          >
+            Vrátit
+          </button>
+        </div>
+      </li>
+    }
+  </ul>
+}
+@if (decision.failed(); as failed) {
+  <p class="failed" role="alert">{{ failed }}</p>
+}

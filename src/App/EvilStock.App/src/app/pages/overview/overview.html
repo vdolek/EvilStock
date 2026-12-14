@@ -129,14 +129,14 @@
                   type="button"
                   variant="ghost"
                   [small]="true"
-                  [icon]="expanded().has('prices') ? 'eye-off' : 'eye'"
-                  [attr.aria-expanded]="expanded().has('prices')"
-                  (click)="toggleExpanded('prices')"
+                  [icon]="expanded() ? 'eye-off' : 'eye'"
+                  [attr.aria-expanded]="expanded()"
+                  (click)="expanded.set(!expanded())"
                 >
-                  {{ expanded().has('prices') ? 'Skrýt' : 'Zobrazit' }}
+                  {{ expanded() ? 'Skrýt' : 'Zobrazit' }}
                 </button>
               </div>
-              @if (expanded().has('prices')) {
+              @if (expanded()) {
                 <ul class="warning-list">
                   @for (asset of data.assetsWithoutPrice; track $index) {
                     <li>{{ asset.symbol }} v portfoliu {{ asset.portfolio }}</li>
@@ -146,31 +146,10 @@
             </app-alert>
           }
           @if (data.unpairedTransfers.length > 0) {
-            <app-alert tone="warning">
-              <div class="warning-body">
-                <p>
-                  <strong>{{ unpairedTransfers(data) }}</strong> Odchod se počítá jako výběr, příchod jako vklad.
-                </p>
-                <button
-                  appButton
-                  type="button"
-                  variant="ghost"
-                  [small]="true"
-                  [icon]="expanded().has('transfers') ? 'eye-off' : 'eye'"
-                  [attr.aria-expanded]="expanded().has('transfers')"
-                  (click)="toggleExpanded('transfers')"
-                >
-                  {{ expanded().has('transfers') ? 'Skrýt' : 'Zobrazit' }}
-                </button>
-              </div>
-              @if (expanded().has('transfers')) {
-                <ul class="warning-list">
-                  @for (transfer of data.unpairedTransfers; track $index) {
-                    <li>{{ describeTransfer(transfer) }}</li>
-                  }
-                </ul>
-              }
-            </app-alert>
+            <app-unpaired-transfers [transfers]="data.unpairedTransfers" (changed)="history.reload()" />
+          }
+          @if (data.confirmedTransfers.length > 0) {
+            <app-confirmed-transfers [transfers]="data.confirmedTransfers" (changed)="history.reload()" />
           }
 
           <section class="tiles" aria-label="Souhrn" [attr.aria-busy]="history.isLoading() || null">

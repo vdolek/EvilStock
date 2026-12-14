@@ -1,0 +1,77 @@
+<app-alert tone="warning">
+  <div class="body">
+    <p>
+      <strong>{{ summary() }}</strong> Odchod se počítá jako výběr, příchod jako vklad.
+    </p>
+    <button
+      appButton
+      type="button"
+      variant="ghost"
+      [small]="true"
+      [icon]="expanded() ? 'eye-off' : 'eye'"
+      [attr.aria-expanded]="expanded()"
+      (click)="expanded.set(!expanded())"
+    >
+      {{ expanded() ? 'Skrýt' : 'Zobrazit' }}
+    </button>
+  </div>
+  @if (expanded()) {
+    <ul class="list">
+      @for (transfer of transfers(); track transfer.transactionId) {
+        <li class="transfer">
+          <span class="description" [id]="'transfer-' + transfer.transactionId">{{ describeTransfer(transfer) }}</span>
+          <div class="actions">
+            <button
+              appButton
+              type="button"
+              variant="ghost"
+              icon="circle-check"
+              [small]="true"
+              [disabled]="decision.busy()"
+              [attr.aria-describedby]="'transfer-' + transfer.transactionId"
+              (click)="confirm(transfer)"
+            >
+              {{ transfer.kind === outgoing ? 'Je to výběr' : 'Je to vklad' }}
+            </button>
+            @if (transfer.exchangeCandidates.length > 0) {
+              <button
+                appButton
+                type="button"
+                variant="ghost"
+                icon="arrows-left-right"
+                [small]="true"
+                [disabled]="decision.busy()"
+                [attr.aria-expanded]="exchanging() === transfer.transactionId"
+                [attr.aria-describedby]="'transfer-' + transfer.transactionId"
+                (click)="toggleExchange(transfer)"
+              >
+                Je to výměna
+              </button>
+            }
+          </div>
+          @if (exchanging() === transfer.transactionId) {
+            <div class="candidates" role="group" [attr.aria-label]="'Výměna za příchod'">
+              <span>Za který příchod?</span>
+              @for (candidate of transfer.exchangeCandidates; track candidate.transactionId) {
+                <button
+                  appButton
+                  type="button"
+                  variant="secondary"
+                  icon="coins"
+                  [small]="true"
+                  [disabled]="decision.busy()"
+                  (click)="exchange(transfer, candidate)"
+                >
+                  {{ candidate.symbol }} · {{ formatDay(candidate.day) }}
+                </button>
+              }
+            </div>
+          }
+        </li>
+      }
+    </ul>
+  }
+  @if (decision.failed(); as failed) {
+    <p class="failed" role="alert">{{ failed }}</p>
+  }
+</app-alert>

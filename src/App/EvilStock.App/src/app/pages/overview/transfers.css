@@ -1,0 +1,90 @@
+:host {
+  display: block;
+}
+
+:host(app-confirmed-transfers) {
+  padding: var(--space-3) var(--space-4);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height);
+}
+
+:host(app-confirmed-transfers) app-icon {
+  color: var(--color-gain);
+}
+
+.body,
+.list,
+.failed {
+  flex: 1 1 100%;
+}
+
+.body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4) var(--space-3);
+}
+
+/* The button reaches into the padding, so a one-line box is as tall as a plain alert. */
+.body > [appButton] {
+  margin-block: calc(-1 * var(--space-2));
+}
+
+.body p {
+  flex: 1 1 var(--input-min-width);
+  margin: 0;
+}
+
+.body p app-icon {
+  margin-right: var(--space-2);
+  vertical-align: middle;
+}
+
+.body strong {
+  font-weight: var(--font-weight-semibold);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.transfer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+  padding-top: var(--space-2);
+  border-top: var(--border-width) solid var(--color-divider);
+}
+
+.description {
+  flex: 1 1 var(--input-min-width);
+}
+
+.actions,
+.candidates {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.candidates {
+  flex: 1 1 100%;
+}
+
+.failed {
+  margin: var(--space-2) 0 0;
+  color: var(--color-loss-text);
+}
