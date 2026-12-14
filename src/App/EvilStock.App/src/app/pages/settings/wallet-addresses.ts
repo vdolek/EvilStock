@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, effect, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { form, FormField, FormRoot, maxLength, required, validate } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -70,10 +70,9 @@ export class WalletAddresses {
     (this.accounts.hasValue() ? this.accounts.value() : []).filter((account) => account.platform === Platform.Trezor),
   );
   protected readonly addingAccount = signal(false);
-  /** A new account is asked for when there is none to add an address to. */
-  protected readonly showAccountForm = computed(
-    () => this.addingAccount() || (this.accounts.hasValue() && this.trezorAccounts().length === 0),
-  );
+  /** Without an account to add an address to, a new one is asked for. */
+  protected readonly noAccount = computed(() => this.accounts.hasValue() && this.trezorAccounts().length === 0);
+  protected readonly showAccountForm = computed(() => this.addingAccount() || this.noAccount());
 
   protected readonly outcome = signal<Outcome | undefined>(undefined);
   /** The address whose delete waits for a confirmation. */
@@ -83,10 +82,12 @@ export class WalletAddresses {
 
   protected readonly model = signal<AddressForm>({ accountId: '', network: WalletNetwork.Bitcoin, address: '' });
 
+  private readonly chosenAccount = computed(() => this.model().accountId);
+
   protected readonly bitcoin = computed(() => this.model().network === WalletNetwork.Bitcoin);
 
   protected readonly addresses = listWalletAddressesResource(
-    computed(() => (this.model().accountId === '' ? undefined : this.model().accountId)),
+    computed(() => (this.chosenAccount() === '' ? undefined : this.chosenAccount())),
   );
 
   protected readonly form = form(
@@ -109,6 +110,8 @@ export class WalletAddresses {
             await firstValueFrom(this.walletAddresses.createWalletAddress(accountId, { network, address }));
           } catch (error) {
             const status = error instanceof HttpErrorResponse ? error.status : 0;
+            if (status === 400 && names(error, 'accountId'))
+              return { fieldTree: field.accountId, kind: 'server', message: 'Účet není účet Trezor.' };
             if (status === 400)
               return {
                 fieldTree: field.address,
@@ -164,8 +167,8 @@ export class WalletAddresses {
             return { fieldTree: field.name, kind: 'server', message };
           }
 
+          this.created.set(id);
           this.accounts.reload();
-          this.form.accountId().value.set(id);
           field().reset({ name: '' });
           this.addingAccount.set(false);
           return undefined;
@@ -174,11 +177,29 @@ export class WalletAddresses {
     },
   );
 
+  /** An account the user created, chosen once the list holds it. */
+  private readonly created = signal<string | undefined>(undefined);
+
   constructor() {
-    // The first Trezor account is chosen until the user chooses.
+    // A created account, else the chosen one while it exists, else the first.
     effect(() => {
-      const first = this.trezorAccounts().at(0);
-      if (first && this.model().accountId === '') this.form.accountId().value.set(first.id);
+      if (!this.accounts.hasValue()) return;
+      const ids = this.trezorAccounts().map((account) => account.id);
+      const created = this.created();
+      const chosen = this.model().accountId;
+      const next = created && ids.includes(created) ? created : ids.includes(chosen) ? chosen : (ids[0] ?? '');
+      if (created && ids.includes(created)) this.created.set(undefined);
+      if (next !== chosen) this.form.accountId().value.set(next);
+    });
+
+    // Another account starts without the messages of the last one.
+    effect(() => {
+      this.chosenAccount();
+      untracked(() => {
+        this.outcome.set(undefined);
+        this.deleteFailed.set(false);
+        this.confirming.set(undefined);
+      });
     });
   }
 
@@ -204,4 +225,15 @@ export class WalletAddresses {
     }
     this.addresses.reload();
   }
+}
+
+/** Whether a validation problem names the field, whatever the case of its key. */
+function names(error: unknown, field: string): boolean {
+  const errors: unknown =
+    error instanceof HttpErrorResponse ? (error.error as { errors?: unknown } | null)?.errors : undefined;
+  return (
+    typeof errors === 'object' &&
+    errors !== null &&
+    Object.keys(errors).some((key) => key.toLowerCase() === field.toLowerCase())
+  );
 }

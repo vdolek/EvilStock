@@ -33,7 +33,8 @@
           aria-label="Nový účet Trezor"
           [collapseOnMobile]="true"
           [attr.aria-expanded]="showAccountForm()"
-          aria-controls="new-trezor-account"
+          [attr.aria-controls]="showAccountForm() ? 'new-trezor-account' : null"
+          [disabled]="noAccount()"
           (click)="addingAccount.set(!showAccountForm())"
         >
           <span class="collapsible">Nový účet</span>
@@ -88,9 +89,11 @@
         >
           Založit účet
         </button>
-        <button appButton type="button" variant="ghost" icon="x" [small]="true" (click)="addingAccount.set(false)">
-          Zrušit
-        </button>
+        @if (!noAccount()) {
+          <button appButton type="button" variant="ghost" icon="x" [small]="true" (click)="addingAccount.set(false)">
+            Zrušit
+          </button>
+        }
       </div>
     </form>
   }

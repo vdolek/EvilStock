@@ -173,4 +173,44 @@ describe('Settings', () => {
 
     expect(await screen.findByText('Zatím žádná adresa.')).toBeTruthy();
   });
+
+  it('creates a Trezor account and chooses it', async () => {
+    const controller = await setup([trezor]);
+    const user = userEvent.setup();
+    const created: AccountItem = { ...trezor, id: '0193a000-0000-7000-8000-000000000005', name: 'Druhý' };
+
+    await user.click(screen.getByRole('button', { name: 'Nový účet Trezor' }));
+    await user.type(screen.getByLabelText(/^Název nového účtu Trezor/), 'Druhý');
+    await user.click(screen.getByRole('button', { name: 'Založit účet' }));
+    const request = await waitFor(() => controller.expectOne({ method: 'POST', url: '/api/accounts' }));
+    request.flush(created, { status: 201, statusText: 'Created' });
+    (await waitFor(() => controller.expectOne({ method: 'GET', url: '/api/accounts' }))).flush([trezor, created]);
+    (
+      await waitFor(() => controller.expectOne({ method: 'GET', url: `/api/accounts/${created.id}/wallet-addresses` }))
+    ).flush([]);
+
+    expect(request.request.body).toEqual({ platform: 'Trezor', name: 'Druhý' });
+    await waitFor(() => {
+      expect(screen.getByLabelText<HTMLSelectElement>(/^Účet/).value).toBe(created.id);
+    });
+  });
+
+  it('chooses another account when the chosen one is gone', async () => {
+    const controller = await setup([trezor], [ethereum]);
+    const other: AccountItem = { ...trezor, id: '0193a000-0000-7000-8000-000000000006', name: 'Jiný' };
+
+    await addAddress('Ethereum', '0x2222222222222222222222222222222222222222');
+    (await waitFor(() => controller.expectOne({ method: 'POST', url: addressesUrl }))).flush(
+      {},
+      { status: 404, statusText: 'Not Found' },
+    );
+    (await waitFor(() => controller.expectOne({ method: 'GET', url: '/api/accounts' }))).flush([other]);
+    (
+      await waitFor(() => controller.expectOne({ method: 'GET', url: `/api/accounts/${other.id}/wallet-addresses` }))
+    ).flush([]);
+
+    await waitFor(() => {
+      expect(screen.getByLabelText<HTMLSelectElement>(/^Účet/).value).toBe(other.id);
+    });
+  });
 });
