@@ -19,6 +19,8 @@ Předlohy jsou statické a data v nich jsou smyšlená. Otevři je v prohlíže�
 | [`prehled.html`](prehled.html) | Přehled: výběr portfolií, období, varování, dlaždice, graf a tabulka portfolií |
 | [`prehled-mobil.html`](prehled-mobil.html) | Přehled na mobilu |
 | [`vyber-mobil.html`](vyber-mobil.html) | Výběr portfolií na mobilu ve spodním panelu |
+| [`stitky.html`](stitky.html) | Nastavení: štítky, jejich portfolia, přejmenování a smazání |
+| [`stitky-mobil.html`](stitky-mobil.html) | Štítky v Nastavení na mobilu |
 | [`data.html`](data.html) | Data: nahrání exportu Portu s výsledkem a chybou, ceny a kurzy, poslední běhy |
 | [`data-mobil.html`](data-mobil.html) | Data na mobilu |
 

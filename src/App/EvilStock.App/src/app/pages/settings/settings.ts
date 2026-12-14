@@ -11,6 +11,7 @@ import { Field } from '../../ui/field/field';
 import { InputFrame } from '../../ui/input-frame/input-frame';
 import { PageHeader } from '../../ui/page-header/page-header';
 import { PasswordToggle } from '../../ui/password-toggle/password-toggle';
+import { Tags } from './tags';
 import { WalletAddresses } from './wallet-addresses';
 
 const passwordMinLength = 12;
@@ -28,7 +29,19 @@ type Outcome = 'changed' | 'locked' | 'failed';
 
 @Component({
   selector: 'app-settings',
-  imports: [Alert, Button, Card, Field, FormField, FormRoot, InputFrame, PageHeader, PasswordToggle, WalletAddresses],
+  imports: [
+    Alert,
+    Button,
+    Card,
+    Field,
+    FormField,
+    FormRoot,
+    InputFrame,
+    PageHeader,
+    PasswordToggle,
+    Tags,
+    WalletAddresses,
+  ],
   templateUrl: './settings.html',
   styleUrl: './settings.css',
 })
