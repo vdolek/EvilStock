@@ -98,7 +98,7 @@ internal sealed class PriceDownloadService(
     }
 
     /// <summary>
-    /// Whether an import added transactions after the start of the last download that ran every source.
+    /// Whether an import or the user added transactions after the start of the last download that ran every source.
     /// </summary>
     private async Task<bool> ImportedSinceLastDownload(CancellationToken token)
     {
@@ -111,7 +111,9 @@ internal sealed class PriceDownloadService(
             .Where(run => run.Source == DataSource.Cnb && run.Started <= lastYahoo)
             .MaxAsync(static run => (DateTime?)run.Started, token);
 
-        return await dbContext.ImportRuns.AnyAsync(run => run.Source > DataSource.Yahoo && run.NewRows > 0 && run.Deleted == null && (lastDownload == null || run.Finished > lastDownload), token);
+        // A hand-entered IBI transaction has no run.
+        return await dbContext.ImportRuns.AnyAsync(run => run.Source > DataSource.Yahoo && run.NewRows > 0 && run.Deleted == null && (lastDownload == null || run.Finished > lastDownload), token)
+            || await dbContext.Transactions.AnyAsync(transaction => transaction.Portfolio!.Account!.Platform == Platform.Ibi && (lastDownload == null || transaction.Created > lastDownload), token);
     }
 
     private static bool IsSourceFailure(Exception exception)

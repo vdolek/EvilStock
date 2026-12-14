@@ -197,6 +197,39 @@ public class PriceDownloadServiceTests
     }
 
     [Test]
+    public async Task AnIbiEntryMakesTheDownloadPendingUntilOneRuns()
+    {
+        await this.Download();
+        var before = (await this.State()).Pending;
+
+        await using (var context = TestDatabase.CreateContext(this.connectionString))
+        {
+            context.Transactions.Add(new Transaction
+            {
+                Portfolio = new Portfolio { Name = "SMWB", Account = new Account { Platform = Platform.Ibi, Name = "IBI " + Guid.NewGuid() } },
+                Day = FirstEntry,
+                Kind = TransactionKind.Vesting,
+                Entries = [new Entry { Asset = new Asset { Kind = AssetKind.Stock, Symbol = "SMWB", QuoteAssetId = Asset.UsdId, PriceSource = PriceSource.Yahoo }, Quantity = 1 }],
+            });
+
+            await context.SaveChangesAsync();
+        }
+
+        var pending = (await this.State()).Pending;
+
+        // The database stamps the entry with its own time.
+        this.clock.Now = DateTimeOffset.UtcNow.AddMinutes(1);
+        await this.Download();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(before, Is.False);
+            Assert.That(pending, Is.True, "an entry by hand has no import run");
+            Assert.That((await this.State()).Pending, Is.False, "the download after the entry clears pending");
+        }
+    }
+
+    [Test]
     public async Task AnImportFinishedDuringADownloadStaysPending()
     {
         var start = this.clock.Now.UtcDateTime;
