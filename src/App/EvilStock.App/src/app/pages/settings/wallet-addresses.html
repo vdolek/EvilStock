@@ -203,11 +203,13 @@
                 {{ networkTexts[item.network].name }}
                 <span class="coin mono">{{ networkTexts[item.network].coin }}</span>
               </th>
-              <td class="address">
-                <span class="mono" [title]="item.address">{{ shortAddress(item.address) }}</span>
-                @if (item.network === bitcoinNetwork) {
-                  <span class="kind">veřejný klíč účtu</span>
-                }
+              <td>
+                <div class="address">
+                  <span class="mono" [title]="item.address">{{ shortAddress(item.address) }}</span>
+                  @if (item.network === bitcoinNetwork) {
+                    <span class="kind">veřejný klíč účtu</span>
+                  }
+                </div>
               </td>
               <td class="actions" [class.confirming]="confirming() === item.id">
                 @if (confirming() === item.id) {
