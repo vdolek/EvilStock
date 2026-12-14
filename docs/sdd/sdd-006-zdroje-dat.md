@@ -20,7 +20,7 @@ selže. Co transakce znamená, patří [SDD-004](sdd-004-evidence-investic.md).
 | Revolut | výpis krypto účtu | transakce |
 | Trezor | blockchain podle veřejných adres, nebo export z Trezor Suite | transakce |
 | AnyCoin | soubor CSV k účtu Trezor | částky zaplacené za nákupy poslané do Trezoru |
-| IBI | ruční zápis | granty, přidělení a prodeje |
+| IBI | ruční zápis | přidělení a prodeje akcií |
 | ČNB | API | kurzy |
 | Yahoo Finance | API | ceny akcií, fondů a kryptoměn |
 
@@ -82,6 +82,13 @@ spáruje s nákupem téže mince ze stejného nebo dřívějšího dne, jehož m
 nejvýš o 5 % větší, když je takový nákup jediný. Spárovaný příchod je vklad v zaplacené částce
 ke dni příchodu a poplatek za odeslání je součástí pořizovací ceny. Nákup, který na příchod
 čeká, v evidenci není.
+
+### IBI
+
+Účet má jedno portfolio s akciemi Similarweb a nedrží hotovost. Uživatel zapisuje přidělení
+(den a počet kusů) a prodej (den, počet kusů, cena za kus a poplatek v dolarech). Prodej je
+prodej a výběr čistého výnosu zároveň. Zápis nesmí v žádný den dostat držené kusy pod nulu.
+Oprava zápisu je jeho smazání a nový zápis.
 
 ### Ceny a kurzy
 

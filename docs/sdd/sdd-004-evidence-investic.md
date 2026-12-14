@@ -66,10 +66,8 @@ a uživatel nezadal, se neeviduje vůbec.
 
 ### Zaměstnanecké akcie
 
-Grant má den udělení, počet kusů a rozvrh přidělení. Grant běží čtyři roky a přiděluje se
-rovnoměrně po třech měsících, vždy 15. února, května, srpna a listopadu; dopočtený rozvrh jde
-upravit. Uvolněné přidělení je vklad akcií v ceně dne. Budoucí přidělení se do
-hodnoty nepočítá.
+Přidělení akcií zapisuje uživatel ručně: den a počet kusů. Přidělení je vklad akcií v ceně
+dne. Granty, jejich rozvrh a budoucí přidělení aplikace neeviduje.
 
 ### Stav
 
@@ -90,6 +88,8 @@ Historie portfolia sahá k jeho první transakci.
 - Cena přesunu: tržní cena dne / pořizovací cena. Platí pořizovací; cílové portfolio ukazuje
   zisk od nákupu.
 - Zaměstnanecké akcie: vloženo nic / hodnota v den přidělení. Platí hodnota v den přidělení.
+- Přidělení zaměstnaneckých akcií: dopočítat z grantu / zapsat ručně. Platí ručně; granty se
+  neevidují.
 - Podvodné příchody: neevidovat / evidovat skrytě. Platí skrytě; zůstatek sedí se zdrojem.
 - Párování přesunu mezi účty: navrhnout a nechat potvrdit / spárovat samo. Platí samo, když je
   dvojice jediná možná; zbylý přesun potvrdí uživatel jako vklad, výběr nebo výměnu.
