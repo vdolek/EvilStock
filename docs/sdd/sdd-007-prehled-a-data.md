@@ -6,10 +6,10 @@
 
 ## Rozsah
 
-Co ukazují stránky Přehled a Data, v jakých stavech a jak se ovládají. Výpočet ukazatelů patří
-[SDD-005](sdd-005-ukazatele.md), nahrávání a stahování [SDD-006](sdd-006-zdroje-dat.md), vzhled
-a komponenty [SDD-002](sdd-002-vzhled.md). Předlohy obou stránek jsou
-v [`docs/design/`](../design/README.md).
+Co ukazují stránky Přehled a Data a adresy peněženky v Nastavení, v jakých stavech a jak se
+ovládají. Výpočet ukazatelů patří [SDD-005](sdd-005-ukazatele.md), nahrávání a stahování
+[SDD-006](sdd-006-zdroje-dat.md), vzhled a komponenty [SDD-002](sdd-002-vzhled.md). Předlohy
+stránek Přehled a Data jsou v [`docs/design/`](../design/README.md).
 
 ## Popis
 
@@ -102,6 +102,12 @@ varování a čas dalšího plánovaného stažení. Stáhnout teď stažení vy
 a karta do jeho konce ukazuje, že se stahuje. Bez klíče karta řekne, že se klíč nastavuje
 v nasazení, a stažení nenabízí.
 
+### Data: Trezor
+
+Karta ukazuje výsledek a čas posledního stažení, počet nových transakcí, varování a čas dalšího
+plánovaného stažení. Stáhnout teď stažení vyžádá; proběhne na serveru a karta do jeho konce
+ukazuje, že se stahuje. Bez zadaných adres karta odkáže do Nastavení a stažení nenabízí.
+
 ### Data: zaměstnanecké akcie
 
 Uživatel vybere účet IBI, nebo založí nový zadáním názvu, zvolí přidělení nebo prodej a zadá
@@ -132,6 +138,13 @@ a ceny zůstanou. Přesun spárovaný s odebranou transakcí čeká na druhou st
 nahrání AnyCoinu vrátí jeho spárované příchody mezi nespárované. Běh zůstane
 v seznamu jako Smazáno a smazat jde pak předchozí nahrání účtu.
 
+### Nastavení: adresy peněženky
+
+Uživatel vybere účet Trezor, nebo založí nový zadáním názvu, vybere síť a zadá adresu, u Bitcoinu
+veřejný klíč účtu. Seznam ukazuje síť a adresu každého zápisu. Adresu, která síti neodpovídá nebo
+už zadaná je, stránka odmítne s důvodem. Adresa jde smazat; smazání se potvrzuje přímo v řádku
+a transakce nemaže.
+
 ## Rozhodnutí
 
 - Konec období: vlastní den / den „Ke dni“. Platí den „Ke dni“, u vlastního období zadaný polem
@@ -140,7 +153,8 @@ v seznamu jako Smazáno a smazat jde pak předchozí nahrání účtu.
 - Den dat portfolia: den poslední transakce / den posledního úspěšného nahrání nebo stažení.
   Platí nahrání nebo stažení; portfolio bez pohybu není zastaralé.
 - Upozornění na stará data: hned / po 7 dnech. Platí po 7 dnech.
-- Založení účtu Portu, Revolut a Trezor: v Nastavení / u nahrání. Platí u nahrání.
+- Založení účtu Portu, Revolut a Trezor: v Nastavení / u nahrání. Platí u nahrání; účet Trezor jde
+  založit i u adres peněženky.
 - Vrácení potvrzeného přesunu: na Přehledu pod varováními / na stránce Data / nikde. Platí na
   Přehledu; vrací se tam, kde se potvrzuje.
 - Smazání nahrání: kteréhokoli / jen posledního nesmazaného nahrání účtu. Platí poslední; starší
