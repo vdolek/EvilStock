@@ -4,7 +4,7 @@ using Microsoft.Extensions.Options;
 namespace EvilBrains.EvilStock.Business.Wallets;
 
 /// <summary>
-/// Keeps the configured time between two requests to one host, so a public source does not refuse the download.
+/// Keeps the configured time, or the longer one the host needs, between two requests to one host, so a public source does not refuse the download.
 /// </summary>
 internal sealed class WalletRequestSpacing(IOptions<WalletOptions> options, TimeProvider clock)
 {
@@ -18,7 +18,8 @@ internal sealed class WalletRequestSpacing(IOptions<WalletOptions> options, Time
 
         try
         {
-            var wait = state.Last + options.Value.RequestSpacing - clock.GetUtcNow();
+            var least = WalletHosts.LeastSpacing(host);
+            var wait = state.Last + (least > options.Value.RequestSpacing ? least : options.Value.RequestSpacing) - clock.GetUtcNow();
 
             if (wait > TimeSpan.Zero)
                 await Task.Delay(wait, clock, token);

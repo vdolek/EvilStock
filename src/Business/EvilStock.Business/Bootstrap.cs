@@ -19,6 +19,8 @@ using EvilBrains.EvilStock.Business.Trezor;
 using EvilBrains.EvilStock.Business.Wallets;
 using EvilBrains.EvilStock.Business.Wallets.Bitcoin;
 using EvilBrains.EvilStock.Business.Wallets.Ethereum;
+using EvilBrains.EvilStock.Business.Wallets.Solana;
+using EvilBrains.EvilStock.Business.Wallets.Xrp;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
@@ -105,30 +107,31 @@ public static class Bootstrap
         services.AddSingleton<WalletRequestSpacing>();
         services.AddTransient<WalletSpacingHandler>();
 
-        services
-            .AddHttpClient<IMempoolClient, MempoolClient>(static http =>
-            {
-                http.BaseAddress = WalletHosts.Mempool;
-                http.Timeout = SourceTimeout;
-                http.MaxResponseContentBufferSize = SourceMaxResponse;
-            })
-            .ConfigurePrimaryHttpMessageHandler(static () => new SocketsHttpHandler { AllowAutoRedirect = false })
-            .AddHttpMessageHandler<WalletSpacingHandler>()
-            .RemoveAllLoggers();
-
-        services
-            .AddHttpClient<IBlockscoutClient, BlockscoutClient>(static http =>
-            {
-                http.BaseAddress = WalletHosts.Blockscout;
-                http.Timeout = SourceTimeout;
-                http.MaxResponseContentBufferSize = SourceMaxResponse;
-            })
-            .ConfigurePrimaryHttpMessageHandler(static () => new SocketsHttpHandler { AllowAutoRedirect = false })
-            .AddHttpMessageHandler<WalletSpacingHandler>()
-            .RemoveAllLoggers();
+        AddWalletClient<IMempoolClient, MempoolClient>(services, WalletHosts.Mempool);
+        AddWalletClient<IBlockscoutClient, BlockscoutClient>(services, WalletHosts.Blockscout);
+        AddWalletClient<ISolanaClient, SolanaClient>(services, WalletHosts.Solana);
+        AddWalletClient<IXrplClient, XrplClient>(services, WalletHosts.Xrpl);
 
         services.AddScoped<IWalletReader, BitcoinReader>();
         services.AddScoped<IWalletReader, EthereumReader>();
+        services.AddScoped<IWalletReader, SolanaReader>();
+        services.AddScoped<IWalletReader, XrpReader>();
+    }
+
+    private static void AddWalletClient<TClient, TImplementation>(IServiceCollection services, Uri host)
+        where TClient : class
+        where TImplementation : class, TClient
+    {
+        services
+            .AddHttpClient<TClient, TImplementation>(http =>
+            {
+                http.BaseAddress = host;
+                http.Timeout = SourceTimeout;
+                http.MaxResponseContentBufferSize = SourceMaxResponse;
+            })
+            .ConfigurePrimaryHttpMessageHandler(static () => new SocketsHttpHandler { AllowAutoRedirect = false })
+            .AddHttpMessageHandler<WalletSpacingHandler>()
+            .RemoveAllLoggers();
     }
 
     private static void AddFeatures(IServiceCollection services)
