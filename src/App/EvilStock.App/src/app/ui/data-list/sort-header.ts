@@ -16,7 +16,7 @@ import { SortDirection, toggleSort } from './sort';
 
 /**
  * A button filling a column header of an `appDataList` table: sorts the table by its column, a second click
- * reverses. It ends with the direction's arrow and sets `aria-sort` on its header cell.
+ * reverses. It carries the direction's arrow and sets `aria-sort` on its header cell.
  */
 @Directive({
   selector: 'button[appSortHeader]',
@@ -42,7 +42,7 @@ export class SortHeader {
   constructor() {
     const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
     const iconElement = host.ownerDocument.createElement('app-icon');
-    host.append(iconElement);
+    host.prepend(iconElement);
     const iconRef = createComponent(Icon, {
       environmentInjector: inject(EnvironmentInjector),
       hostElement: iconElement,
