@@ -80,7 +80,7 @@ public class ImportRunServiceTests
             }
         }
 
-        var runs = await this.Service().ListImportRuns(CancellationToken.None);
+        var runs = await this.Service().ListImportRuns([], CancellationToken.None);
 
         using (Assert.EnterMultipleScope())
         {
@@ -91,6 +91,27 @@ public class ImportRunServiceTests
             Assert.That(runs[0].Warnings, Is.EqualTo(["First", "Second"]), "a warning is a line");
             Assert.That(runs.Where(static run => run.Deletable).Select(static run => run.Started), Is.EqualTo([start.AddHours(101)]), "only the latest upload of an account is deletable");
         }
+    }
+
+    [Test]
+    public async Task TheListOfSourcesReachesPastTheRunsOfOtherSources()
+    {
+        var start = new DateTime(2026, 12, 1, 8, 0, 0, DateTimeKind.Utc);
+
+        await using (var context = TestDatabase.CreateContext(this.connectionString))
+        {
+            var account = new Account { Platform = Platform.Portu, Name = "Classic" };
+            context.ImportRuns.Add(new ImportRun { Source = DataSource.Portu, Account = account, Started = start, Finished = start, Outcome = ImportOutcome.Succeeded });
+            var prices = Enumerable
+                .Range(1, 100)
+                .Select(hour => new ImportRun { Source = DataSource.Cnb, Started = start.AddHours(hour), Finished = start.AddHours(hour), Outcome = ImportOutcome.Succeeded });
+            context.ImportRuns.AddRange(prices);
+            await context.SaveChangesAsync();
+        }
+
+        var runs = await this.Service().ListImportRuns([DataSource.Portu, DataSource.Revolut], CancellationToken.None);
+
+        Assert.That(runs.Select(static run => run.Source), Is.EqualTo([DataSource.Portu]), "only the runs of the sources are listed");
     }
 
     [Test]
@@ -116,7 +137,7 @@ public class ImportRunServiceTests
 
         var outcome = await this.Service().DeleteImportRun(latest.ImportRunId, CancellationToken.None);
         var after = await this.Snapshot();
-        var runs = await this.Service().ListImportRuns(CancellationToken.None);
+        var runs = await this.Service().ListImportRuns([], CancellationToken.None);
 
         await using var context = TestDatabase.CreateContext(this.connectionString);
 

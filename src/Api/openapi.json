@@ -344,8 +344,20 @@
         "tags": [
           "ImportRuns"
         ],
-        "summary": "The 20 latest uploads and downloads, newest first.",
+        "summary": "The 100 latest uploads and downloads of the sources, of every source when none is given, newest first.",
         "operationId": "ListImportRuns",
+        "parameters": [
+          {
+            "name": "source",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/DataSource"
+              }
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",

@@ -9,7 +9,7 @@ describe('Prices', () => {
   it('renders', async () => {
     await render(Prices, { providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])] });
     await respond('GET', '/api/price-downloads', state);
-    await respond('GET', '/api/import-runs', []);
+    await respond('GET', '/api/import-runs?source=Cnb&source=Yahoo', []);
 
     expect(screen.getByRole('heading', { level: 1, name: 'Ceny a kurzy' })).toBeTruthy();
   });

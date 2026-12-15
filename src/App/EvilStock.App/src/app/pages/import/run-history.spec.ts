@@ -7,6 +7,10 @@ import type { DataSource, ImportRunItem } from '../../api/generated/model';
 import { crypto, respond, run, trading212Run, walletRun } from './fixtures';
 import { RunHistory } from './run-history';
 
+function runsUrl(sources: DataSource[]): string {
+  return `/api/import-runs?${sources.map((source) => `source=${source}`).join('&')}`;
+}
+
 async function setup(sources: DataSource[], runs: ImportRunItem[]) {
   const deleted = vi.fn();
   await render(RunHistory, {
@@ -14,7 +18,7 @@ async function setup(sources: DataSource[], runs: ImportRunItem[]) {
     on: { deleted },
     providers: [provideHttpClient(), provideHttpClientTesting()],
   });
-  await respond('GET', '/api/import-runs', runs);
+  await respond('GET', runsUrl(sources), runs);
   return deleted;
 }
 
@@ -23,16 +27,16 @@ describe('RunHistory', () => {
     TestBed.inject(HttpTestingController).verify();
   });
 
-  it('lists only the runs of its sources', async () => {
-    await setup(['Portu'], [run, trading212Run]);
+  it('lists the runs of its sources', async () => {
+    await setup(['Portu', 'Trading212'], [run, trading212Run]);
 
     const table = await screen.findByRole('table', { name: 'Historie běhů' });
     expect(within(table).getByRole('rowheader', { name: 'Portu · Klasický' })).toBeTruthy();
-    expect(within(table).queryByRole('rowheader', { name: 'Trading 212 · Invest' })).toBeNull();
+    expect(within(table).getByRole('rowheader', { name: 'Trading 212 · Invest' })).toBeTruthy();
   });
 
   it('says so when its sources have no run', async () => {
-    await setup(['Revolut'], [run]);
+    await setup(['Revolut'], []);
 
     expect(await screen.findByText('Zatím žádný běh.')).toBeTruthy();
   });
@@ -72,7 +76,7 @@ describe('RunHistory', () => {
     await user.click(await screen.findByRole('button', { name: /^Smazat import/ }));
     await user.click(screen.getByRole('button', { name: 'Smazat' }));
     await respond('DELETE', `/api/import-runs/${latest.id}`, null, 204);
-    await respond('GET', '/api/import-runs', [{ ...latest, deleted: '2026-12-09T19:50:00Z', deletable: false }]);
+    await respond('GET', runsUrl(['Portu']), [{ ...latest, deleted: '2026-12-09T19:50:00Z', deletable: false }]);
 
     expect(await screen.findByText('Smazáno')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /^Smazat import/ })).toBeNull();

@@ -10,7 +10,7 @@ describe('Trading212', () => {
     await render(Trading212, { providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])] });
     await respond('GET', '/api/trading212-downloads', trading212Off);
     await respond('GET', '/api/price-downloads', state);
-    await respond('GET', '/api/import-runs', []);
+    await respond('GET', '/api/import-runs?source=Trading212', []);
 
     expect(screen.getByRole('heading', { level: 1, name: 'Trading 212' })).toBeTruthy();
   });

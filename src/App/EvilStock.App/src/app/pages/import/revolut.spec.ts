@@ -10,7 +10,7 @@ describe('Revolut', () => {
     await render(Revolut, { providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])] });
     await respond('GET', '/api/accounts', [crypto]);
     await respond('GET', '/api/price-downloads', state);
-    await respond('GET', '/api/import-runs', []);
+    await respond('GET', '/api/import-runs?source=Revolut', []);
 
     expect(screen.getByRole('heading', { level: 1, name: 'Revolut' })).toBeTruthy();
   });

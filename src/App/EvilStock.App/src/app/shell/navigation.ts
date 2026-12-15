@@ -37,9 +37,12 @@ export const settingsPages: readonly LinkListItem[] = [
   { link: '/settings/account', icon: 'user-circle', label: 'Účet', description: 'Přihlášení a heslo' },
 ];
 
-/** Route data: the page above a subpage, where the top bar's back arrow leads. */
+/** Route data of a page. */
 export interface PageData {
+  /** The page above a subpage, where the mobile top bar's back arrow leads. */
   back?: string;
+  /** The title of the mobile top bar of a subpage. */
   heading?: string;
+  /** The content takes the wide limit of the overview. */
   wide?: boolean;
 }

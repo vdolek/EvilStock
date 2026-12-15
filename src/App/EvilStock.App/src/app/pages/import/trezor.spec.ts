@@ -11,7 +11,7 @@ describe('Trezor', () => {
     await respond('GET', '/api/accounts', [wallet]);
     await respond('GET', '/api/wallet-downloads', walletNone);
     await respond('GET', '/api/price-downloads', state);
-    await respond('GET', '/api/import-runs', []);
+    await respond('GET', '/api/import-runs?source=Trezor&source=AnyCoin&source=Blockchain', []);
 
     expect(screen.getByRole('heading', { level: 1, name: 'Trezor' })).toBeTruthy();
   });

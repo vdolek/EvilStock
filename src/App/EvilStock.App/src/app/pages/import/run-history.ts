@@ -24,11 +24,9 @@ export class RunHistory {
   /** After a deleted run, as the assets may have changed. */
   readonly deleted = output();
 
-  // The server lists the latest runs of all sources; paging per source is deferred.
-  private readonly allRuns = listImportRunsResource();
-  protected readonly runs = computed(() =>
-    this.allRuns.hasValue() ? this.allRuns.value().filter((run) => this.sources().includes(run.source)) : undefined,
-  );
+  // Paging is deferred; the server lists the latest runs.
+  private readonly allRuns = listImportRunsResource(computed(() => ({ source: [...this.sources()] })));
+  protected readonly runs = computed(() => (this.allRuns.hasValue() ? this.allRuns.value() : undefined));
   protected readonly loading = this.allRuns.isLoading;
   protected readonly loadFailed = computed(() => this.allRuns.error() !== undefined);
 

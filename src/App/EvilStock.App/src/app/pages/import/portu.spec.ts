@@ -11,7 +11,7 @@ async function setup() {
   await render(Portu, { providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])] });
   await respond('GET', '/api/accounts', [classic]);
   await respond('GET', '/api/price-downloads', state);
-  await respond('GET', '/api/import-runs', []);
+  await respond('GET', '/api/import-runs?source=Portu', []);
 }
 
 describe('Portu', () => {
@@ -32,7 +32,7 @@ describe('Portu', () => {
 
     await userEvent.setup().click(screen.getByRole('button', { name: 'Nahrát' }));
     await respond('POST', `/api/accounts/${classic.id}/portu-imports`, imported, 201);
-    await respond('GET', '/api/import-runs', []);
+    await respond('GET', '/api/import-runs?source=Portu', []);
     await respond('GET', '/api/price-downloads', { ...state, pending: true });
 
     expect(await screen.findByText(/Stahuji ceny nově nahraných transakcí/)).toBeTruthy();
