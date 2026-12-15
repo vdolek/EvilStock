@@ -3,6 +3,7 @@ using EvilBrains.EvilStock.Business.Investments;
 using EvilBrains.EvilStock.Data.Entities;
 using EvilBrains.EvilStock.Domain.Investments;
 using EvilBrains.EvilStock.Tests.Data;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace EvilBrains.EvilStock.Tests.Investments;
 
@@ -200,7 +201,7 @@ public class InvestmentHistoryServiceTests
     public async Task PortfoliosTogetherWithTagsAreRejected()
     {
         await using var context = TestDatabase.CreateContext(this.connectionString);
-        var service = new InvestmentHistoryService(context, TimeProvider.System);
+        var service = new InvestmentHistoryService(context, TimeProvider.System, NullLogger<InvestmentHistoryService>.Instance);
 
         var result = await service.GetInvestmentHistory([this.cashPortfolioId], [this.cashTagId], untagged: false, from: null, Tuesday, CancellationToken.None);
 
@@ -211,7 +212,7 @@ public class InvestmentHistoryServiceTests
     public async Task FromAfterToIsRejected()
     {
         await using var context = TestDatabase.CreateContext(this.connectionString);
-        var service = new InvestmentHistoryService(context, TimeProvider.System);
+        var service = new InvestmentHistoryService(context, TimeProvider.System, NullLogger<InvestmentHistoryService>.Instance);
 
         var result = await service.GetInvestmentHistory([this.fundPortfolioId], tagIds: null, untagged: false, Tuesday, Monday, CancellationToken.None);
 
@@ -222,7 +223,7 @@ public class InvestmentHistoryServiceTests
     public async Task ARangeOutsideTwoThousandToTodayIsRejected()
     {
         await using var context = TestDatabase.CreateContext(this.connectionString);
-        var service = new InvestmentHistoryService(context, TimeProvider.System);
+        var service = new InvestmentHistoryService(context, TimeProvider.System, NullLogger<InvestmentHistoryService>.Instance);
         var beforeFirstDay = new DateOnly(1999, 12, 31);
 
         var fromBefore = await service.GetInvestmentHistory(portfolioIds: null, tagIds: null, untagged: false, beforeFirstDay, to: null, CancellationToken.None);
@@ -251,7 +252,7 @@ public class InvestmentHistoryServiceTests
     private async Task<InvestmentHistoryItem> History(Guid[] portfolioIds, DateOnly? from = null)
     {
         await using var context = TestDatabase.CreateContext(this.connectionString);
-        var service = new InvestmentHistoryService(context, TimeProvider.System);
+        var service = new InvestmentHistoryService(context, TimeProvider.System, NullLogger<InvestmentHistoryService>.Instance);
 
         var result = await service.GetInvestmentHistory(portfolioIds, tagIds: null, untagged: false, from, Tuesday, CancellationToken.None);
 
@@ -261,7 +262,7 @@ public class InvestmentHistoryServiceTests
     private async Task<InvestmentHistoryItem> TagHistory(Guid[] tagIds, bool untagged, DateOnly? from = null)
     {
         await using var context = TestDatabase.CreateContext(this.connectionString);
-        var service = new InvestmentHistoryService(context, TimeProvider.System);
+        var service = new InvestmentHistoryService(context, TimeProvider.System, NullLogger<InvestmentHistoryService>.Instance);
 
         var result = await service.GetInvestmentHistory(portfolioIds: null, tagIds, untagged, from, Tuesday, CancellationToken.None);
 
