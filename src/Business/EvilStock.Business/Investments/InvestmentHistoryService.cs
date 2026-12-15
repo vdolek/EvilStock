@@ -7,7 +7,7 @@ using Microsoft.Extensions.Logging;
 
 namespace EvilBrains.EvilStock.Business.Investments;
 
-internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, TimeProvider clock, ILogger<InvestmentHistoryService> logger) : IInvestmentHistoryService
+internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, IDbContextFactory<ApplicationDbContext> contexts, TimeProvider clock, ILogger<InvestmentHistoryService> logger) : IInvestmentHistoryService
 {
     public static readonly DateOnly FirstDay = new(2000, 1, 1);
 
@@ -44,7 +44,7 @@ internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, T
         ];
 
         var selectedAt = clock.GetTimestamp();
-        var inputs = await HistoryInputs.Load(dbContext, lastDay, token);
+        var inputs = await HistoryInputs.Load(dbContext, contexts, lastDay, token);
         var loadedAt = clock.GetTimestamp();
         var calculated = InvestmentHistory.Calculate(inputs.Assets, inputs.Prices, inputs.Transactions, selection, parts, from, lastDay);
         var calculatedAt = clock.GetTimestamp();

@@ -14,7 +14,7 @@ public static class Bootstrap
             .BindConfiguration(DataOptions.Section)
             .Validate(static options => !string.IsNullOrWhiteSpace(options.ConnectionString), $"{DataOptions.Section}:{nameof(DataOptions.ConnectionString)} is not set.");
 
-        services.AddDbContext<ApplicationDbContext>(
+        services.AddDbContextFactory<ApplicationDbContext>(
             static (serviceProvider, options) =>
             {
                 var data = serviceProvider.GetRequiredService<IOptions<DataOptions>>();

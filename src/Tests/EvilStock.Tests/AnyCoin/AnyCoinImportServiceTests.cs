@@ -67,7 +67,7 @@ public class AnyCoinImportServiceTests
         var history = await this.History();
         var last = history.Days[^1];
         await using var context = TestDatabase.CreateContext(this.connectionString);
-        var paired = await new TransferListService(context, TimeProvider.System).ListPairedTransfers(1, 20, CancellationToken.None);
+        var paired = await new TransferListService(context, new TestContextFactory(this.connectionString), TimeProvider.System).ListPairedTransfers(1, 20, CancellationToken.None);
 
         using (Assert.EnterMultipleScope())
         {
@@ -137,7 +137,8 @@ public class AnyCoinImportServiceTests
     private async Task<Api.Contract.Investments.InvestmentHistoryItem> History()
     {
         await using var context = TestDatabase.CreateContext(this.connectionString);
-        var result = await new InvestmentHistoryService(context, TimeProvider.System, NullLogger<InvestmentHistoryService>.Instance).GetInvestmentHistory(portfolioIds: null, tagIds: null, untagged: false, from: null, to: null, CancellationToken.None);
+        var service = new InvestmentHistoryService(context, new TestContextFactory(this.connectionString), TimeProvider.System, NullLogger<InvestmentHistoryService>.Instance);
+        var result = await service.GetInvestmentHistory(portfolioIds: null, tagIds: null, untagged: false, from: null, to: null, CancellationToken.None);
 
         return (Api.Contract.Investments.InvestmentHistoryItem)result.Value;
     }

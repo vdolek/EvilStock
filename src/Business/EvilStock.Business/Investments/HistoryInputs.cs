@@ -9,17 +9,32 @@ namespace EvilBrains.EvilStock.Business.Investments;
 /// </summary>
 internal sealed record HistoryInputs(IReadOnlyList<HistoryAsset> Assets, IReadOnlyList<HistoryPrice> Prices, IReadOnlyList<HistoryTransaction> Transactions)
 {
-    public static async Task<HistoryInputs> Load(ApplicationDbContext dbContext, DateOnly lastDay, CancellationToken token)
+    public static async Task<HistoryInputs> Load(ApplicationDbContext dbContext, IDbContextFactory<ApplicationDbContext> contexts, DateOnly lastDay, CancellationToken token)
     {
         var assets = await dbContext.Assets
             .Select(static asset => new HistoryAsset(asset.Id, asset.Kind, asset.QuoteAssetId, asset.Symbol))
             .ToListAsync(token);
 
-        var prices = await dbContext.Prices
+        // The prices load on a connection of their own while the transactions load on the scoped one.
+        var prices = ListPrices(contexts, lastDay, token);
+        var transactions = ListTransactions(dbContext, lastDay, token);
+        await Task.WhenAll(prices, transactions);
+
+        return new HistoryInputs(assets, await prices, await transactions);
+    }
+
+    private static async Task<List<HistoryPrice>> ListPrices(IDbContextFactory<ApplicationDbContext> contexts, DateOnly lastDay, CancellationToken token)
+    {
+        await using var dbContext = await contexts.CreateDbContextAsync(token);
+
+        return await dbContext.Prices
             .Where(price => price.Day <= lastDay)
             .Select(static price => new HistoryPrice(price.AssetId, price.Day, price.Close))
             .ToListAsync(token);
+    }
 
+    private static async Task<List<HistoryTransaction>> ListTransactions(ApplicationDbContext dbContext, DateOnly lastDay, CancellationToken token)
+    {
         // The ledger pairs a transfer before it cuts at the last day, so a pair's later side comes along.
         var rows = await dbContext.Transactions
             .Where(transaction => transaction.Day <= lastDay
@@ -39,12 +54,12 @@ internal sealed record HistoryInputs(IReadOnlyList<HistoryAsset> Assets, IReadOn
                 pair.entry == null ? null : new HistoryEntry(pair.entry.AssetId, pair.entry.Quantity)))
             .ToListAsync(token);
 
-        var transactions = rows
-            .GroupBy(static row => row.TransactionId)
-            .Select(Transaction)
-            .ToList();
-
-        return new HistoryInputs(assets, prices, transactions);
+        return
+        [
+            .. rows
+                .GroupBy(static row => row.TransactionId)
+                .Select(Transaction),
+        ];
     }
 
     /// <summary>

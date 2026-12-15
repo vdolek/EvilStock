@@ -10,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EvilBrains.EvilStock.Business.Transfers;
 
-internal sealed class TransferListService(ApplicationDbContext dbContext, TimeProvider clock) : ITransferListService
+internal sealed class TransferListService(ApplicationDbContext dbContext, IDbContextFactory<ApplicationDbContext> contexts, TimeProvider clock) : ITransferListService
 {
     public async Task<OpenTransferPageItem> ListUnpairedTransfers(int page, int pageSize, CancellationToken token)
     {
@@ -151,7 +151,7 @@ internal sealed class TransferListService(ApplicationDbContext dbContext, TimePr
     /// </summary>
     private async Task<History> Calculate(DateOnly today, CancellationToken token)
     {
-        var inputs = await HistoryInputs.Load(dbContext, today, token);
+        var inputs = await HistoryInputs.Load(dbContext, contexts, today, token);
         var portfolioIds = await dbContext.Portfolios
             .Select(static portfolio => portfolio.Id)
             .ToHashSetAsync(token);

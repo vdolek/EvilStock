@@ -231,7 +231,8 @@ public class TransferDecisionServiceTests
     private async Task<InvestmentHistoryItem> History()
     {
         await using var context = TestDatabase.CreateContext(this.connectionString);
-        var result = await new InvestmentHistoryService(context, TimeProvider.System, NullLogger<InvestmentHistoryService>.Instance).GetInvestmentHistory(portfolioIds: null, tagIds: null, untagged: false, from: null, LastDay, CancellationToken.None);
+        var service = new InvestmentHistoryService(context, new TestContextFactory(this.connectionString), TimeProvider.System, NullLogger<InvestmentHistoryService>.Instance);
+        var result = await service.GetInvestmentHistory(portfolioIds: null, tagIds: null, untagged: false, from: null, LastDay, CancellationToken.None);
 
         return (InvestmentHistoryItem)result.Value;
     }
@@ -239,7 +240,7 @@ public class TransferDecisionServiceTests
     private async Task<TransferLists> Transfers()
     {
         await using var context = TestDatabase.CreateContext(this.connectionString);
-        var service = new TransferListService(context, TimeProvider.System);
+        var service = new TransferListService(context, new TestContextFactory(this.connectionString), TimeProvider.System);
 
         return new TransferLists(
             (await service.ListUnpairedTransfers(1, 100, CancellationToken.None)).Items,
