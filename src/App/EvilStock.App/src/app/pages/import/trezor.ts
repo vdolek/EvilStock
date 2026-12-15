@@ -15,11 +15,11 @@ import { WalletDownload } from './wallet-download';
     <app-page-header
       heading="Trezor"
       icon="shield-lock"
-      subtitle="Stažení z veřejných adres, exporty Trezor Suite a nákupy z AnyCoinu"
+      subtitle="Stažení z veřejných adres, nákupy z AnyCoinu a exporty Trezor Suite"
       [crumbs]="crumbs"
     />
     <app-columns>
-      <app-account-upload main [sources]="['Trezor', 'AnyCoin']" (uploaded)="runs.reload(); prices.refresh()" />
+      <app-account-upload main [sources]="['AnyCoin', 'Trezor']" (uploaded)="runs.reload(); prices.refresh()" />
       <app-wallet-download side (downloaded)="runs.reload(); prices.refresh()" />
       <app-price-sources side #prices />
     </app-columns>

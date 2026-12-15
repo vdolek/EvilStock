@@ -81,9 +81,10 @@ describe('AccountUpload', () => {
   });
 
   it('uploads several Trezor Suite exports at once and lists the first unpaired transfers', async () => {
-    await setup(['Trezor', 'AnyCoin'], [wallet]);
+    await setup(['AnyCoin', 'Trezor'], [wallet]);
     const user = userEvent.setup();
 
+    await user.click(screen.getByRole('button', { name: 'Trezor Suite' }));
     await waitFor(() => {
       expect(uploadAccount().value).toBe(wallet.id);
     });
@@ -111,9 +112,10 @@ describe('AccountUpload', () => {
   });
 
   it('refuses more Trezor Suite exports than one upload takes until one is removed', async () => {
-    await setup(['Trezor', 'AnyCoin'], [wallet]);
+    await setup(['AnyCoin', 'Trezor'], [wallet]);
     const user = userEvent.setup();
 
+    await user.click(screen.getByRole('button', { name: 'Trezor Suite' }));
     const files = Array.from({ length: 19 }, (_, index) => new File(['Timestamp'], `ucet-${String(index)}.csv`));
     await user.upload(screen.getByLabelText(/Vybrat soubory/), files);
     await user.upload(screen.getByLabelText(/Vybrat soubory/), [
@@ -129,10 +131,9 @@ describe('AccountUpload', () => {
   });
 
   it('uploads an AnyCoin export to the Trezor account and lists the purchases still waiting', async () => {
-    await setup(['Trezor', 'AnyCoin'], [wallet]);
+    await setup(['AnyCoin', 'Trezor'], [wallet]);
     const user = userEvent.setup();
 
-    await user.click(screen.getByRole('button', { name: 'AnyCoin' }));
     await waitFor(() => {
       expect(uploadAccount().value).toBe(wallet.id);
     });
@@ -148,14 +149,14 @@ describe('AccountUpload', () => {
   });
 
   it('closes the result and keeps the chosen account', async () => {
-    await setup(['Trezor', 'AnyCoin'], [wallet]);
+    await setup(['AnyCoin', 'Trezor'], [wallet]);
     const user = userEvent.setup();
     await waitFor(() => {
       expect(uploadAccount().value).toBe(wallet.id);
     });
     await chooseFile(new File(['UID,DATE'], 'anycoin.csv', { type: 'text/csv' }));
     await user.click(screen.getByRole('button', { name: 'Nahrát' }));
-    await respond('POST', `/api/accounts/${wallet.id}/trezor-imports`, trezorImported, 201);
+    await respond('POST', `/api/accounts/${wallet.id}/anycoin-imports`, anyCoinImported, 201);
     await screen.findByRole('dialog');
 
     await user.click(screen.getByRole('button', { name: 'Hotovo' }));

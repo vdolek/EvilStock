@@ -34,7 +34,7 @@ export const importPages: readonly ImportPageLink[] = [
     link: '/import/trezor',
     icon: 'shield-lock',
     label: 'Trezor',
-    description: 'Automaticky z adres · soubory Trezor Suite a AnyCoin',
+    description: 'Automaticky z adres · soubory AnyCoin a Trezor Suite',
   },
   {
     page: ImportPage.EmployeeShares,
