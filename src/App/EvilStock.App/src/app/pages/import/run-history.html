@@ -17,10 +17,6 @@
     Obnovit
   </button>
 
-  @if (deleteFailed()) {
-    <app-alert class="runs-problem" tone="error">Import se nepodařilo smazat.</app-alert>
-  }
-
   @if (loadFailed()) {
     <app-alert class="runs-problem" tone="error">
       Historii běhů se nepodařilo načíst.
@@ -60,46 +56,17 @@
               <td class="note">{{ runNote(run) }}</td>
               <td class="actions">
                 @if (run.deletable) {
-                  @if (confirming() === run.id) {
-                    <span class="confirm">
-                      <span class="question">Smazat import a vše, co přidal?</span>
-                      <button
-                        appButton
-                        type="button"
-                        variant="danger"
-                        icon="trash"
-                        [small]="true"
-                        [busy]="deleting()"
-                        (click)="deleteRun(run.id)"
-                      >
-                        Smazat
-                      </button>
-                      <button
-                        appButton
-                        type="button"
-                        variant="ghost"
-                        icon="x"
-                        [small]="true"
-                        [disabled]="deleting()"
-                        (click)="confirming.set(undefined)"
-                      >
-                        Zrušit
-                      </button>
-                    </span>
-                  } @else {
-                    <button
-                      appButton
-                      type="button"
-                      variant="ghost"
-                      icon="trash"
-                      [small]="true"
-                      [attr.aria-label]="'Smazat import ' + formatDateTime(run.started)"
-                      [disabled]="deleting()"
-                      (click)="confirm(run.id)"
-                    >
-                      Smazat
-                    </button>
-                  }
+                  <button
+                    appButton
+                    type="button"
+                    variant="ghost"
+                    icon="trash"
+                    [small]="true"
+                    [attr.aria-label]="'Smazat import ' + formatDateTime(run.started)"
+                    (click)="confirm(run)"
+                  >
+                    Smazat
+                  </button>
                 }
               </td>
             </tr>
@@ -110,3 +77,57 @@
     }
   }
 </app-card>
+
+<app-dialog
+  heading="Smazat import?"
+  icon="trash"
+  [danger]="true"
+  [open]="confirming() !== undefined"
+  (openChange)="closeDialog($event)"
+>
+  <span dialogSubtitle>
+    @if (confirming(); as run) {
+      {{ sourceLabel(run) }} · {{ formatDateTime(run.started) }}
+    }
+  </span>
+  <p class="lead">
+    {{ upload() ? 'Odebere se vše, co tento import přidal.' : 'Odebere se vše, co toto stažení přidalo.' }} Účet, aktiva
+    a ceny zůstanou.
+  </p>
+  @if (previewFailed()) {
+    <app-alert tone="error">Nepodařilo se zjistit, co se odebere.</app-alert>
+  } @else if (removed(); as removed) {
+    <ul class="removed">
+      @for (item of removed; track item.icon) {
+        <li [class.warning]="item.warning"><app-icon [name]="item.icon" />{{ item.text }}</li>
+      }
+    </ul>
+  } @else {
+    <app-spinner text="Zjišťuji, co se odebere…" />
+  }
+  <p class="after">
+    @if (upload()) {
+      Běh zůstane v historii jako Smazáno a smazat pak půjde předchozí import účtu.
+    } @else {
+      Běh zůstane v historii jako Smazáno. Další stažení přinese jeho transakce znovu.
+    }
+  </p>
+  @if (deleteFailed()) {
+    <app-alert tone="error">Import se nepodařilo smazat.</app-alert>
+  }
+  <button dialogActions appButton type="button" icon="x" [disabled]="deleting()" (click)="confirming.set(undefined)">
+    Zrušit
+  </button>
+  <button
+    dialogActions
+    appButton
+    type="button"
+    variant="danger"
+    icon="trash"
+    [busy]="deleting()"
+    [disabled]="deleting()"
+    (click)="deleteRun(confirming()!)"
+  >
+    Smazat import
+  </button>
+</app-dialog>

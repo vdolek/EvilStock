@@ -1,25 +1,36 @@
 import { Component, computed, effect, inject, input, linkedSignal, output, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { ImportRunsService, listImportRunsResource } from '../../api/generated';
-import type { DataSource, ImportRunPageItem } from '../../api/generated/model';
+import { ImportRunsService, listImportRunsResource, previewImportRunDeleteResource } from '../../api/generated';
+import type { DataSource, ImportRunItem, ImportRunPageItem } from '../../api/generated/model';
 import { Alert } from '../../ui/alert/alert';
 import { Badge } from '../../ui/badge/badge';
 import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
 import { DataList } from '../../ui/data-list/data-list';
+import { Dialog } from '../../ui/dialog/dialog';
 import { EmptyState } from '../../ui/empty-state/empty-state';
-import { formatCount, formatDateTime } from '../../ui/format';
+import { formatCount, formatDateTime, plural } from '../../ui/format';
+import { Icon } from '../../ui/icon/icon';
+import type { IconName } from '../../ui/icon/icons';
 import { Pager } from '../../ui/pager/pager';
+import { Spinner } from '../../ui/spinner/spinner';
 import { Switch } from '../../ui/switch/switch';
-import { outcomeLabel, runNote, sourceLabel } from './run-labels';
+import { isUpload, outcomeLabel, runNote, sourceLabel } from './run-labels';
+
+interface Removed {
+  icon: IconName;
+  text: string;
+  warning?: boolean;
+}
 
 /**
  * The runs of the page's sources by pages, newest first; a source that downloads on its own hides its downloads that
- * added nothing. The latest upload of an account can be deleted after a confirmation.
+ * added nothing. The latest run of an account that added transactions can be deleted after a confirmation in a modal
+ * that counts what goes.
  */
 @Component({
   selector: 'app-run-history',
-  imports: [Alert, Badge, Button, Card, DataList, EmptyState, Pager, Switch],
+  imports: [Alert, Badge, Button, Card, DataList, Dialog, EmptyState, Icon, Pager, Spinner, Switch],
   templateUrl: './run-history.html',
   styleUrl: './run-history.css',
 })
@@ -62,9 +73,38 @@ export class RunHistory {
   protected readonly loadFailed = computed(() => this.allRuns.error() !== undefined);
 
   /** The run whose delete waits for a confirmation. */
-  protected readonly confirming = signal<string | undefined>(undefined);
+  protected readonly confirming = signal<ImportRunItem | undefined>(undefined);
   protected readonly deleting = signal(false);
   protected readonly deleteFailed = signal(false);
+  private readonly preview = previewImportRunDeleteResource(computed(() => this.confirming()?.id));
+  protected readonly previewFailed = computed(() => this.preview.error() !== undefined);
+  protected readonly upload = computed(() => {
+    const run = this.confirming();
+    return run !== undefined && isUpload(run);
+  });
+  /** What the delete takes back, once counted. */
+  protected readonly removed = computed<Removed[] | undefined>(() => {
+    if (!this.preview.hasValue()) return undefined;
+    const counts = this.preview.value();
+    const removed: Removed[] = [
+      {
+        icon: 'list',
+        text: `${formatCount(counts.transactions)} ${plural(counts.transactions, 'transakce', 'transakce', 'transakcí')}`,
+      },
+    ];
+    if (counts.emptyPortfolios > 0)
+      removed.push({
+        icon: 'folder',
+        text: `${formatCount(counts.emptyPortfolios)} ${plural(counts.emptyPortfolios, 'portfolio, které tím zůstane prázdné', 'portfolia, která tím zůstanou prázdná', 'portfolií, která tím zůstanou prázdná')}`,
+      });
+    if (counts.unpairedTransfers > 0)
+      removed.push({
+        icon: 'arrows-exchange',
+        text: `${formatCount(counts.unpairedTransfers)} ${plural(counts.unpairedTransfers, 'spárovaný přesun bude', 'spárované přesuny budou', 'spárovaných přesunů bude')} znovu čekat na druhou stranu`,
+        warning: true,
+      });
+    return removed;
+  });
 
   private readonly importRuns = inject(ImportRunsService);
 
@@ -87,21 +127,27 @@ export class RunHistory {
     this.allRuns.reload();
   }
 
-  protected confirm(id: string): void {
+  protected confirm(run: ImportRunItem): void {
     this.deleteFailed.set(false);
-    this.confirming.set(id);
+    this.confirming.set(run);
   }
 
-  protected async deleteRun(id: string): Promise<void> {
+  protected closeDialog(open: boolean): void {
+    if (!open) this.confirming.set(undefined);
+  }
+
+  protected async deleteRun(run: ImportRunItem): Promise<void> {
     this.deleting.set(true);
+    this.deleteFailed.set(false);
     try {
-      await firstValueFrom(this.importRuns.deleteImportRun(id));
+      await firstValueFrom(this.importRuns.deleteImportRun(run.id));
     } catch {
       this.deleteFailed.set(true);
+      return;
     } finally {
       this.deleting.set(false);
-      if (this.confirming() === id) this.confirming.set(undefined);
     }
+    if (this.confirming() === run) this.confirming.set(undefined);
     this.allRuns.reload();
     this.deleted.emit();
   }

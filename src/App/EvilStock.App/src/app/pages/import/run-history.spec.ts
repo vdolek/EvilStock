@@ -96,7 +96,17 @@ describe('RunHistory', () => {
     const user = userEvent.setup();
 
     await user.click(await screen.findByRole('button', { name: /^Smazat import/ }));
-    await user.click(screen.getByRole('button', { name: 'Smazat' }));
+    await respond('GET', `/api/import-runs/${latest.id}/deletion`, {
+      transactions: 12,
+      emptyPortfolios: 1,
+      unpairedTransfers: 2,
+    });
+    const dialog = await screen.findByRole('dialog', { name: 'Smazat import?' });
+    expect(await within(dialog).findByText('12 transakcí')).toBeTruthy();
+    expect(within(dialog).getByText('1 portfolio, které tím zůstane prázdné')).toBeTruthy();
+    expect(within(dialog).getByText('2 spárované přesuny budou znovu čekat na druhou stranu')).toBeTruthy();
+
+    await user.click(within(dialog).getByRole('button', { name: 'Smazat import' }));
     await respond('DELETE', `/api/import-runs/${latest.id}`, null, 204);
     await respond(
       'GET',
@@ -107,5 +117,18 @@ describe('RunHistory', () => {
     expect(await screen.findByText('Smazáno')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /^Smazat import/ })).toBeNull();
     expect(deleted).toHaveBeenCalledOnce();
+  });
+
+  it('says that the next download brings a deleted download back', async () => {
+    const latest: ImportRunItem = { ...trading212Run, deletable: true };
+    await setup(['Trading212'], [latest]);
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: /^Smazat import/ }));
+    await respond('GET', `/api/import-runs/${latest.id}/deletion`, null, 404);
+
+    const dialog = await screen.findByRole('dialog', { name: 'Smazat import?' });
+    expect(await within(dialog).findByText('Nepodařilo se zjistit, co se odebere.')).toBeTruthy();
+    expect(within(dialog).getByText(/Další stažení přinese jeho transakce znovu/)).toBeTruthy();
   });
 });
