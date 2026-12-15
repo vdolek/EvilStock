@@ -26,6 +26,7 @@ describe('readFilter', () => {
       from: '2026-01-01',
       to: '2026-06-30',
       chart: 'return' as const,
+      addOutflows: true,
     };
     const params = Object.fromEntries(Object.entries(filterParams(filter)).filter(([, value]) => value !== null));
 

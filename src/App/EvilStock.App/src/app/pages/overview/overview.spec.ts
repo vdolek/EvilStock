@@ -460,6 +460,35 @@ describe('Overview', () => {
     http.expectNone((request) => request.url === '/api/investment-history');
   });
 
+  it('adds back what left the selection in the period to the value chart when switched on', async () => {
+    await setup();
+    const days = [
+      { ...history().days[0], day: '2026-01-02', value: 100_000, invested: 90_000, outflows: 0 },
+      { ...history().days[0], value: 80_000, invested: 70_000, outflows: 30_000 },
+    ];
+    await respondHistory(history({ days }));
+    const user = userEvent.setup();
+    const lines = () =>
+      within(screen.getByRole('list', { name: 'Řady grafu' }))
+        .getAllByRole('listitem')
+        .map((line) => line.textContent.trim());
+
+    await user.click(await screen.findByRole('switch', { name: 'Přičíst výběry' }));
+
+    await waitFor(() => {
+      expect(TestBed.inject(Router).url).toBe('/?outflows=added');
+    });
+    expect(lines()).toEqual([
+      'Hodnota + výběry: 100000 110000',
+      'Skutečná hodnota: 100000 80000',
+      'Investováno + výběry: 90000 100000',
+    ]);
+    await user.click(screen.getByRole('button', { name: 'Zisk' }));
+    await waitFor(() => {
+      expect(screen.queryByRole('switch', { name: 'Přičíst výběry' })).toBeNull();
+    });
+  });
+
   it('zooms into a range dragged in the chart and goes back to the period before', async () => {
     await setup([classic], [], '/?period=year');
     await respondHistory(history({ days: [...history().days, { ...history().days[0], day: '2026-06-30' }] }));

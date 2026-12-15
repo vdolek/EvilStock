@@ -21,6 +21,8 @@ export interface Filter {
   to?: string;
   /** The chart's view; none means the value. */
   chart?: ChartView;
+  /** The value chart adds back what left the selection in the period. */
+  addOutflows?: boolean;
 }
 
 export function readFilter(params: ParamMap): Filter {
@@ -39,6 +41,7 @@ export function readFilter(params: ParamMap): Filter {
     from: params.get('from') ?? undefined,
     to: period === 'custom' ? (params.get('to') ?? undefined) : undefined,
     chart: chartViews.find((known) => known !== 'value' && known === chart),
+    addOutflows: params.get('outflows') === 'added' ? true : undefined,
   };
 }
 
@@ -52,5 +55,6 @@ export function filterParams(filter: Filter): Params {
     from: filter.period === 'custom' ? (filter.from ?? null) : null,
     to: filter.period === 'custom' ? (filter.to ?? null) : null,
     chart: filter.chart === 'value' ? null : (filter.chart ?? null),
+    outflows: filter.addOutflows ? 'added' : null,
   };
 }
