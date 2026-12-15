@@ -71,7 +71,7 @@
     </span>
   </header>
   <!-- cally pages by the keyboard on its own; the arrows draw it anew on the page they choose. -->
-  @for (drawn of [drawnPage()]; track drawn) {
+  @for (page of [drawn()]; track page) {
     <calendar-range
       locale="cs-CZ"
       first-day-of-week="1"

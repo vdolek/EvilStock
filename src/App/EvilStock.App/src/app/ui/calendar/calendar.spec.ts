@@ -117,4 +117,17 @@ describe('Calendar in the range mode', () => {
 
     expect(chosen).toHaveBeenCalledExactlyOnceWith({ from: '2026-10-20', to: '2026-11-05' });
   });
+
+  it('pages back from the months the keyboard moved to', async () => {
+    await setupRange({ from: '2026-10-03', to: '2026-11-20' });
+    const user = userEvent.setup();
+
+    (await days(0)).getByRole('button', { name: '3. října' }).focus();
+    await user.keyboard('{ArrowDown>9/}');
+    expect(screen.getByText('prosinec')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Předchozí měsíc' }));
+
+    expect(screen.getByText('říjen')).toBeTruthy();
+    expect((await days(0)).getByRole('button', { name: '1. října' })).toBeTruthy();
+  });
 });
