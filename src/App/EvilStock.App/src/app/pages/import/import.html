@@ -41,6 +41,16 @@
       [value]="nextDownload()?.time ?? '–'"
       [detail]="nextDownload()?.source"
     />
+    <app-stat-tile
+      label="Nespárované přesuny"
+      icon="arrows-exchange"
+      [value]="unpairedTransfers()"
+      [detail]="unpairedDetail()"
+    >
+      <a class="tile-link" appButton variant="ghost" icon="chevron-right" [small]="true" routerLink="/import/transfers">
+        Otevřít Přesuny
+      </a>
+    </app-stat-tile>
   </section>
 
   <app-card [flush]="true">

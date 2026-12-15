@@ -74,8 +74,21 @@
       } @else if (data(); as data) {
         <app-busy-overlay [busy]="history.isLoading()" text="Přepočítávám přehled…">
           @let stale = staleAccounts(data);
-          @if (stale.length > 0 || data.assetsWithoutPrice.length > 0) {
+          @if (stale.length > 0 || data.assetsWithoutPrice.length > 0 || data.unpairedTransfers > 0) {
             <div class="warnings">
+              @if (data.unpairedTransfers > 0) {
+                <app-alert tone="warning" iconName="arrows-exchange">
+                  <div class="warning-body">
+                    <p>
+                      <strong>{{ unpairedTransfers(data.unpairedTransfers) }}</strong> Odchod se počítá jako výběr,
+                      příchod jako vklad.
+                    </p>
+                    <a appButton variant="ghost" icon="arrows-exchange" [small]="true" routerLink="/import/transfers">
+                      Do Přesunů
+                    </a>
+                  </div>
+                </app-alert>
+              }
               @for (account of stale; track account.text) {
                 <app-alert tone="warning" iconName="calendar-exclamation">
                   <div class="warning-body">
@@ -114,12 +127,6 @@
                 </app-alert>
               }
             </div>
-          }
-          @if (data.unpairedTransfers.length > 0) {
-            <app-unpaired-transfers [transfers]="data.unpairedTransfers" (changed)="history.reload()" />
-          }
-          @if (data.confirmedTransfers.length > 0) {
-            <app-confirmed-transfers [transfers]="data.confirmedTransfers" (changed)="history.reload()" />
           }
 
           @let last = lastDay();

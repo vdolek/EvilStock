@@ -1,0 +1,160 @@
+<app-card
+  heading="Nespárované"
+  icon="alert-triangle"
+  subtitle="Do rozhodnutí se odchod počítá jako výběr a příchod jako vklad"
+  [flush]="true"
+>
+  @if (total() !== undefined) {
+    <span cardActions class="count">{{ countText(total() ?? 0) }}</span>
+  }
+
+  @if (loadFailed()) {
+    <app-alert class="problem" tone="error">
+      Nespárované přesuny se nepodařilo načíst.
+      <button appButton type="button" icon="refresh" variant="ghost" [small]="true" (click)="reload()">
+        Zkusit znovu
+      </button>
+    </app-alert>
+  } @else if (result(); as result) {
+    @if (result.items.length === 0) {
+      <app-empty-state icon="circle-check" text="Každý přesun má druhou stranu nebo rozhodnutí." />
+    } @else {
+      <table appDataList aria-label="Nespárované přesuny">
+        <thead>
+          <tr>
+            <th scope="col">Den</th>
+            <th scope="col">Portfolio</th>
+            <th scope="col">Směr</th>
+            <th scope="col" class="end">Množství</th>
+            <th scope="col" class="end">Hodnota dne</th>
+            <th scope="col">Transakce</th>
+            <th scope="col" aria-label="Akce"></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (transfer of result.items; track transfer.transactionId) {
+            @let way = direction(transfer.kind);
+            <tr>
+              <td class="day numeric">{{ formatDay(transfer.day) }}</td>
+              <th scope="row" class="side">
+                <span [id]="'transfer-' + transfer.transactionId">{{ transfer.portfolio }}</span>
+                <span class="place">{{ placeOf(transfer) }}</span>
+              </th>
+              <td class="direction">
+                <app-badge [tone]="way.tone" [icon]="way.icon">{{ way.text }}</app-badge>
+              </td>
+              <td class="amount end numeric">
+                <span appPrivate>{{ formatAmount(transfer.quantity, transfer.symbol) }}</span>
+              </td>
+              <td class="amount end numeric" data-label="Hodnota dne">
+                <span appPrivate>{{ formatValue(transfer.value) }}</span>
+              </td>
+              <td class="link">
+                @if (transfer.explorerUrl; as explorerUrl) {
+                  <a
+                    appButton
+                    variant="ghost"
+                    icon="external-link"
+                    [iconOnly]="true"
+                    [small]="true"
+                    [href]="explorerUrl"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Transakce"
+                    [attr.aria-describedby]="'transfer-' + transfer.transactionId"
+                  ></a>
+                }
+              </td>
+              <td class="actions">
+                <button
+                  appButton
+                  type="button"
+                  [icon]="transfer.kind === outgoing ? 'transfer-out' : 'transfer-in'"
+                  [small]="true"
+                  [disabled]="decision.busy()"
+                  [attr.aria-describedby]="'transfer-' + transfer.transactionId"
+                  (click)="confirm(transfer)"
+                >
+                  {{ transfer.kind === outgoing ? 'Je to výběr' : 'Je to vklad' }}
+                </button>
+                @if (transfer.exchangeCandidates.length > 0) {
+                  <button
+                    appButton
+                    type="button"
+                    icon="arrows-exchange"
+                    [small]="true"
+                    [disabled]="decision.busy()"
+                    [attr.aria-describedby]="'transfer-' + transfer.transactionId"
+                    (click)="exchanging.set(transfer)"
+                  >
+                    Je to výměna
+                  </button>
+                }
+                @if (transfer.platform === portu && transfer.counterparty) {
+                  <a appButton variant="ghost" icon="upload" [small]="true" routerLink="/import/portu">
+                    Nahrát druhý účet
+                  </a>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      <app-pager [total]="result.total" [(page)]="page" [(pageSize)]="pageSize" />
+    }
+  } @else {
+    <app-spinner text="Načítám nespárované přesuny…" [block]="true" />
+  }
+  @if (decision.failed(); as failed) {
+    <p class="failed" role="alert">{{ failed }}</p>
+  }
+</app-card>
+
+<app-dialog heading="Je to výměna" icon="arrows-exchange" [(open)]="dialogOpen">
+  <span dialogSubtitle>
+    @if (exchanging(); as transfer) {
+      Odchod <span appPrivate>{{ formatAmount(transfer.quantity, transfer.symbol) }}</span> · {{ transfer.portfolio }} ·
+      {{ formatDay(transfer.day) }}
+    }
+  </span>
+  @if (exchanging(); as transfer) {
+    <p>Vyberte příchod jiné mince téhož účtu ze stejného nebo následujícího dne. Výměna není vklad ani výběr.</p>
+    <div class="candidates" role="radiogroup" aria-label="Příchod">
+      @for (candidate of transfer.exchangeCandidates; track candidate.transactionId) {
+        <label class="candidate" [class.chosen]="chosen() === candidate.transactionId">
+          <input
+            type="radio"
+            name="exchange-candidate"
+            [value]="candidate.transactionId"
+            [checked]="chosen() === candidate.transactionId"
+            (change)="chosen.set(candidate.transactionId)"
+          />
+          <span class="side">
+            <span>Příchod {{ candidate.symbol }}</span>
+            <span class="place numeric">{{ formatDay(candidate.day) }}</span>
+          </span>
+          <span class="side end">
+            <span class="numeric" appPrivate>{{ formatAmount(candidate.quantity, candidate.symbol) }}</span>
+            <span class="place numeric" appPrivate>{{ formatValue(candidate.value) }}</span>
+          </span>
+        </label>
+      }
+    </div>
+    @if (decision.failed(); as failed) {
+      <app-alert tone="error">{{ failed }}</app-alert>
+    }
+  }
+  <button dialogActions appButton type="button" icon="x" (click)="dialogOpen.set(false)">Zrušit</button>
+  <button
+    dialogActions
+    appButton
+    type="button"
+    variant="primary"
+    icon="arrows-exchange"
+    [busy]="decision.busy()"
+    [disabled]="decision.busy() || !chosen()"
+    (click)="exchange()"
+  >
+    Potvrdit výměnu
+  </button>
+</app-dialog>

@@ -166,7 +166,7 @@ internal sealed class SelectionTotals(InvestmentLedger ledger, IReadOnlySet<Guid
 
         var transfer = transaction.Kind is TransactionKind.TransferOut or TransactionKind.TransferIn;
 
-        if (transfer && otherPortfolioId is null)
+        if (transfer)
             this.transferValues[transaction.Id] = priced ? market : null;
 
         if (transfer && otherPortfolioId is null && inRange && !transaction.Confirmed)

@@ -224,9 +224,9 @@ internal sealed class InvestmentLedger
             _ => throw new UnreachableException(),
         };
 
-        var unpaired = transaction.Kind is TransactionKind.TransferOut or TransactionKind.TransferIn && otherPortfolioId is null;
+        var transfer = transaction.Kind is TransactionKind.TransferOut or TransactionKind.TransferIn;
 
-        return new BookedTransaction(transaction, market, costMoved, dust, otherPortfolioId, !unpaired || this.Priced(transaction));
+        return new BookedTransaction(transaction, market, costMoved, dust, otherPortfolioId, !transfer || this.Priced(transaction));
     }
 
     private Guid? PairedTransferOutId(HistoryTransaction transaction)
