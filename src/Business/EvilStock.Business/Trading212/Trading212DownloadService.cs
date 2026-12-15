@@ -172,7 +172,7 @@ internal sealed class Trading212DownloadService(
 
     /// <summary>
     /// What the account reports, and the items of its histories not stored before, read from the newest until a page
-    /// holds only stored items.
+    /// holds stored items and no others; an order never filled is left out.
     /// </summary>
     private async Task<Trading212Read> Read(HashSet<string> known, List<string> warnings, CancellationToken token)
     {
@@ -182,11 +182,12 @@ internal sealed class Trading212DownloadService(
 
         var orders = await this.ReadHistory<Trading212OrderItem>(
             "orders",
-            item => item.Fill is not { } fill || known.Contains($"order:{fill.Id.ToString(CultureInfo.InvariantCulture)}"),
+            static item => item.Fill is { } fill ? $"order:{fill.Id.ToString(CultureInfo.InvariantCulture)}" : null,
+            known,
             token);
 
-        var dividends = await this.ReadHistory<Trading212Dividend>("dividends", item => known.Contains($"dividend:{item.Reference}"), token);
-        var transactions = await this.ReadHistory<Trading212CashTransaction>("transactions", item => known.Contains($"transaction:{item.Reference}"), token);
+        var dividends = await this.ReadHistory<Trading212Dividend>("dividends", static item => $"dividend:{item.Reference}", known, token);
+        var transactions = await this.ReadHistory<Trading212CashTransaction>("transactions", static item => $"transaction:{item.Reference}", known, token);
         var positions = await client.ListPositions(token);
 
         return new Trading212Read(
@@ -213,9 +214,10 @@ internal sealed class Trading212DownloadService(
     }
 
     /// <summary>
-    /// A history from the newest until a page holds only stored items.
+    /// A history from the newest until a page holds stored items and no others; an item without a key is left out and
+    /// does not end the reading.
     /// </summary>
-    private async Task<List<Trading212Item<T>>> ReadHistory<T>(string kind, Func<T, bool> isKnown, CancellationToken token)
+    private async Task<List<Trading212Item<T>>> ReadHistory<T>(string kind, Func<T, string?> key, HashSet<string> known, CancellationToken token)
     {
         var items = new List<Trading212Item<T>>();
         var visited = new HashSet<string>(StringComparer.Ordinal);
@@ -227,12 +229,24 @@ internal sealed class Trading212DownloadService(
                 throw new FormatException($"The {kind} history pages on without end.");
 
             var page = await client.GetHistoryPage(kind, next, token);
-            var pageItems = page.Items.Select(static element => new Trading212Item<T>(Deserialize<T>(element), element.GetRawText())).ToList();
+            var anyKeyed = false;
+            var anyNew = false;
 
-            foreach (var item in pageItems)
-                items.Add(item with { Known = isKnown(item.Value) });
+            foreach (var element in page.Items)
+            {
+                var value = Deserialize<T>(element);
 
-            if (items.TakeLast(pageItems.Count).All(static item => item.Known))
+                if (key(value) is not { } itemKey)
+                    continue;
+
+                var isKnown = known.Contains(itemKey);
+
+                anyKeyed = true;
+                anyNew |= !isKnown;
+                items.Add(new Trading212Item<T>(value, element.GetRawText()) { Known = isKnown });
+            }
+
+            if (anyKeyed && !anyNew)
                 break;
 
             next = page.NextPagePath;
