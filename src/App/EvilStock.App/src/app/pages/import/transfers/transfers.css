@@ -1,0 +1,23 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.tabs {
+  display: none;
+}
+
+@media (max-width: 40rem) {
+  :host {
+    gap: var(--space-4);
+  }
+
+  .tabs {
+    display: flex;
+  }
+
+  .hidden {
+    display: none;
+  }
+}

@@ -9,10 +9,8 @@ import type {
   InvestmentTagItem,
   TagItem,
   AccountItem,
-  ExchangeCandidateItem,
   InvestmentHistoryItem,
   InvestmentPortfolioItem,
-  OpenTransferItem,
 } from '../../api/generated/model';
 import { LineChart } from '../../ui/line-chart/line-chart';
 import type { DayRange } from '../../ui/line-chart/range';
@@ -51,27 +49,6 @@ const classic: AccountItem = {
 
 const today = pragueDay(new Date());
 
-/** Matches a transfer described in words across the spans that the private mode blurs. */
-function transferText(text: string) {
-  return (_: string, element: Element | null) =>
-    element?.localName === 'app-transfer-text' && element.textContent.replace(/\s+/g, ' ').trim() === text;
-}
-
-function transferOut(symbol: string, exchangeCandidates: ExchangeCandidateItem[]): OpenTransferItem {
-  return {
-    transactionId: '0193a000-0000-7000-8000-000000000301',
-    day: '2025-03-14',
-    portfolio: 'Akciové',
-    kind: 'TransferOut',
-    symbol,
-    quantity: 2.5,
-    value: 1250,
-    explorerUrl: null,
-    counterparty: null,
-    exchangeCandidates,
-  };
-}
-
 function portfolio(name: string, dataAsOf: string | null): InvestmentPortfolioItem {
   return {
     portfolioId: name,
@@ -106,8 +83,7 @@ function history(changes: Partial<InvestmentHistoryItem> = {}): InvestmentHistor
     portfolios: [portfolio('Akciové', today)],
     tags: [],
     assetsWithoutPrice: [],
-    unpairedTransfers: [],
-    confirmedTransfers: [],
+    unpairedTransfers: 0,
     pricesAsOf: null,
     ...changes,
   };
@@ -466,82 +442,12 @@ describe('Overview', () => {
     expect(await screen.findByText(/Právě běží jiné stažení/)).toBeTruthy();
   });
 
-  it('lists the unpaired transfers with their quantity, value and transaction on showing them', async () => {
+  it('points the unpaired transfers to Přesuny', async () => {
     await setup();
-    const explorerUrl = 'https://mempool.space/tx/ab12';
-    await respondHistory(
-      history({ unpairedTransfers: [{ ...transferOut('BTC', []), quantity: 0.00258111, explorerUrl }] }),
-    );
+    await respondHistory(history({ unpairedTransfers: 3 }));
 
-    await userEvent.setup().click(await screen.findByRole('button', { name: 'Zobrazit' }));
-
-    expect(screen.getByText(transferText('14. 3. 2025 · Akciové · odchod 0,00258111 BTC · 1 250 Kč'))).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Transakce' })).toHaveProperty('href', explorerUrl);
-  });
-
-  it('confirms an unpaired transfer in as a deposit and reloads the history', async () => {
-    await setup();
-    const transferIn = { ...transferOut('BTC', []), kind: 'TransferIn' as const, portfolio: 'BTC' };
-    await respondHistory(history({ unpairedTransfers: [transferIn] }));
-    const user = userEvent.setup();
-
-    await user.click(await screen.findByRole('button', { name: 'Zobrazit' }));
-    await user.click(screen.getByRole('button', { name: 'Je to vklad' }));
-    const http = TestBed.inject(HttpTestingController);
-    const request = await waitFor(() =>
-      http.expectOne({ method: 'PUT', url: `/api/transactions/${transferIn.transactionId}/confirmation` }),
-    );
-    request.flush(null, { status: 204, statusText: 'No Content' });
-    await respondHistory(history({ confirmedTransfers: [{ ...transferIn, exchangedFor: null }] }));
-
-    expect(await screen.findByText('1 potvrzený přesun.')).toBeTruthy();
-  });
-
-  it('pairs a transfer out with the chosen arrival of another coin as an exchange', async () => {
-    await setup();
-    const candidate = {
-      transactionId: '0193a000-0000-7000-8000-000000000302',
-      day: '2025-03-15',
-      portfolio: 'BNB',
-      symbol: 'BNB',
-    };
-    const sent = transferOut('XRP', [candidate]);
-    await respondHistory(history({ unpairedTransfers: [sent] }));
-    const user = userEvent.setup();
-
-    await user.click(await screen.findByRole('button', { name: 'Zobrazit' }));
-    await user.click(screen.getByRole('button', { name: 'Je to výměna' }));
-    await user.click(screen.getByRole('button', { name: 'BNB · 15. 3. 2025' }));
-    const http = TestBed.inject(HttpTestingController);
-    const request = await waitFor(() =>
-      http.expectOne({ method: 'PUT', url: `/api/transactions/${sent.transactionId}/exchange` }),
-    );
-
-    expect(request.request.body).toEqual({ transferInId: candidate.transactionId });
-  });
-
-  it('takes back a confirmed exchange and says so when it fails', async () => {
-    await setup();
-    const exchanged = { ...transferOut('XRP', []), value: null, exchangedFor: 'BNB' };
-    await respondHistory(history({ confirmedTransfers: [exchanged] }));
-    const user = userEvent.setup();
-
-    const confirmed = await screen.findByRole('region', { name: 'Potvrzené přesuny' });
-    await user.click(within(confirmed).getByRole('button', { name: 'Zobrazit' }));
-    expect(
-      within(confirmed).getByText(transferText('14. 3. 2025 · Akciové · odchod 2,5 XRP · výměna za BNB')),
-    ).toBeTruthy();
-    await user.click(within(confirmed).getByRole('button', { name: 'Vrátit' }));
-    const http = TestBed.inject(HttpTestingController);
-    const request = await waitFor(() =>
-      http.expectOne({ method: 'DELETE', url: `/api/transactions/${exchanged.transactionId}/confirmation` }),
-    );
-    request.flush(null, { status: 500, statusText: 'Server Error' });
-
-    expect(await within(confirmed).findByRole('alert')).toHaveProperty(
-      'textContent',
-      'Potvrzení se nepodařilo vrátit. Zkuste to znovu.',
-    );
+    expect(await screen.findByText('3 nespárované přesuny.')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Do Přesunů' }).getAttribute('href')).toBe('/import/transfers');
   });
 
   it('dates the value by the chosen day before today', async () => {

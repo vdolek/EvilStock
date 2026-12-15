@@ -28,6 +28,14 @@
         </a>
       </li>
     }
+    <li>
+      <a [routerLink]="transfersPage.link" routerLinkActive="active" ariaCurrentWhenActive="page"
+        ><app-icon [name]="transfersPage.icon" />{{ transfersPage.label }}
+        @if (statuses.unpairedTransfers(); as count) {
+          <span class="count" [attr.aria-label]="count + ' nespárovaných'">{{ count }}</span>
+        }
+      </a>
+    </li>
   </ul>
   <h2 class="group" id="panel-settings">Nastavení</h2>
   <ul aria-labelledby="panel-settings">

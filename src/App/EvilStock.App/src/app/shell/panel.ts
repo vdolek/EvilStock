@@ -8,7 +8,7 @@ import { PrivateMode } from '../ui/private/private-mode';
 import { Switch } from '../ui/switch/switch';
 import { SourceState, stateLabels } from '../pages/import/source-state';
 import { SourceStatuses } from '../pages/import/source-statuses';
-import { importPages, settingsPages } from './navigation';
+import { importPages, settingsPages, transfersPage } from './navigation';
 
 /** The desktop side panel: logo, navigation, the private mode, the signed-in user and the sign-out. */
 @Component({
@@ -29,4 +29,5 @@ export class Panel {
 
   protected readonly importPages = importPages;
   protected readonly settingsPages = settingsPages;
+  protected readonly transfersPage = transfersPage;
 }

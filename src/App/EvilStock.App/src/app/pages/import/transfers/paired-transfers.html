@@ -1,0 +1,86 @@
+<app-card
+  heading="Spárované automaticky"
+  icon="link"
+  subtitle="Aplikace je spojila sama, nebo k příchodu našla nákup z AnyCoinu. Jen k nahlédnutí."
+  [flush]="true"
+>
+  @if (total() !== undefined) {
+    <span cardActions class="count">{{ countText(total() ?? 0) }}</span>
+  }
+
+  @if (loadFailed()) {
+    <app-alert class="problem" tone="error">
+      Spárované přesuny se nepodařilo načíst.
+      <button appButton type="button" icon="refresh" variant="ghost" [small]="true" (click)="reload()">
+        Zkusit znovu
+      </button>
+    </app-alert>
+  } @else if (result(); as result) {
+    @if (result.items.length === 0) {
+      <app-empty-state icon="link" text="Zatím žádný přesun aplikace nespárovala." />
+    } @else {
+      <table appDataList aria-label="Spárované přesuny">
+        <thead>
+          <tr>
+            <th scope="col">Den</th>
+            <th scope="col">Odkud a kam</th>
+            <th scope="col" class="end">Množství</th>
+            <th scope="col" class="end">Hodnota dne</th>
+            <th scope="col">Transakce</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (transfer of result.items; track transfer.transactionId) {
+            <tr>
+              <td class="day numeric">{{ formatDay(transfer.day) }}</td>
+              <th scope="row" class="side">
+                <span class="route">
+                  <span class="side">
+                    <span>{{ fromName(transfer) }}</span>
+                    @if (transfer.paid !== null && transfer.paid !== undefined) {
+                      <span class="paid"
+                        >AnyCoin · zaplaceno <span appPrivate>{{ formatMoney(transfer.paid) }}</span></span
+                      >
+                    } @else {
+                      <span class="place">{{ placeOf(transfer.from) }}</span>
+                    }
+                  </span>
+                  <app-icon name="arrow-right" />
+                  <span class="side">
+                    <span [id]="'paired-' + transfer.transactionId">{{ transfer.to.portfolio }}</span>
+                    <span class="place">{{ placeOf(transfer.to) }}</span>
+                  </span>
+                </span>
+              </th>
+              <td class="amount end numeric">
+                <span appPrivate>{{ formatAmount(transfer.quantity, transfer.symbol) }}</span>
+              </td>
+              <td class="amount end numeric" data-label="Hodnota dne">
+                <span appPrivate>{{ formatValue(transfer.value) }}</span>
+              </td>
+              <td class="link">
+                @if (transfer.explorerUrl; as explorerUrl) {
+                  <a
+                    appButton
+                    variant="ghost"
+                    icon="external-link"
+                    [iconOnly]="true"
+                    [small]="true"
+                    [href]="explorerUrl"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Transakce"
+                    [attr.aria-describedby]="'paired-' + transfer.transactionId"
+                  ></a>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      <app-pager [total]="result.total" [(page)]="page" [(pageSize)]="pageSize" />
+    }
+  } @else {
+    <app-spinner text="Načítám spárované přesuny…" [block]="true" />
+  }
+</app-card>

@@ -95,6 +95,11 @@ export class Import {
     return next?.status.nextDownload ? { time: moment(next.status.nextDownload), source: next.link.label } : undefined;
   });
 
+  protected readonly unpairedTransfers = computed(() => {
+    const count = this.sources.unpairedTransfers();
+    return count === undefined ? '–' : formatCount(count);
+  });
+
   protected readonly downloading = signal<ImportPage | 'all' | undefined>(undefined);
   protected readonly downloadFailed = signal(false);
 

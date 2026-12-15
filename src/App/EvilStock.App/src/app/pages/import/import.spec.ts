@@ -31,6 +31,7 @@ const statuses: SourceStatusItem[] = [
 async function setup() {
   await render(Import, { providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])] });
   await respond('GET', '/api/source-statuses', statuses);
+  await respond('GET', '/api/transfers/unpaired?page=1&pageSize=1', { items: [], total: 0 });
 }
 
 describe('Import', () => {
