@@ -56,9 +56,17 @@ test('a range chosen by two clicks in the calendar goes into the address', async
   const panel = page.getByRole('dialog', { name: 'Vlastní období' });
   await expect(panel).toBeVisible();
   await expect(panel.getByRole('button', { name: 'Další měsíc' })).toBeDisabled();
-  if (isMobile) await panel.getByRole('button', { name: 'Předchozí měsíc' }).click();
+  if (isMobile) {
+    await panel.getByRole('button', { name: 'Předchozí měsíc' }).click();
+    await panel.getByRole('button', { name: start.name, exact: true }).click();
+    await panel.getByRole('button', { name: start.name, exact: true }).click();
+    await expect(panel.getByRole('button', { name: 'Použít' })).toBeEnabled();
+  }
   await panel.getByRole('button', { name: start.name, exact: true }).click();
-  if (isMobile) await panel.getByRole('button', { name: 'Další měsíc' }).click();
+  if (isMobile) {
+    await expect(panel.getByRole('button', { name: 'Použít' }), 'a started range drops the one chosen').toBeDisabled();
+    await panel.getByRole('button', { name: 'Další měsíc' }).click();
+  }
   await panel.getByRole('button', { name: end.name, exact: true }).click();
   if (isMobile) await panel.getByRole('button', { name: 'Použít' }).click();
   await expect(panel).toBeHidden();

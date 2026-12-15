@@ -51,7 +51,15 @@
 </span>
 <app-calendar-layer #layer [anchor]="host" [opener]="opener" [label]="label()" [panelId]="panelId" [(open)]="open">
   @if (open()) {
-    <app-calendar mode="range" [from]="from()" [to]="to()" [min]="min()" [max]="max()" (rangeChange)="chosen($event)" />
+    <app-calendar
+      mode="range"
+      [from]="from()"
+      [to]="to()"
+      [min]="min()"
+      [max]="max()"
+      (rangeChange)="chosen($event)"
+      (rangeStart)="draft.set(undefined)"
+    />
     <div #actions class="actions">
       <button appButton type="button" icon="x" (click)="apply(undefined)">Zrušit</button>
       <button appButton type="button" variant="primary" icon="check" [disabled]="!draft()" (click)="apply(draft())">

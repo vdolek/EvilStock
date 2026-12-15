@@ -52,7 +52,7 @@ export class DateRangeInput {
   protected readonly fromText = dayText(this.from);
   protected readonly toText = dayText(this.to);
   protected readonly open = signal(false);
-  /** The range chosen on a phone, until Použít applies it. */
+  /** The range chosen on a phone, until Použít applies it; a new first click drops it. */
   protected readonly draft = signal<DayRange | undefined>(undefined);
   private readonly actions = viewChild<ElementRef<HTMLElement>>('actions');
 

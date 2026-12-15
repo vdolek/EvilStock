@@ -38,6 +38,8 @@ export class Calendar {
   readonly max = input<string>();
   readonly valueChange = output<string>();
   readonly rangeChange = output<DayRange>();
+  /** The first day of a range, clicked while the last one is awaited. */
+  readonly rangeStart = output<string>();
 
   protected readonly today = pragueDay(new Date());
   // A value or a limit that is no real day, such as one from the address, counts as unset.
@@ -130,7 +132,9 @@ export class Calendar {
   }
 
   protected startRange(event: Event): void {
-    this.start.set(eventDay(event));
+    const day = eventDay(event);
+    this.start.set(day);
+    if (day) this.rangeStart.emit(day);
   }
 
   private moved(months: number): string {
