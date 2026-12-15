@@ -46,17 +46,22 @@ describe('monthsBetween', () => {
 
 describe('pageAfterFocus', () => {
   it('keeps the page while the day is in either month', () => {
-    expect(pageAfterFocus('2026-11-01', '2026-11-30')).toBe('2026-11-01');
-    expect(pageAfterFocus('2026-11-01', '2026-12-31')).toBe('2026-11-01');
+    expect(pageAfterFocus('2026-11-01', '2026-11-30', 2)).toBe('2026-11-01');
+    expect(pageAfterFocus('2026-11-01', '2026-12-31', 2)).toBe('2026-11-01');
   });
 
   it('moves by one month to a day just beyond either month', () => {
-    expect(pageAfterFocus('2026-11-01', '2026-10-31')).toBe('2026-10-01');
-    expect(pageAfterFocus('2026-11-01', '2027-01-01')).toBe('2026-12-01');
+    expect(pageAfterFocus('2026-11-01', '2026-10-31', 2)).toBe('2026-10-01');
+    expect(pageAfterFocus('2026-11-01', '2027-01-01', 2)).toBe('2026-12-01');
   });
 
   it('moves by whole pairs of months to a farther day', () => {
-    expect(pageAfterFocus('2026-11-01', '2027-12-05')).toBe('2027-11-01');
-    expect(pageAfterFocus('2026-11-01', '2025-11-05')).toBe('2025-11-01');
+    expect(pageAfterFocus('2026-11-01', '2027-12-05', 2)).toBe('2027-11-01');
+    expect(pageAfterFocus('2026-11-01', '2025-11-05', 2)).toBe('2025-11-01');
+  });
+
+  it('follows the day with one month shown', () => {
+    expect(pageAfterFocus('2026-11-01', '2026-12-01', 1)).toBe('2026-12-01');
+    expect(pageAfterFocus('2026-11-01', '2027-03-05', 1)).toBe('2027-03-01');
   });
 });

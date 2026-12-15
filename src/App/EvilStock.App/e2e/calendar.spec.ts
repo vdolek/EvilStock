@@ -74,6 +74,10 @@ test('a range chosen by two clicks in the calendar goes into the address', async
   await expect(page).toHaveURL(new RegExp(`from=${start.day}(&to=${end.day})?$`));
 
   await opener.click();
+  await expect(
+    panel.locator('calendar-month').locator('button[tabindex="0"]'),
+    'the day that Tab reaches lies in a month shown',
+  ).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(panel).toBeHidden();
   await expect(opener).toBeFocused();

@@ -49,12 +49,12 @@ export function monthsBetween(from: string, to: string): number {
 }
 
 /**
- * The first of two months shown once the keyboard is on `day`, as cally pages one month at a time: a day beyond either
- * month moves by one month, a farther day by whole pairs of months.
+ * The first of `months` months shown once the keyboard is on `day`, as cally pages one month at a time: a day just
+ * beyond the months shown moves by one month, a farther day by whole runs of `months` months.
  */
-export function pageAfterFocus(page: string, day: string): string {
+export function pageAfterFocus(page: string, day: string, months: number): string {
   const offset = monthsBetween(page, day);
-  if (offset === 0 || offset === 1) return page;
-  if (offset === -1 || offset === 2) return addMonths(page, Math.sign(offset));
-  return addMonths(page, Math.floor(offset / 2) * 2);
+  if (offset >= 0 && offset < months) return page;
+  if (offset === -1 || offset === months) return addMonths(page, Math.sign(offset));
+  return addMonths(page, Math.floor(offset / months) * months);
 }

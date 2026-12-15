@@ -1,4 +1,4 @@
-/* The range mode: two months on a desktop, one on a phone, and the band of the days chosen. */
+/* The range mode: one or two months and the band of the days chosen. */
 
 calendar-range::part(months) {
   display: flex;
@@ -66,22 +66,23 @@ calendar-month::part(range-inner day-7) {
   min-height: var(--control-height-small);
 }
 
+/* One month stands under all four arrows. */
+:host(.single) .months {
+  display: flex;
+  align-items: center;
+  min-height: var(--calendar-arrow-size);
+}
+
+:host(.single) .month {
+  display: contents;
+}
+
+:host(.single) .second .heading,
+:host(.single) .spacer {
+  display: none;
+}
+
 @media (max-width: 40rem) {
-  /* A phone shows the second month alone, under all four arrows. */
-  .months,
-  .month {
-    display: contents;
-  }
-
-  :host(.range) header {
-    display: flex;
-    align-items: center;
-    min-height: var(--calendar-arrow-size);
-  }
-
-  .first .heading,
-  .spacer,
-  calendar-range calendar-month:first-child,
   .hint {
     display: none;
   }

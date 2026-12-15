@@ -1,4 +1,4 @@
-import { Component, ElementRef, inject, input, linkedSignal, output, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, inject, input, linkedSignal, output, signal } from '@angular/core';
 import { Button } from '../button/button';
 import { Calendar } from '../calendar/calendar';
 import { DayRange } from '../calendar/day';
@@ -33,6 +33,7 @@ function dayText(value: () => string) {
     '[attr.aria-label]': 'label()',
     '[class.open]': 'open()',
     '[class.invalid]': '!!error()',
+    '(window:resize)': 'readMonths()',
   },
 })
 export class DateRangeInput {
@@ -52,9 +53,10 @@ export class DateRangeInput {
   protected readonly fromText = dayText(this.from);
   protected readonly toText = dayText(this.to);
   protected readonly open = signal(false);
+  /** The months of the calendar as the stylesheet sets them: one on a phone, which applies a range on Použít. */
+  protected readonly months = signal<1 | 2>(2);
   /** The range chosen on a phone, until Použít applies it; a new first click drops it. */
   protected readonly draft = signal<DayRange | undefined>(undefined);
-  private readonly actions = viewChild<ElementRef<HTMLElement>>('actions');
 
   protected typedFrom(text: string): void {
     const day = parseDay(text);
@@ -68,10 +70,19 @@ export class DateRangeInput {
     this.rangeChange.emit({ from: this.from(), to: day ?? '' });
   }
 
+  protected toggle(layer: CalendarLayer): void {
+    this.draft.set(undefined);
+    this.readMonths();
+    layer.toggle();
+  }
+
+  protected readMonths(): void {
+    this.months.set(getComputedStyle(this.host).getPropertyValue('--date-range-months').trim() === '1' ? 1 : 2);
+  }
+
   /** A range clicked applies at once unless the calendar has its own Použít, as on a phone. */
   protected chosen(range: DayRange): void {
-    const actions = this.actions()?.nativeElement;
-    if (actions && getComputedStyle(actions).display !== 'none') {
+    if (this.months() === 1) {
       this.draft.set(range);
       return;
     }

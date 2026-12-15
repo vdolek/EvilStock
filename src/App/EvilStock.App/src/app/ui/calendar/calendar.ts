@@ -18,7 +18,8 @@ function eventDay(event: Event): string | undefined {
 /**
  * A month of days from Monday, with today marked, that chooses a day between `min` and `max`; days go in and out in
  * the API's form, `2026-12-08`. The arrows move by a month and by a year; the keyboard moves as cally's grid does. In
- * the `range` mode it shows two months, one on a phone, and chooses a range by two clicks.
+ * the `range` mode it shows `months` months, the last one holding the end of the range, and chooses a range by two
+ * clicks.
  */
 @Component({
   selector: 'app-calendar',
@@ -26,7 +27,7 @@ function eventDay(event: Event): string | undefined {
   templateUrl: './calendar.html',
   styleUrls: ['./calendar.css', './calendar-range.css'],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
-  host: { '[class.range]': "mode() === 'range'" },
+  host: { '[class.range]': "mode() === 'range'", '[class.single]': 'months() === 1' },
 })
 export class Calendar {
   readonly mode = input<'day' | 'range'>('day');
@@ -34,6 +35,7 @@ export class Calendar {
   /** The range of the `range` mode. */
   readonly from = input('');
   readonly to = input('');
+  readonly months = input<1 | 2>(2);
   readonly min = input<string>();
   readonly max = input<string>();
   readonly valueChange = output<string>();
@@ -65,11 +67,11 @@ export class Calendar {
   /** The first day clicked, while the last one is awaited. */
   protected readonly start = signal<string | undefined>(undefined);
   /**
-   * The first of the two months cally is drawn from, the one before the end of the range; each arrow draws cally anew,
+   * The first month cally is drawn from, so that the last one holds the end of the range; each arrow draws cally anew,
    * as a new object even for the same month, which the keyboard may have paged away from.
    */
   protected readonly drawn = linkedSignal(() => ({
-    page: this.clampPage(monthOf(addMonths(realDay(this.to()) ?? this.today, -1))),
+    page: this.clampPage(monthOf(addMonths(realDay(this.to()) ?? this.today, 1 - this.months()))),
   }));
   /** The first month shown, which the keyboard moves inside cally. */
   protected readonly page = linkedSignal(() => this.drawn().page);
@@ -111,7 +113,7 @@ export class Calendar {
     if (!day) return;
     if (this.mode() === 'range') {
       this.rangeFocused.set(day);
-      this.page.set(pageAfterFocus(this.page(), day));
+      this.page.set(pageAfterFocus(this.page(), day, this.months()));
       return;
     }
     this.focused.set(day);
@@ -141,11 +143,11 @@ export class Calendar {
     return clampDay(addMonths(this.focused(), months), this.minDay(), this.maxDay());
   }
 
-  /** `page` moved so that both its months lie inside the limits, the first one before all. */
+  /** `page` moved so that all its months lie inside the limits, the first one before all. */
   private clampPage(page: string): string {
     const max = this.maxDay();
     const min = this.minDay();
-    const last = max ? addMonths(monthOf(max), -1) : undefined;
+    const last = max ? addMonths(monthOf(max), 1 - this.months()) : undefined;
     return clampDay(page, min && monthOf(min), last);
   }
 

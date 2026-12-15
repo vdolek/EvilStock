@@ -1,6 +1,7 @@
 :host {
   position: relative;
   display: flex;
+  --date-range-months: 2;
 }
 
 .frame {
@@ -105,6 +106,10 @@ input[aria-invalid='true'] {
 }
 
 @media (max-width: 40rem) {
+  :host {
+    --date-range-months: 1;
+  }
+
   .frame,
   .frame:focus-within,
   :host(.open) .frame,

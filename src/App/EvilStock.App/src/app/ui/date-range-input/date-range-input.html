@@ -41,7 +41,7 @@
     [attr.aria-expanded]="open()"
     [attr.aria-controls]="open() ? panelId : null"
     aria-label="Vybrat období v kalendáři"
-    (click)="draft.set(undefined); layer.toggle()"
+    (click)="toggle(layer)"
   ></button>
 </div>
 <span class="error" [id]="errorId" aria-live="polite">
@@ -53,6 +53,7 @@
   @if (open()) {
     <app-calendar
       mode="range"
+      [months]="months()"
       [from]="from()"
       [to]="to()"
       [min]="min()"
@@ -60,7 +61,7 @@
       (rangeChange)="chosen($event)"
       (rangeStart)="draft.set(undefined)"
     />
-    <div #actions class="actions">
+    <div class="actions">
       <button appButton type="button" icon="x" (click)="apply(undefined)">Zrušit</button>
       <button appButton type="button" variant="primary" icon="check" [disabled]="!draft()" (click)="apply(draft())">
         Použít

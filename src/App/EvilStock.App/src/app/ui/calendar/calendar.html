@@ -76,7 +76,7 @@
       locale="cs-CZ"
       first-day-of-week="1"
       format-weekday="short"
-      months="2"
+      [months]="months()"
       page-by="single"
       [value]="rangeValue()"
       [tentative]="start() ?? ''"
@@ -89,7 +89,9 @@
       (change)="choose($event)"
     >
       <calendar-month></calendar-month>
-      <calendar-month offset="1"></calendar-month>
+      @if (months() === 2) {
+        <calendar-month offset="1"></calendar-month>
+      }
     </calendar-range>
   }
   <footer>
