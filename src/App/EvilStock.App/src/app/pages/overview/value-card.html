@@ -45,15 +45,12 @@
         <app-trend [value]="period.timeWeightedReturn" [text]="formatPercent(period.timeWeightedReturn)" />
       </span>
     }
-    @case ('profit') {
-      <span>zisk<span class="dot" aria-hidden="true">·</span></span>
-    }
-    @case ('return') {
-      <span>časově vážený výnos<span class="dot" aria-hidden="true">·</span></span>
-    }
   }
-  <span class="range"
-    >{{ title() }}<span class="dot" aria-hidden="true">·</span
+  <span class="range">
+    @if (viewName(); as name) {
+      {{ name }}<span class="dot" aria-hidden="true">·</span>
+    }
+    {{ title() }}<span class="dot" aria-hidden="true">·</span
     ><span class="days numeric">{{ formatDay(period.from) }} – {{ formatDay(period.to) }}</span></span
   >
   @if (back(); as back) {

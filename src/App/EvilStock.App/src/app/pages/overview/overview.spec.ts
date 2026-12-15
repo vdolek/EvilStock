@@ -451,7 +451,7 @@ describe('Overview', () => {
     expect(lines().map((line) => line.textContent.trim())).toEqual(['Zisk: 10000 25000']);
     expect(within(screen.getByRole('region', { name: 'Vývoj' })).getByText('+25 000 Kč')).toBeTruthy();
 
-    await user.click(screen.getByRole('button', { name: 'Výnos %' }));
+    await user.click(screen.getByRole('button', { name: 'Výnos' }));
 
     await waitFor(() => {
       expect(TestBed.inject(Router).url).toBe('/?chart=return');

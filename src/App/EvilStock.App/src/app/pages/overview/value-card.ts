@@ -40,8 +40,14 @@ const backLabels: Record<Period, string> = {
 const viewOptions: readonly SegmentedOption<ChartView>[] = [
   { value: 'value', label: 'Hodnota', icon: 'chart-area-line', tone: 'value' },
   { value: 'profit', label: 'Zisk', icon: 'coins', tone: 'profit' },
-  { value: 'return', label: 'Výnos %', icon: 'percentage', tone: 'return' },
+  { value: 'return', label: 'Výnos', icon: 'percentage', tone: 'return' },
 ];
+
+const viewNames: Record<ChartView, string | undefined> = {
+  value: undefined,
+  profit: 'zisk',
+  return: 'časově vážený výnos',
+};
 
 const chartLabels: Record<ChartView, string> = {
   value: 'Graf hodnoty a investované částky',
@@ -131,6 +137,8 @@ export class ValueCard {
   protected readonly chartLabel = computed(() => `${chartLabels[this.view()]} ${this.periodName()}`);
   protected readonly formatAxis = computed(() => (this.view() === 'return' ? formatAxisPercent : formatCompact));
   protected readonly title = computed(() => periodTitles[this.period()]);
+  /** What the number above the chart is, where the view is not the value. */
+  protected readonly viewName = computed(() => viewNames[this.view()]);
   protected readonly viewOptions = viewOptions;
   protected readonly backLabels = backLabels;
 
