@@ -28,9 +28,9 @@ public class Trading212DownloadsController : ControllerBase
     [HttpPost("")]
     [ProducesResponseType(StatusCodes.Status202Accepted)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
-    public ActionResult CreateTrading212Download([FromServices] ITrading212DownloadService downloads)
+    public async Task<ActionResult> CreateTrading212Download([FromServices] ITrading212DownloadService downloads, CancellationToken token)
     {
-        return downloads.RequestTrading212Download() switch
+        return await downloads.RequestTrading212Download(token) switch
         {
             Trading212DownloadRequestOutcome.Requested => this.Accepted(),
             Trading212DownloadRequestOutcome.NotConfigured => this.Problem(statusCode: StatusCodes.Status409Conflict, title: "The Trading 212 key is not set"),

@@ -181,7 +181,7 @@ internal sealed class WalletDownloadService(
                 continue;
             }
 
-            if (reader.MissingSetting is { } setting)
+            if (await reader.FindMissingSetting(token) is { } setting)
             {
                 unread.Unconfigured.Add(new UnconfiguredNetwork(network.Key, setting));
 

@@ -9,7 +9,7 @@
   } @else if (state.hasValue()) {
     @if (!state.value().configured) {
       <app-alert tone="info" iconName="key">
-        Klíč k API Trading 212 není nastaven. Nastavuje se v nasazení aplikace.
+        Klíč k API Trading 212 není nastaven. <a routerLink="/settings/connections">Nastavit v Připojení</a>
       </app-alert>
     } @else {
       <div class="last">
@@ -59,7 +59,9 @@
         </button>
         @switch (outcome()) {
           @case ('not-configured') {
-            <app-alert tone="info">Klíč k API Trading 212 není nastaven.</app-alert>
+            <app-alert tone="info">
+              Klíč k API Trading 212 není nastaven. <a routerLink="/settings/connections">Nastavit v Připojení</a>
+            </app-alert>
           }
           @case ('failed') {
             <app-alert tone="error">Stažení se nepodařilo spustit. Zkuste to znovu.</app-alert>

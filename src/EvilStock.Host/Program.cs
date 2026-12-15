@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Threading.RateLimiting;
 using EvilBrains.EvilStock.Api;
 using EvilBrains.EvilStock.Api.Auth;
+using EvilBrains.EvilStock.Api.Controllers;
 using EvilBrains.EvilStock.Api.HealthChecks;
 using EvilBrains.EvilStock.Business;
 using EvilBrains.EvilStock.Business.Auth;
@@ -76,8 +77,10 @@ builder.Services
 var loginWindow = new FixedWindowRateLimiterOptions { PermitLimit = 5, Window = TimeSpan.FromMinutes(1) };
 var refreshWindow = new FixedWindowRateLimiterOptions { PermitLimit = 60, Window = TimeSpan.FromMinutes(1) };
 var authWindow = new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1) };
+// A save or check of a source key calls the source.
+var sourceKeyWindow = new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1) };
 
-// Only the /api/auth calls a caller can make expensive; nothing else, probes included.
+// Only the /api/auth calls and the writes of source keys; nothing else, probes included.
 builder.Services.AddRateLimiter(
     options =>
     {
@@ -102,6 +105,9 @@ builder.Services.AddRateLimiter(
 
                 if (path.StartsWithSegments(AuthRoutes.Path, StringComparison.OrdinalIgnoreCase))
                     return RateLimitPartition.GetFixedWindowLimiter("auth|" + address, _ => authWindow);
+
+                if (!HttpMethods.IsGet(context.Request.Method) && path.StartsWithSegments("/" + SourceKeysController.Path, StringComparison.OrdinalIgnoreCase))
+                    return RateLimitPartition.GetFixedWindowLimiter("source-keys|" + address, _ => sourceKeyWindow);
 
                 return RateLimitPartition.GetNoLimiter("unlimited");
             });

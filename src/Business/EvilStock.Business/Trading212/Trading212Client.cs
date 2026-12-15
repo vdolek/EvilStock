@@ -1,15 +1,20 @@
 using System.Collections.Concurrent;
 using System.Net;
+using System.Net.Http.Headers;
+using System.Text;
 using System.Text.Json;
 using EvilBrains.EvilStock.Business.Prices;
+using EvilBrains.EvilStock.Business.SourceKeys;
+using EvilBrains.EvilStock.Domain.SourceKeys;
 using EvilBrains.EvilStock.Domain.Trading212;
 
 namespace EvilBrains.EvilStock.Business.Trading212;
 
 /// <summary>
-/// Waits out the limit of each call: before a call whose last answer used the limit up, and once on an answer 429.
+/// Waits out the limit of each call: before a call whose last answer used the limit up, and once on an answer 429. Every
+/// call carries the saved key.
 /// </summary>
-internal sealed class Trading212Client(HttpClient http, TimeProvider clock) : ITrading212Client
+internal sealed class Trading212Client(HttpClient http, ISourceKeyStore keys, TimeProvider clock) : ITrading212Client
 {
     private const string HistoryPath = "/api/v0/equity/history/";
 
@@ -19,6 +24,24 @@ internal sealed class Trading212Client(HttpClient http, TimeProvider clock) : IT
     private static readonly TimeSpan MaxWait = TimeSpan.FromMinutes(2);
 
     private readonly ConcurrentDictionary<string, DateTimeOffset> resets = new(StringComparer.Ordinal);
+
+    private AuthenticationHeaderValue? authorization;
+
+    public async Task<bool> CheckKey(SourceSecret secret, CancellationToken token)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, new Uri("api/v0/equity/account/summary", UriKind.Relative));
+
+        request.Headers.Authorization = Authorization(secret);
+
+        using var response = await http.SendAsync(request, token);
+
+        if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
+            return false;
+
+        response.EnsureSuccessStatusCode();
+
+        return true;
+    }
 
     public async Task<Trading212Summary> GetSummary(CancellationToken token)
     {
@@ -74,7 +97,11 @@ internal sealed class Trading212Client(HttpClient http, TimeProvider clock) : IT
             if (this.resets.TryGetValue(limit, out var reset))
                 await this.WaitUntil(reset, token);
 
-            using var response = await http.GetAsync(uri, token);
+            using var request = new HttpRequestMessage(HttpMethod.Get, uri);
+
+            request.Headers.Authorization = await this.SavedAuthorization(token);
+
+            using var response = await http.SendAsync(request, token);
 
             this.RecordLimit(limit, response);
 
@@ -110,6 +137,23 @@ internal sealed class Trading212Client(HttpClient http, TimeProvider clock) : IT
 
         if (wait > TimeSpan.Zero)
             await Task.Delay(wait, clock, token);
+    }
+
+    private static AuthenticationHeaderValue Authorization(SourceSecret secret)
+    {
+        return new AuthenticationHeaderValue("Basic", Convert.ToBase64String(Encoding.UTF8.GetBytes($"{secret.ApiKey}:{secret.ApiSecret}")));
+    }
+
+    private async Task<AuthenticationHeaderValue> SavedAuthorization(CancellationToken token)
+    {
+        if (this.authorization is null)
+        {
+            var secret = await keys.FindSourceSecret(KeySource.Trading212, token) ?? throw new InvalidOperationException("The Trading 212 key is not set.");
+
+            this.authorization = Authorization(secret);
+        }
+
+        return this.authorization;
     }
 
     private static long? Header(HttpResponseMessage response, string name)

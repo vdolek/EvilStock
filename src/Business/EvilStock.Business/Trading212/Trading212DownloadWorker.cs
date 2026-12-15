@@ -22,9 +22,6 @@ internal sealed class Trading212DownloadWorker(
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        if (!options.Value.Configured)
-            return;
-
         var requested = await signal.Wait(StartDelay, clock, stoppingToken);
 
         while (!stoppingToken.IsCancellationRequested)

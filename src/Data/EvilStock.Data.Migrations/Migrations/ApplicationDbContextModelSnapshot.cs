@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261215122959_Trading212CashRecords";
+    public override string LastMigrationId => "20261215125048_SourceKeys";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -375,6 +375,28 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("UserId");
 
                 b.ToTable("RefreshTokens");
+            });
+
+        modelBuilder.Entity("EvilBrains.EvilStock.Data.Entities.SourceKey", b =>
+            {
+                b.Property<int>("Source")
+                    .HasColumnType("integer");
+
+                b.Property<string>("Hint")
+                    .IsRequired()
+                    .HasMaxLength(3)
+                    .HasColumnType("character varying(3)");
+
+                b.Property<DateTime>("Saved")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<byte[]>("Secret")
+                    .IsRequired()
+                    .HasColumnType("bytea");
+
+                b.HasKey("Source");
+
+                b.ToTable("SourceKeys");
             });
 
         modelBuilder.Entity("EvilBrains.EvilStock.Data.Entities.Split", b =>

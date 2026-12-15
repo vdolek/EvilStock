@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { render, screen, waitFor, within } from '@testing-library/angular';
 import { userEvent } from '@testing-library/user-event';
 import type { Trading212DownloadStateItem } from '../../api/generated/model';
@@ -11,7 +12,7 @@ async function setup(state: Trading212DownloadStateItem) {
   const downloaded = vi.fn();
   await render(Trading212Download, {
     on: { downloaded },
-    providers: [provideHttpClient(), provideHttpClientTesting()],
+    providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
   });
   await respond('GET', '/api/trading212-downloads', state);
   await waitFor(() => {
@@ -29,7 +30,9 @@ describe('Trading212Download', () => {
     await setup(trading212Off);
 
     const card = screen.getByRole('region', { name: 'Trading 212' });
-    expect(within(card).getByText(/Nastavuje se v nasazení/)).toBeTruthy();
+    expect(within(card).getByRole('link', { name: 'Nastavit v Připojení' }).getAttribute('href')).toBe(
+      '/settings/connections',
+    );
     expect(within(card).queryByRole('button', { name: 'Stáhnout teď' })).toBeNull();
   });
 

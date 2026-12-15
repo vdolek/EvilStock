@@ -64,6 +64,12 @@ export const transfersPage: LinkListItem = {
 export const settingsPages: readonly LinkListItem[] = [
   { link: '/settings/tags', icon: 'tags', label: 'Štítky', description: 'Skupiny portfolií pro Přehled' },
   {
+    link: '/settings/connections',
+    icon: 'plug-connected',
+    label: 'Připojení',
+    description: 'Klíče Trading 212 a NodeReal',
+  },
+  {
     link: '/settings/wallet-addresses',
     icon: 'wallet',
     label: 'Adresy peněženky',

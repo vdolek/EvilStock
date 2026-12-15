@@ -12,7 +12,7 @@ import { Switch } from '../../ui/switch/switch';
   selector: 'app-settings',
   imports: [Button, Card, LinkList, PageHeader, Switch],
   template: `
-    <app-page-header heading="Nastavení" icon="settings" subtitle="Štítky, adresy peněženky a účet" />
+    <app-page-header heading="Nastavení" icon="settings" subtitle="Štítky, připojení, adresy peněženky a účet" />
     <app-link-list label="Nastavení" [items]="pages" />
     <app-card>
       <app-switch

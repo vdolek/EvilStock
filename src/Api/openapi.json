@@ -1020,6 +1020,243 @@
         }
       }
     },
+    "/api/source-keys": {
+      "get": {
+        "tags": [
+          "SourceKeys"
+        ],
+        "summary": "Whether each source has a key, never the key itself.",
+        "operationId": "ListSourceKeys",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourceKeyListItem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/source-keys/trading212": {
+      "put": {
+        "tags": [
+          "SourceKeys"
+        ],
+        "summary": "Saves the Trading 212 key once Trading 212 accepts it.",
+        "operationId": "SaveTrading212Key",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Trading212KeySave"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Bad Gateway",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/source-keys/node-real": {
+      "put": {
+        "tags": [
+          "SourceKeys"
+        ],
+        "summary": "Saves the NodeReal key once NodeReal accepts it.",
+        "operationId": "SaveNodeRealKey",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NodeRealKeySave"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Bad Gateway",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/source-keys/{source}/check": {
+      "post": {
+        "tags": [
+          "SourceKeys"
+        ],
+        "summary": "Asks the source whether it accepts the saved key.",
+        "operationId": "CheckSourceKey",
+        "parameters": [
+          {
+            "name": "source",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/KeySource"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Bad Gateway",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/source-keys/{source}": {
+      "delete": {
+        "tags": [
+          "SourceKeys"
+        ],
+        "summary": "Deletes the key; the downloaded data stay.",
+        "operationId": "DeleteSourceKey",
+        "parameters": [
+          {
+            "name": "source",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/KeySource"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/source-statuses": {
       "get": {
         "tags": [
@@ -2655,6 +2892,13 @@
         },
         "description": "All portfolios of one tag together at the last day, in CZK; the portfolios without a tag have no tag id and name."
       },
+      "KeySource": {
+        "enum": [
+          "Trading212",
+          "NodeReal"
+        ],
+        "description": "A service the application reads with a key the user sets."
+      },
       "LoginRequest": {
         "required": [
           "email",
@@ -2669,6 +2913,19 @@
           },
           "password": {
             "maxLength": 128,
+            "minLength": 0,
+            "type": "string"
+          }
+        }
+      },
+      "NodeRealKeySave": {
+        "required": [
+          "apiKey"
+        ],
+        "type": "object",
+        "properties": {
+          "apiKey": {
+            "maxLength": 200,
             "minLength": 0,
             "type": "string"
           }
@@ -3303,6 +3560,68 @@
           }
         }
       },
+      "SourceKeyItem": {
+        "required": [
+          "source",
+          "unreadable"
+        ],
+        "type": "object",
+        "properties": {
+          "source": {
+            "$ref": "#/components/schemas/KeySource"
+          },
+          "saved": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When the key was saved; none without a key.",
+            "format": "date-time"
+          },
+          "hint": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The last characters of the key; empty for a short key."
+          },
+          "unreadable": {
+            "type": "boolean",
+            "description": "The saved key cannot be decrypted with the key of the deployment."
+          },
+          "lastRun": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The latest download that used the key: Trading 212, or the wallet download for NodeReal.",
+                "$ref": "#/components/schemas/ImportRunItem"
+              }
+            ]
+          }
+        },
+        "description": "The key of a source as the settings show it; the key itself never leaves the server."
+      },
+      "SourceKeyListItem": {
+        "required": [
+          "encryptionConfigured",
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "encryptionConfigured": {
+            "type": "boolean",
+            "description": "Whether the deployment has the key that encrypts the keys of the sources; without it no key is saved."
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SourceKeyItem"
+            }
+          }
+        }
+      },
       "SourceStatusItem": {
         "required": [
           "page",
@@ -3467,6 +3786,25 @@
           "running": {
             "type": "boolean",
             "description": "Whether this instance is downloading or about to start a download asked for."
+          }
+        }
+      },
+      "Trading212KeySave": {
+        "required": [
+          "apiKey",
+          "apiSecret"
+        ],
+        "type": "object",
+        "properties": {
+          "apiKey": {
+            "maxLength": 200,
+            "minLength": 0,
+            "type": "string"
+          },
+          "apiSecret": {
+            "maxLength": 200,
+            "minLength": 0,
+            "type": "string"
           }
         }
       },
@@ -3793,6 +4131,9 @@
     },
     {
       "name": "ShareEntries"
+    },
+    {
+      "name": "SourceKeys"
     },
     {
       "name": "SourceStatuses"

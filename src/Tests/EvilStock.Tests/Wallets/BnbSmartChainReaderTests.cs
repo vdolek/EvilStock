@@ -1,9 +1,10 @@
 using System.Text.Json;
 using EvilBrains.EvilStock.Business.Wallets;
 using EvilBrains.EvilStock.Business.Wallets.BnbSmartChain;
+using EvilBrains.EvilStock.Domain.SourceKeys;
 using EvilBrains.EvilStock.Domain.Wallets.BnbSmartChain;
+using EvilBrains.EvilStock.Tests.SourceKeys;
 using EvilBrains.EvilStock.Tests.Trading212;
-using Microsoft.Extensions.Options;
 
 namespace EvilBrains.EvilStock.Tests.Wallets;
 
@@ -20,7 +21,7 @@ public class BnbSmartChainReaderTests
     // 2026-01-05 12:00 UTC.
     private const long Time = 1_767_614_400;
 
-    private static readonly IOptions<WalletOptions> Options = Microsoft.Extensions.Options.Options.Create(new WalletOptions { NodeRealApiKey = Key });
+    private static readonly FakeSourceKeyStore Keys = FakeSourceKeyStore.With(KeySource.NodeReal, Key);
 
     [Test]
     public async Task ADownloadRereadsTheDayBeforeTheBlockItLastReadInBothDirectionsAndBooksATransferListedTwiceOnce()
@@ -32,7 +33,7 @@ public class BnbSmartChainReaderTests
         client.Add(NodeRealDirection.From, [Sent('e', 600_000)]);
         client.Add(NodeRealDirection.To, [Received('7', 1_000_300), Received('8', 500_000)]);
 
-        var read = await new BnbSmartChainReader(client, Options).Read(Own, JsonSerializer.Serialize(new BlockCursor(1_000_000)), CancellationToken.None);
+        var read = await new BnbSmartChainReader(client, Keys).Read(Own, JsonSerializer.Serialize(new BlockCursor(1_000_000)), CancellationToken.None);
         var sent = read.Moves
             .Where(static move => move.Quantity < 0)
             .Select(static move => (move.TransactionId[2], move.Quantity));
@@ -57,7 +58,7 @@ public class BnbSmartChainReaderTests
         client.Add(NodeRealDirection.From, [Sent('a', 1_000_100)]);
         client.Add(NodeRealDirection.From, [Sent('b', 5)]);
 
-        var read = await new BnbSmartChainReader(client, Options).Read(Own, cursor: null, CancellationToken.None);
+        var read = await new BnbSmartChainReader(client, Keys).Read(Own, cursor: null, CancellationToken.None);
         var sent = read.Moves
             .Where(static move => move.Quantity < 0)
             .Select(static move => move.TransactionId[2]);
@@ -72,7 +73,7 @@ public class BnbSmartChainReaderTests
 
         client.Add(NodeRealDirection.From, [Sent('a', 1_000_100)]);
 
-        Assert.That(async () => await new BnbSmartChainReader(client, Options).Read(Own, cursor: null, CancellationToken.None), Throws.TypeOf<FormatException>(), "a source that pages in a circle is broken");
+        Assert.That(async () => await new BnbSmartChainReader(client, Keys).Read(Own, cursor: null, CancellationToken.None), Throws.TypeOf<FormatException>(), "a source that pages in a circle is broken");
     }
 
     [Test]
@@ -83,7 +84,7 @@ public class BnbSmartChainReaderTests
         client.Add(NodeRealDirection.To, [Received('a', 1_000_100)]);
         client.Add(NodeRealDirection.To, [Token('b', 1_000_050, Coai), Token('c', 1_000_200, Other)], tokens: true);
 
-        var read = await new BnbSmartChainReader(client, Options).Read(Own, cursor: null, CancellationToken.None);
+        var read = await new BnbSmartChainReader(client, Keys).Read(Own, cursor: null, CancellationToken.None);
 
         using (Assert.EnterMultipleScope())
         {
@@ -103,7 +104,7 @@ public class BnbSmartChainReaderTests
 
         client.Add(NodeRealDirection.To, transfers);
 
-        Assert.That(async () => await new BnbSmartChainReader(client, Options).Read(Own, cursor: null, CancellationToken.None), Throws.TypeOf<FormatException>(), "a page holds at most the 1,000 transfers asked");
+        Assert.That(async () => await new BnbSmartChainReader(client, Keys).Read(Own, cursor: null, CancellationToken.None), Throws.TypeOf<FormatException>(), "a page holds at most the 1,000 transfers asked");
     }
 
     [TestCaseSource(nameof(OfAnotherShape))]
@@ -113,13 +114,13 @@ public class BnbSmartChainReaderTests
 
         client.Add(NodeRealDirection.From, [transfer]);
 
-        Assert.That(async () => await new BnbSmartChainReader(client, Options).Read(Own, cursor: null, CancellationToken.None), Throws.TypeOf<FormatException>());
+        Assert.That(async () => await new BnbSmartChainReader(client, Keys).Read(Own, cursor: null, CancellationToken.None), Throws.TypeOf<FormatException>());
     }
 
     [Test]
     public async Task TheBalancesAreOfBnbAndOfEachKnownToken()
     {
-        var read = await new BnbSmartChainReader(new FakeNodeRealClient(), Options).Read(Own, cursor: null, CancellationToken.None);
+        var read = await new BnbSmartChainReader(new FakeNodeRealClient(), Keys).Read(Own, cursor: null, CancellationToken.None);
 
         Assert.That(read.Balances.Select(static balance => (balance.Coin, balance.Quantity)), Is.EquivalentTo([("BNB", 1.5m), ("COAI", 2m)]));
     }
@@ -129,7 +130,7 @@ public class BnbSmartChainReaderTests
     {
         using var handler = new FakeHandler();
         using var http = new HttpClient(handler) { BaseAddress = WalletHosts.NodeReal };
-        var client = new NodeRealClient(http, Options);
+        var client = new NodeRealClient(http, Keys);
 
         handler.Responses.Enqueue(FakeHandler.Json("""{"jsonrpc": "2.0", "id": 1, "result": {"transfers": []}}"""));
         handler.Responses.Enqueue(FakeHandler.Json("""{"jsonrpc": "2.0", "id": 1, "result": {"transfers": []}}"""));
@@ -163,7 +164,7 @@ public class BnbSmartChainReaderTests
 
         handler.Responses.Enqueue(FakeHandler.Json($$$"""{"jsonrpc": "2.0", "id": 1, "error": {"code": -32000, "message": "invalid key {{{Key}}}"}}"""));
 
-        var thrown = await Assert.ThrowsAsync<HttpRequestException>(async () => await new NodeRealClient(http, Options).ListTransfers(Own, NodeRealDirection.To, contracts: null, pageKey: null, CancellationToken.None));
+        var thrown = await Assert.ThrowsAsync<HttpRequestException>(async () => await new NodeRealClient(http, Keys).ListTransfers(Own, NodeRealDirection.To, contracts: null, pageKey: null, CancellationToken.None));
 
         using (Assert.EnterMultipleScope())
         {
@@ -207,6 +208,11 @@ public class BnbSmartChainReaderTests
         /// The direction and the contracts of every first page asked, none for the transactions and calls.
         /// </summary>
         public List<(NodeRealDirection Direction, string Contracts)> Asked { get; } = [];
+
+        public Task<bool> CheckKey(string key, CancellationToken token)
+        {
+            return Task.FromResult(true);
+        }
 
         public void Add(NodeRealDirection direction, NodeRealTransfer[] transfers, bool tokens = false)
         {

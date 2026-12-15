@@ -1,0 +1,172 @@
+<app-page-header
+  heading="Připojení"
+  icon="plug-connected"
+  subtitle="Klíče služeb, ze kterých aplikace stahuje data. Ukládají se zašifrované a po uložení se už nezobrazí."
+  [crumbs]="crumbs"
+/>
+
+@if (!encryption()) {
+  <app-alert tone="error" iconName="lock">
+    Nasazení nemá šifrovací klíč (proměnná EVILSTOCK_SOURCE_KEYS_ENCRYPTION_KEY), proto klíč uložit nejde.
+  </app-alert>
+}
+@if (notice(); as notice) {
+  <app-alert tone="success">
+    @if (notice.kind === 'saved') {
+      Klíč {{ texts[notice.source].name }} je ověřený a uložený.
+      @if (notice.source === trading212) {
+        Stahování účtu začalo.
+      }
+    } @else {
+      Klíč {{ texts[notice.source].name }} je smazaný.
+    }
+  </app-alert>
+}
+
+@if (keys.error()) {
+  <app-alert tone="error">
+    Připojení se nepodařilo načíst.
+    <button appButton type="button" icon="refresh" variant="ghost" [small]="true" (click)="keys.reload()">
+      Zkusit znovu
+    </button>
+  </app-alert>
+} @else if (keys.hasValue()) {
+  <div class="grid">
+    @for (item of keys.value().items; track item.source) {
+      <app-card
+        [heading]="texts[item.source].name"
+        [icon]="texts[item.source].icon"
+        [subtitle]="texts[item.source].purpose"
+      >
+        <span cardActions>
+          @if (item.unreadable) {
+            <app-badge tone="error" icon="key-off">Nejde přečíst</app-badge>
+          } @else if (item.saved) {
+            <app-badge tone="success" icon="plug-connected">Připojeno</app-badge>
+          } @else {
+            <app-badge tone="info" icon="plug-x">Nenastaveno</app-badge>
+          }
+        </span>
+        <div class="content">
+          @if (item.saved) {
+            <dl class="facts">
+              <dt>Klíč API</dt>
+              <dd class="secret">{{ hint(item) }}</dd>
+              @if (item.source === trading212) {
+                <dt>Tajný klíč</dt>
+                <dd class="secret">•••• ••••</dd>
+              }
+              <dt>Nastaveno</dt>
+              <dd class="numeric">{{ formatDateTime(item.saved) }}</dd>
+              <dt>Poslední použití</dt>
+              <dd>
+                @if (item.lastRun; as run) {
+                  <span class="numeric">{{ formatDateTime(run.finished) }}</span>
+                  <app-badge [tone]="outcomeLabel(run).tone" [icon]="outcomeLabel(run).icon">{{
+                    outcomeLabel(run).text
+                  }}</app-badge>
+                } @else {
+                  <span class="muted">Zatím ne</span>
+                }
+              </dd>
+            </dl>
+            @if (item.unreadable) {
+              <app-alert tone="warning" iconName="key-off">
+                Uložený klíč nejde rozšifrovat šifrovacím klíčem tohoto nasazení. Zadejte klíč znovu.
+              </app-alert>
+            }
+          } @else {
+            <p class="muted">{{ texts[item.source].withoutKey }}</p>
+          }
+          @switch (checks()[item.source]) {
+            @case ('checking') {
+              <app-spinner text="Ověřuji spojení…" />
+            }
+            @case ('accepted') {
+              <app-alert tone="success" iconName="plug-connected"
+                >Spojení funguje, {{ texts[item.source].name }} klíč přijal.</app-alert
+              >
+            }
+            @case ('rejected') {
+              <app-alert tone="error" iconName="key-off"
+                >{{ texts[item.source].name }} klíč odmítl. Zadejte nový.</app-alert
+              >
+            }
+            @case ('unreachable') {
+              <app-alert tone="error">{{ texts[item.source].name }} neodpověděl. Zkuste to později.</app-alert>
+            }
+            @case ('failed') {
+              <app-alert tone="error">Spojení se nepodařilo ověřit.</app-alert>
+            }
+          }
+        </div>
+        <div class="actions">
+          @if (item.saved) {
+            <button appButton type="button" icon="pencil" [disabled]="!encryption()" (click)="edit(item.source)">
+              Změnit klíč
+            </button>
+            @if (!item.unreadable) {
+              <button
+                appButton
+                type="button"
+                variant="ghost"
+                icon="plug-connected"
+                [busy]="checks()[item.source] === 'checking'"
+                [disabled]="checks()[item.source] === 'checking'"
+                (click)="check(item.source)"
+              >
+                Ověřit spojení
+              </button>
+            }
+            <button appButton class="delete" type="button" variant="ghost" icon="trash" (click)="confirm(item.source)">
+              Smazat klíč
+            </button>
+          } @else {
+            <button
+              appButton
+              type="button"
+              variant="primary"
+              icon="key"
+              [disabled]="!encryption()"
+              (click)="edit(item.source)"
+            >
+              Nastavit klíč
+            </button>
+          }
+        </div>
+      </app-card>
+    }
+  </div>
+} @else {
+  <app-spinner [block]="true" text="Načítám připojení…" />
+}
+
+<app-source-key-dialog [(source)]="editing" [replacing]="replacing()" (saved)="onSaved($event)" />
+
+<app-dialog
+  icon="key-off"
+  [danger]="true"
+  [heading]="'Smazat klíč ' + texts[confirming() ?? trading212].name + '?'"
+  [open]="confirming() !== undefined"
+  (openChange)="closeDelete($event)"
+>
+  <p class="lead">{{ texts[confirming() ?? trading212].afterDelete }}</p>
+  @if (deleteFailed()) {
+    <app-alert tone="error">Klíč se nepodařilo smazat. Zkuste to znovu.</app-alert>
+  }
+  <button dialogActions appButton type="button" icon="x" [disabled]="deleting()" (click)="confirming.set(undefined)">
+    Zrušit
+  </button>
+  <button
+    dialogActions
+    appButton
+    type="button"
+    variant="danger"
+    icon="trash"
+    [busy]="deleting()"
+    [disabled]="deleting()"
+    (click)="deleteKey(confirming()!)"
+  >
+    Smazat klíč
+  </button>
+</app-dialog>

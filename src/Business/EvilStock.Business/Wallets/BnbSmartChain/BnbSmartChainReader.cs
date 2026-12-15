@@ -1,6 +1,7 @@
+using EvilBrains.EvilStock.Business.SourceKeys;
+using EvilBrains.EvilStock.Domain.SourceKeys;
 using EvilBrains.EvilStock.Domain.Wallets;
 using EvilBrains.EvilStock.Domain.Wallets.BnbSmartChain;
-using Microsoft.Extensions.Options;
 
 namespace EvilBrains.EvilStock.Business.Wallets.BnbSmartChain;
 
@@ -10,7 +11,7 @@ namespace EvilBrains.EvilStock.Business.Wallets.BnbSmartChain;
 /// calls apart from the token transfers of the known contracts. A transfer of the address to itself is listed in both
 /// directions and read once.
 /// </summary>
-internal sealed class BnbSmartChainReader(INodeRealClient client, IOptions<WalletOptions> options) : IWalletReader
+internal sealed class BnbSmartChainReader(INodeRealClient client, ISourceKeyStore keys) : IWalletReader
 {
     // Far beyond any wallet; a source that pages on is broken.
     private const int MaxPages = 1_000;
@@ -30,7 +31,10 @@ internal sealed class BnbSmartChainReader(INodeRealClient client, IOptions<Walle
 
     public WalletNetwork Network => WalletNetwork.BnbSmartChain;
 
-    public string? MissingSetting => string.IsNullOrEmpty(options.Value.NodeRealApiKey) ? "klíč NodeReal" : null;
+    public async Task<string?> FindMissingSetting(CancellationToken token)
+    {
+        return await keys.FindSourceSecret(KeySource.NodeReal, token) is null ? "klíč NodeReal" : null;
+    }
 
     public async Task<WalletRead> Read(string address, string? cursor, CancellationToken token)
     {

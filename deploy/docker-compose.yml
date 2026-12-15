@@ -14,11 +14,8 @@ services:
       # Used only while the database holds no user.
       EvilBrains__EvilStock__Auth__Seed__Email: ${EVILSTOCK_SEED_EMAIL:-}
       EvilBrains__EvilStock__Auth__Seed__Password: ${EVILSTOCK_SEED_PASSWORD:-}
-      # Empty turns the Trading 212 download off.
-      EvilBrains__EvilStock__Trading212__ApiKey: ${EVILSTOCK_TRADING212_API_KEY:-}
-      EvilBrains__EvilStock__Trading212__ApiSecret: ${EVILSTOCK_TRADING212_API_SECRET:-}
-      # Empty leaves BNB Smart Chain unread.
-      EvilBrains__EvilStock__Wallets__NodeRealApiKey: ${EVILSTOCK_NODEREAL_API_KEY:-}
+      # Encrypts the keys of Trading 212 and NodeReal set in the settings; empty = no key is saved or read.
+      EvilBrains__EvilStock__SourceKeys__EncryptionKey: ${EVILSTOCK_SOURCE_KEYS_ENCRYPTION_KEY:-}
       # The public host, and the one the container health check calls.
       AllowedHosts: "${EVILSTOCK_HOST:?};localhost"
       EvilBrains__EvilStock__Hosting__BehindReverseProxy: "true"
