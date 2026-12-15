@@ -7,13 +7,13 @@
 
 /*
  * The mode switch and the period above the selection panel and the overview beside it. Where the overview
- * would get less than the chart's width, the panel stands above it across the whole width.
+ * would get less than its least usable width, the panel stands above it across the whole width.
  */
 .board {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-5);
-  --selection-beside: calc(var(--selection-width) + var(--space-5) + var(--chart-min-width));
+  --selection-beside: calc(var(--selection-width) + var(--space-5) + var(--overview-min-width));
 }
 
 /* The period spans the row and keeps the selection's column clear on its first line, so its controls wrap under it. */

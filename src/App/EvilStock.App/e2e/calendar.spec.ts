@@ -111,15 +111,28 @@ test('the field of a custom range and the periods stay over the overview on a na
     );
   }
 
-  await page.setViewportSize({ width: 800, height: 800 });
+  const searchbox = page.getByRole('searchbox', { name: 'Hledat portfolio nebo účet' });
   const chart = page.getByRole('img', { name: /Graf hodnoty/ });
-  await expect
-    .poll(async () => (await chart.boundingBox())?.width ?? 0, 'the chart keeps a usable width')
-    .toBeGreaterThan(400);
-  expect(
-    await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth),
-    'the page does not scroll sideways',
-  ).toBeLessThanOrEqual(0);
+  for (const [width, beside] of [
+    [800, false],
+    [1024, true],
+  ] as const) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect
+      .poll(
+        async () => {
+          const [panel, graph] = await Promise.all([searchbox.boundingBox(), chart.boundingBox()]);
+          return (graph?.x ?? 0) > (panel?.x ?? 0) + (panel?.width ?? 0);
+        },
+        `the selection stands ${beside ? 'beside' : 'above'} the overview at ${width} px`,
+      )
+      .toBe(beside);
+    expect((await chart.boundingBox())?.width ?? 0, 'the chart keeps a usable width').toBeGreaterThan(300);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth),
+      'the page does not scroll sideways',
+    ).toBeLessThanOrEqual(0);
+  }
 });
 
 test('the calendar of the range stays under its field when the page scrolls', async ({ page, isMobile }) => {
