@@ -1,5 +1,6 @@
 using EvilBrains.EvilStock.Api.Contract.Investments;
 using EvilBrains.EvilStock.Business.Crypto;
+using EvilBrains.EvilStock.Business.ImportRuns;
 using EvilBrains.EvilStock.Data;
 using EvilBrains.EvilStock.Domain.Investments;
 using EvilBrains.EvilStock.Domain.Portu;
@@ -189,14 +190,7 @@ internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, T
     /// </summary>
     private async Task<PortfolioRows> ListPortfolioRows(HistoryInputs inputs, List<SelectedPortfolio> portfolios, IReadOnlyList<History> parts, CancellationToken token)
     {
-        // A run that failed brought nothing; a deleted one has nothing left; AnyCoin brings no transaction of the wallet.
-        var uploads = await dbContext.ImportRuns
-            .Where(static run => run.AccountId != null && run.Outcome != ImportOutcome.Failed && run.Deleted == null && run.Source != DataSource.AnyCoin)
-            .GroupBy(static run => run.AccountId!.Value)
-            .Select(static group => new AccountUpload(group.Key, group.Max(static run => run.Finished)))
-            .ToListAsync(token);
-
-        var uploaded = uploads.ToDictionary(static upload => upload.AccountId, static upload => PragueCalendar.Day(new DateTimeOffset(upload.Finished, TimeSpan.Zero)));
+        var uploaded = await AccountDataDays.ListByAccount(dbContext, token);
         var symbols = inputs.Assets.ToDictionary(static asset => asset.Id, static asset => asset.Symbol);
         var rows = new PortfolioRows([], []);
 
@@ -442,8 +436,6 @@ internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, T
     private sealed record PortfolioRows(List<InvestmentPortfolioItem> Portfolios, List<AssetWithoutPriceItem> AssetsWithoutPrice);
 
     private sealed record SelectedPortfolio(Guid Id, string Name, Guid AccountId, string Account, Platform Platform);
-
-    private sealed record AccountUpload(Guid AccountId, DateTime Finished);
 
     /// <summary>
     /// <c>TrezorContent</c> is the row of a Trezor export or the record of a chain transaction; <c>AssetId</c> is the coin of a coin transfer.

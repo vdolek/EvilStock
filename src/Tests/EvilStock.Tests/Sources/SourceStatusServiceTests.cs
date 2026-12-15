@@ -1,0 +1,100 @@
+using EvilBrains.EvilStock.Api.Contract.Prices;
+using EvilBrains.EvilStock.Api.Contract.Sources;
+using EvilBrains.EvilStock.Api.Contract.Trading212;
+using EvilBrains.EvilStock.Api.Contract.Wallets;
+using EvilBrains.EvilStock.Business.Prices;
+using EvilBrains.EvilStock.Business.Sources;
+using EvilBrains.EvilStock.Business.Trading212;
+using EvilBrains.EvilStock.Business.Wallets;
+using EvilBrains.EvilStock.Data.Entities;
+using EvilBrains.EvilStock.Domain.Investments;
+using EvilBrains.EvilStock.Tests.Data;
+using EvilBrains.EvilStock.Tests.Prices;
+
+namespace EvilBrains.EvilStock.Tests.Sources;
+
+public class SourceStatusServiceTests
+{
+    private static readonly DateTime Now = new(2026, 12, 15, 9, 0, 0, DateTimeKind.Utc);
+
+    private string connectionString = null!;
+
+    [OneTimeSetUp]
+    public async Task CreateDatabase()
+    {
+        this.connectionString = await TestDatabase.CreateMigratedDatabase("source_statuses");
+    }
+
+    [Test]
+    public async Task ASourceIsAsOldAsItsOldestAccountAndShowsItsNewestRun()
+    {
+        await using (var context = TestDatabase.CreateContext(this.connectionString))
+        {
+            var classic = new Account { Platform = Platform.Portu, Name = "Classic" };
+            var pension = new Account { Platform = Platform.Portu, Name = "Pension" };
+            var shares = new Account { Platform = Platform.Ibi, Name = "Shares" };
+            context.Accounts.AddRange(classic, pension, shares);
+            context.ImportRuns.AddRange(
+                new ImportRun { Source = DataSource.Portu, Account = classic, Started = Now.AddDays(-10), Finished = Now.AddDays(-10), Outcome = ImportOutcome.Succeeded },
+                new ImportRun { Source = DataSource.Portu, Account = pension, Started = Now.AddDays(-2), Finished = Now.AddDays(-2), Outcome = ImportOutcome.Succeeded },
+                new ImportRun { Source = DataSource.Portu, Account = classic, Started = Now.AddHours(-1), Finished = Now.AddHours(-1), Outcome = ImportOutcome.Failed, Error = "Bad file" },
+                new ImportRun { Source = DataSource.Cnb, Started = Now.AddHours(-3), Finished = Now.AddHours(-3), Outcome = ImportOutcome.Succeeded });
+            await context.SaveChangesAsync();
+        }
+
+        var statuses = await this.Service().ListSourceStatuses(CancellationToken.None);
+        var portu = statuses.Single(static status => status.Page == ImportPage.Portu);
+        var employeeShares = statuses.Single(static status => status.Page == ImportPage.EmployeeShares);
+        var prices = statuses.Single(static status => status.Page == ImportPage.Prices);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(statuses.Select(static status => status.Page), Is.EqualTo(Enum.GetValues<ImportPage>()), "every Import page in order");
+            Assert.That(portu.Accounts, Is.EqualTo(["Classic", "Pension"]));
+            Assert.That(portu.DataAsOf, Is.EqualTo(new DateOnly(2026, 12, 5)), "the oldest account's last run that did not fail");
+            Assert.That(portu.LastRun?.Outcome, Is.EqualTo(ImportOutcome.Failed), "the newest run, failed or not");
+            Assert.That(employeeShares.DataAsOf, Is.EqualTo(new DateOnly(2026, 12, 15)), "an account entered by hand is current");
+            Assert.That(prices.DataAsOf, Is.Null);
+            Assert.That(prices.LastRun?.Source, Is.EqualTo(DataSource.Cnb));
+            Assert.That(prices.NextDownload, Is.EqualTo(Now.AddMinutes(30)));
+        }
+    }
+
+    private SourceStatusService Service()
+    {
+        return new SourceStatusService(
+            TestDatabase.CreateContext(this.connectionString),
+            new Trading212State(),
+            new WalletState(),
+            new PriceState(),
+            new FixedClock(new DateTimeOffset(Now)));
+    }
+
+    private sealed class Trading212State : ITrading212DownloadService
+    {
+        public Task DownloadTrading212(Trading212DownloadTrigger trigger, CancellationToken token) => throw new NotSupportedException();
+
+        public Trading212DownloadRequestOutcome RequestTrading212Download() => throw new NotSupportedException();
+
+        public Task<Trading212DownloadStateItem> GetTrading212DownloadState(CancellationToken token) =>
+            Task.FromResult(new Trading212DownloadStateItem { Configured = false, Running = false });
+    }
+
+    private sealed class WalletState : IWalletDownloadService
+    {
+        public Task DownloadWallets(WalletDownloadTrigger trigger, CancellationToken token) => throw new NotSupportedException();
+
+        public Task<WalletDownloadRequestOutcome> RequestWalletDownload(CancellationToken token) => throw new NotSupportedException();
+
+        public Task<WalletDownloadStateItem> GetWalletDownloadState(CancellationToken token) =>
+            Task.FromResult(new WalletDownloadStateItem { Addresses = 0, Networks = 0, Running = false });
+    }
+
+    private sealed class PriceState : IPriceDownloadService
+    {
+        public Task<PriceDownloadItem> DownloadPrices(PriceDownloadTrigger trigger, CancellationToken token) => throw new NotSupportedException();
+
+        public Task<PriceDownloadStateItem> GetPriceDownloadState(CancellationToken token) =>
+            Task.FromResult(new PriceDownloadStateItem { Sources = [], Pending = false, NextDownload = Now.AddMinutes(30) });
+    }
+}

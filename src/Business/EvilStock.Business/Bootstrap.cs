@@ -13,6 +13,7 @@ using EvilBrains.EvilStock.Business.Prices.Cnb;
 using EvilBrains.EvilStock.Business.Prices.Yahoo;
 using EvilBrains.EvilStock.Business.Revolut;
 using EvilBrains.EvilStock.Business.Shares;
+using EvilBrains.EvilStock.Business.Sources;
 using EvilBrains.EvilStock.Business.Tags;
 using EvilBrains.EvilStock.Business.Trading212;
 using EvilBrains.EvilStock.Business.Transfers;
@@ -151,6 +152,7 @@ public static class Bootstrap
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<CryptoTransferPairing>();
         services.AddScoped<IImportRunService, ImportRunService>();
+        services.AddScoped<ISourceStatusService, SourceStatusService>();
         services.AddScoped<ImportRunRecorder>();
         services.AddScoped<IInvestmentHistoryService, InvestmentHistoryService>();
         services.AddScoped<IPortuImportService, PortuImportService>();
