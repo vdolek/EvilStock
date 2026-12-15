@@ -135,6 +135,39 @@ public class AuthServiceTests
     }
 
     [Test]
+    public async Task ASignInAtTheEMailsCeilingDoesNotLockIt()
+    {
+        for (var attempt = 0; attempt < 7; attempt++)
+            await this.Login("wrong-password-123", Numbered(attempt));
+
+        var atTheCeiling = await this.Login(Password, Numbered(7));
+        var next = await this.Login(Password, Numbered(8));
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(atTheCeiling.Value, Is.TypeOf<AuthSession>());
+            Assert.That(next.Value, Is.TypeOf<AuthSession>(), "a sign-in that reaches the ceiling takes back the lock it set");
+        }
+    }
+
+    [Test]
+    public async Task AnAttemptTheEMailsCeilingRefusesDoesNotCountForItsClient()
+    {
+        for (var attempt = 0; attempt < 8; attempt++)
+            await this.Login("wrong-password-123", Numbered(attempt));
+
+        this.clock.Offset = TimeSpan.FromMinutes(50);
+
+        for (var attempt = 0; attempt < 5; attempt++)
+            await this.Login(Password);
+
+        this.clock.Offset = TimeSpan.FromHours(1);
+        var afterwards = await this.Login(Password);
+
+        Assert.That(afterwards.Value, Is.TypeOf<AuthSession>(), "attempts the ceiling refuses do not lock their own client");
+    }
+
+    [Test]
     public async Task FailuresSpreadOverMoreThanAnHourDoNotLockTheEMail()
     {
         for (var attempt = 0; attempt < 4; attempt++)

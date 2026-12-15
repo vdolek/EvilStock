@@ -249,8 +249,9 @@ internal sealed class AuthService(
     /// <summary>
     /// <see langword="null"/> while the e-mail is locked out for the client, or with <paramref name="everyClient"/>
     /// for every client. Counts the attempt before verifying, so parallel guesses cannot outrun the lockout; the
-    /// e-mail's ceiling counts only an attempt its client's lockout let through. A success forgets the client's
-    /// failures and takes its own count back from the ceiling. Without a user it verifies against the decoy and fails.
+    /// e-mail's ceiling counts only an attempt its client's lockout let through, and an attempt it refuses counts
+    /// nowhere. A success forgets the client's failures and takes its own count, and a lock it set, back from the
+    /// ceiling. Without a user it verifies against the decoy and fails.
     /// </summary>
     private async Task<PasswordVerificationResult?> VerifyPassword(string email, User? user, string password, ClientInfo client, bool everyClient, CancellationToken token)
     {
@@ -267,6 +268,11 @@ internal sealed class AuthService(
         await dbContext.LoginFailures
             .Where(failure => failure.LastFailure < forgetBefore && (failure.LockoutEnd == null || failure.LockoutEnd <= now))
             .ExecuteDeleteAsync(token);
+
+        var ceilingEnd = now.Add(lockout.EmailDuration);
+
+        if (everyClient && await dbContext.LoginFailures.AnyAsync(failure => failure.EmailHash == emailHash && failure.Client == EveryClient && failure.LockoutEnd > now, token))
+            return null;
 
         if (!await this.CountFailure(emailHash, partition, now, lockout.MaxFailedAttempts, lockout.Duration, fromFirstFailure: false, token)
             || (everyClient && !await this.CountFailure(emailHash, EveryClient, now, lockout.MaxFailedAttemptsPerEmail, lockout.EmailDuration, fromFirstFailure: true, token)))
@@ -289,12 +295,17 @@ internal sealed class AuthService(
                 .Where(failure => failure.EmailHash == emailHash && failure.Client == partition && (failure.LockoutEnd == null || failure.LockoutEnd <= now || failure.LastFailure == now))
                 .ExecuteDeleteAsync(token);
 
-            // The ceiling counts failures: this attempt's count goes back, a lock it set stays.
+            // The ceiling counts failures: this attempt's count goes back, and so does a lock it set at the ceiling.
             if (everyClient)
             {
+                var restored = lockout.MaxFailedAttemptsPerEmail - 1;
                 await dbContext.LoginFailures
-                    .Where(failure => failure.EmailHash == emailHash && failure.Client == EveryClient && failure.FailedAttempts > 0 && (failure.LockoutEnd == null || failure.LockoutEnd <= now))
-                    .ExecuteUpdateAsync(static setters => setters.SetProperty(static failure => failure.FailedAttempts, static failure => failure.FailedAttempts - 1), token);
+                    .Where(failure => failure.EmailHash == emailHash && failure.Client == EveryClient && (failure.LockoutEnd == ceilingEnd || ((failure.LockoutEnd == null || failure.LockoutEnd <= now) && failure.FailedAttempts > 0)))
+                    .ExecuteUpdateAsync(
+                        setters => setters
+                            .SetProperty(static failure => failure.FailedAttempts, failure => failure.LockoutEnd == ceilingEnd ? restored : failure.FailedAttempts - 1)
+                            .SetProperty(static failure => failure.LockoutEnd, failure => failure.LockoutEnd == ceilingEnd ? null : failure.LockoutEnd),
+                        token);
             }
         }
 
