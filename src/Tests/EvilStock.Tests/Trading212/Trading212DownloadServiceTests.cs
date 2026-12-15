@@ -4,10 +4,12 @@ using EvilBrains.EvilStock.Business.Lock;
 using EvilBrains.EvilStock.Business.Prices;
 using EvilBrains.EvilStock.Business.Trading212;
 using EvilBrains.EvilStock.Domain.Investments;
+using EvilBrains.EvilStock.Domain.SourceKeys;
 using EvilBrains.EvilStock.Domain.Trading212;
 using EvilBrains.EvilStock.Tests.Data;
 using EvilBrains.EvilStock.Tests.ImportRuns;
 using EvilBrains.EvilStock.Tests.Prices;
+using EvilBrains.EvilStock.Tests.SourceKeys;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
@@ -296,7 +298,7 @@ public class Trading212DownloadServiceTests
     private async Task Download()
     {
         await using var context = TestDatabase.CreateContext(this.connectionString);
-        var options = Options.Create(new Trading212Options { ApiKey = "key", ApiSecret = "secret" });
+        var options = Options.Create(new Trading212Options());
         var clock = new FixedClock(new DateTimeOffset(2026, 3, 11, 12, 0, 0, TimeSpan.Zero));
         var runs = new ImportRunRecorder(context, new PriceDownloadSignal(), clock);
 
@@ -307,6 +309,7 @@ public class Trading212DownloadServiceTests
             new Trading212Store(context, this.client, options, runs),
             new Trading212DownloadSignal(),
             runs,
+            FakeSourceKeyStore.With(KeySource.Trading212, "key", "secret"),
             options,
             clock,
             NullLogger<Trading212DownloadService>.Instance);

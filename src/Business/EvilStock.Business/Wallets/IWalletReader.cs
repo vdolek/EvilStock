@@ -12,7 +12,7 @@ internal interface IWalletReader
     /// <summary>
     /// The setting the reader needs and lacks, as the user knows it; none when it can read.
     /// </summary>
-    public string? MissingSetting { get; }
+    public Task<string?> FindMissingSetting(CancellationToken token);
 
     /// <summary>
     /// The transactions since the cursor of the last download, or all of them without one; throws when the source fails.

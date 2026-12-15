@@ -13,7 +13,7 @@ public interface ITrading212DownloadService
     /// <summary>
     /// Asks the background download of this instance to run now.
     /// </summary>
-    public Trading212DownloadRequestOutcome RequestTrading212Download();
+    public Task<Trading212DownloadRequestOutcome> RequestTrading212Download(CancellationToken token);
 
     public Task<Trading212DownloadStateItem> GetTrading212DownloadState(CancellationToken token);
 }

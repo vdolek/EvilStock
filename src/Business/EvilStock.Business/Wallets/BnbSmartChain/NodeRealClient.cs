@@ -1,8 +1,10 @@
 using System.Diagnostics;
+using System.Net;
 using System.Text.Json;
 using EvilBrains.EvilStock.Business.Prices;
+using EvilBrains.EvilStock.Business.SourceKeys;
+using EvilBrains.EvilStock.Domain.SourceKeys;
 using EvilBrains.EvilStock.Domain.Wallets.BnbSmartChain;
-using Microsoft.Extensions.Options;
 
 namespace EvilBrains.EvilStock.Business.Wallets.BnbSmartChain;
 
@@ -10,7 +12,7 @@ namespace EvilBrains.EvilStock.Business.Wallets.BnbSmartChain;
 /// Calls the JSON-RPC methods of NodeReal's BNB Smart Chain node. The key is the path of every request; an error the
 /// node answers is not passed on.
 /// </summary>
-internal sealed class NodeRealClient(HttpClient http, IOptions<WalletOptions> options) : INodeRealClient
+internal sealed class NodeRealClient(HttpClient http, ISourceKeyStore keys) : INodeRealClient
 {
     private const string BalanceOf = "0x70a08231";
 
@@ -19,6 +21,8 @@ internal sealed class NodeRealClient(HttpClient http, IOptions<WalletOptions> op
     private static readonly string[] Coins = [NodeRealTransfers.External, NodeRealTransfers.Internal];
 
     private static readonly string[] Tokens = [NodeRealTransfers.Token];
+
+    private string? savedKey;
 
     public async Task<NodeRealPage> ListTransfers(string address, NodeRealDirection direction, IReadOnlyList<string>? contracts, string? pageKey, CancellationToken token)
     {
@@ -65,11 +69,30 @@ internal sealed class NodeRealClient(HttpClient http, IOptions<WalletOptions> op
         return await this.Call<string>("eth_call", [call, Latest], token) ?? throw new JsonException("The balance is empty.");
     }
 
+    public async Task<bool> CheckKey(string key, CancellationToken token)
+    {
+        using var response = await this.Send(key, "eth_blockNumber", [], token);
+
+        if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
+            return false;
+
+        response.EnsureSuccessStatusCode();
+
+        var answer = await response.Content.ReadFromJsonAsync<JsonRpcResponse<string>>(SourceJson.Options, token) ?? throw new JsonException("The answer is empty.");
+
+        return answer.Error is null;
+    }
+
+    private async Task<HttpResponseMessage> Send(string key, string method, object[] parameters, CancellationToken token)
+    {
+        return await http.PostAsJsonAsync(new Uri("v1/" + Uri.EscapeDataString(key), UriKind.Relative), new { jsonrpc = "2.0", id = 1, method, @params = parameters }, token);
+    }
+
     private async Task<T?> Call<T>(string method, object[] parameters, CancellationToken token)
     {
-        var key = options.Value.NodeRealApiKey ?? throw new InvalidOperationException("The NodeReal key is missing.");
+        this.savedKey ??= (await keys.FindSourceSecret(KeySource.NodeReal, token))?.ApiKey ?? throw new InvalidOperationException("The NodeReal key is not set.");
 
-        using var response = await http.PostAsJsonAsync(new Uri("v1/" + Uri.EscapeDataString(key), UriKind.Relative), new { jsonrpc = "2.0", id = 1, method, @params = parameters }, token);
+        using var response = await this.Send(this.savedKey, method, parameters, token);
 
         response.EnsureSuccessStatusCode();
 

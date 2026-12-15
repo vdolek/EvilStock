@@ -29,6 +29,8 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
 
     public DbSet<RefreshToken> RefreshTokens => this.Set<RefreshToken>();
 
+    public DbSet<SourceKey> SourceKeys => this.Set<SourceKey>();
+
     public DbSet<Split> Splits => this.Set<Split>();
 
     public DbSet<Tag> Tags => this.Set<Tag>();

@@ -1,8 +1,11 @@
 using System.Net;
 using System.Text;
 using EvilBrains.EvilStock.Business;
+using EvilBrains.EvilStock.Business.SourceKeys;
 using EvilBrains.EvilStock.Business.Trading212;
+using EvilBrains.EvilStock.Domain.SourceKeys;
 using EvilBrains.EvilStock.Tests.Prices;
+using EvilBrains.EvilStock.Tests.SourceKeys;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -49,6 +52,25 @@ public class Trading212ClientTests
             Assert.That(this.handler.Requests.Select(static request => request.RequestUri!.Host), Is.All.EqualTo("demo.trading212.com"));
             Assert.That(this.handler.Requests[0].Headers.Authorization?.ToString(), Is.EqualTo("Basic " + Convert.ToBase64String(Encoding.UTF8.GetBytes("key:secret"))));
             Assert.That(this.handler.Requests.Select(static request => request.Method), Is.All.EqualTo(HttpMethod.Get));
+        }
+    }
+
+    [Test]
+    public async Task ACheckSendsTheGivenKeyAndARefusalIsNoError()
+    {
+        await using var provider = this.CreateProvider();
+        var client = provider.GetRequiredService<ITrading212Client>();
+
+        this.handler.Responses.Enqueue(FakeHandler.Json("{}", HttpStatusCode.Unauthorized));
+        this.handler.Responses.Enqueue(FakeHandler.Json("{}"));
+
+        var refused = await client.CheckKey(new SourceSecret { ApiKey = "other", ApiSecret = "pair" }, CancellationToken.None);
+        var accepted = await client.CheckKey(new SourceSecret { ApiKey = "other", ApiSecret = "pair" }, CancellationToken.None);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That((refused, accepted), Is.EqualTo((false, true)));
+            Assert.That(this.handler.Requests[0].Headers.Authorization?.ToString(), Is.EqualTo("Basic " + Convert.ToBase64String(Encoding.UTF8.GetBytes("other:pair"))), "a check carries the key it checks, not the saved one");
         }
     }
 
@@ -105,12 +127,7 @@ public class Trading212ClientTests
     private ServiceProvider CreateProvider()
     {
         var configuration = new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?>(StringComparer.Ordinal)
-            {
-                [$"{Trading212Options.Section}:ApiKey"] = "key",
-                [$"{Trading212Options.Section}:ApiSecret"] = "secret",
-                [$"{Trading212Options.Section}:BaseUrl"] = "https://demo.trading212.com/",
-            })
+            .AddInMemoryCollection(new Dictionary<string, string?>(StringComparer.Ordinal) { [$"{Trading212Options.Section}:BaseUrl"] = "https://demo.trading212.com/" })
             .Build();
 
         var services = new ServiceCollection();
@@ -118,6 +135,7 @@ public class Trading212ClientTests
         services.AddSingleton<IConfiguration>(configuration);
         services.AddSingleton<TimeProvider>(this.clock);
         services.AddEvilStockBusiness();
+        services.AddScoped<ISourceKeyStore>(static _ => FakeSourceKeyStore.With(KeySource.Trading212, "key", "secret"));
         services
             .AddHttpClient(nameof(ITrading212Client))
             .ConfigurePrimaryHttpMessageHandler(() => this.handler);

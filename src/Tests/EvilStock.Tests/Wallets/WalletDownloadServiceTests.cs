@@ -323,6 +323,11 @@ public class WalletDownloadServiceTests
 
         public string? MissingSetting { get; init; }
 
+        public Task<string?> FindMissingSetting(CancellationToken token)
+        {
+            return Task.FromResult(this.MissingSetting);
+        }
+
         public WalletNetwork Network => network;
 
         public async Task<WalletRead> Read(string address, string? cursor, CancellationToken token)

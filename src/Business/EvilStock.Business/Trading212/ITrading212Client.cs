@@ -1,4 +1,5 @@
 using System.Text.Json;
+using EvilBrains.EvilStock.Business.SourceKeys;
 using EvilBrains.EvilStock.Domain.Trading212;
 
 namespace EvilBrains.EvilStock.Business.Trading212;
@@ -9,6 +10,11 @@ namespace EvilBrains.EvilStock.Business.Trading212;
 internal interface ITrading212Client
 {
     public Task<Trading212Summary> GetSummary(CancellationToken token);
+
+    /// <summary>
+    /// Whether Trading 212 accepts the key; throws when it cannot tell.
+    /// </summary>
+    public Task<bool> CheckKey(SourceSecret secret, CancellationToken token);
 
     public Task<List<Trading212Pie>> ListPies(CancellationToken token);
 

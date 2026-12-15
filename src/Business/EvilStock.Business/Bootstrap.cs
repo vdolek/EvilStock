@@ -1,5 +1,3 @@
-using System.Net.Http.Headers;
-using System.Text;
 using EvilBrains.EvilStock.Business.Accounts;
 using EvilBrains.EvilStock.Business.AnyCoin;
 using EvilBrains.EvilStock.Business.Auth;
@@ -13,6 +11,7 @@ using EvilBrains.EvilStock.Business.Prices.Cnb;
 using EvilBrains.EvilStock.Business.Prices.Yahoo;
 using EvilBrains.EvilStock.Business.Revolut;
 using EvilBrains.EvilStock.Business.Shares;
+using EvilBrains.EvilStock.Business.SourceKeys;
 using EvilBrains.EvilStock.Business.Sources;
 using EvilBrains.EvilStock.Business.Tags;
 using EvilBrains.EvilStock.Business.Trading212;
@@ -35,8 +34,6 @@ public static class Bootstrap
 
     private const int Trading212MaxResponse = 32 * 1024 * 1024;
 
-    private const int MaxKeyLength = 128;
-
     private static readonly TimeSpan SourceTimeout = TimeSpan.FromSeconds(30);
 
     public static IServiceCollection AddEvilStockBusiness(this IServiceCollection services)
@@ -56,6 +53,15 @@ public static class Bootstrap
             .BindConfiguration(Trading212Options.Section, static options => options.ErrorOnUnknownConfiguration = true);
 
         services.AddSingleton<IValidateOptions<Trading212Options>, Trading212OptionsValidator>();
+
+        services
+            .AddOptions<SourceKeyOptions>()
+            .BindConfiguration(SourceKeyOptions.Section, static options => options.ErrorOnUnknownConfiguration = true)
+            .Validate(SourceKeyOptions.IsValid, $"{SourceKeyOptions.Section}:{nameof(SourceKeyOptions.EncryptionKey)} is not {SourceKeyOptions.KeyBytes} bytes in Base64.")
+            .ValidateOnStart();
+
+        services.AddSingleton<ISourceKeyCipher, SourceKeyCipher>();
+        services.AddScoped<ISourceKeyStore, SourceKeyStore>();
 
         AddFeatures(services);
         AddWallets(services);
@@ -80,12 +86,10 @@ public static class Bootstrap
         services.AddHttpClient<ITrading212Client, Trading212Client>(static (provider, http) =>
         {
             var settings = provider.GetRequiredService<IOptions<Trading212Options>>().Value;
-            var credentials = Convert.ToBase64String(Encoding.UTF8.GetBytes($"{settings.ApiKey}:{settings.ApiSecret}"));
 
             http.BaseAddress = settings.BaseUrl;
             http.Timeout = SourceTimeout;
             http.MaxResponseContentBufferSize = Trading212MaxResponse;
-            http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Basic", credentials);
         })
             .ConfigurePrimaryHttpMessageHandler(static () => new SocketsHttpHandler { AllowAutoRedirect = false });
 
@@ -106,10 +110,7 @@ public static class Bootstrap
                 $"{WalletOptions.Section}:{nameof(WalletOptions.Interval)} is not between 15 minutes and a day.")
             .Validate(
                 static options => options.RequestSpacing >= TimeSpan.Zero && options.RequestSpacing <= TimeSpan.FromSeconds(10),
-                $"{WalletOptions.Section}:{nameof(WalletOptions.RequestSpacing)} is not between nothing and 10 seconds.")
-            .Validate(
-                static options => options.NodeRealApiKey is not { Length: > 0 } key || (key.Length <= MaxKeyLength && key.All(char.IsAsciiLetterOrDigit)),
-                $"{WalletOptions.Section}:{nameof(WalletOptions.NodeRealApiKey)} is not up to {MaxKeyLength} letters and digits.");
+                $"{WalletOptions.Section}:{nameof(WalletOptions.RequestSpacing)} is not between nothing and 10 seconds.");
 
         services.AddSingleton<WalletDownloadSignal>();
         services.AddSingleton<WalletRequestSpacing>();
@@ -152,6 +153,7 @@ public static class Bootstrap
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<CryptoTransferPairing>();
         services.AddScoped<IImportRunService, ImportRunService>();
+        services.AddScoped<ISourceKeyService, SourceKeyService>();
         services.AddScoped<ISourceStatusService, SourceStatusService>();
         services.AddScoped<ImportRunRecorder>();
         services.AddScoped<IInvestmentHistoryService, InvestmentHistoryService>();

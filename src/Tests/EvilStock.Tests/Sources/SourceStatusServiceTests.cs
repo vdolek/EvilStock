@@ -106,7 +106,7 @@ public class SourceStatusServiceTests
     {
         public Task DownloadTrading212(Trading212DownloadTrigger trigger, CancellationToken token) => throw new NotSupportedException();
 
-        public Trading212DownloadRequestOutcome RequestTrading212Download() => throw new NotSupportedException();
+        public Task<Trading212DownloadRequestOutcome> RequestTrading212Download(CancellationToken token) => throw new NotSupportedException();
 
         public Task<Trading212DownloadStateItem> GetTrading212DownloadState(CancellationToken token) =>
             Task.FromResult(new Trading212DownloadStateItem { Configured = false, Running = false });

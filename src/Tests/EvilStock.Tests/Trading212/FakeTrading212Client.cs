@@ -1,5 +1,6 @@
 using System.Text.Json;
 using EvilBrains.EvilStock.Business.Prices;
+using EvilBrains.EvilStock.Business.SourceKeys;
 using EvilBrains.EvilStock.Business.Trading212;
 using EvilBrains.EvilStock.Domain.Trading212;
 
@@ -21,6 +22,16 @@ internal sealed class FakeTrading212Client : ITrading212Client
     public Dictionary<string, List<object>> Histories { get; } = new(StringComparer.Ordinal) { ["orders"] = [], ["dividends"] = [], ["transactions"] = [] };
 
     public int PageSize { get; set; } = 50;
+
+    /// <summary>
+    /// The answer to a check of a key; none fails it as unreachable.
+    /// </summary>
+    public bool? AcceptsKey { get; set; } = true;
+
+    public async Task<bool> CheckKey(SourceSecret secret, CancellationToken token)
+    {
+        return await (this.AcceptsKey is { } accepts ? Task.FromResult(accepts) : throw new HttpRequestException("Unreachable."));
+    }
 
     public Exception? PositionsFailure { get; set; }
 

@@ -25,7 +25,10 @@ internal sealed class BitcoinReader(IEsploraClient client) : IWalletReader
 
     public WalletNetwork Network => WalletNetwork.Bitcoin;
 
-    public string? MissingSetting => null;
+    public Task<string?> FindMissingSetting(CancellationToken token)
+    {
+        return Task.FromResult<string?>(null);
+    }
 
     public async Task<WalletRead> Read(string address, string? cursor, CancellationToken token)
     {

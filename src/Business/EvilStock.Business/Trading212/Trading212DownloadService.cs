@@ -4,8 +4,10 @@ using EvilBrains.EvilStock.Api.Contract.Trading212;
 using EvilBrains.EvilStock.Business.ImportRuns;
 using EvilBrains.EvilStock.Business.Lock;
 using EvilBrains.EvilStock.Business.Prices;
+using EvilBrains.EvilStock.Business.SourceKeys;
 using EvilBrains.EvilStock.Data;
 using EvilBrains.EvilStock.Domain.Investments;
+using EvilBrains.EvilStock.Domain.SourceKeys;
 using EvilBrains.EvilStock.Domain.Trading212;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -20,6 +22,7 @@ internal sealed class Trading212DownloadService(
     Trading212Store store,
     Trading212DownloadSignal signal,
     ImportRunRecorder runs,
+    ISourceKeyStore keys,
     IOptions<Trading212Options> options,
     TimeProvider clock,
     ILogger<Trading212DownloadService> logger) : ITrading212DownloadService
@@ -32,7 +35,7 @@ internal sealed class Trading212DownloadService(
 
     public async Task DownloadTrading212(Trading212DownloadTrigger trigger, CancellationToken token)
     {
-        if (!options.Value.Configured)
+        if (!await this.IsConfigured(token))
             return;
 
         // A scheduled check takes the lock only when due.
@@ -63,9 +66,9 @@ internal sealed class Trading212DownloadService(
         }
     }
 
-    public Trading212DownloadRequestOutcome RequestTrading212Download()
+    public async Task<Trading212DownloadRequestOutcome> RequestTrading212Download(CancellationToken token)
     {
-        if (!options.Value.Configured)
+        if (!await this.IsConfigured(token))
             return Trading212DownloadRequestOutcome.NotConfigured;
 
         signal.Request();
@@ -76,6 +79,7 @@ internal sealed class Trading212DownloadService(
     public async Task<Trading212DownloadStateItem> GetTrading212DownloadState(CancellationToken token)
     {
         var settings = options.Value;
+        var configured = await this.IsConfigured(token);
 
         var lastRun = await dbContext.ImportRuns
             .Where(static run => run.Source == DataSource.Trading212)
@@ -86,11 +90,16 @@ internal sealed class Trading212DownloadService(
 
         return new Trading212DownloadStateItem
         {
-            Configured = settings.Configured,
+            Configured = configured,
             LastRun = lastRun,
-            NextDownload = settings.Configured ? lastRun?.Started + settings.Interval : null,
+            NextDownload = configured ? lastRun?.Started + settings.Interval : null,
             Running = signal.Running,
         };
+    }
+
+    private async Task<bool> IsConfigured(CancellationToken token)
+    {
+        return await keys.FindSourceSecret(KeySource.Trading212, token) is not null;
     }
 
     private static bool IsSourceFailure(Exception exception)

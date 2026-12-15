@@ -10,6 +10,11 @@ internal interface INodeRealClient
     public Task<NodeRealPage> ListTransfers(string address, NodeRealDirection direction, IReadOnlyList<string>? contracts, string? pageKey, CancellationToken token);
 
     /// <summary>
+    /// Whether NodeReal accepts the key; throws when it cannot tell.
+    /// </summary>
+    public Task<bool> CheckKey(string key, CancellationToken token);
+
+    /// <summary>
     /// The balance of the address in wei, in hexadecimal.
     /// </summary>
     public Task<string> GetBalance(string address, CancellationToken token);

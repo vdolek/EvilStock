@@ -4,16 +4,13 @@ using Microsoft.Extensions.Options;
 namespace EvilBrains.EvilStock.Business.Trading212;
 
 /// <summary>
-/// The key goes only to Trading 212, and only with its secret.
+/// The key goes only to Trading 212.
 /// </summary>
 internal sealed class Trading212OptionsValidator : IValidateOptions<Trading212Options>
 {
     public ValidateOptionsResult Validate(string? name, Trading212Options options)
     {
         var failures = new List<string>();
-
-        if ((options.ApiKey is null) != (options.ApiSecret is null))
-            failures.Add($"{Trading212Options.Section}: {nameof(Trading212Options.ApiKey)} and {nameof(Trading212Options.ApiSecret)} go together.");
 
         if (options.BaseUrl != Trading212Options.LiveUrl && options.BaseUrl != Trading212Options.DemoUrl)
             failures.Add($"{Trading212Options.Section}:{nameof(Trading212Options.BaseUrl)} is neither {Trading212Options.LiveUrl} nor {Trading212Options.DemoUrl}.");
