@@ -118,7 +118,7 @@ const staleDays = 7;
 export class Overview {
   private readonly downloads = inject(PriceDownloadsService);
 
-  /** Follows the clock, so a page left open past midnight moves to the new day. */
+  /** Today in Prague, kept current. */
   protected readonly today = signal(pragueDay(new Date()));
   protected readonly emptySet: ReadonlySet<string> = new Set();
   protected readonly firstDay = firstDay;
