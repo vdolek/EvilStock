@@ -10,13 +10,6 @@ export interface Range {
 
 export const firstDay = '2000-01-01';
 
-const prague = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Prague' });
-
-/** The day of a moment in Prague, where the server counts days, as the API writes it: `2026-12-08`. */
-export function pragueDay(moment: Date): string {
-  return prague.format(moment);
-}
-
 /** The same day a year earlier; 29 February goes to 28 February. */
 export function yearBefore(day: string): string {
   const [year = 0, month = 1, date = 1] = day.split('-').map(Number);

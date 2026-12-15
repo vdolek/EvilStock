@@ -16,7 +16,7 @@ import type { IconName } from '../../ui/icon/icons';
 import { PageHeader } from '../../ui/page-header/page-header';
 import { Spinner } from '../../ui/spinner/spinner';
 import { StatTile } from '../../ui/stat-tile/stat-tile';
-import { pragueDay } from '../overview/period';
+import { pragueDay } from '../../ui/calendar/day';
 import { stateLabels } from './source-state';
 import { SourceStatuses } from './source-statuses';
 

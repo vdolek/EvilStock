@@ -4,7 +4,7 @@ import { NavigationEnd, Router } from '@angular/router';
 import { distinctUntilChanged, filter, map } from 'rxjs';
 import { listSourceStatusesResource, listUnpairedTransfersResource } from '../../api/generated';
 import type { ImportPage } from '../../api/generated/model';
-import { pragueDay } from '../overview/period';
+import { pragueDay } from '../../ui/calendar/day';
 import { SourceState, sourceState } from './source-state';
 
 /**

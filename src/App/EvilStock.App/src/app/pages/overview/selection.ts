@@ -8,7 +8,8 @@ import { Platform } from '../../api/generated/model';
 import { CheckTreeNode, leafIds } from '../../ui/check-tree/check-tree';
 import { formatCount, plural } from '../../ui/format';
 import { Filter, Mode, filterParams, readFilter } from './filter';
-import { Period, firstDay, isDay, periodRange, pragueDay } from './period';
+import { pragueDay } from '../../ui/calendar/day';
+import { Period, firstDay, isDay, periodRange } from './period';
 import { platformNames, selectionTree } from './selection-tree';
 
 interface Zoom {
