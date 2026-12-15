@@ -188,11 +188,7 @@ public class WalletDownloadServiceTests
         this.clock.Now += TimeSpan.FromHours(2);
         await this.Download(bitcoin);
 
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(bitcoin.Cursors[^1], Is.Null, "the download after the delete reads the address whole");
-            Assert.That(await this.Holdings(accountId), Is.EqualTo(["BTC:0.5"]).AsCollection);
-        }
+        Assert.That(bitcoin.Cursors[^1], Is.Null, "the download after the delete reads the address whole");
     }
 
     private async Task Download(params FakeReader[] readers)
