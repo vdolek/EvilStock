@@ -12,22 +12,24 @@
       />
     }
   </div>
-  <app-segmented
-    class="periods"
-    label="Období"
-    [options]="periods"
-    [value]="selection.period()"
-    (valueChange)="choosePeriod($event)"
-  />
-  <button
-    class="copy"
-    appButton
-    type="button"
-    [icon]="copied() === 'copied' ? 'check' : 'link'"
-    [iconOnly]="true"
-    aria-label="Zkopírovat odkaz na výběr"
-    (click)="copyLink()"
-  ></button>
+  <div class="actions">
+    <app-segmented
+      class="periods"
+      label="Období"
+      [options]="periods"
+      [value]="selection.period()"
+      (valueChange)="choosePeriod($event)"
+    />
+    <button
+      class="copy"
+      appButton
+      type="button"
+      [icon]="copied() === 'copied' ? 'check' : 'link'"
+      [iconOnly]="true"
+      aria-label="Zkopírovat odkaz na výběr"
+      (click)="copyLink()"
+    ></button>
+  </div>
 </div>
 <span class="copy-status" role="status">{{
   copied() === 'copied' ? 'Odkaz zkopírován' : copied() === 'failed' ? 'Odkaz se nepodařilo zkopírovat' : ''
