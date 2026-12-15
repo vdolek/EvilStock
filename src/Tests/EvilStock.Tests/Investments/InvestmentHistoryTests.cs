@@ -234,6 +234,33 @@ public class InvestmentHistoryTests
     }
 
     [Test]
+    public void NumbersWithTrailingZerosToTheDatabaseScaleGiveTheSameHistory()
+    {
+        HistoryPrice[] prices = [Price(Eur, "2026-01-05", 25.125m), Price(EuroFund, "2026-01-05", 50.3333m), Price(Eur, "2026-01-06", 25.875m), Price(EuroFund, "2026-01-06", 49.8765m)];
+        HistoryTransaction[] transactions =
+        [
+            Deposit(Source, "2026-01-05", 2512.5m),
+            Transaction(Source, "2026-01-05", TransactionKind.CurrencyExchange, (Czk, -2512.5m), (Eur, 100)),
+            Transaction(Source, "2026-01-05", TransactionKind.Buy, (Eur, -100), (EuroFund, 1.9867m)),
+            Transaction(Source, "2026-01-06", TransactionKind.Sell, (EuroFund, -0.6543m), (Eur, 32.63m)),
+        ];
+
+        var trimmed = Calculate(prices, transactions, [Source], from: null, to: "2026-01-07");
+        var padded = Calculate(
+            [.. prices.Select(static price => price with { Close = Padded(price.Close) })],
+            [.. transactions.Select(static transaction => transaction with { Entries = [.. transaction.Entries.Select(static entry => entry with { Quantity = Padded(entry.Quantity) })] })],
+            [Source],
+            from: null,
+            to: "2026-01-07");
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(padded.Days, Is.EqualTo(trimmed.Days));
+            Assert.That(padded.Period, Is.EqualTo(trimmed.Period));
+        }
+    }
+
+    [Test]
     public void APartialSaleKeepsTheProfitAndAWithdrawalLowersTheInvestedAmount()
     {
         var history = Calculate(
@@ -694,6 +721,14 @@ public class InvestmentHistoryTests
 
         return InvestmentHistory.Calculate(Assets, prices, transactions, portfolioIds.ToHashSet(), parts: [], fromDay, DateOnly.Parse(to, CultureInfo.InvariantCulture))
             .Selected;
+    }
+
+    /// <summary>
+    /// The number at the scale of the database's numeric(38,18).
+    /// </summary>
+    private static decimal Padded(decimal value)
+    {
+        return value + 0.000000000000000000m;
     }
 
     private static HistoryPrice Price(Guid assetId, string day, decimal close)
