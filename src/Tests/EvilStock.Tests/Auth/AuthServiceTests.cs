@@ -189,6 +189,21 @@ public class AuthServiceTests
     }
 
     [Test]
+    public async Task ASignInLeavesNoWindowOfTheEMailsCeilingBehind()
+    {
+        var known = await this.FailAfterASignIn(Email);
+
+        await this.SeedTheUser();
+        var unknown = await this.FailAfterASignIn("nobody@example.com");
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(known.Value, Is.EqualTo(LoginFailure.LockedOut), "the ceiling's window starts at the first failure after a sign-in");
+            Assert.That(unknown.Value, Is.EqualTo(known.Value), "the ceiling does not tell a user's e-mail from an unknown one");
+        }
+    }
+
+    [Test]
     public async Task FailuresOlderThanALockoutAreForgotten()
     {
         for (var attempt = 0; attempt < 4; attempt++)
@@ -388,6 +403,27 @@ public class AuthServiceTests
     private static ClientInfo Numbered(int client)
     {
         return new ClientInfo { IpAddress = string.Create(CultureInfo.InvariantCulture, $"203.0.113.{client + 1}") };
+    }
+
+    /// <summary>
+    /// A sign-in from the default client, then eight wrong passwords from other clients: four after 30 minutes and
+    /// four after 61. Returns the answer to the eighth.
+    /// </summary>
+    private async Task<LoginResult> FailAfterASignIn(string email)
+    {
+        await this.Login(Password);
+
+        this.clock.Offset = TimeSpan.FromMinutes(30);
+
+        for (var attempt = 0; attempt < 4; attempt++)
+            await this.Use(async auth => await auth.Login(email, "wrong-password-123", Numbered(attempt), CancellationToken.None));
+
+        this.clock.Offset = TimeSpan.FromMinutes(61);
+
+        for (var attempt = 4; attempt < 7; attempt++)
+            await this.Use(async auth => await auth.Login(email, "wrong-password-123", Numbered(attempt), CancellationToken.None));
+
+        return await this.Use(async auth => await auth.Login(email, "wrong-password-123", Numbered(7), CancellationToken.None));
     }
 
     private async Task<LoginResult> Login(string password, ClientInfo? client = null)

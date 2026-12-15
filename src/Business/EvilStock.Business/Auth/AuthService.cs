@@ -295,21 +295,31 @@ internal sealed class AuthService(
                 .Where(failure => failure.EmailHash == emailHash && failure.Client == partition && (failure.LockoutEnd == null || failure.LockoutEnd <= now || failure.LastFailure == now))
                 .ExecuteDeleteAsync(token);
 
-            // The ceiling counts failures: this attempt's count goes back, and so does a lock it set at the ceiling.
             if (everyClient)
-            {
-                var restored = lockout.MaxFailedAttemptsPerEmail - 1;
-                await dbContext.LoginFailures
-                    .Where(failure => failure.EmailHash == emailHash && failure.Client == EveryClient && (failure.LockoutEnd == ceilingEnd || ((failure.LockoutEnd == null || failure.LockoutEnd <= now) && failure.FailedAttempts > 0)))
-                    .ExecuteUpdateAsync(
-                        setters => setters
-                            .SetProperty(static failure => failure.FailedAttempts, failure => failure.LockoutEnd == ceilingEnd ? restored : failure.FailedAttempts - 1)
-                            .SetProperty(static failure => failure.LockoutEnd, failure => failure.LockoutEnd == ceilingEnd ? null : failure.LockoutEnd),
-                        token);
-            }
+                await this.GiveBackToTheCeiling(emailHash, now, ceilingEnd, token);
         }
 
         return result;
+    }
+
+    /// <summary>
+    /// The ceiling counts failures: a success takes its own count back, and a lock it set at the ceiling.
+    /// </summary>
+    private async Task GiveBackToTheCeiling(string emailHash, DateTime now, DateTime ceilingEnd, CancellationToken token)
+    {
+        var restored = options.Value.Lockout.MaxFailedAttemptsPerEmail - 1;
+        await dbContext.LoginFailures
+            .Where(failure => failure.EmailHash == emailHash && failure.Client == EveryClient && (failure.LockoutEnd == ceilingEnd || ((failure.LockoutEnd == null || failure.LockoutEnd <= now) && failure.FailedAttempts > 0)))
+            .ExecuteUpdateAsync(
+                setters => setters
+                    .SetProperty(static failure => failure.FailedAttempts, failure => failure.LockoutEnd == ceilingEnd ? restored : failure.FailedAttempts - 1)
+                    .SetProperty(static failure => failure.LockoutEnd, failure => failure.LockoutEnd == ceilingEnd ? null : failure.LockoutEnd),
+                token);
+
+        // A row that holds no failure would keep a window start no unknown e-mail has.
+        await dbContext.LoginFailures
+            .Where(failure => failure.EmailHash == emailHash && failure.Client == EveryClient && failure.FailedAttempts == 0 && (failure.LockoutEnd == null || failure.LockoutEnd <= now))
+            .ExecuteDeleteAsync(token);
     }
 
     /// <summary>
