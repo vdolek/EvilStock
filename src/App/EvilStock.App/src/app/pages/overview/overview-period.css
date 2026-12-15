@@ -6,16 +6,25 @@
   min-width: 0;
 }
 
-/* Right-aligned, so the field of a custom period appears left of the switch and moves nothing. */
+/* Right-aligned and wrapping; the field's place is kept without it, so that it appears and moves nothing. */
 .controls {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
   gap: var(--space-3);
 }
 
-.range:empty {
-  display: none;
+/* The start of the first line stays clear for what lies beside the period. */
+.controls::before {
+  content: '';
+  flex: 0 0 var(--period-inset, 0);
+  min-height: var(--control-height);
+}
+
+.range {
+  flex: none;
+  width: var(--range-field-width);
 }
 
 .copy-status {
@@ -47,9 +56,12 @@
     grid-area: periods;
   }
 
-  .range,
-  .range:empty {
-    display: block;
+  .controls::before {
+    display: none;
+  }
+
+  .range {
+    width: auto;
     grid-area: range;
   }
 

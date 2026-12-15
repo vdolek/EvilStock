@@ -92,6 +92,26 @@ test('a range chosen by two clicks in the calendar goes into the address', async
   await expect(page).toHaveURL(new RegExp(`from=${start.day}(&to=${end.day})?$`));
 });
 
+test('the field of a custom range and the periods stay over the overview on a narrow desktop', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'A phone puts the field on a row of its own.');
+  await page.setViewportSize({ width: 900, height: 800 });
+  await openCustomPeriod(page);
+
+  const [search, field, periods] = await Promise.all([
+    page.getByRole('searchbox', { name: 'Hledat portfolio nebo účet' }).boundingBox(),
+    page.getByRole('group', { name: 'Vlastní období' }).boundingBox(),
+    page.getByRole('button', { name: 'Od začátku', exact: true }).boundingBox(),
+  ]);
+  for (const box of [field, periods]) {
+    expect(box?.x, 'the controls of the period wrap instead of reaching left of the overview').toBeGreaterThanOrEqual(
+      search?.x ?? 0,
+    );
+  }
+});
+
 test('the calendar of the range stays under its field when the page scrolls', async ({ page, isMobile }) => {
   test.skip(isMobile, 'A phone shows the calendar as a sheet at the bottom edge.');
   await openCustomPeriod(page);

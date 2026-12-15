@@ -14,8 +14,11 @@
   gap: var(--space-5);
 }
 
+/* The period spans the row and keeps the selection's column clear on its first line, so its controls wrap under it. */
 .period {
-  grid-area: period;
+  grid-row: 1;
+  grid-column: 1 / -1;
+  --period-inset: calc(var(--selection-width) + var(--space-5) - var(--space-3));
 }
 
 .side {
