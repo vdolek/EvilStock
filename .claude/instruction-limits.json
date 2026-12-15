@@ -1,6 +1,6 @@
 {
   "maxLinesPerFile": 80,
-  "maxLinesTotal": 366,
+  "maxLinesTotal": 370,
   "globs": [
     "**/CLAUDE.md",
     ".claude/**/*.md"

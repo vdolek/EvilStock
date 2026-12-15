@@ -1,13 +1,13 @@
 using EvilBrains.EvilStock.Api.Contract.Investments;
 using EvilBrains.EvilStock.Business.ImportRuns;
+using EvilBrains.EvilStock.Business.Tracing;
 using EvilBrains.EvilStock.Data;
 using EvilBrains.EvilStock.Domain.Investments;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 
 namespace EvilBrains.EvilStock.Business.Investments;
 
-internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, TimeProvider clock, ILogger<InvestmentHistoryService> logger) : IInvestmentHistoryService
+internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, TimeProvider clock) : IInvestmentHistoryService
 {
     public static readonly DateOnly FirstDay = new(2000, 1, 1);
 
@@ -30,7 +30,6 @@ internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, T
         if (byTags && portfolioIds is { Count: > 0 })
             return InvestmentHistoryFailure.MixedSelection;
 
-        var started = clock.GetTimestamp();
         var groups = byTags ? await this.ListTagGroups(tagIds ?? [], untagged, token) : [];
         var selection = byTags ? Union(groups) : await this.SelectPortfolios(portfolioIds, token);
 
@@ -43,16 +42,11 @@ internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, T
             .. groups.Select(static group => group.PortfolioIds.ToHashSet()),
         ];
 
-        var selectedAt = clock.GetTimestamp();
         var inputs = await HistoryInputs.Load(dbContext, lastDay, token);
-        var loadedAt = clock.GetTimestamp();
-        var calculated = InvestmentHistory.Calculate(inputs.Assets, inputs.Prices, inputs.Transactions, selection, parts, from, lastDay);
-        var calculatedAt = clock.GetTimestamp();
+        var calculated = Calculate(inputs, selection, parts, from, lastDay);
         var history = calculated.Selected;
         var rows = await this.ListPortfolioRows(inputs, portfolios, calculated.Parts, token);
         var pricesAsOf = await this.PricesAsOf(token);
-
-        this.LogDurations(selection.Count, parts.Count, inputs, new PhaseStarts(started, selectedAt, loadedAt, calculatedAt));
 
         return new InvestmentHistoryItem
         {
@@ -72,6 +66,16 @@ internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, T
         };
     }
 
+    private static HistorySet Calculate(HistoryInputs inputs, HashSet<Guid> selection, List<IReadOnlySet<Guid>> parts, DateOnly? from, DateOnly lastDay)
+    {
+        using var span = Spans.Source.StartActivity("Calculate history");
+
+        span?.SetTag("portfolios", selection.Count);
+        span?.SetTag("parts", parts.Count);
+
+        return InvestmentHistory.Calculate(inputs.Assets, inputs.Prices, inputs.Transactions, selection, parts, from, lastDay);
+    }
+
     /// <summary>
     /// When the last download of prices or rates that did not fail finished.
     /// </summary>
@@ -82,27 +86,6 @@ internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, T
             .MaxAsync(static run => (DateTime?)run.Finished, token);
     }
 
-    private void LogDurations(int portfolioCount, int partCount, HistoryInputs inputs, PhaseStarts starts)
-    {
-        var finished = clock.GetTimestamp();
-
-        logger.LogInformation(
-            "Investment history of {PortfolioCount} portfolios in {PartCount} parts took {TotalMs} ms: selection {SelectionMs} ms, inputs of {PriceCount} prices and {TransactionCount} transactions {LoadMs} ms, calculation {CalculationMs} ms, rows and the prices' day {RowsMs} ms",
-            portfolioCount,
-            partCount,
-            this.Milliseconds(starts.Selection, finished),
-            this.Milliseconds(starts.Selection, starts.Load),
-            inputs.Prices.Count,
-            inputs.Transactions.Count,
-            this.Milliseconds(starts.Load, starts.Calculation),
-            this.Milliseconds(starts.Calculation, starts.Rows),
-            this.Milliseconds(starts.Rows, finished));
-    }
-
-    private long Milliseconds(long start, long end)
-    {
-        return (long)clock.GetElapsedTime(start, end).TotalMilliseconds;
-    }
 
     private async Task<HashSet<Guid>> SelectPortfolios(IReadOnlyList<Guid>? portfolioIds, CancellationToken token)
     {
@@ -189,6 +172,8 @@ internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, T
     /// </summary>
     private async Task<PortfolioRows> ListPortfolioRows(HistoryInputs inputs, List<SelectedPortfolio> portfolios, IReadOnlyList<History> parts, CancellationToken token)
     {
+        using var span = Spans.Source.StartActivity("List portfolio rows");
+
         var uploaded = await AccountDataDays.ListByAccount(dbContext, token);
         var symbols = inputs.Assets.ToDictionary(static asset => asset.Id, static asset => asset.Symbol);
         var rows = new PortfolioRows([], []);
@@ -276,7 +261,6 @@ internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, T
     /// <summary>
     /// The timestamps at which each phase of the request started.
     /// </summary>
-    private sealed record PhaseStarts(long Selection, long Load, long Calculation, long Rows);
 
     private sealed record TagGroup(Guid? TagId, string? Name, List<Guid> PortfolioIds);
 

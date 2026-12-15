@@ -3,12 +3,11 @@ using EvilBrains.EvilStock.Data;
 using EvilBrains.EvilStock.Data.Entities;
 using EvilBrains.EvilStock.Domain.Investments;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 using Npgsql;
 
 namespace EvilBrains.EvilStock.Business.Accounts;
 
-internal sealed class AccountService(ApplicationDbContext dbContext, ILogger<AccountService> logger) : IAccountService
+internal sealed class AccountService(ApplicationDbContext dbContext) : IAccountService
 {
     public async Task<IReadOnlyList<AccountItem>> ListAccounts(CancellationToken token)
     {
@@ -48,8 +47,6 @@ internal sealed class AccountService(ApplicationDbContext dbContext, ILogger<Acc
         {
             return AccountCreateFailure.DuplicateName;
         }
-
-        logger.LogInformation("Account {AccountId} was created", account.Id);
 
         return new AccountItem { Id = account.Id, Platform = account.Platform, Name = account.Name, Portfolios = [] };
     }

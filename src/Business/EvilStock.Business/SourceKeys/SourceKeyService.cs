@@ -97,8 +97,6 @@ internal sealed class SourceKeyService(
         if (deleted == 0)
             return SourceKeyDeleteOutcome.NotSet;
 
-        logger.LogInformation("The key of {Source} was deleted", source);
-
         return SourceKeyDeleteOutcome.Deleted;
     }
 
@@ -123,8 +121,6 @@ internal sealed class SourceKeyService(
             ON CONFLICT ("Source") DO UPDATE SET "Secret" = excluded."Secret", "Hint" = excluded."Hint", "Saved" = excluded."Saved"
             """,
             token);
-
-        logger.LogInformation("The key of {Source} was saved", source);
 
         return SourceKeySaveOutcome.Saved;
     }

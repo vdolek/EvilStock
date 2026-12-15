@@ -3,7 +3,6 @@ using EvilBrains.EvilStock.Data;
 using EvilBrains.EvilStock.Data.Entities;
 using EvilBrains.EvilStock.Domain.Investments;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 using Npgsql;
 
 namespace EvilBrains.EvilStock.Business.Wallets;
@@ -11,7 +10,7 @@ namespace EvilBrains.EvilStock.Business.Wallets;
 /// <summary>
 /// An address is logged by its id only.
 /// </summary>
-internal sealed class WalletAddressService(ApplicationDbContext dbContext, ILogger<WalletAddressService> logger) : IWalletAddressService
+internal sealed class WalletAddressService(ApplicationDbContext dbContext) : IWalletAddressService
 {
     public async Task<WalletAddressesResult> ListWalletAddresses(Guid accountId, CancellationToken token)
     {
@@ -51,8 +50,6 @@ internal sealed class WalletAddressService(ApplicationDbContext dbContext, ILogg
             return WalletAddressFailure.DuplicateAddress;
         }
 
-        logger.LogInformation("Wallet address {AddressId} was added to account {AccountId}", address.Id, accountId);
-
         return new WalletAddressItem { Id = address.Id, Network = address.Network, Address = address.Address };
     }
 
@@ -67,8 +64,6 @@ internal sealed class WalletAddressService(ApplicationDbContext dbContext, ILogg
 
         if (deleted == 0)
             return WalletAddressFailure.AddressNotFound;
-
-        logger.LogInformation("Wallet address {AddressId} of account {AccountId} was deleted", addressId, accountId);
 
         return null;
     }
