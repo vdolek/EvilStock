@@ -44,8 +44,9 @@ aplikace odmítne.
 ### Změna hesla
 
 Nastavení → Změna hesla chce současné heslo, nové heslo a nové heslo znovu. Chybné současné
-heslo se počítá do zamčení stejně jako při přihlášení z téže adresy. Po změně skončí přihlášení na všech
-ostatních zařízeních; zařízení, na kterém se heslo změnilo, zůstane přihlášené.
+heslo se počítá do zamčení adresy stejně jako při přihlášení z téže adresy. Strop na e-mail změnu
+hesla nepočítá ani nezastaví. Po změně skončí přihlášení na všech ostatních zařízeních; zařízení,
+na kterém se heslo změnilo, zůstane přihlášené.
 
 ### Rozvržení
 

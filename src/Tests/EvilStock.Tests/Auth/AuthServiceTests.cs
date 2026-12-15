@@ -97,18 +97,62 @@ public class AuthServiceTests
     public async Task FailuresFromManyClientsLockTheEMailForEveryClient()
     {
         for (var attempt = 0; attempt < 8; attempt++)
-            await this.Login("wrong-password-123", new ClientInfo { IpAddress = string.Create(CultureInfo.InvariantCulture, $"203.0.113.{attempt + 1}") });
+            await this.Login("wrong-password-123", Numbered(attempt));
 
-        var fresh = await this.Login(Password, new ClientInfo { IpAddress = "203.0.113.200" });
+        var fresh = await this.Login(Password, Numbered(200));
 
         this.clock.Offset = TimeSpan.FromHours(1);
-        var afterwards = await this.Login(Password, new ClientInfo { IpAddress = "203.0.113.200" });
+        var afterwards = await this.Login(Password, Numbered(200));
 
         using (Assert.EnterMultipleScope())
         {
             Assert.That(fresh.Value, Is.EqualTo(LoginFailure.LockedOut), "the ceiling per e-mail holds across clients");
             Assert.That(afterwards.Value, Is.TypeOf<AuthSession>());
         }
+    }
+
+    [Test]
+    public async Task AttemptsOfALockedOutClientDoNotCountTowardsTheEMailsCeiling()
+    {
+        for (var attempt = 0; attempt < 10; attempt++)
+            await this.Login("wrong-password-123");
+
+        var other = await this.Login(Password, OtherClient);
+
+        Assert.That(other.Value, Is.TypeOf<AuthSession>(), "only attempts that pass the client's lockout count towards the e-mail's ceiling");
+    }
+
+    [Test]
+    public async Task ASignInDoesNotCountTowardsTheEMailsCeiling()
+    {
+        for (var attempt = 0; attempt < 6; attempt++)
+            await this.Login("wrong-password-123", Numbered(attempt));
+
+        await this.Login(Password, Numbered(6));
+        var seventhFailure = await this.Login("wrong-password-123", Numbered(7));
+
+        Assert.That(seventhFailure.Value, Is.EqualTo(LoginFailure.InvalidCredentials), "the ceiling counts wrong passwords only");
+    }
+
+    [Test]
+    public async Task FailuresSpreadOverMoreThanAnHourDoNotLockTheEMail()
+    {
+        for (var attempt = 0; attempt < 4; attempt++)
+            await this.Login("wrong-password-123", Numbered(attempt));
+
+        this.clock.Offset = TimeSpan.FromMinutes(40);
+
+        for (var attempt = 4; attempt < 7; attempt++)
+            await this.Login("wrong-password-123", Numbered(attempt));
+
+        this.clock.Offset = TimeSpan.FromMinutes(80);
+
+        for (var attempt = 7; attempt < 10; attempt++)
+            await this.Login("wrong-password-123", Numbered(attempt));
+
+        var fresh = await this.Login(Password, Numbered(200));
+
+        Assert.That(fresh.Value, Is.TypeOf<AuthSession>(), "the ceiling counts the failures of one hour from its first failure");
     }
 
     [Test]
@@ -241,6 +285,25 @@ public class AuthServiceTests
     }
 
     [Test]
+    public async Task APasswordChangeIsNotHeldByTheEMailsCeiling()
+    {
+        var session = (AuthSession)(await this.Login(Password)).Value!;
+        var sessionId = await this.SessionId(session.RefreshToken);
+
+        for (var attempt = 0; attempt < 8; attempt++)
+            await this.Login("wrong-password-123", Numbered(attempt));
+
+        var fresh = await this.Login(Password, Numbered(200));
+        var changed = await this.ChangePassword(sessionId, Password, "a-new-password-1");
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(fresh.Value, Is.EqualTo(LoginFailure.LockedOut));
+            Assert.That(changed, Is.EqualTo(PasswordChangeOutcome.Changed), "a signed-in device changes the password while the e-mail is locked");
+        }
+    }
+
+    [Test]
     public async Task ASignInThatOverlapsAPasswordChangeFails()
     {
         await using var change = TestDatabase.CreateContext(this.connectionString);
@@ -287,6 +350,11 @@ public class AuthServiceTests
     private static async Task LockTheUser(ApplicationDbContext context)
     {
         await context.Database.SqlQuery<string>($"""SELECT "PasswordHash" AS "Value" FROM "Users" FOR UPDATE""").ToListAsync();
+    }
+
+    private static ClientInfo Numbered(int client)
+    {
+        return new ClientInfo { IpAddress = string.Create(CultureInfo.InvariantCulture, $"203.0.113.{client + 1}") };
     }
 
     private async Task<LoginResult> Login(string password, ClientInfo? client = null)
