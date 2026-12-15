@@ -9,5 +9,8 @@
 
 <!-- Add "## Risks" where the change carries one. -->
 
+## Screenshots
+<!-- The block push-pr-images.sh printed (docs/visual-proof.md). Remove this section where no screen changed. -->
+
 <!-- Remove where there is no issue. -->
 Closes #
