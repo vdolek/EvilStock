@@ -1,6 +1,7 @@
 using System.Text;
 using EvilBrains.EvilStock.Business.AnyCoin;
 using EvilBrains.EvilStock.Business.Crypto;
+using EvilBrains.EvilStock.Business.ImportRuns;
 using EvilBrains.EvilStock.Business.Lock;
 using EvilBrains.EvilStock.Business.Prices;
 using EvilBrains.EvilStock.Business.Trezor;
@@ -202,7 +203,7 @@ public class WalletDownloadServiceTests
             new CryptoTransferPairing(context),
             new AnyCoinPurchasePairing(context),
             new WalletDownloadSignal(),
-            new PriceDownloadSignal(),
+            new ImportRunRecorder(context, new PriceDownloadSignal(), this.clock),
             Options.Create(new WalletOptions()),
             this.clock,
             NullLogger<WalletDownloadService>.Instance);
@@ -219,7 +220,7 @@ public class WalletDownloadServiceTests
             new TrezorLedger(context),
             new CryptoTransferPairing(context),
             new AnyCoinPurchasePairing(context),
-            new PriceDownloadSignal(),
+            new ImportRunRecorder(context, new PriceDownloadSignal(), this.clock),
             this.clock,
             NullLogger<TrezorImportService>.Instance);
         var file = new MemoryStream(Encoding.UTF8.GetBytes(TrezorExport.Header + "\n" + row));

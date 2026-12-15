@@ -4,9 +4,9 @@ using EvilBrains.EvilStock.Api.Contract.Investments;
 using EvilBrains.EvilStock.Api.Contract.Trezor;
 using EvilBrains.EvilStock.Business.AnyCoin;
 using EvilBrains.EvilStock.Business.Crypto;
+using EvilBrains.EvilStock.Business.ImportRuns;
 using EvilBrains.EvilStock.Business.Investments;
 using EvilBrains.EvilStock.Business.Lock;
-using EvilBrains.EvilStock.Business.Prices;
 using EvilBrains.EvilStock.Data;
 using EvilBrains.EvilStock.Data.Entities;
 using EvilBrains.EvilStock.Domain.Investments;
@@ -23,7 +23,7 @@ internal sealed class TrezorImportService(
     TrezorLedger ledger,
     CryptoTransferPairing pairing,
     AnyCoinPurchasePairing purchases,
-    PriceDownloadSignal priceDownloads,
+    ImportRunRecorder runs,
     TimeProvider clock,
     ILogger<TrezorImportService> logger) : ITrezorImportService
 {
@@ -76,7 +76,7 @@ internal sealed class TrezorImportService(
         await transaction.CommitAsync(token);
 
         if (item.NewTransactions > 0)
-            await this.AnnounceNewTransactions(item.ImportRunId, token);
+            await runs.AnnounceNewRows(item.ImportRunId);
 
         logger.LogInformation(
             "Trezor import {ImportRunId} into account {AccountId} from {Files} files: {NewTransactions} new, {KnownTransactions} known, {PairedTransfers} paired, {WarningCount} warnings",
@@ -93,10 +93,7 @@ internal sealed class TrezorImportService(
 
     private async Task<TrezorImportItem> Import(Guid accountId, IReadOnlyList<IReadOnlyList<TrezorRow>> exports, DateTime started, CancellationToken token)
     {
-        var run = new ImportRun { Source = DataSource.Trezor, AccountId = accountId, Started = started, Finished = started, Outcome = ImportOutcome.Failed };
-
-        dbContext.ImportRuns.Add(run);
-
+        var run = runs.Start(DataSource.Trezor, accountId, started);
         var known = await ledger.ListDedupeKeys(accountId, token);
 
         var booking = TrezorBooking.Book(exports);
@@ -116,22 +113,7 @@ internal sealed class TrezorImportService(
         var warnings = PortuBalances.Negative(await ledger.ListHoldingChanges(accountId, token));
 
         warnings.AddRange(AnyCoinWarnings.Ambiguous(bought.Ambiguous));
-        var outcome = warnings.Count == 0 ? ImportOutcome.Succeeded : ImportOutcome.SucceededWithWarnings;
-        var joined = new StringBuilder();
-
-        // Whole warnings that fit.
-        foreach (var warning in warnings.TakeWhile(warning => joined.Length + warning.Length + 1 <= ImportRun.WarningsMaxLength))
-            joined.Append(warning).Append('\n');
-
-        await dbContext.ImportRuns
-            .Where(importRun => importRun.Id == run.Id)
-            .ExecuteUpdateAsync(
-                setters => setters
-                    .SetProperty(static importRun => importRun.Finished, clock.GetUtcNow().UtcDateTime)
-                    .SetProperty(static importRun => importRun.Outcome, outcome)
-                    .SetProperty(static importRun => importRun.NewRows, added.Count)
-                    .SetProperty(static importRun => importRun.Warnings, warnings.Count == 0 ? null : joined.ToString().TrimEnd('\n')),
-                token);
+        var outcome = await runs.Finish(run, added.Count, warnings, token);
 
         return new TrezorImportItem
         {
@@ -178,34 +160,11 @@ internal sealed class TrezorImportService(
     }
 
     /// <summary>
-    /// Wakes the price download; the run ends after the commit, so a download that listed its assets before is not
-    /// taken for one that saw them.
-    /// </summary>
-    private async Task AnnounceNewTransactions(Guid importRunId, CancellationToken token)
-    {
-        await dbContext.ImportRuns
-            .Where(run => run.Id == importRunId)
-            .ExecuteUpdateAsync(setters => setters.SetProperty(static run => run.Finished, clock.GetUtcNow().UtcDateTime), token);
-
-        priceDownloads.Notify();
-    }
-
-    /// <summary>
     /// Records the refused upload; the reason names the file, the line and the rule, never the content.
     /// </summary>
     private async Task<TrezorImportRejection> Reject(Guid accountId, DateTime started, string file, TrezorFormatException exception, CancellationToken token)
     {
-        dbContext.ImportRuns.Add(new ImportRun
-        {
-            Source = DataSource.Trezor,
-            AccountId = accountId,
-            Started = started,
-            Finished = clock.GetUtcNow().UtcDateTime,
-            Outcome = ImportOutcome.Failed,
-            Error = string.Create(CultureInfo.InvariantCulture, $"{file}, řádek {exception.Line}: {exception.Reason}"),
-        });
-
-        await dbContext.SaveChangesAsync(token);
+        await runs.Fail(DataSource.Trezor, accountId, started, string.Create(CultureInfo.InvariantCulture, $"{file}, řádek {exception.Line}: {exception.Reason}"), token);
 
         logger.LogWarning("Trezor import into account {AccountId} refused at line {Line}", accountId, exception.Line);
 

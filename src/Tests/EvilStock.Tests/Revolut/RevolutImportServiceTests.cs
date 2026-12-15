@@ -200,7 +200,13 @@ public class RevolutImportServiceTests
     {
         var context = TestDatabase.CreateContext(this.connectionString);
 
-        return new RevolutImportService(context, new PostgresDistributedLock(context), new CryptoTransferPairing(context), new PriceDownloadSignal(), TimeProvider.System, NullLogger<RevolutImportService>.Instance);
+        return new RevolutImportService(
+            context,
+            new PostgresDistributedLock(context),
+            new CryptoTransferPairing(context),
+            new ImportRunRecorder(context, new PriceDownloadSignal(), TimeProvider.System),
+            TimeProvider.System,
+            NullLogger<RevolutImportService>.Instance);
     }
 
     private async Task<RevolutImportItem> Import(Guid accountId, params string[] rows)

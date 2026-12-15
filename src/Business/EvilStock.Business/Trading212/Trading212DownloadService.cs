@@ -5,7 +5,6 @@ using EvilBrains.EvilStock.Business.ImportRuns;
 using EvilBrains.EvilStock.Business.Lock;
 using EvilBrains.EvilStock.Business.Prices;
 using EvilBrains.EvilStock.Data;
-using EvilBrains.EvilStock.Data.Entities;
 using EvilBrains.EvilStock.Domain.Investments;
 using EvilBrains.EvilStock.Domain.Trading212;
 using Microsoft.EntityFrameworkCore;
@@ -20,7 +19,7 @@ internal sealed class Trading212DownloadService(
     ITrading212Client client,
     Trading212Store store,
     Trading212DownloadSignal signal,
-    PriceDownloadSignal priceDownloads,
+    ImportRunRecorder runs,
     IOptions<Trading212Options> options,
     TimeProvider clock,
     ILogger<Trading212DownloadService> logger) : ITrading212DownloadService
@@ -138,34 +137,15 @@ internal sealed class Trading212DownloadService(
         catch (Exception exception) when (IsSourceFailure(exception) && !token.IsCancellationRequested)
         {
             // The record keeps the type, never content.
-            dbContext.ChangeTracker.Clear();
-            dbContext.ImportRuns.Add(new ImportRun
-            {
-                Source = DataSource.Trading212,
-                AccountId = account?.Id,
-                Started = started,
-                Finished = clock.GetUtcNow().UtcDateTime,
-                Outcome = ImportOutcome.Failed,
-                Error = exception.GetType().Name,
-            });
-
-            await dbContext.SaveChangesAsync(token);
+            await runs.Fail(DataSource.Trading212, account?.Id, started, exception.GetType().Name, token);
 
             logger.LogWarning("Trading 212 download failed: {ExceptionType}", exception.GetType().Name);
 
             return;
         }
 
-        // The run ends after the commit, so a price download that listed its assets before is not taken for one
-        // that saw them.
         if (saved.NewRows > 0)
-        {
-            await dbContext.ImportRuns
-                .Where(run => run.Id == saved.ImportRunId)
-                .ExecuteUpdateAsync(setters => setters.SetProperty(static run => run.Finished, clock.GetUtcNow().UtcDateTime), token);
-
-            priceDownloads.Notify();
-        }
+            await runs.AnnounceNewRows(saved.ImportRunId);
 
         logger.LogInformation("Trading 212 download {ImportRunId}: {NewRows} new, {WarningCount} warnings", saved.ImportRunId, saved.NewRows, saved.WarningCount);
     }

@@ -1,4 +1,4 @@
-using System.Text;
+using EvilBrains.EvilStock.Business.ImportRuns;
 using EvilBrains.EvilStock.Data;
 using EvilBrains.EvilStock.Data.Entities;
 using EvilBrains.EvilStock.Domain.Investments;
@@ -16,7 +16,7 @@ internal sealed class Trading212Store(
     ApplicationDbContext dbContext,
     ITrading212Client client,
     IOptions<Trading212Options> options,
-    TimeProvider clock)
+    ImportRunRecorder runs)
 {
     // London quotes in pence; the asset is priced in pounds.
     private const string Pence = "GBX";
@@ -50,9 +50,7 @@ internal sealed class Trading212Store(
     public async Task<Trading212Saved> Save(Account? account, Trading212Read read, DateTime started, List<string> warnings, CancellationToken token)
     {
         var settings = options.Value;
-        var run = new ImportRun { Source = DataSource.Trading212, AccountId = account?.Id, Started = started, Finished = started, Outcome = ImportOutcome.Failed };
-
-        dbContext.ImportRuns.Add(run);
+        var run = runs.Start(DataSource.Trading212, account?.Id, started);
 
         var instruments = Instruments(read);
         var assets = await this.FindAssets(instruments.Values, token);
@@ -103,7 +101,7 @@ internal sealed class Trading212Store(
 
         var newRows = NewRows(booking);
 
-        await this.FinishRun(run.Id, account?.Id, newRows, warnings, token);
+        await runs.Finish(run, account?.Id, newRows, warnings, token);
 
         return new Trading212Saved(run.Id, newRows, warnings.Count);
     }
@@ -118,26 +116,6 @@ internal sealed class Trading212Store(
             .Select(static transaction => transaction.DedupeKey)
             .Distinct(StringComparer.Ordinal)
             .Count();
-    }
-
-    private async Task FinishRun(Guid importRunId, Guid? accountId, int newRows, List<string> warnings, CancellationToken token)
-    {
-        var joined = new StringBuilder();
-
-        // Whole warnings that fit.
-        foreach (var warning in warnings.TakeWhile(warning => joined.Length + warning.Length + 1 <= ImportRun.WarningsMaxLength))
-            joined.Append(warning).Append('\n');
-
-        await dbContext.ImportRuns
-            .Where(importRun => importRun.Id == importRunId)
-            .ExecuteUpdateAsync(
-                setters => setters
-                    .SetProperty(static importRun => importRun.AccountId, accountId)
-                    .SetProperty(static importRun => importRun.Finished, clock.GetUtcNow().UtcDateTime)
-                    .SetProperty(static importRun => importRun.Outcome, warnings.Count == 0 ? ImportOutcome.Succeeded : ImportOutcome.SucceededWithWarnings)
-                    .SetProperty(static importRun => importRun.NewRows, newRows)
-                    .SetProperty(static importRun => importRun.Warnings, warnings.Count == 0 ? null : joined.ToString().TrimEnd('\n')),
-                token);
     }
 
     private async Task<Trading212BookingResult> Book(Account? account, Trading212Read read, List<PortfolioRow> portfolios, Dictionary<Guid, string> tickersByAsset, Dictionary<string, AssetKind?> kinds, CancellationToken token)

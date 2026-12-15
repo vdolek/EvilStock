@@ -2,6 +2,7 @@ using System.Text;
 using EvilBrains.EvilStock.Api.Contract.Investments;
 using EvilBrains.EvilStock.Business.AnyCoin;
 using EvilBrains.EvilStock.Business.Crypto;
+using EvilBrains.EvilStock.Business.ImportRuns;
 using EvilBrains.EvilStock.Business.Investments;
 using EvilBrains.EvilStock.Business.Lock;
 using EvilBrains.EvilStock.Business.Portu;
@@ -239,7 +240,7 @@ public class TransferDecisionServiceTests
             new TrezorLedger(context),
             new CryptoTransferPairing(context),
             new AnyCoinPurchasePairing(context),
-            new PriceDownloadSignal(),
+            new ImportRunRecorder(context, new PriceDownloadSignal(), TimeProvider.System),
             TimeProvider.System,
             NullLogger<TrezorImportService>.Instance);
         var uploaded = files.Select(static (rows, index) => new TrezorFile(string.Create(CultureInfo.InvariantCulture, $"{index}.csv"), Stream(rows))).ToList();
@@ -252,7 +253,13 @@ public class TransferDecisionServiceTests
     private async Task ImportRevolut(Guid accountId, params string[] rows)
     {
         await using var context = TestDatabase.CreateContext(this.connectionString);
-        var service = new RevolutImportService(context, new PostgresDistributedLock(context), new CryptoTransferPairing(context), new PriceDownloadSignal(), TimeProvider.System, NullLogger<RevolutImportService>.Instance);
+        var service = new RevolutImportService(
+            context,
+            new PostgresDistributedLock(context),
+            new CryptoTransferPairing(context),
+            new ImportRunRecorder(context, new PriceDownloadSignal(), TimeProvider.System),
+            TimeProvider.System,
+            NullLogger<RevolutImportService>.Instance);
 
         await service.ImportRevolut(accountId, new MemoryStream(Encoding.UTF8.GetBytes(RevolutStatement.Header + "\n" + string.Join('\n', rows) + "\n")), CancellationToken.None);
     }

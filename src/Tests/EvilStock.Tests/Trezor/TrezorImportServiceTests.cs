@@ -2,6 +2,7 @@ using System.Text;
 using EvilBrains.EvilStock.Api.Contract.Trezor;
 using EvilBrains.EvilStock.Business.AnyCoin;
 using EvilBrains.EvilStock.Business.Crypto;
+using EvilBrains.EvilStock.Business.ImportRuns;
 using EvilBrains.EvilStock.Business.Lock;
 using EvilBrains.EvilStock.Business.Prices;
 using EvilBrains.EvilStock.Business.Revolut;
@@ -149,7 +150,7 @@ public class TrezorImportServiceTests
             new TrezorLedger(context),
             new CryptoTransferPairing(context),
             new AnyCoinPurchasePairing(context),
-            new PriceDownloadSignal(),
+            new ImportRunRecorder(context, new PriceDownloadSignal(), TimeProvider.System),
             TimeProvider.System,
             NullLogger<TrezorImportService>.Instance);
     }
@@ -165,7 +166,13 @@ public class TrezorImportServiceTests
     private async Task ImportRevolut(Guid accountId, params string[] rows)
     {
         await using var context = TestDatabase.CreateContext(this.connectionString);
-        var service = new RevolutImportService(context, new PostgresDistributedLock(context), new CryptoTransferPairing(context), new PriceDownloadSignal(), TimeProvider.System, NullLogger<RevolutImportService>.Instance);
+        var service = new RevolutImportService(
+            context,
+            new PostgresDistributedLock(context),
+            new CryptoTransferPairing(context),
+            new ImportRunRecorder(context, new PriceDownloadSignal(), TimeProvider.System),
+            TimeProvider.System,
+            NullLogger<RevolutImportService>.Instance);
 
         await service.ImportRevolut(accountId, new MemoryStream(Encoding.UTF8.GetBytes(RevolutStatement.Header + "\n" + string.Join('\n', rows) + "\n")), CancellationToken.None);
     }

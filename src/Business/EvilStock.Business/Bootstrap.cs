@@ -151,6 +151,7 @@ public static class Bootstrap
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<CryptoTransferPairing>();
         services.AddScoped<IImportRunService, ImportRunService>();
+        services.AddScoped<ImportRunRecorder>();
         services.AddScoped<IInvestmentHistoryService, InvestmentHistoryService>();
         services.AddScoped<IPortuImportService, PortuImportService>();
         services.AddScoped<PortuTransferPairing>();

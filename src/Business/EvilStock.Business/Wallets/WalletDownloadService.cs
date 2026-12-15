@@ -1,11 +1,9 @@
-using System.Text;
 using System.Text.Json;
 using EvilBrains.EvilStock.Api.Contract.Wallets;
 using EvilBrains.EvilStock.Business.AnyCoin;
 using EvilBrains.EvilStock.Business.Crypto;
 using EvilBrains.EvilStock.Business.ImportRuns;
 using EvilBrains.EvilStock.Business.Lock;
-using EvilBrains.EvilStock.Business.Prices;
 using EvilBrains.EvilStock.Business.Trezor;
 using EvilBrains.EvilStock.Data;
 using EvilBrains.EvilStock.Data.Entities;
@@ -31,7 +29,7 @@ internal sealed class WalletDownloadService(
     CryptoTransferPairing pairing,
     AnyCoinPurchasePairing purchases,
     WalletDownloadSignal signal,
-    PriceDownloadSignal priceDownloads,
+    ImportRunRecorder runs,
     IOptions<WalletOptions> options,
     TimeProvider clock,
     ILogger<WalletDownloadService> logger) : IWalletDownloadService
@@ -159,16 +157,8 @@ internal sealed class WalletDownloadService(
 
         await transaction.CommitAsync(token);
 
-        // The run ends after the commit, so a price download that listed its assets before is not taken for one that
-        // saw them.
         if (saved.NewRows > 0)
-        {
-            await dbContext.ImportRuns
-                .Where(run => run.Id == saved.ImportRunId)
-                .ExecuteUpdateAsync(setters => setters.SetProperty(static run => run.Finished, clock.GetUtcNow().UtcDateTime), token);
-
-            priceDownloads.Notify();
-        }
+            await runs.AnnounceNewRows(saved.ImportRunId);
 
         logger.LogInformation("Wallet download {ImportRunId} of account {AccountId}: {NewRows} new, {WarningCount} warnings", saved.ImportRunId, accountId, saved.NewRows, saved.WarningCount);
     }
@@ -234,10 +224,7 @@ internal sealed class WalletDownloadService(
 
     private async Task<SavedRun> Save(Guid accountId, List<AddressRead> reads, Unread unread, DateTime started, CancellationToken token)
     {
-        var run = new ImportRun { Source = DataSource.Blockchain, AccountId = accountId, Started = started, Finished = started, Outcome = ImportOutcome.Failed };
-
-        dbContext.ImportRuns.Add(run);
-
+        var run = runs.Start(DataSource.Blockchain, accountId, started);
         var known = await ledger.ListDedupeKeys(accountId, token);
         var added = reads
             .SelectMany(static read => read.Read.Moves)
@@ -275,22 +262,7 @@ internal sealed class WalletDownloadService(
             _ => ImportOutcome.SucceededWithWarnings,
         };
 
-        var joined = new StringBuilder();
-
-        // Whole warnings that fit.
-        foreach (var warning in warnings.TakeWhile(warning => joined.Length + warning.Length + 1 <= ImportRun.WarningsMaxLength))
-            joined.Append(warning).Append('\n');
-
-        await dbContext.ImportRuns
-            .Where(importRun => importRun.Id == run.Id)
-            .ExecuteUpdateAsync(
-                setters => setters
-                    .SetProperty(static importRun => importRun.Finished, clock.GetUtcNow().UtcDateTime)
-                    .SetProperty(static importRun => importRun.Outcome, outcome)
-                    .SetProperty(static importRun => importRun.NewRows, added.Count)
-                    .SetProperty(static importRun => importRun.Error, outcome == ImportOutcome.Failed ? "Žádnou síť se nepodařilo přečíst." : null)
-                    .SetProperty(static importRun => importRun.Warnings, warnings.Count == 0 ? null : joined.ToString().TrimEnd('\n')),
-                token);
+        await runs.Finish(run, outcome, added.Count, warnings, outcome == ImportOutcome.Failed ? "Žádnou síť se nepodařilo přečíst." : null, token);
 
         return new SavedRun(run.Id, added.Count, warnings.Count);
     }

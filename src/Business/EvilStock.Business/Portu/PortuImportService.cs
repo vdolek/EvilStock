@@ -3,9 +3,9 @@ using System.Text;
 using System.Text.Json;
 using EvilBrains.EvilStock.Api.Contract.Investments;
 using EvilBrains.EvilStock.Api.Contract.Portu;
+using EvilBrains.EvilStock.Business.ImportRuns;
 using EvilBrains.EvilStock.Business.Investments;
 using EvilBrains.EvilStock.Business.Lock;
-using EvilBrains.EvilStock.Business.Prices;
 using EvilBrains.EvilStock.Data;
 using EvilBrains.EvilStock.Data.Entities;
 using EvilBrains.EvilStock.Domain.Investments;
@@ -19,7 +19,7 @@ internal sealed class PortuImportService(
     ApplicationDbContext dbContext,
     IDistributedLock locks,
     PortuTransferPairing pairing,
-    PriceDownloadSignal priceDownloads,
+    ImportRunRecorder runs,
     TimeProvider clock,
     ILogger<PortuImportService> logger) : IPortuImportService
 {
@@ -55,7 +55,7 @@ internal sealed class PortuImportService(
             await transaction.CommitAsync(token);
 
             if (item.NewTransactions > 0)
-                await this.AnnounceNewTransactions(item.ImportRunId, token);
+                await runs.AnnounceNewRows(item.ImportRunId);
 
             logger.LogInformation(
                 "Portu import {ImportRunId} into account {AccountId}: {NewTransactions} new, {KnownTransactions} known, {WarningCount} warnings",
@@ -98,10 +98,7 @@ internal sealed class PortuImportService(
 
     private async Task<PortuImportItem> Import(Guid accountId, IReadOnlyList<PortuRow> rows, DateTime started, CancellationToken token)
     {
-        var run = new ImportRun { Source = DataSource.Portu, AccountId = accountId, Started = started, Finished = started, Outcome = ImportOutcome.Failed };
-
-        dbContext.ImportRuns.Add(run);
-
+        var run = runs.Start(DataSource.Portu, accountId, started);
         var (portfolios, newPortfolios) = await this.ResolvePortfolios(accountId, rows, token);
         var (assets, newAssets) = await this.ResolveAssets(rows, token);
 
@@ -119,22 +116,7 @@ internal sealed class PortuImportService(
         var paired = await pairing.Pair(token);
         var unpaired = await this.ListUnpairedTransfers(token);
         var warnings = await this.FindNegativeBalances(accountId, token);
-        var outcome = warnings.Count == 0 ? ImportOutcome.Succeeded : ImportOutcome.SucceededWithWarnings;
-        var joined = new StringBuilder();
-
-        // Whole warnings that fit.
-        foreach (var warning in warnings.TakeWhile(warning => joined.Length + warning.Length + 1 <= ImportRun.WarningsMaxLength))
-            joined.Append(warning).Append('\n');
-
-        await dbContext.ImportRuns
-            .Where(importRun => importRun.Id == run.Id)
-            .ExecuteUpdateAsync(
-                setters => setters
-                    .SetProperty(static importRun => importRun.Finished, clock.GetUtcNow().UtcDateTime)
-                    .SetProperty(static importRun => importRun.Outcome, outcome)
-                    .SetProperty(static importRun => importRun.NewRows, newRows.Count)
-                    .SetProperty(static importRun => importRun.Warnings, warnings.Count == 0 ? null : joined.ToString().TrimEnd('\n')),
-                token);
+        var outcome = await runs.Finish(run, newRows.Count, warnings, token);
 
         return new PortuImportItem
         {
@@ -179,35 +161,11 @@ internal sealed class PortuImportService(
     }
 
     /// <summary>
-    /// Wakes the price download; the run ends after the commit, so a download that listed its assets before is not
-    /// taken for one that saw them.
-    /// </summary>
-    private async Task AnnounceNewTransactions(Guid importRunId, CancellationToken token)
-    {
-        await dbContext.ImportRuns
-            .Where(run => run.Id == importRunId)
-            .ExecuteUpdateAsync(setters => setters.SetProperty(static run => run.Finished, clock.GetUtcNow().UtcDateTime), token);
-
-        priceDownloads.Notify();
-    }
-
-    /// <summary>
     /// Records the refused file; the reason names the line and the rule, never the content.
     /// </summary>
     private async Task<PortuImportRejection> Reject(Guid accountId, DateTime started, PortuFormatException exception, CancellationToken token)
     {
-        dbContext.ChangeTracker.Clear();
-        dbContext.ImportRuns.Add(new ImportRun
-        {
-            Source = DataSource.Portu,
-            AccountId = accountId,
-            Started = started,
-            Finished = clock.GetUtcNow().UtcDateTime,
-            Outcome = ImportOutcome.Failed,
-            Error = string.Create(CultureInfo.InvariantCulture, $"Řádek {exception.Line}: {exception.Reason}"),
-        });
-
-        await dbContext.SaveChangesAsync(token);
+        await runs.Fail(DataSource.Portu, accountId, started, string.Create(CultureInfo.InvariantCulture, $"Řádek {exception.Line}: {exception.Reason}"), token);
 
         logger.LogWarning("Portu import into account {AccountId} refused at line {Line}", accountId, exception.Line);
 
