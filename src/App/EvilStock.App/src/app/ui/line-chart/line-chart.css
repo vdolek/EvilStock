@@ -47,6 +47,39 @@ app-line-chart .chart-value.loss {
   color: var(--color-loss);
 }
 
+app-line-chart.selectable {
+  cursor: crosshair;
+}
+
+app-line-chart .chart-range {
+  position: absolute;
+  top: 0;
+  bottom: var(--chart-range-axis);
+  left: var(--range-left);
+  z-index: 1;
+  width: var(--range-width);
+  border-inline: var(--border-width) solid var(--color-chart-line);
+  background: var(--color-chart-area);
+  pointer-events: none;
+}
+
+app-line-chart .chart-range span {
+  position: absolute;
+  top: 0;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-control);
+  background: var(--color-accent);
+  font-family: var(--font-family-numeric);
+  font-size: var(--font-size-caption);
+  white-space: nowrap;
+  color: var(--color-text);
+  transform: translate(-50%, -100%);
+}
+
+app-line-chart .chart-range span:last-child {
+  left: 100%;
+}
+
 @media (max-width: 40rem) {
   app-line-chart {
     height: var(--chart-height-mobile);

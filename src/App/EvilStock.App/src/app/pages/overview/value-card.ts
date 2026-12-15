@@ -1,16 +1,18 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, output } from '@angular/core';
 import type { InvestmentHistoryItem } from '../../api/generated/model';
 import { EmptyState } from '../../ui/empty-state/empty-state';
 import { formatCompact, formatDay, formatMoney, formatPercent, formatSignedMoney } from '../../ui/format';
 import { Icon } from '../../ui/icon/icon';
+import { Button } from '../../ui/button/button';
 import { ChartSeries, ChartTooltipRow, LineChart } from '../../ui/line-chart/line-chart';
+import { DayRange } from '../../ui/line-chart/range';
 import { Private } from '../../ui/private/private';
 import { Trend } from '../../ui/trend/trend';
 
 /** The selection's value on the end day with its profit and return over the period, above the chart of the period. */
 @Component({
   selector: 'app-value-card',
-  imports: [EmptyState, Icon, LineChart, Private, Trend],
+  imports: [Button, EmptyState, Icon, LineChart, Private, Trend],
   templateUrl: './value-card.html',
   styleUrl: './value-card.css',
   host: { role: 'region', 'aria-label': 'Hodnota' },
@@ -21,6 +23,10 @@ export class ValueCard {
   readonly periodName = input.required<string>();
   /** When the prices are from, or the end day. */
   readonly pricesNote = input.required<string>();
+  /** The range zoomed into by a drag in the chart, while it stays chosen. */
+  readonly zoom = input<DayRange>();
+  readonly zoomTo = output<DayRange>();
+  readonly zoomOut = output();
 
   protected readonly last = computed(() => this.history().days.at(-1));
   protected readonly days = computed(() => this.history().days.map((day) => day.day));
@@ -42,6 +48,11 @@ export class ValueCard {
         { label: 'Zisk', text: formatSignedMoney(day.profit), trend: day.profit },
       ];
     };
+  });
+
+  protected readonly zoomText = computed(() => {
+    const zoom = this.zoom();
+    return zoom ? `${formatDay(zoom.from)} – ${formatDay(zoom.to)}` : '';
   });
 
   protected readonly formatCompact = formatCompact;

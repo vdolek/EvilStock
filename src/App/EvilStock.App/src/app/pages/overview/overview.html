@@ -124,7 +124,14 @@
 
           @let last = lastDay();
           <div class="summary">
-            <app-value-card [history]="data" [periodName]="periodName()" [pricesNote]="pricesNote(data)" />
+            <app-value-card
+              [history]="data"
+              [periodName]="periodName()"
+              [pricesNote]="pricesNote(data)"
+              [zoom]="selection.zoom()"
+              (zoomTo)="selection.zoomTo($event.from, $event.to)"
+              (zoomOut)="selection.zoomOut()"
+            />
             <section class="tiles" aria-label="Souhrn">
               <app-stat-tile
                 label="Investováno"

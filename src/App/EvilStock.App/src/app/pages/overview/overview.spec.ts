@@ -1,6 +1,6 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, TestRequest, provideHttpClientTesting } from '@angular/common/http/testing';
-import { Component, input } from '@angular/core';
+import { Component, input, output } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { render, screen, waitFor, within } from '@testing-library/angular';
@@ -15,12 +15,18 @@ import type {
   OpenTransferItem,
 } from '../../api/generated/model';
 import { LineChart } from '../../ui/line-chart/line-chart';
+import type { DayRange } from '../../ui/line-chart/range';
 import { Overview } from './overview';
 import { pragueDay } from './period';
 import { ValueCard } from './value-card';
 
 /** Stands in for the chart, which needs a canvas. */
-@Component({ selector: 'app-line-chart', template: '' })
+@Component({
+  selector: 'app-line-chart',
+  template: `<button type="button" (click)="selectRange.emit({ from: '2026-03-02', to: '2026-06-30' })">
+    Vybrat úsek
+  </button>`,
+})
 class ChartStub {
   readonly label = input<string>();
   readonly days = input<unknown>();
@@ -29,6 +35,8 @@ class ChartStub {
   readonly formatDay = input<unknown>();
   readonly tooltip = input<unknown>();
   readonly amounts = input<unknown>();
+  readonly selectable = input<unknown>();
+  readonly selectRange = output<DayRange>();
 }
 
 const classic: AccountItem = {
@@ -368,6 +376,22 @@ describe('Overview', () => {
 
     await waitFor(() => {
       expect(TestBed.inject(Router).url).toBe('/');
+    });
+  });
+
+  it('zooms into a range dragged in the chart and goes back to the period before', async () => {
+    await setup([classic], [], '/?period=year');
+    await respondHistory(history({ days: [...history().days, { ...history().days[0], day: '2026-06-30' }] }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Vybrat úsek' }));
+
+    await waitFor(() => {
+      expect(TestBed.inject(Router).url).toBe('/?period=custom&from=2026-03-02&to=2026-06-30');
+    });
+    await respondHistory();
+    await userEvent.click(await screen.findByRole('button', { name: 'Zpět' }));
+
+    await waitFor(() => {
+      expect(TestBed.inject(Router).url).toBe('/?period=year');
     });
   });
 
