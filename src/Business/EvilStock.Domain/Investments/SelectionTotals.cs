@@ -208,20 +208,18 @@ internal sealed class SelectionTotals(InvestmentLedger ledger, IReadOnlySet<Guid
 
         foreach (var portfolio in this.portfolios)
         {
-            foreach (var (asset, assetValue) in ledger.Holdings(portfolio))
-            {
-                if (assetValue is { } known)
-                {
-                    total += known;
-                }
-                else
-                {
-                    priced = false;
+            var (assetValues, withoutPrice) = ledger.Valuation(portfolio);
 
-                    if (noteWithoutPrice)
-                        this.withoutPrice.Add(asset);
-                }
-            }
+            for (var asset = 0; asset < assetValues.Count; asset++)
+                total += assetValues[asset];
+
+            if (withoutPrice.Count == 0)
+                continue;
+
+            priced = false;
+
+            if (noteWithoutPrice)
+                this.withoutPrice.UnionWith(withoutPrice);
         }
 
         return new Valuation(total, priced);

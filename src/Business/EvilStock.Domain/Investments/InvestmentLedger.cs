@@ -44,8 +44,14 @@ internal sealed class InvestmentLedger
 
     private readonly decimal[][] costs;
 
-    // What each portfolio holds at the end of the day it was last valued, in asset order.
-    private readonly List<Holding>[] holdings;
+    // The assets each portfolio books, in asset order.
+    private readonly int[][] portfolioAssets;
+
+    // At the end of the day each portfolio was last valued, the value of each asset it held with a price and the
+    // assets it held without one, in asset order.
+    private readonly List<decimal>[] values;
+
+    private readonly List<int>[] unpriced;
 
     private readonly int[] valuedDays;
 
@@ -93,7 +99,9 @@ internal sealed class InvestmentLedger
 
         this.quantities = [.. this.portfolioIndex.Select(_ => new decimal[assets.Count])];
         this.costs = [.. this.portfolioIndex.Select(_ => new decimal[assets.Count])];
-        this.holdings = [.. this.portfolioIndex.Select(static _ => new List<Holding>())];
+        this.portfolioAssets = this.PortfolioAssets();
+        this.values = [.. this.portfolioIndex.Select(static _ => new List<decimal>())];
+        this.unpriced = [.. this.portfolioIndex.Select(static _ => new List<int>())];
         this.valuedDays = new int[this.portfolioIndex.Count];
     }
 
@@ -118,28 +126,35 @@ internal sealed class InvestmentLedger
     }
 
     /// <summary>
-    /// What the portfolio holds at the end of the last booked day, valued at its prices.
+    /// What the portfolio holds at the end of the last booked day, valued at its prices once a day.
     /// </summary>
-    public IReadOnlyList<Holding> Holdings(int portfolio)
+    public PortfolioValuation Valuation(int portfolio)
     {
-        var held = this.holdings[portfolio];
+        var assetValues = this.values[portfolio];
+        var assetsWithoutPrice = this.unpriced[portfolio];
 
         if (this.valuedDays[portfolio] == this.bookedDays)
-            return held;
+            return new PortfolioValuation(assetValues, assetsWithoutPrice);
 
-        held.Clear();
+        var quantity = this.quantities[portfolio];
 
-        for (var asset = 0; asset < this.assets.Count; asset++)
+        assetValues.Clear();
+        assetsWithoutPrice.Clear();
+
+        foreach (var asset in this.portfolioAssets[portfolio])
         {
-            var quantity = this.quantities[portfolio][asset];
+            if (quantity[asset] == 0)
+                continue;
 
-            if (quantity != 0)
-                held.Add(new Holding(asset, this.czkPrices[asset] is { } czkPrice ? quantity * czkPrice : null));
+            if (this.czkPrices[asset] is { } czkPrice)
+                assetValues.Add(quantity[asset] * czkPrice);
+            else
+                assetsWithoutPrice.Add(asset);
         }
 
         this.valuedDays[portfolio] = this.bookedDays;
 
-        return held;
+        return new PortfolioValuation(assetValues, assetsWithoutPrice);
     }
 
     public Guid AssetId(int asset)
@@ -514,6 +529,22 @@ internal sealed class InvestmentLedger
                 .Where(transaction => transaction.Day <= to)
                 .OrderBy(static transaction => transaction.Day),
         ];
+    }
+
+    /// <summary>
+    /// The assets each portfolio's booked transactions move, in asset order.
+    /// </summary>
+    private int[][] PortfolioAssets()
+    {
+        var booked = this.portfolioIndex.Select(static _ => new SortedSet<int>()).ToArray();
+
+        foreach (var transaction in this.transactions)
+        {
+            foreach (var entry in transaction.Entries)
+                booked[this.portfolioIndex[transaction.PortfolioId]].Add(this.assetIndex[entry.AssetId]);
+        }
+
+        return [.. booked.Select(static assets => assets.ToArray())];
     }
 
     /// <summary>
