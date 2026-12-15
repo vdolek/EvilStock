@@ -39,6 +39,7 @@
   --color-chart-return-area: #f472b64d;
   --color-chart-return-area-end: #f472b600;
   --color-chart-zero: #2e3748;
+  --color-chart-marker: #f59e42;
   --color-backdrop: rgb(0 0 0 / 60%);
   --color-on-accent: #ffffff;
   --color-disabled: #2a2f4a;
@@ -156,6 +157,7 @@
   --tile-min-width: 11rem;
   --chart-height-mobile: 13rem;
   --chart-range-axis: 1.5rem;
+  --chart-rail: 1.75rem;
   --sheet-height: 85dvh;
   --tree-indent: 1.25rem;
   --tree-toggle-size: 1.25rem;

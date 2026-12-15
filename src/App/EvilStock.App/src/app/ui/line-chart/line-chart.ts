@@ -15,6 +15,10 @@ import type { EChartsType } from 'echarts/core';
 import { axisLabels } from './axis';
 import { DayRange } from '../calendar/day';
 import { RangeDrag } from './range';
+import { ChartMarkers, MarkerGroup, groupMarkers } from './markers';
+
+/** Markers closer than this, in pixels, are drawn as one. */
+const markerGap = 22;
 
 /** The colour of an area: the value, the profit or the return. */
 export type ChartTone = 'value' | 'profit' | 'return';
@@ -50,16 +54,19 @@ function escape(text: string): string {
 /**
  * A line chart of series by day, drawn by Apache ECharts, which loads with the first chart. Pointing at a day or
  * touching it shows the day's popup; a selectable chart chooses a range of days by a mouse drag, which Escape cancels.
- * Colours and fonts come from the tokens.
+ * Markers sit on a rail under the chart: pointing at one, focusing it or touching it shows its popup, and clicking a
+ * mark of several days chooses their range. Colours and fonts come from the tokens.
  */
 @Component({
   selector: 'app-line-chart',
-  template: '',
+  template: `<div class="chart-plot" role="img" [attr.aria-label]="label()"></div>
+    @if (markers(); as markers) {
+      <div class="chart-markers" role="group" [attr.aria-label]="markers.title(markers.items.length)"></div>
+    }`,
   styleUrl: './line-chart.css',
   encapsulation: ViewEncapsulation.None,
   host: {
-    role: 'img',
-    '[attr.aria-label]': 'label()',
+    '[class.marked]': 'markers() !== undefined',
     '[class.amounts]': 'amounts()',
     '[class.selectable]': 'selectable()',
     '(pointerdown)': 'startRange($event)',
@@ -85,6 +92,8 @@ export class LineChart {
   /** A mouse drag across the chart chooses a range of days. */
   readonly selectable = input(false);
   readonly selectRange = output<DayRange>();
+  /** Events under the chart; the rail keeps its place while it is given, even with no markers. */
+  readonly markers = input<ChartMarkers>();
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly chart = signal<EChartsType | undefined>(undefined);
@@ -95,6 +104,10 @@ export class LineChart {
   private drawn = false;
   private readonly drag = new RangeDrag();
   private band?: HTMLElement;
+  /** The positions the rail was last drawn at. */
+  private railKey = '';
+  private tip?: HTMLElement;
+  private shownGroup?: HTMLButtonElement;
 
   constructor() {
     afterNextRender(() => {
@@ -116,7 +129,9 @@ export class LineChart {
   private async load(): Promise<void> {
     const { init } = await import('./echarts');
     if (this.destroyed) return;
-    const chart = init(this.host, undefined, { renderer: 'canvas' });
+    const plot = this.host.querySelector<HTMLElement>('.chart-plot');
+    if (!plot) return;
+    const chart = init(plot, undefined, { renderer: 'canvas' });
     this.observer = new ResizeObserver(() => {
       chart.resize();
     });
@@ -130,12 +145,14 @@ export class LineChart {
       if (!this.drawn || chart.isDisposed()) return;
       const [left] = chart.convertToPixel({ gridIndex: 0 }, [0, 0]);
       this.host.style.setProperty('--chart-axis-width', `${String(left)}px`);
+      this.placeMarkers(chart);
     });
     this.chart.set(chart);
   }
 
   protected startRange(event: PointerEvent): void {
     if (!this.selectable() || event.pointerType !== 'mouse' || event.button !== 0) return;
+    if (event.target instanceof Element && event.target.closest('.chart-markers')) return;
     const start = this.indexAt(event);
     if (start === undefined) return;
     this.clearRange();
@@ -208,8 +225,118 @@ export class LineChart {
     to.textContent = formatDay(days[last]);
   }
 
+  /** Draws the rail's marks where the chart puts their days, unless they are already there. */
+  private placeMarkers(chart: EChartsType): void {
+    const rail = this.host.querySelector<HTMLElement>('.chart-markers');
+    const markers = this.markers();
+    if (!rail || !markers) return;
+    const days = this.days();
+    const placed = markers.items
+      .filter((marker) => marker.index >= 0 && marker.index < days.length)
+      .map((marker) => ({ marker, x: chart.convertToPixel({ gridIndex: 0 }, [marker.index, 0])[0] }));
+    const groups = groupMarkers(placed, markerGap);
+    const key = JSON.stringify(groups.map((group) => [group.x, group.markers]));
+    if (key === this.railKey && rail.childElementCount === groups.length) return;
+    this.railKey = key;
+    this.hideMarker();
+    rail.replaceChildren(...groups.map((group) => this.markerButton(group, markers)));
+  }
+
+  private markerButton(group: MarkerGroup, markers: ChartMarkers): HTMLButtonElement {
+    const days = this.days();
+    const formatDay = this.formatDay();
+    const indexes = group.markers.map((marker) => marker.index);
+    const first = Math.min(...indexes);
+    const last = Math.max(...indexes);
+    const button = this.host.ownerDocument.createElement('button');
+    button.type = 'button';
+    button.className = group.markers.length > 1 ? 'chart-marker group' : 'chart-marker';
+    button.style.setProperty('--marker-x', `${String(group.x)}px`);
+    const when = first === last ? formatDay(days[first]) : `${formatDay(days[first])} – ${formatDay(days[last])}`;
+    button.setAttribute('aria-label', `${markers.title(group.markers.length)}, ${when}`);
+    if (group.markers.length > 1) button.textContent = String(group.markers.length);
+    const show = () => {
+      this.showMarker(button, group, markers, when, first !== last);
+    };
+    button.addEventListener('pointerenter', show);
+    button.addEventListener('focus', show);
+    button.addEventListener('pointerleave', () => {
+      if (this.host.ownerDocument.activeElement !== button) this.hideMarker();
+    });
+    button.addEventListener('blur', () => {
+      this.hideMarker();
+    });
+    button.addEventListener('click', (event) => {
+      if (event instanceof PointerEvent && event.pointerType === 'touch') {
+        show();
+        return;
+      }
+      if (first !== last && this.selectable()) this.selectRange.emit({ from: days[first], to: days[last] });
+    });
+    return button;
+  }
+
+  private showMarker(
+    button: HTMLButtonElement,
+    group: MarkerGroup,
+    markers: ChartMarkers,
+    when: string,
+    zoomable: boolean,
+  ): void {
+    this.hideMarker();
+    const document = this.host.ownerDocument;
+    const days = this.days();
+    const formatDay = this.formatDay();
+    const tip = document.createElement('div');
+    tip.className = 'chart-marker-tip';
+    tip.setAttribute('aria-hidden', 'true');
+    tip.style.setProperty('--marker-x', `${String(group.x)}px`);
+    const cell = (className: string, text: string) => {
+      const span = document.createElement('span');
+      span.className = className;
+      span.textContent = text;
+      return span;
+    };
+    tip.append(cell('chart-day', `${markers.title(group.markers.length)} · ${when}`));
+    for (const marker of group.markers) {
+      const label = zoomable ? `${formatDay(days[marker.index])} · ${marker.label}` : marker.label;
+      tip.append(cell('chart-label', label), cell('chart-value private-value', markers.formatAmount(marker.amount)));
+    }
+    if (group.markers.length > 1) {
+      const total = group.markers.reduce((sum, marker) => sum + marker.amount, 0);
+      tip.append(
+        cell('chart-label total', 'Celkem'),
+        cell('chart-value total private-value', markers.formatAmount(total)),
+      );
+    }
+    if (zoomable && this.selectable()) tip.append(cell('chart-hint', 'Kliknutím přiblížíte'));
+    const guide = document.createElement('span');
+    guide.className = 'chart-marker-guide';
+    guide.setAttribute('aria-hidden', 'true');
+    guide.style.setProperty('--marker-x', `${String(group.x)}px`);
+    this.host.append(guide, tip);
+    // Keeps the popup inside the chart.
+    const width = tip.offsetWidth;
+    const left = Math.min(Math.max(group.x - width / 2, 0), Math.max(this.host.clientWidth - width, 0));
+    tip.style.setProperty('--tip-left', `${String(left)}px`);
+    this.tip = tip;
+    this.shownGroup = button;
+    button.classList.add('shown');
+  }
+
+  private hideMarker(): void {
+    this.tip?.remove();
+    this.host.querySelector('.chart-marker-guide')?.remove();
+    this.shownGroup?.classList.remove('shown');
+    this.tip = undefined;
+    this.shownGroup = undefined;
+  }
+
   private draw(chart: EChartsType): void {
     this.drawn = true;
+    // A change of the markers draws the chart again, which places them.
+    this.markers();
+    this.railKey = '';
     const style = getComputedStyle(this.host);
     const token = (name: string) => style.getPropertyValue(name).trim();
     const font = token('--font-family');

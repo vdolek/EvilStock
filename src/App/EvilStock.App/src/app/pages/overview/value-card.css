@@ -123,6 +123,13 @@ app-line-chart {
   opacity: 0.35;
 }
 
+.legend .legend-outflow::before {
+  width: 0.625rem;
+  height: 0.625rem;
+  border: none;
+  background: var(--color-chart-marker);
+}
+
 .outflows {
   display: flex;
   align-items: center;

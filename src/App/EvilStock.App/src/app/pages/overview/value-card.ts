@@ -8,11 +8,13 @@ import {
   formatMoney,
   formatPercent,
   formatSignedMoney,
+  plural,
 } from '../../ui/format';
 import { Icon } from '../../ui/icon/icon';
 import { Button } from '../../ui/button/button';
 import { ChartSeries, ChartTooltipRow, LineChart } from '../../ui/line-chart/line-chart';
 import { DayRange } from '../../ui/calendar/day';
+import { ChartMarkers } from '../../ui/line-chart/markers';
 import { Private } from '../../ui/private/private';
 import { Help } from '../../ui/help/help';
 import { Segmented, SegmentedOption } from '../../ui/segmented/segmented';
@@ -20,6 +22,10 @@ import { Switch } from '../../ui/switch/switch';
 import { Trend } from '../../ui/trend/trend';
 import { ChartView } from './filter';
 import { Period } from './period';
+
+function outflowTitle(count: number): string {
+  return count === 1 ? 'Výběr' : `${String(count)} ${plural(count, 'výběr', 'výběry', 'výběrů')}`;
+}
 
 const periodTitles: Record<Period, string> = {
   start: 'od začátku',
@@ -154,6 +160,22 @@ export class ValueCard {
     };
   });
 
+  /** What left the selection, marked under the value's chart; the other views keep the rail empty. */
+  protected readonly markers = computed<ChartMarkers>(() => {
+    const history = this.history();
+    const days = this.days();
+    const items =
+      this.view() === 'value'
+        ? history.outflows.map((outflow) => ({
+            index: days.indexOf(outflow.day),
+            label: outflow.targetPortfolio
+              ? `Převod na ${outflow.targetAccount ?? ''} · ${outflow.targetPortfolio}`
+              : `${outflow.account} · ${outflow.portfolio}`,
+            amount: outflow.amount,
+          }))
+        : [];
+    return { items, title: outflowTitle, formatAmount: formatMoney };
+  });
   protected readonly chartLabel = computed(() => `${chartLabels[this.view()]} ${this.periodName()}`);
   protected readonly formatAxis = computed(() => (this.view() === 'return' ? formatAxisPercent : formatCompact));
   protected readonly title = computed(() => periodTitles[this.period()]);
