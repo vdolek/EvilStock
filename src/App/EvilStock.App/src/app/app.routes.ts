@@ -67,6 +67,12 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/import/prices').then((m) => m.Prices),
       },
       {
+        path: 'import/transfers',
+        title: 'Přesuny · EvilStock',
+        data: { back: '/import', heading: 'Přesuny' } satisfies PageData,
+        loadComponent: () => import('./pages/import/transfers/transfers').then((m) => m.Transfers),
+      },
+      {
         path: 'settings',
         title: 'Nastavení · EvilStock',
         loadComponent: () => import('./pages/settings/settings').then((m) => m.Settings),

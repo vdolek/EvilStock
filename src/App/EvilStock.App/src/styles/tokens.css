@@ -148,6 +148,7 @@
   --popover-height: 32rem;
   --grid-size: 3rem;
   --input-min-width: 16rem;
+  --dialog-width: 32rem;
 
   --shadow-card: 0 24px 60px rgb(0 0 0 / 45%);
 }

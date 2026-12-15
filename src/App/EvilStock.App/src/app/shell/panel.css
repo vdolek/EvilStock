@@ -150,3 +150,14 @@
 .dot.failed {
   background: var(--color-loss);
 }
+
+.count {
+  min-width: var(--icon-size);
+  margin-left: auto;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--color-warning-background);
+  color: var(--color-warning-text);
+  font-size: var(--font-size-caption);
+  text-align: center;
+}

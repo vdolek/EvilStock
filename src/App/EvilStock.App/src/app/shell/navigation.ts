@@ -52,6 +52,14 @@ export const importPages: readonly ImportPageLink[] = [
   },
 ];
 
+/** The transfers between the portfolios, last of the import. */
+export const transfersPage: LinkListItem = {
+  link: '/import/transfers',
+  icon: 'arrows-exchange',
+  label: 'Přesuny',
+  description: 'Nespárované, potvrzené ručně a spárované automaticky',
+};
+
 /** The pages of the settings, in the order of the panel. */
 export const settingsPages: readonly LinkListItem[] = [
   { link: '/settings/tags', icon: 'tags', label: 'Štítky', description: 'Skupiny portfolií pro Přehled' },

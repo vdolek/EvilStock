@@ -1,0 +1,16 @@
+<app-page-header
+  heading="Přesuny"
+  icon="arrows-exchange"
+  subtitle="Přesuny mezi vlastními portfolii. Ty bez druhé strany čekají na rozhodnutí, zda jde o vklad, výběr nebo výměnu za jinou minci."
+  [crumbs]="crumbs"
+>
+  @if (unpairedCount(); as count) {
+    <app-badge tone="warning">{{ count }}</app-badge>
+  }
+</app-page-header>
+
+<app-segmented class="tabs" label="Seznam přesunů" [options]="options()" [(value)]="shown" />
+
+<app-unpaired-transfers [class.hidden]="shown() !== 'unpaired'" (changed)="reload()" />
+<app-confirmed-transfers [class.hidden]="shown() !== 'confirmed'" (changed)="reload()" />
+<app-paired-transfers [class.hidden]="shown() !== 'paired'" />

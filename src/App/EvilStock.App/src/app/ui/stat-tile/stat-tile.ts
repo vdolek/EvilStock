@@ -44,6 +44,7 @@ import { Trend } from '../trend/trend';
         }
       </span>
     }
+    <ng-content />
   `,
   styleUrl: './stat-tile.css',
   host: { '[class.compact]': 'compact()' },

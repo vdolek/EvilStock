@@ -32,14 +32,12 @@ import { Switch } from '../../ui/switch/switch';
 import { BusyOverlay } from '../../ui/busy-overlay/busy-overlay';
 import { Spinner } from '../../ui/spinner/spinner';
 import { followPendingDownload } from '../import/pending-download';
-import { ConfirmedTransfers } from './confirmed-transfers';
 import type { Mode } from './filter';
 import { OverviewFilter } from './overview-filter';
 import { Period, pragueDay } from './period';
 import { Holding, HoldingsTable, isStaleDay } from './holdings-table';
 import { Selection, untaggedId, untaggedName } from './selection';
 import { platformNames } from './selection-tree';
-import { UnpairedTransfers } from './unpaired-transfers';
 import { ValueCard } from './value-card';
 
 const periodNames: Record<Period, string> = {
@@ -76,7 +74,6 @@ const sourceLinks: Record<Platform, string> = {
     BusyOverlay,
     Button,
     Card,
-    ConfirmedTransfers,
     EmptyState,
     HoldingsTable,
     Icon,
@@ -86,7 +83,6 @@ const sourceLinks: Record<Platform, string> = {
     Spinner,
     StatTile,
     Switch,
-    UnpairedTransfers,
     ValueCard,
   ],
   templateUrl: './overview.html',
@@ -228,5 +224,9 @@ export class Overview {
   protected assetsWithoutPrice(history: InvestmentHistoryItem): string {
     const count = new Set(history.assetsWithoutPrice.map((asset) => asset.symbol)).size;
     return `${formatCount(count)} ${plural(count, 'aktivum nemá', 'aktiva nemají', 'aktiv nemá')} cenu.`;
+  }
+
+  protected unpairedTransfers(count: number): string {
+    return `${formatCount(count)} ${plural(count, 'nespárovaný přesun', 'nespárované přesuny', 'nespárovaných přesunů')} ve výběru.`;
   }
 }

@@ -27,15 +27,9 @@ public sealed record InvestmentHistoryItem
     public required IReadOnlyList<AssetWithoutPriceItem> AssetsWithoutPrice { get; init; }
 
     /// <summary>
-    /// Transfers of the range counted as a deposit or a withdrawal for want of their other side, by day.
+    /// The transfers of the range counted as a deposit or a withdrawal for want of their other side.
     /// </summary>
-    public required IReadOnlyList<OpenTransferItem> UnpairedTransfers { get; init; }
-
-    /// <summary>
-    /// The selection's transfers the user confirmed or paired as an exchange, by day; an exchange once, by its transfer
-    /// out.
-    /// </summary>
-    public required IReadOnlyList<ConfirmedTransferItem> ConfirmedTransfers { get; init; }
+    public required int UnpairedTransfers { get; init; }
 
     /// <summary>
     /// The end of the last price download that succeeded at least in part; none before one.
