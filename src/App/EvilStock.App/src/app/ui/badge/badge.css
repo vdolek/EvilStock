@@ -30,3 +30,17 @@
   background: var(--color-info-background);
   color: var(--color-info);
 }
+
+:host(.neutral),
+:host(.accent) {
+  border: var(--border-width) solid var(--color-border-strong);
+  background: var(--color-surface-muted);
+  color: var(--color-text-secondary);
+  font-weight: var(--font-weight-medium);
+}
+
+:host(.accent) {
+  border-color: var(--color-chip-line);
+  background: var(--color-chip-fill);
+  color: var(--color-text);
+}
