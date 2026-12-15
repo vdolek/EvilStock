@@ -446,7 +446,7 @@ describe('Overview', () => {
     await setup();
     await respondHistory(history({ unpairedTransfers: 3 }));
 
-    expect(await screen.findByText('3 nespárované přesuny.')).toBeTruthy();
+    expect(await screen.findByText('3 nespárované přesuny ve výběru.')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Do Přesunů' }).getAttribute('href')).toBe('/import/transfers');
   });
 

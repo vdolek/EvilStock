@@ -45,7 +45,7 @@
       label="Nespárované přesuny"
       icon="arrows-exchange"
       [value]="unpairedTransfers()"
-      [detail]="sources.unpairedTransfers() ? 'Čekají na rozhodnutí' : 'Vše je spárované'"
+      [detail]="unpairedDetail()"
     >
       <a class="tile-link" appButton variant="ghost" icon="chevron-right" [small]="true" routerLink="/import/transfers">
         Otevřít Přesuny

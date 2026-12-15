@@ -100,6 +100,12 @@ export class Import {
     return count === undefined ? '–' : formatCount(count);
   });
 
+  protected readonly unpairedDetail = computed(() => {
+    const count = this.sources.unpairedTransfers();
+    if (count === undefined) return undefined;
+    return count > 0 ? 'Čekají na rozhodnutí' : 'Vše je spárované';
+  });
+
   protected readonly downloading = signal<ImportPage | 'all' | undefined>(undefined);
   protected readonly downloadFailed = signal(false);
 

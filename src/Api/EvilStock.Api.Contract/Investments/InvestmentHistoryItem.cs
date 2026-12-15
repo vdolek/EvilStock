@@ -31,7 +31,6 @@ public sealed record InvestmentHistoryItem
     /// </summary>
     public required int UnpairedTransfers { get; init; }
 
-
     /// <summary>
     /// The end of the last price download that succeeded at least in part; none before one.
     /// </summary>

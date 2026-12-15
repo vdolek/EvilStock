@@ -227,6 +227,6 @@ export class Overview {
   }
 
   protected unpairedTransfers(count: number): string {
-    return `${formatCount(count)} ${plural(count, 'nespárovaný přesun', 'nespárované přesuny', 'nespárovaných přesunů')}.`;
+    return `${formatCount(count)} ${plural(count, 'nespárovaný přesun', 'nespárované přesuny', 'nespárovaných přesunů')} ve výběru.`;
   }
 }

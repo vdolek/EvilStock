@@ -14,7 +14,7 @@ internal sealed class TransferListService(ApplicationDbContext dbContext, TimePr
 {
     public async Task<OpenTransferPageItem> ListUnpairedTransfers(int page, int pageSize, CancellationToken token)
     {
-        var history = await this.Calculate(token);
+        var history = await this.Calculate(PragueCalendar.Today(clock), token);
         var unpaired = history.UnpairedTransfers.ToList();
         var open = unpaired.ToHashSet();
 
@@ -59,11 +59,12 @@ internal sealed class TransferListService(ApplicationDbContext dbContext, TimePr
 
     public async Task<ConfirmedTransferPageItem> ListConfirmedTransfers(int page, int pageSize, CancellationToken token)
     {
-        var history = await this.Calculate(token);
+        var today = PragueCalendar.Today(clock);
+        var history = await this.Calculate(today, token);
 
         // An exchange shows by its transfer out; its transfer in names the transfer out.
         var confirmed = dbContext.Transactions
-            .Where(static transaction => transaction.Confirmed && transaction.TransferOutTransactionId == null);
+            .Where(transaction => transaction.Confirmed && transaction.TransferOutTransactionId == null && transaction.Day <= today);
 
         var transfers = await confirmed
             .OrderByDescending(static transaction => transaction.Day)
@@ -98,10 +99,11 @@ internal sealed class TransferListService(ApplicationDbContext dbContext, TimePr
 
     public async Task<PairedTransferPageItem> ListPairedTransfers(int page, int pageSize, CancellationToken token)
     {
-        var history = await this.Calculate(token);
+        var today = PragueCalendar.Today(clock);
+        var history = await this.Calculate(today, token);
 
         var paired = dbContext.Transactions
-            .Where(static transaction => transaction.TransferOutTransactionId != null && !transaction.Confirmed);
+            .Where(transaction => transaction.TransferOutTransactionId != null && !transaction.Confirmed && transaction.Day <= today);
 
         var transfers = await paired
             .OrderByDescending(static transaction => transaction.Day)
@@ -147,9 +149,8 @@ internal sealed class TransferListService(ApplicationDbContext dbContext, TimePr
     /// <summary>
     /// The history of every portfolio from its first day to today.
     /// </summary>
-    private async Task<History> Calculate(CancellationToken token)
+    private async Task<History> Calculate(DateOnly today, CancellationToken token)
     {
-        var today = PragueCalendar.Today(clock);
         var inputs = await HistoryInputs.Load(dbContext, today, token);
         var portfolioIds = await dbContext.Portfolios
             .Select(static portfolio => portfolio.Id)

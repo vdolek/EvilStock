@@ -5,6 +5,7 @@ import { SignOut } from '../auth/sign-out';
 import { Button } from '../ui/button/button';
 import { Icon } from '../ui/icon/icon';
 import { PrivateMode } from '../ui/private/private-mode';
+import { formatCount, plural } from '../ui/format';
 import { Switch } from '../ui/switch/switch';
 import { SourceState, stateLabels } from '../pages/import/source-state';
 import { SourceStatuses } from '../pages/import/source-statuses';
@@ -30,4 +31,8 @@ export class Panel {
   protected readonly importPages = importPages;
   protected readonly settingsPages = settingsPages;
   protected readonly transfersPage = transfersPage;
+
+  protected unpairedLabel(count: number): string {
+    return `${formatCount(count)} ${plural(count, 'nespárovaný', 'nespárované', 'nespárovaných')}`;
+  }
 }

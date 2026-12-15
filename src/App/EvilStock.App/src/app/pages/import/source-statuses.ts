@@ -8,8 +8,8 @@ import { pragueDay } from '../overview/period';
 import { SourceState, sourceState } from './source-state';
 
 /**
- * The state of every source and the count of unpaired transfers, read again when the page changes; the panel and the
- * status page share them.
+ * The state of every source, read again when the page changes, and the count of unpaired transfers, read again on
+ * the pages of the import; the panel and the status page share them.
  */
 @Injectable({ providedIn: 'root' })
 export class SourceStatuses {
@@ -31,8 +31,9 @@ export class SourceStatuses {
         distinctUntilChanged(),
         takeUntilDestroyed(),
       )
-      .subscribe(() => {
-        this.reload();
+      .subscribe((path) => {
+        this.resource.reload();
+        if (path.startsWith('/import')) this.unpaired.reload();
       });
   }
 
