@@ -35,49 +35,50 @@
         [text]="hideUnchanged() && result()?.unchanged ? 'Žádný běh nic nezměnil.' : 'Zatím žádný běh.'"
       />
     } @else {
-      <table appDataList class="runs" aria-label="Historie běhů">
-        <thead>
-          <tr>
-            <th scope="col">Čas</th>
-            <th scope="col">Zdroj</th>
-            <th scope="col">Výsledek</th>
-            <th scope="col" class="end">Nové řádky</th>
-            <th scope="col">Poznámka</th>
-            <th scope="col" aria-label="Akce"></th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (run of runs; track run.id) {
+      <app-paged-list [total]="result()?.total ?? 0" [loading]="loading()" [(page)]="page" [(pageSize)]="pageSize">
+        <table appDataList class="runs" aria-label="Historie běhů">
+          <thead>
             <tr>
-              <td class="time numeric">{{ formatDateTime(run.started) }}</td>
-              <th scope="row" class="source">{{ sourceLabel(run) }}</th>
-              <td class="outcome">
-                <app-badge [tone]="outcomeLabel(run).tone" [icon]="outcomeLabel(run).icon">{{
-                  outcomeLabel(run).text
-                }}</app-badge>
-              </td>
-              <td class="rows end numeric">{{ formatCount(run.newRows) }}</td>
-              <td class="note">{{ runNote(run) }}</td>
-              <td class="actions">
-                @if (run.deletable) {
-                  <button
-                    appButton
-                    type="button"
-                    variant="ghost"
-                    icon="trash"
-                    [small]="true"
-                    [attr.aria-label]="'Smazat import ' + formatDateTime(run.started)"
-                    (click)="confirm(run)"
-                  >
-                    Smazat
-                  </button>
-                }
-              </td>
+              <th scope="col">Čas</th>
+              <th scope="col">Zdroj</th>
+              <th scope="col">Výsledek</th>
+              <th scope="col" class="end">Nové řádky</th>
+              <th scope="col">Poznámka</th>
+              <th scope="col" aria-label="Akce"></th>
             </tr>
-          }
-        </tbody>
-      </table>
-      <app-pager [total]="result()?.total ?? 0" [(page)]="page" [(pageSize)]="pageSize" />
+          </thead>
+          <tbody>
+            @for (run of runs; track run.id) {
+              <tr>
+                <td class="time numeric">{{ formatDateTime(run.started) }}</td>
+                <th scope="row" class="source">{{ sourceLabel(run) }}</th>
+                <td class="outcome">
+                  <app-badge [tone]="outcomeLabel(run).tone" [icon]="outcomeLabel(run).icon">{{
+                    outcomeLabel(run).text
+                  }}</app-badge>
+                </td>
+                <td class="rows end numeric">{{ formatCount(run.newRows) }}</td>
+                <td class="note">{{ runNote(run) }}</td>
+                <td class="actions">
+                  @if (run.deletable) {
+                    <button
+                      appButton
+                      type="button"
+                      variant="ghost"
+                      icon="trash"
+                      [small]="true"
+                      [attr.aria-label]="'Smazat import ' + formatDateTime(run.started)"
+                      (click)="confirm(run)"
+                    >
+                      Smazat
+                    </button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </app-paged-list>
     }
   }
 </app-card>

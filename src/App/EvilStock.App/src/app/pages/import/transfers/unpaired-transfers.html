@@ -19,88 +19,89 @@
     @if (result.items.length === 0) {
       <app-empty-state icon="circle-check" text="Každý přesun má druhou stranu nebo rozhodnutí." />
     } @else {
-      <table appDataList aria-label="Nespárované přesuny">
-        <thead>
-          <tr>
-            <th scope="col">Den</th>
-            <th scope="col">Portfolio</th>
-            <th scope="col">Směr</th>
-            <th scope="col" class="end">Množství</th>
-            <th scope="col" class="end">Hodnota dne</th>
-            <th scope="col">Transakce</th>
-            <th scope="col" aria-label="Akce"></th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (transfer of result.items; track transfer.transactionId) {
-            @let way = direction(transfer.kind);
+      <app-paged-list [total]="result.total" [loading]="loading()" [(page)]="page" [(pageSize)]="pageSize">
+        <table appDataList aria-label="Nespárované přesuny">
+          <thead>
             <tr>
-              <td class="day numeric">{{ formatDay(transfer.day) }}</td>
-              <th scope="row" class="side">
-                <span [id]="'transfer-' + transfer.transactionId">{{ transfer.portfolio }}</span>
-                <span class="place">{{ placeOf(transfer) }}</span>
-              </th>
-              <td class="direction">
-                <app-badge [tone]="way.tone" [icon]="way.icon">{{ way.text }}</app-badge>
-              </td>
-              <td class="amount end numeric">
-                <span appPrivate>{{ formatAmount(transfer.quantity, transfer.symbol) }}</span>
-              </td>
-              <td class="amount end numeric" data-label="Hodnota dne">
-                <span appPrivate>{{ formatValue(transfer.value) }}</span>
-              </td>
-              <td class="link">
-                @if (transfer.explorerUrl; as explorerUrl) {
-                  <a
-                    appButton
-                    variant="ghost"
-                    icon="external-link"
-                    [iconOnly]="true"
-                    [small]="true"
-                    [href]="explorerUrl"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label="Transakce"
-                    [attr.aria-describedby]="'transfer-' + transfer.transactionId"
-                  ></a>
-                }
-              </td>
-              <td class="actions">
-                <button
-                  appButton
-                  type="button"
-                  [icon]="transfer.kind === outgoing ? 'transfer-out' : 'transfer-in'"
-                  [small]="true"
-                  [disabled]="decision.busy()"
-                  [attr.aria-describedby]="'transfer-' + transfer.transactionId"
-                  (click)="confirm(transfer)"
-                >
-                  {{ transfer.kind === outgoing ? 'Je to výběr' : 'Je to vklad' }}
-                </button>
-                @if (transfer.exchangeCandidates.length > 0) {
+              <th scope="col">Den</th>
+              <th scope="col">Portfolio</th>
+              <th scope="col">Směr</th>
+              <th scope="col" class="end">Množství</th>
+              <th scope="col" class="end">Hodnota dne</th>
+              <th scope="col">Transakce</th>
+              <th scope="col" aria-label="Akce"></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (transfer of result.items; track transfer.transactionId) {
+              @let way = direction(transfer.kind);
+              <tr>
+                <td class="day numeric">{{ formatDay(transfer.day) }}</td>
+                <th scope="row" class="side">
+                  <span [id]="'transfer-' + transfer.transactionId">{{ transfer.portfolio }}</span>
+                  <span class="place">{{ placeOf(transfer) }}</span>
+                </th>
+                <td class="direction">
+                  <app-badge [tone]="way.tone" [icon]="way.icon">{{ way.text }}</app-badge>
+                </td>
+                <td class="amount end numeric">
+                  <span appPrivate>{{ formatAmount(transfer.quantity, transfer.symbol) }}</span>
+                </td>
+                <td class="amount end numeric" data-label="Hodnota dne">
+                  <span appPrivate>{{ formatValue(transfer.value) }}</span>
+                </td>
+                <td class="link">
+                  @if (transfer.explorerUrl; as explorerUrl) {
+                    <a
+                      appButton
+                      variant="ghost"
+                      icon="external-link"
+                      [iconOnly]="true"
+                      [small]="true"
+                      [href]="explorerUrl"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label="Transakce"
+                      [attr.aria-describedby]="'transfer-' + transfer.transactionId"
+                    ></a>
+                  }
+                </td>
+                <td class="actions">
                   <button
                     appButton
                     type="button"
-                    icon="arrows-exchange"
+                    [icon]="transfer.kind === outgoing ? 'transfer-out' : 'transfer-in'"
                     [small]="true"
                     [disabled]="decision.busy()"
                     [attr.aria-describedby]="'transfer-' + transfer.transactionId"
-                    (click)="exchanging.set(transfer)"
+                    (click)="confirm(transfer)"
                   >
-                    Je to výměna
+                    {{ transfer.kind === outgoing ? 'Je to výběr' : 'Je to vklad' }}
                   </button>
-                }
-                @if (transfer.platform === portu && transfer.counterparty) {
-                  <a appButton variant="ghost" icon="upload" [small]="true" routerLink="/import/portu">
-                    Nahrát druhý účet
-                  </a>
-                }
-              </td>
-            </tr>
-          }
-        </tbody>
-      </table>
-      <app-pager [total]="result.total" [(page)]="page" [(pageSize)]="pageSize" />
+                  @if (transfer.exchangeCandidates.length > 0) {
+                    <button
+                      appButton
+                      type="button"
+                      icon="arrows-exchange"
+                      [small]="true"
+                      [disabled]="decision.busy()"
+                      [attr.aria-describedby]="'transfer-' + transfer.transactionId"
+                      (click)="exchanging.set(transfer)"
+                    >
+                      Je to výměna
+                    </button>
+                  }
+                  @if (transfer.platform === portu && transfer.counterparty) {
+                    <a appButton variant="ghost" icon="upload" [small]="true" routerLink="/import/portu">
+                      Nahrát druhý účet
+                    </a>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </app-paged-list>
     }
   } @else {
     <app-spinner text="Načítám nespárované přesuny…" [block]="true" />

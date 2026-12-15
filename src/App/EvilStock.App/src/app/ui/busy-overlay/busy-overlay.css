@@ -64,6 +64,21 @@
   --icon-size: var(--icon-size-large);
 }
 
+:host(.flush) .line {
+  top: 0;
+  border-radius: 0;
+}
+
+:host(.flush) .status {
+  top: calc(var(--control-height) + var(--space-4));
+}
+
+@media (max-width: 40rem) {
+  :host(.flush) .status {
+    top: var(--space-4);
+  }
+}
+
 @keyframes busy-slide {
   from {
     transform: translateX(-100%);

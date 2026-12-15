@@ -1,7 +1,7 @@
 import { Component, computed, effect, inject, input, linkedSignal, output, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { ImportRunsService, listImportRunsResource, previewImportRunDeleteResource } from '../../api/generated';
-import type { DataSource, ImportRunItem, ImportRunPageItem } from '../../api/generated/model';
+import type { DataSource, ImportRunItem } from '../../api/generated/model';
 import { Alert } from '../../ui/alert/alert';
 import { Badge } from '../../ui/badge/badge';
 import { Button } from '../../ui/button/button';
@@ -12,7 +12,8 @@ import { EmptyState } from '../../ui/empty-state/empty-state';
 import { formatCount, formatDateTime, plural } from '../../ui/format';
 import { Icon } from '../../ui/icon/icon';
 import type { IconName } from '../../ui/icon/icons';
-import { Pager } from '../../ui/pager/pager';
+import { keptPage } from '../../ui/pager/kept-page';
+import { PagedList } from '../../ui/pager/paged-list';
 import { Spinner } from '../../ui/spinner/spinner';
 import { Switch } from '../../ui/switch/switch';
 import { isUpload, outcomeLabel, runNote, sourceLabel } from './run-labels';
@@ -30,7 +31,7 @@ interface Removed {
  */
 @Component({
   selector: 'app-run-history',
-  imports: [Alert, Badge, Button, Card, DataList, Dialog, EmptyState, Icon, Pager, Spinner, Switch],
+  imports: [Alert, Badge, Button, Card, DataList, Dialog, EmptyState, Icon, PagedList, Spinner, Switch],
   templateUrl: './run-history.html',
   styleUrl: './run-history.css',
 })
@@ -57,17 +58,7 @@ export class RunHistory {
       pageSize: this.pageSize(),
     })),
   );
-  /** The last page while the next one loads. */
-  protected readonly result = linkedSignal<
-    { value?: ImportRunPageItem; loading: boolean },
-    ImportRunPageItem | undefined
-  >({
-    source: () => ({
-      value: this.allRuns.hasValue() ? this.allRuns.value() : undefined,
-      loading: this.allRuns.isLoading(),
-    }),
-    computation: (source, previous) => source.value ?? (source.loading ? previous?.value : undefined),
-  });
+  protected readonly result = keptPage(this.allRuns);
   protected readonly runs = computed(() => this.result()?.items);
   protected readonly loading = this.allRuns.isLoading;
   protected readonly loadFailed = computed(() => this.allRuns.error() !== undefined);

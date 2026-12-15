@@ -10,8 +10,8 @@ import { DataList } from '../../../ui/data-list/data-list';
 import { EmptyState } from '../../../ui/empty-state/empty-state';
 import { formatCount, formatDay, plural } from '../../../ui/format';
 import type { IconName } from '../../../ui/icon/icons';
-import { Pager } from '../../../ui/pager/pager';
 import { keptPage } from '../../../ui/pager/kept-page';
+import { PagedList } from '../../../ui/pager/paged-list';
 import { Private } from '../../../ui/private/private';
 import { Spinner } from '../../../ui/spinner/spinner';
 import { TransferDecision, direction, formatAmount, formatValue, placeOf } from './transfer-words';
@@ -19,7 +19,7 @@ import { TransferDecision, direction, formatAmount, formatValue, placeOf } from 
 /** The transfers the user decided about, by pages; a decision can be taken back. */
 @Component({
   selector: 'app-confirmed-transfers',
-  imports: [Alert, Badge, Button, Card, DataList, EmptyState, Pager, Private, Spinner],
+  imports: [Alert, Badge, Button, Card, DataList, EmptyState, PagedList, Private, Spinner],
   templateUrl: './confirmed-transfers.html',
   styleUrl: './transfer-lists.css',
 })
@@ -36,6 +36,7 @@ export class ConfirmedTransfers {
   );
   protected readonly result = keptPage(this.resource);
   readonly total = computed(() => this.result()?.total);
+  protected readonly loading = this.resource.isLoading;
   protected readonly loadFailed = computed(() => this.resource.error() !== undefined);
   protected readonly decision = new TransferDecision();
 

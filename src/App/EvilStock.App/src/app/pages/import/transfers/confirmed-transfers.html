@@ -19,76 +19,77 @@
     @if (result.items.length === 0) {
       <app-empty-state icon="user-circle" text="Zatím jste o žádném přesunu nerozhodli." />
     } @else {
-      <table appDataList aria-label="Potvrzené přesuny">
-        <thead>
-          <tr>
-            <th scope="col">Den</th>
-            <th scope="col">Portfolio</th>
-            <th scope="col">Směr</th>
-            <th scope="col" class="end">Množství</th>
-            <th scope="col" class="end">Hodnota dne</th>
-            <th scope="col">Transakce</th>
-            <th scope="col">Rozhodnutí</th>
-            <th scope="col" aria-label="Akce"></th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (transfer of result.items; track transfer.transactionId) {
-            @let way = direction(transfer.kind);
-            @let choice = decided(transfer);
+      <app-paged-list [total]="result.total" [loading]="loading()" [(page)]="page" [(pageSize)]="pageSize">
+        <table appDataList aria-label="Potvrzené přesuny">
+          <thead>
             <tr>
-              <td class="day numeric">{{ formatDay(transfer.day) }}</td>
-              <th scope="row" class="side">
-                <span [id]="'confirmed-' + transfer.transactionId">{{ transfer.portfolio }}</span>
-                <span class="place">{{ placeOf(transfer) }}</span>
-              </th>
-              <td class="direction">
-                <app-badge [tone]="way.tone" [icon]="way.icon">{{ way.text }}</app-badge>
-              </td>
-              <td class="amount end numeric">
-                <span appPrivate>{{ formatAmount(transfer.quantity, transfer.symbol) }}</span>
-              </td>
-              <td class="amount end numeric" data-label="Hodnota dne">
-                <span appPrivate>{{ formatValue(transfer.value) }}</span>
-              </td>
-              <td class="link">
-                @if (transfer.explorerUrl; as explorerUrl) {
-                  <a
-                    appButton
-                    variant="ghost"
-                    icon="external-link"
-                    [iconOnly]="true"
-                    [small]="true"
-                    [href]="explorerUrl"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label="Transakce"
-                    [attr.aria-describedby]="'confirmed-' + transfer.transactionId"
-                  ></a>
-                }
-              </td>
-              <td class="decision">
-                <app-badge tone="info" [icon]="choice.icon">{{ choice.text }}</app-badge>
-              </td>
-              <td class="actions">
-                <button
-                  appButton
-                  type="button"
-                  variant="ghost"
-                  icon="arrow-back-up"
-                  [small]="true"
-                  [disabled]="decision.busy()"
-                  [attr.aria-describedby]="'confirmed-' + transfer.transactionId"
-                  (click)="takeBack(transfer)"
-                >
-                  Vrátit
-                </button>
-              </td>
+              <th scope="col">Den</th>
+              <th scope="col">Portfolio</th>
+              <th scope="col">Směr</th>
+              <th scope="col" class="end">Množství</th>
+              <th scope="col" class="end">Hodnota dne</th>
+              <th scope="col">Transakce</th>
+              <th scope="col">Rozhodnutí</th>
+              <th scope="col" aria-label="Akce"></th>
             </tr>
-          }
-        </tbody>
-      </table>
-      <app-pager [total]="result.total" [(page)]="page" [(pageSize)]="pageSize" />
+          </thead>
+          <tbody>
+            @for (transfer of result.items; track transfer.transactionId) {
+              @let way = direction(transfer.kind);
+              @let choice = decided(transfer);
+              <tr>
+                <td class="day numeric">{{ formatDay(transfer.day) }}</td>
+                <th scope="row" class="side">
+                  <span [id]="'confirmed-' + transfer.transactionId">{{ transfer.portfolio }}</span>
+                  <span class="place">{{ placeOf(transfer) }}</span>
+                </th>
+                <td class="direction">
+                  <app-badge [tone]="way.tone" [icon]="way.icon">{{ way.text }}</app-badge>
+                </td>
+                <td class="amount end numeric">
+                  <span appPrivate>{{ formatAmount(transfer.quantity, transfer.symbol) }}</span>
+                </td>
+                <td class="amount end numeric" data-label="Hodnota dne">
+                  <span appPrivate>{{ formatValue(transfer.value) }}</span>
+                </td>
+                <td class="link">
+                  @if (transfer.explorerUrl; as explorerUrl) {
+                    <a
+                      appButton
+                      variant="ghost"
+                      icon="external-link"
+                      [iconOnly]="true"
+                      [small]="true"
+                      [href]="explorerUrl"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label="Transakce"
+                      [attr.aria-describedby]="'confirmed-' + transfer.transactionId"
+                    ></a>
+                  }
+                </td>
+                <td class="decision">
+                  <app-badge tone="info" [icon]="choice.icon">{{ choice.text }}</app-badge>
+                </td>
+                <td class="actions">
+                  <button
+                    appButton
+                    type="button"
+                    variant="ghost"
+                    icon="arrow-back-up"
+                    [small]="true"
+                    [disabled]="decision.busy()"
+                    [attr.aria-describedby]="'confirmed-' + transfer.transactionId"
+                    (click)="takeBack(transfer)"
+                  >
+                    Vrátit
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </app-paged-list>
     }
   } @else {
     <app-spinner text="Načítám potvrzené přesuny…" [block]="true" />
