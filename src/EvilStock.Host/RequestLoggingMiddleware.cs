@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Security.Claims;
 using EvilBrains.EvilStock.Business.Auth;
+using Microsoft.AspNetCore.Diagnostics;
 
 namespace EvilBrains.EvilStock.Host;
 
@@ -15,12 +16,30 @@ internal sealed class RequestLoggingMiddleware(RequestDelegate next, TimeProvide
     {
         var started = clock.GetTimestamp();
 
-        await next(context);
+        // An exception that escapes the exception handler, such as one after the response started, answers 500.
+        var statusCode = StatusCodes.Status500InternalServerError;
 
-        var elapsed = clock.GetElapsedTime(started);
+        try
+        {
+            await next(context);
+
+            statusCode = context.Response.StatusCode;
+        }
+        finally
+        {
+            this.Log(context, statusCode, clock.GetElapsedTime(started));
+        }
+    }
+
+    private void Log(HttpContext context, int statusCode, TimeSpan elapsed)
+    {
         var request = context.Request;
-        var statusCode = context.Response.StatusCode;
-        var route = (context.GetEndpoint() as RouteEndpoint)?.RoutePattern.RawText ?? request.Path.Value;
+
+        // The exception handler clears the endpoint and the route values before it answers.
+        var failure = context.Features.Get<IExceptionHandlerFeature>();
+        var endpoint = failure?.Endpoint ?? context.GetEndpoint();
+        var routeValues = failure?.RouteValues ?? request.RouteValues;
+        var route = (endpoint as RouteEndpoint)?.RoutePattern.RawText ?? request.Path.Value;
         var userId = context.User.FindFirstValue(AuthClaims.Subject);
 
         // The server span takes these tags before the forwarded headers apply and before sign-in.
@@ -31,7 +50,7 @@ internal sealed class RequestLoggingMiddleware(RequestDelegate next, TimeProvide
 
         var properties = new Dictionary<string, object?>(StringComparer.Ordinal) { ["UserId"] = userId };
 
-        foreach (var (key, value) in request.RouteValues)
+        foreach (var (key, value) in routeValues)
         {
             if (key is not ("controller" or "action"))
                 properties[char.ToUpperInvariant(key[0]) + key[1..]] = value;
