@@ -97,6 +97,11 @@
 }
 
 @media (max-width: 40rem) {
+  /* No container on a phone: layout containment would hold the selection sheet's fixed layers in the page. */
+  .page {
+    container-type: normal;
+  }
+
   .board {
     display: flex;
     flex-direction: column;
