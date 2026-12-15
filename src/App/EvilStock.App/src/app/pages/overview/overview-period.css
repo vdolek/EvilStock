@@ -24,7 +24,22 @@
 
 .range {
   flex: none;
+  display: grid;
+  align-items: center;
   width: var(--range-field-width);
+  min-height: var(--control-height);
+}
+
+/* The switch and the copy button wrap together, under the field's place. */
+.actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.copy {
+  flex: none;
 }
 
 .copy-status {
@@ -52,6 +67,10 @@
     gap: var(--space-3) var(--space-2);
   }
 
+  .actions {
+    display: contents;
+  }
+
   .periods {
     grid-area: periods;
   }
@@ -61,7 +80,9 @@
   }
 
   .range {
+    display: block;
     width: auto;
+    min-height: 0;
     grid-area: range;
   }
 

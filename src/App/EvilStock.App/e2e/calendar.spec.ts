@@ -92,7 +92,7 @@ test('a range chosen by two clicks in the calendar goes into the address', async
   await expect(page).toHaveURL(new RegExp(`from=${start.day}(&to=${end.day})?$`));
 });
 
-test('the field of a custom range and the periods stay over the overview on a narrow desktop', async ({
+test('the field of a custom range and the periods stay over the overview on a narrow desktop and the page does not scroll sideways', async ({
   page,
   isMobile,
 }) => {
@@ -109,6 +109,29 @@ test('the field of a custom range and the periods stay over the overview on a na
     expect(box?.x, 'the controls of the period wrap instead of reaching left of the overview').toBeGreaterThanOrEqual(
       search?.x ?? 0,
     );
+  }
+
+  const searchbox = page.getByRole('searchbox', { name: 'Hledat portfolio nebo účet' });
+  const chart = page.getByRole('img', { name: /Graf hodnoty/ });
+  for (const [width, beside] of [
+    [800, false],
+    [1024, true],
+  ] as const) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect
+      .poll(
+        async () => {
+          const [panel, graph] = await Promise.all([searchbox.boundingBox(), chart.boundingBox()]);
+          return (graph?.x ?? 0) > (panel?.x ?? 0) + (panel?.width ?? 0);
+        },
+        `the selection stands ${beside ? 'beside' : 'above'} the overview at ${String(width)} px`,
+      )
+      .toBe(beside);
+    expect((await chart.boundingBox())?.width ?? 0, 'the chart keeps a usable width').toBeGreaterThan(300);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth),
+      'the page does not scroll sideways',
+    ).toBeLessThanOrEqual(0);
   }
 });
 
