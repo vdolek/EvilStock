@@ -121,14 +121,19 @@ internal sealed class SelectionTotals(InvestmentLedger ledger, IReadOnlySet<Guid
         if (startValue == 0 && flows.Count == 0)
             return null;
 
+        var startAmount = (double)startValue;
+        var endAmount = (double)endValue;
+        var amounts = flows.Select(static flow => (double)flow.Flow).ToArray();
+        var exponents = flows.Select(flow => (length - flow.Offset) / (double)length).ToArray();
+
         double Excess(double rate)
         {
-            var grown = (double)startValue * (1 + rate);
+            var grown = startAmount * (1 + rate);
 
-            foreach (var (offset, flow) in flows)
-                grown += (double)flow * Math.Pow(1 + rate, (length - offset) / (double)length);
+            for (var flow = 0; flow < amounts.Length; flow++)
+                grown += amounts[flow] * Math.Pow(1 + rate, exponents[flow]);
 
-            return grown - (double)endValue;
+            return grown - endAmount;
         }
 
         var low = -0.9999;
