@@ -17,6 +17,10 @@
     Obnovit
   </button>
 
+  @if (deleteFailed() && !confirming()) {
+    <app-alert class="runs-problem" tone="error">Import se nepodařilo smazat.</app-alert>
+  }
+
   @if (loadFailed()) {
     <app-alert class="runs-problem" tone="error">
       Historii běhů se nepodařilo načíst.

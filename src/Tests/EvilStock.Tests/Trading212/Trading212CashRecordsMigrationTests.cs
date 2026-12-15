@@ -10,13 +10,14 @@ namespace EvilBrains.EvilStock.Tests.Trading212;
 public class Trading212CashRecordsMigrationTests
 {
     [Test]
-    public async Task TheMigrationGivesTheCashMovesOfAPieTheRecordOfTheirTrade()
+    public async Task TheMigrationGivesTheCashMovesOfAPieTheRecordOfTheirTradeAndASplitOneInItsDownload()
     {
         var connectionString = await TestDatabase.CreateDatabase("trading212_cash_records");
         var day = new DateOnly(2026, 3, 10);
-        var run = new ImportRun { Source = DataSource.Trading212, Started = DateTime.UtcNow, Finished = DateTime.UtcNow, Outcome = ImportOutcome.Succeeded };
-        var record = new RawRecord { ImportRun = run, Line = 1, Content = "{}" };
         var invest = new Account { Platform = Platform.Trading212, Name = "Invest" };
+        var started = DateTime.UtcNow.AddMinutes(-1);
+        var run = new ImportRun { Source = DataSource.Trading212, Account = invest, Started = started, Finished = started, Outcome = ImportOutcome.Succeeded, NewRows = 2 };
+        var record = new RawRecord { ImportRun = run, Line = 1, Content = "{}" };
         var pie = new Portfolio { Account = invest, Name = "Growth" };
         var outside = new Portfolio { Account = invest, Name = "Mimo Pies" };
         var other = new Portfolio { Account = new Account { Platform = Platform.Portu, Name = "Classic" }, Name = "Main" };
@@ -43,6 +44,13 @@ public class Trading212CashRecordsMigrationTests
             .OrderBy(static kind => kind)
             .ToListAsync();
 
-        Assert.That(linked, Is.EqualTo([TransactionKind.Buy, TransactionKind.TransferOut, TransactionKind.TransferIn]).AsCollection, "only the cash moves of a Trading 212 trade get its record");
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(
+                linked,
+                Is.EqualTo([TransactionKind.Buy, TransactionKind.TransferOut, TransactionKind.TransferIn, TransactionKind.StockSplit]).AsCollection,
+                "the cash moves and the split of Trading 212 get a record, the lookalike of Portu does not");
+            Assert.That(await check.RawRecords.CountAsync(), Is.EqualTo(2), "the split gets a record of its own");
+        }
     }
 }

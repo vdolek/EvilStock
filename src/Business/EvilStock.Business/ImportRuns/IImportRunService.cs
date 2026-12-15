@@ -10,9 +10,9 @@ public interface IImportRunService
     public Task<ImportRunPageItem> ListImportRuns(ImportRunQuery query, CancellationToken token);
 
     /// <summary>
-    /// What a delete of the run takes back; null when the run is not deletable.
+    /// What a delete of the run takes back, or why it cannot be deleted.
     /// </summary>
-    public Task<ImportRunDeletionItem?> PreviewImportRunDelete(Guid id, CancellationToken token);
+    public Task<ImportRunDeletionResult> PreviewImportRunDelete(Guid id, CancellationToken token);
 
     /// <summary>
     /// Takes back the latest upload of an account that did not fail, or its latest download that added transactions:

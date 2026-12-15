@@ -449,6 +449,16 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         }
       }
@@ -2229,7 +2239,8 @@
         "required": [
           "transactions",
           "emptyPortfolios",
-          "unpairedTransfers"
+          "unpairedTransfers",
+          "purchases"
         ],
         "type": "object",
         "properties": {
@@ -2239,12 +2250,17 @@
           },
           "emptyPortfolios": {
             "type": "integer",
-            "description": "The portfolios left without transactions, which go too.",
+            "description": "The account's portfolios left without transactions, which go too.",
             "format": "int32"
           },
           "unpairedTransfers": {
             "type": "integer",
-            "description": "The transactions of other runs paired with the run's, which wait for a pair again.",
+            "description": "The transactions of other runs paired with the run's, which come unpaired.",
+            "format": "int32"
+          },
+          "purchases": {
+            "type": "integer",
+            "description": "The AnyCoin purchases whose arrival the run brought, which go whole.",
             "format": "int32"
           }
         },

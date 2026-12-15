@@ -100,11 +100,13 @@ describe('RunHistory', () => {
       transactions: 12,
       emptyPortfolios: 1,
       unpairedTransfers: 2,
+      purchases: 1,
     });
     const dialog = await screen.findByRole('dialog', { name: 'Smazat import?' });
     expect(await within(dialog).findByText('12 transakcí')).toBeTruthy();
     expect(within(dialog).getByText('1 portfolio, které tím zůstane prázdné')).toBeTruthy();
-    expect(within(dialog).getByText('2 spárované přesuny budou znovu čekat na druhou stranu')).toBeTruthy();
+    expect(within(dialog).getByText('2 spárované přesuny se rozpojí')).toBeTruthy();
+    expect(within(dialog).getByText('1 nákup z AnyCoinu bez příchodu')).toBeTruthy();
 
     await user.click(within(dialog).getByRole('button', { name: 'Smazat import' }));
     await respond('DELETE', `/api/import-runs/${latest.id}`, null, 204);
@@ -125,7 +127,7 @@ describe('RunHistory', () => {
     const user = userEvent.setup();
 
     await user.click(await screen.findByRole('button', { name: /^Smazat import/ }));
-    await respond('GET', `/api/import-runs/${latest.id}/deletion`, null, 404);
+    await respond('GET', `/api/import-runs/${latest.id}/deletion`, null, 409);
 
     const dialog = await screen.findByRole('dialog', { name: 'Smazat import?' });
     expect(await within(dialog).findByText('Nepodařilo se zjistit, co se odebere.')).toBeTruthy();

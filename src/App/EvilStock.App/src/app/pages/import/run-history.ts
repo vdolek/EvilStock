@@ -100,7 +100,13 @@ export class RunHistory {
     if (counts.unpairedTransfers > 0)
       removed.push({
         icon: 'arrows-exchange',
-        text: `${formatCount(counts.unpairedTransfers)} ${plural(counts.unpairedTransfers, 'spárovaný přesun bude', 'spárované přesuny budou', 'spárovaných přesunů bude')} znovu čekat na druhou stranu`,
+        text: `${formatCount(counts.unpairedTransfers)} ${plural(counts.unpairedTransfers, 'spárovaný přesun se rozpojí', 'spárované přesuny se rozpojí', 'spárovaných přesunů se rozpojí')}`,
+        warning: true,
+      });
+    if (counts.purchases > 0)
+      removed.push({
+        icon: 'coins',
+        text: `${formatCount(counts.purchases)} ${plural(counts.purchases, 'nákup', 'nákupy', 'nákupů')} z AnyCoinu bez příchodu`,
         warning: true,
       });
     return removed;

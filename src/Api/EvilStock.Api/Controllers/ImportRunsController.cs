@@ -38,11 +38,15 @@ public class ImportRunsController : ControllerBase
     [HttpGet("{id:guid}/deletion")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
     public async Task<ActionResult<ImportRunDeletionItem>> PreviewImportRunDelete([FromServices] IImportRunService importRuns, [FromRoute] Guid id, CancellationToken token)
     {
-        var item = await importRuns.PreviewImportRunDelete(id, token);
+        var result = await importRuns.PreviewImportRunDelete(id, token);
 
-        return item is null ? this.Problem(statusCode: StatusCodes.Status404NotFound, title: "The run is not deletable") : this.Ok(item);
+        if (result is ImportRunDeletionItem item)
+            return this.Ok(item);
+
+        return this.Refused(result is ImportRunDeleteOutcome outcome ? outcome : throw new UnreachableException());
     }
 
     /// <summary>
@@ -56,11 +60,16 @@ public class ImportRunsController : ControllerBase
     {
         var outcome = await importRuns.DeleteImportRun(id, token);
 
+        return outcome == ImportRunDeleteOutcome.Deleted ? this.NoContent() : this.Refused(outcome);
+    }
+
+    private ObjectResult Refused(ImportRunDeleteOutcome outcome)
+    {
         return outcome switch
         {
-            ImportRunDeleteOutcome.Deleted => this.NoContent(),
             ImportRunDeleteOutcome.NotFound => this.Problem(statusCode: StatusCodes.Status404NotFound, title: "The run does not exist"),
             ImportRunDeleteOutcome.NotDeletable => this.Problem(statusCode: StatusCodes.Status409Conflict, title: "Only the latest run of an account that added transactions can be deleted"),
+            ImportRunDeleteOutcome.Deleted => throw new UnreachableException(),
             _ => throw new UnreachableException(),
         };
     }

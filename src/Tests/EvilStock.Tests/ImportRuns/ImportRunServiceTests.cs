@@ -249,6 +249,27 @@ public class ImportRunServiceTests
     }
 
     [Test]
+    public async Task ALaterDownloadThatRememberedAnItemNotStoredHidesTheOneBefore()
+    {
+        var accountId = await this.CreateAccount("Invest");
+        var started = new DateTime(2026, 12, 1, 8, 0, 0, DateTimeKind.Utc);
+        var older = new ImportRun { Source = DataSource.Trading212, AccountId = accountId, Started = started, Finished = started, Outcome = ImportOutcome.Succeeded, NewRows = 2 };
+        var later = new ImportRun { Source = DataSource.Trading212, AccountId = accountId, Started = started.AddHours(1), Finished = started.AddHours(1), Outcome = ImportOutcome.SucceededWithWarnings };
+
+        await using (var context = TestDatabase.CreateContext(this.connectionString))
+        {
+            context.ImportRuns.Add(older);
+            await context.SaveChangesAsync();
+            context.RawRecords.Add(new RawRecord { ImportRun = later, Line = 1, Content = "{}", SourceKey = "transaction:x1", UnstoredWarning = "Pohyb CASHBACK se neukládá" });
+            await context.SaveChangesAsync();
+        }
+
+        var outcome = await this.Service().DeleteImportRun(older.Id, CancellationToken.None);
+
+        Assert.That(outcome, Is.EqualTo(ImportRunDeleteOutcome.NotDeletable), "the next download would take the remembered item for a stored page and stop");
+    }
+
+    [Test]
     public async Task APreviewCountsWhatTheDeleteTakesBack()
     {
         var classicId = await this.CreateAccount("Classic");
@@ -271,9 +292,12 @@ public class ImportRunServiceTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(preview, Is.EqualTo(new ImportRunDeletionItem { Transactions = 3, EmptyPortfolios = 1, UnpairedTransfers = 1 }));
-            Assert.That(before.Transactions - after.Transactions, Is.EqualTo(preview!.Transactions), "the preview counts the transactions the delete removes");
-            Assert.That(await this.Service().PreviewImportRunDelete(latest.ImportRunId, CancellationToken.None), Is.Null, "a deleted run has nothing to preview");
+            Assert.That(preview.Value, Is.EqualTo(new ImportRunDeletionItem { Transactions = 3, EmptyPortfolios = 1, UnpairedTransfers = 1, Purchases = 0 }));
+            Assert.That(before.Transactions - after.Transactions, Is.EqualTo(3), "the preview counts the transactions the delete removes");
+            Assert.That(
+                (await this.Service().PreviewImportRunDelete(latest.ImportRunId, CancellationToken.None)).Value,
+                Is.EqualTo(ImportRunDeleteOutcome.NotDeletable),
+                "a deleted run has nothing to preview");
         }
     }
 
