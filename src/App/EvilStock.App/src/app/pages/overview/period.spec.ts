@@ -1,4 +1,4 @@
-import { daysBetween, periodRange, pragueDay, yearBefore } from './period';
+import { daysBetween, isDay, periodRange, pragueDay, yearBefore } from './period';
 
 describe('periodRange', () => {
   it('starts at the first transaction from the start', () => {
@@ -45,5 +45,14 @@ describe('daysBetween', () => {
 describe('pragueDay', () => {
   it('is the day in Prague, not in the browser', () => {
     expect(pragueDay(new Date('2026-12-08T23:30:00Z'))).toBe('2026-12-09');
+  });
+});
+
+describe('isDay', () => {
+  it('takes a real day and rejects a day that does not exist or another form', () => {
+    expect(isDay('2024-02-29')).toBe(true);
+    expect(isDay('2025-02-29')).toBe(false);
+    expect(isDay('2025-99-99')).toBe(false);
+    expect(isDay('2025-1-1')).toBe(false);
   });
 });

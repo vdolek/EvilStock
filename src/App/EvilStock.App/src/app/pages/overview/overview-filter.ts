@@ -94,7 +94,10 @@ export class OverviewFilter {
     if (this.sheetOpen()) {
       this.draftMode.set(mode);
       this.draft.set(checked);
-    } else this.selection.choose(mode, checked);
+    } else {
+      this.pickerOpen.set(false);
+      this.selection.choose(mode, checked);
+    }
   }
 
   protected openSheet(): void {

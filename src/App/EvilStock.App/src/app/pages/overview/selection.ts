@@ -7,7 +7,7 @@ import type { GetInvestmentHistoryParams } from '../../api/generated/model';
 import { CheckTreeNode, leafIds } from '../../ui/check-tree/check-tree';
 import { formatCount, plural } from '../../ui/format';
 import { Filter, Mode, filterParams, readFilter } from './filter';
-import { Period, firstDay, periodRange, pragueDay } from './period';
+import { Period, firstDay, isDay, periodRange, pragueDay } from './period';
 import { selectionTree } from './selection-tree';
 
 /** The check of the portfolios without a tag in the tag list. */
@@ -20,6 +20,8 @@ export class Selection {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly filter = toSignal(this.route.queryParamMap.pipe(map(readFilter)), { requireSync: true });
+
+  private pending?: Filter;
 
   /** Today in Prague, kept current. */
   readonly today = signal(pragueDay(new Date()));
@@ -64,10 +66,10 @@ export class Selection {
 
   readonly rangeError = computed(() => {
     const to = this.to();
-    if (!to || to < firstDay || to > this.today()) return 'Zadejte den mezi 1. 1. 2000 a dneškem.';
+    if (!isDay(to) || to < firstDay || to > this.today()) return 'Zadejte den mezi 1. 1. 2000 a dneškem.';
     if (this.period() !== 'custom') return undefined;
     const from = this.customFrom();
-    if (!from || from < firstDay) return 'Zadejte den Od od 1. 1. 2000.';
+    if (!isDay(from) || from < firstDay) return 'Zadejte den Od od 1. 1. 2000.';
     return from > to ? 'Den Od musí být nejpozději v den Do.' : undefined;
   });
 
@@ -104,7 +106,8 @@ export class Selection {
 
   /** A custom period starts at `start`, where the period before it started. */
   choosePeriod(period: Period, start: string | undefined): void {
-    this.update({ period, from: period === 'custom' && this.period() !== 'custom' ? start : this.filter().from });
+    const from = this.filter().from;
+    this.update({ period, from: period === 'custom' && this.period() !== 'custom' ? (start ?? from) : from });
   }
 
   chooseFrom(from: string): void {
@@ -119,17 +122,20 @@ export class Selection {
   choose(mode: Mode, checked: ReadonlySet<string>): void {
     const all = checked.size === (mode === 'tags' ? this.allTagIds() : this.allIds()).length;
     this.update({
-      mode: mode === 'portfolios' && this.hasTags() ? mode : undefined,
+      mode: mode === 'portfolios' && (this.hasTags() || !all) ? mode : undefined,
       ...(mode === 'tags' ? { tags: all ? undefined : checked } : { portfolios: all ? undefined : checked }),
     });
   }
 
+  /** A change made before the address took the previous one builds on it. */
   private update(changes: Partial<Filter>): void {
-    void this.router.navigate([], {
-      relativeTo: this.route,
-      queryParams: filterParams({ ...this.filter(), ...changes }),
-      replaceUrl: true,
-    });
+    const next = { ...(this.pending ?? this.filter()), ...changes };
+    this.pending = next;
+    void this.router
+      .navigate([], { relativeTo: this.route, queryParams: filterParams(next), replaceUrl: true })
+      .finally(() => {
+        if (this.pending === next) this.pending = undefined;
+      });
   }
 }
 

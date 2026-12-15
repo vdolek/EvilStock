@@ -184,7 +184,7 @@ describe('Overview', () => {
 
     const request = await historyRequest();
     expect(request.params.getAll('portfolioIds')).toEqual(['0193a000-0000-7000-8000-000000000101']);
-    expect(TestBed.inject(Router).url).toBe('/?portfolios=0193a000-0000-7000-8000-000000000101');
+    expect(TestBed.inject(Router).url).toBe('/?mode=portfolios&portfolios=0193a000-0000-7000-8000-000000000101');
   });
 
   describe('by tags', () => {

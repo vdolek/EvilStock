@@ -53,6 +53,12 @@ export function periodRange(period: Period, to: string, customFrom: string): Ran
   }
 }
 
+/** Whether `day` is a real day written as the API writes it: `2026-12-08`. */
+export function isDay(day: string): boolean {
+  const time = Date.parse(day);
+  return /^\d{4}-\d{2}-\d{2}$/.test(day) && !Number.isNaN(time) && new Date(time).toISOString().startsWith(day);
+}
+
 /** The whole days from `from` to `to`. */
 export function daysBetween(from: string, to: string): number {
   return (Date.parse(to) - Date.parse(from)) / 86_400_000;
