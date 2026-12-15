@@ -213,6 +213,7 @@ internal sealed class PriceDownloadService(
             return new SourceDownload(0, 0);
 
         var rates = new List<CnbRate>();
+        var failedYears = new List<int>();
         var succeeded = 0;
 
         // One request a year covers every currency.
@@ -226,6 +227,7 @@ internal sealed class PriceDownloadService(
             catch (Exception exception) when (IsSourceFailure(exception))
             {
                 warnings.Add(string.Create(CultureInfo.InvariantCulture, $"ČNB, rok {year}: {exception.GetType().Name}"));
+                failedYears.Add(year);
             }
         }
 
@@ -234,8 +236,14 @@ internal sealed class PriceDownloadService(
         foreach (var currency in currencies)
         {
             var code = currency.PriceSymbol ?? currency.Symbol;
+
+            // A rate after a year that failed waits: the next download continues from the last stored day.
+            var until = failedYears
+                .Where(year => year >= currency.From.Year)
+                .DefaultIfEmpty(int.MaxValue)
+                .Min();
             var closes = rates
-                .Where(rate => string.Equals(rate.CurrencyCode, code, StringComparison.Ordinal) && rate.Day >= currency.From && rate.Day <= today)
+                .Where(rate => string.Equals(rate.CurrencyCode, code, StringComparison.Ordinal) && rate.Day >= currency.From && rate.Day <= today && rate.Day.Year < until)
                 .Select(static rate => new DayClose(rate.Day, rate.Rate))
                 .ToList();
 
