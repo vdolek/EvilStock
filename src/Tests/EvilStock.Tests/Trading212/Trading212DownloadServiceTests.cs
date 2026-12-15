@@ -111,13 +111,9 @@ public class Trading212DownloadServiceTests
         await this.Download();
 
         await using var context = TestDatabase.CreateContext(this.connectionString);
-        var run = await context.ImportRuns.SingleAsync();
+        var buys = await context.Transactions.CountAsync(static transaction => transaction.Kind == TransactionKind.Buy);
 
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(run.NewRows, Is.EqualTo(2), "the fill behind the order never filled is read");
-            Assert.That(await context.Transactions.AnyAsync(static transaction => transaction.Kind == TransactionKind.Buy), Is.True);
-        }
+        Assert.That(buys, Is.EqualTo(1), "the fill behind the order never filled is read");
     }
 
     [Test]
