@@ -112,21 +112,22 @@ export class Selection {
     this.today.set(pragueDay(new Date()));
   }
 
-  /** A custom period starts at `start`, where the period before it started. */
   /** The zoom into the chart while its range stays chosen. */
   readonly zoom = computed(() => {
     const zoom = this.zoomed();
-    return zoom && this.period() === 'custom' && this.customFrom() === zoom.from && this.to() === zoom.to
-      ? zoom
-      : undefined;
+    const filter = this.filter();
+    return zoom && filter.period === 'custom' && filter.from === zoom.from && filter.to === zoom.to ? zoom : undefined;
   });
 
   /** Chooses a range of the chart as a custom period; a zoom within a zoom goes back to before the first. */
   zoomTo(from: string, to: string): void {
     const filter = this.pending ?? this.filter();
-    const back = this.zoom()?.back ?? { period: filter.period, from: filter.from, to: filter.to };
+    const zoomed = this.zoomed();
+    const within = zoomed && filter.period === 'custom' && filter.from === zoomed.from && filter.to === zoomed.to;
+    const back = within ? zoomed.back : { period: filter.period, from: filter.from, to: filter.to };
     this.zoomed.set({ back, from, to });
-    this.update({ period: 'custom', from, to: to === this.today() ? undefined : to });
+    // The zoom keeps its last day in the address, even today, so that it does not grow at midnight.
+    this.update({ period: 'custom', from, to });
   }
 
   /** Returns to the period and days before the zoom. */
@@ -137,6 +138,7 @@ export class Selection {
     this.update(zoom.back);
   }
 
+  /** A custom period starts at `start`, where the period before it started. */
   choosePeriod(period: Period, start: string | undefined): void {
     const from = this.filter().from;
     this.update({ period, from: period === 'custom' && this.period() !== 'custom' ? (start ?? from) : from });

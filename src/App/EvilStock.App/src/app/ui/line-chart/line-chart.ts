@@ -54,6 +54,7 @@ function escape(text: string): string {
     '(pointermove)': 'moveRange($event)',
     '(pointerup)': 'endRange($event)',
     '(pointercancel)': 'clearRange()',
+    '(lostpointercapture)': 'clearRange()',
   },
 })
 export class LineChart {
@@ -118,8 +119,10 @@ export class LineChart {
   }
 
   protected startRange(event: PointerEvent): void {
+    if (!this.selectable() || event.pointerType !== 'mouse' || event.button !== 0) return;
     const start = this.indexAt(event);
-    if (!this.selectable() || event.pointerType !== 'mouse' || event.button !== 0 || start === undefined) return;
+    if (start === undefined) return;
+    this.clearRange();
     event.preventDefault();
     this.host.setPointerCapture(event.pointerId);
     const document = this.host.ownerDocument;
@@ -133,8 +136,9 @@ export class LineChart {
   }
 
   protected moveRange(event: PointerEvent): void {
+    if (!this.range) return;
     const end = this.indexAt(event);
-    if (!this.range || end === undefined) return;
+    if (end === undefined) return;
     this.range.end = end;
     this.showRange();
   }
