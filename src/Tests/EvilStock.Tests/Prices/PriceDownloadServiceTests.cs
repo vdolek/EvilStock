@@ -360,6 +360,33 @@ public class PriceDownloadServiceTests
     }
 
     [Test]
+    public async Task ARateAfterAYearThatFailedWaitsForTheNextDownload()
+    {
+        await this.AddUsdStock(new DateOnly(2024, 6, 3));
+        this.cnb.Rates.AddRange([new CnbRate("USD", new DateOnly(2024, 6, 3), 23), new CnbRate("USD", new DateOnly(2025, 6, 3), 22)]);
+        this.cnb.FailingYears.Add(2025);
+
+        var failed = await this.Download();
+        var usdAfterFailure = await this.StoredDays(Asset.UsdId);
+        var eurAfterFailure = await this.StoredDays(Asset.EurId);
+
+        this.cnb.FailingYears.Clear();
+        await this.Download(PriceDownloadTrigger.Manual);
+
+        var usd = await this.StoredDays(Asset.UsdId);
+        var cnbRun = failed.Sources.Single(static source => source.Source == DataSource.Cnb);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(usdAfterFailure, Is.EqualTo([new DateOnly(2024, 6, 3)]), "no rate is stored past the failed year");
+            Assert.That(eurAfterFailure, Is.Not.Empty, "a currency needed only after the failed year is stored");
+            Assert.That(cnbRun.Outcome, Is.EqualTo(ImportOutcome.SucceededWithWarnings));
+            Assert.That(cnbRun.Warnings, Is.EqualTo(["ČNB, rok 2025: HttpRequestException"]));
+            Assert.That(usd, Is.EqualTo([new DateOnly(2024, 6, 3), new DateOnly(2025, 6, 3), new DateOnly(2026, 3, 10)]), "the next download fills the failed year");
+        }
+    }
+
+    [Test]
     public async Task TheStateBeforeAnyDownloadHasNoRunAndNoNextDownload()
     {
         var state = await this.State();
@@ -421,6 +448,37 @@ public class PriceDownloadServiceTests
         });
 
         await context.SaveChangesAsync();
+    }
+
+    private async Task AddUsdStock(DateOnly day)
+    {
+        await using var context = TestDatabase.CreateContext(this.connectionString);
+        var stock = new Asset { Kind = AssetKind.Stock, Symbol = "USD_STOCK", QuoteAssetId = Asset.UsdId, PriceSource = PriceSource.None };
+
+        context.Assets.Add(stock);
+        context.Transactions.Add(new Transaction
+        {
+            PortfolioId = await context.Portfolios
+                .Where(static portfolio => portfolio.Name == "Main")
+                .Select(static portfolio => portfolio.Id)
+                .SingleAsync(),
+            Day = day,
+            Kind = TransactionKind.Buy,
+            Entries = [new Entry { AssetId = Asset.UsdId, Quantity = -10 }, new Entry { Asset = stock, Quantity = 1 }],
+        });
+
+        await context.SaveChangesAsync();
+    }
+
+    private async Task<List<DateOnly>> StoredDays(Guid assetId)
+    {
+        await using var context = TestDatabase.CreateContext(this.connectionString);
+
+        return await context.Prices
+            .Where(price => price.AssetId == assetId)
+            .Select(static price => price.Day)
+            .OrderBy(static day => day)
+            .ToListAsync();
     }
 
     private async Task AddImportRun(int newRows)

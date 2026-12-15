@@ -213,6 +213,7 @@ internal sealed class PriceDownloadService(
             return new SourceDownload(0, 0);
 
         var rates = new List<CnbRate>();
+        var failedYears = new List<int>();
         var succeeded = 0;
 
         // One request a year covers every currency.
@@ -226,16 +227,28 @@ internal sealed class PriceDownloadService(
             catch (Exception exception) when (IsSourceFailure(exception))
             {
                 warnings.Add(string.Create(CultureInfo.InvariantCulture, $"ČNB, rok {year}: {exception.GetType().Name}"));
+                failedYears.Add(year);
             }
         }
 
+        var currencyIds = currencies.ConvertAll(static currency => currency.AssetId);
+        var storedRanges = await dbContext.Prices
+            .Where(price => currencyIds.Contains(price.AssetId))
+            .GroupBy(static price => price.AssetId)
+            .Select(static group => new StoredPriceRange(group.Key, group.Min(static price => price.Day), group.Max(static price => price.Day)))
+            .ToListAsync(token);
+        var stored = storedRanges.ToDictionary(static range => range.AssetId);
         var newRows = 0;
 
         foreach (var currency in currencies)
         {
             var code = currency.PriceSymbol ?? currency.Symbol;
+            var range = stored.GetValueOrDefault(currency.AssetId);
             var closes = rates
-                .Where(rate => string.Equals(rate.CurrencyCode, code, StringComparison.Ordinal) && rate.Day >= currency.From && rate.Day <= today)
+                .Where(rate => string.Equals(rate.CurrencyCode, code, StringComparison.Ordinal)
+                    && rate.Day >= currency.From
+                    && rate.Day <= today
+                    && CnbRates.IsStored(rate.Day, failedYears, currency.From, range))
                 .Select(static rate => new DayClose(rate.Day, rate.Rate))
                 .ToList();
 

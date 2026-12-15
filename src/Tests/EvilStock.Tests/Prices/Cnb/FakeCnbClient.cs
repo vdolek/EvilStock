@@ -14,12 +14,20 @@ internal sealed class FakeCnbClient : ICnbClient
     /// </summary>
     public Exception? Failure { get; set; }
 
+    /// <summary>
+    /// Years whose request fails.
+    /// </summary>
+    public HashSet<int> FailingYears { get; } = [];
+
     public Task<IReadOnlyList<CnbRate>> GetYearRates(int year, CancellationToken token)
     {
         this.Years.Add(year);
 
         if (this.Failure is not null)
             return Task.FromException<IReadOnlyList<CnbRate>>(this.Failure);
+
+        if (this.FailingYears.Contains(year))
+            return Task.FromException<IReadOnlyList<CnbRate>>(new HttpRequestException("The year failed."));
 
         return Task.FromResult<IReadOnlyList<CnbRate>>([.. this.Rates.Where(rate => rate.Day.Year == year)]);
     }
