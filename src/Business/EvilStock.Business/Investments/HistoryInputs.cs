@@ -15,7 +15,6 @@ internal sealed record HistoryInputs(IReadOnlyList<HistoryAsset> Assets, IReadOn
             .Select(static asset => new HistoryAsset(asset.Id, asset.Kind, asset.QuoteAssetId, asset.Symbol))
             .ToListAsync(token);
 
-        // The prices load on a connection of their own while the transactions load on the scoped one.
         var prices = ListPrices(contexts, lastDay, token);
         var transactions = ListTransactions(dbContext, lastDay, token);
         await Task.WhenAll(prices, transactions);
