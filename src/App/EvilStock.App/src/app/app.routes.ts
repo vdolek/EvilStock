@@ -84,6 +84,12 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/settings/tag-settings').then((m) => m.TagSettings),
       },
       {
+        path: 'settings/connections',
+        title: 'Připojení · EvilStock',
+        data: { back: '/settings', heading: 'Připojení' } satisfies PageData,
+        loadComponent: () => import('./pages/settings/connections').then((m) => m.Connections),
+      },
+      {
         path: 'settings/wallet-addresses',
         title: 'Adresy peněženky · EvilStock',
         data: { back: '/settings', heading: 'Adresy peněženky' } satisfies PageData,

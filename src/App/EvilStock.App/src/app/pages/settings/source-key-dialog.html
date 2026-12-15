@@ -1,0 +1,100 @@
+<app-dialog
+  icon="key"
+  [heading]="(replacing() ? 'Změnit klíč ' : 'Nastavit klíč ') + texts().name"
+  [open]="source() !== undefined"
+  (openChange)="close($event)"
+>
+  <form id="source-key-form" class="fields" [formRoot]="form">
+    <p class="lead">{{ texts().howTo }}</p>
+    <app-field
+      for="source-api-key"
+      label="Klíč API"
+      [required]="true"
+      [error]="form.apiKey().touched() && form.apiKey().invalid() ? form.apiKey().errors()[0]?.message : undefined"
+    >
+      <app-input-frame icon="key">
+        <input
+          #apiKey
+          id="source-api-key"
+          type="password"
+          autocomplete="off"
+          spellcheck="false"
+          placeholder="Vložte klíč"
+          [formField]="form.apiKey"
+          [attr.aria-invalid]="form.apiKey().touched() && form.apiKey().invalid()"
+          [attr.aria-describedby]="form.apiKey().touched() && form.apiKey().invalid() ? 'source-api-key-message' : null"
+        />
+        <app-password-toggle inputEnd [input]="apiKey" />
+      </app-input-frame>
+    </app-field>
+    @if (trading212()) {
+      <app-field
+        for="source-api-secret"
+        label="Tajný klíč"
+        [required]="true"
+        [error]="
+          form.apiSecret().touched() && form.apiSecret().invalid() ? form.apiSecret().errors()[0]?.message : undefined
+        "
+      >
+        <app-input-frame icon="lock">
+          <input
+            #apiSecret
+            id="source-api-secret"
+            type="password"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="Vložte tajný klíč"
+            [formField]="form.apiSecret"
+            [attr.aria-invalid]="form.apiSecret().touched() && form.apiSecret().invalid()"
+            [attr.aria-describedby]="
+              form.apiSecret().touched() && form.apiSecret().invalid() ? 'source-api-secret-message' : null
+            "
+          />
+          <app-password-toggle inputEnd [input]="apiSecret" />
+        </app-input-frame>
+      </app-field>
+    }
+    <ul class="notes">
+      <li><app-icon name="shield-lock" />Uloží se zašifrovaný a už se nikde nezobrazí.</li>
+      <li><app-icon name="plug-connected" />Před uložením se ověří zkušebním dotazem na {{ texts().name }}.</li>
+    </ul>
+    @switch (failure()) {
+      @case ('rejected') {
+        <app-alert tone="error" iconName="key-off">
+          {{ texts().name }} klíč odmítl. Zkontrolujte klíč a jeho oprávnění.
+        </app-alert>
+      }
+      @case ('unreachable') {
+        <app-alert tone="error">{{ texts().name }} neodpověděl, klíč se neuložil. Zkuste to znovu.</app-alert>
+      }
+      @case ('no-encryption') {
+        <app-alert tone="error" iconName="lock">Nasazení nemá šifrovací klíč, klíč uložit nejde.</app-alert>
+      }
+      @case ('failed') {
+        <app-alert tone="error">Klíč se nepodařilo uložit. Zkuste to znovu.</app-alert>
+      }
+    }
+  </form>
+  <button
+    dialogActions
+    appButton
+    type="button"
+    icon="x"
+    [disabled]="form().submitting()"
+    (click)="source.set(undefined)"
+  >
+    Zrušit
+  </button>
+  <button
+    dialogActions
+    appButton
+    type="submit"
+    form="source-key-form"
+    variant="primary"
+    icon="shield-check"
+    [busy]="form().submitting()"
+    [disabled]="form().submitting()"
+  >
+    {{ form().submitting() ? 'Ověřuji klíč…' : 'Ověřit a uložit' }}
+  </button>
+</app-dialog>

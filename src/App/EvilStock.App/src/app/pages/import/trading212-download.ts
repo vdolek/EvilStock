@@ -1,5 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, output, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { Trading212DownloadsService, getTrading212DownloadStateResource } from '../../api/generated';
 import { Alert } from '../../ui/alert/alert';
@@ -24,7 +25,7 @@ const awaitMilliseconds = 3 * 60_000;
 
 @Component({
   selector: 'app-trading212-download',
-  imports: [Alert, Badge, Button, Card, Icon, Spinner],
+  imports: [Alert, Badge, Button, Card, Icon, RouterLink, Spinner],
   templateUrl: './trading212-download.html',
   styleUrl: './trading212-download.css',
 })

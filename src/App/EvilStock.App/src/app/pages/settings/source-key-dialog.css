@@ -1,0 +1,31 @@
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.lead {
+  margin: 0;
+}
+
+.notes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--font-size-label);
+  color: var(--color-text-muted);
+}
+
+.notes li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.notes app-icon {
+  flex: none;
+  color: var(--color-accent-text);
+}
