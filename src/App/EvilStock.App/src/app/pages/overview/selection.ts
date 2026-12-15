@@ -96,7 +96,8 @@ export class Selection {
 
   /**
    * The history query, once there is a portfolio and the selection is known and valid; the untagged portfolios need the
-   * accounts too. Nothing checked asks for every tag, so that the table has a row for each.
+   * accounts too. Every portfolio checked asks for all of them without listing them; nothing checked asks for every
+   * tag, so that the table has a row for each.
    */
   readonly params = computed<GetInvestmentHistoryParams | undefined>(() => {
     const accountsKnown = this.accounts.hasValue() || this.accounts.error() !== undefined;
@@ -104,7 +105,10 @@ export class Selection {
     if (this.rangeError() || !accountsKnown || !tagsKnown || this.allIds().length === 0) return undefined;
     const range = periodRange(this.period(), this.to(), this.customFrom());
     const checked = this.checked();
-    if (this.mode() === 'portfolios') return { ...range, ...(checked.size > 0 ? { portfolioIds: [...checked] } : {}) };
+    if (this.mode() === 'portfolios') {
+      const narrowed = checked.size > 0 && checked.size < this.allIds().length;
+      return { ...range, ...(narrowed ? { portfolioIds: [...checked] } : {}) };
+    }
     const tags = checked.size > 0 ? checked : new Set(this.allTagIds());
     return { ...range, tagIds: [...tags].filter((id) => id !== untaggedId), untagged: tags.has(untaggedId) };
   });

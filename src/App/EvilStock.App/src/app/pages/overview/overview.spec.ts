@@ -297,7 +297,7 @@ describe('Overview', () => {
       expect(screen.queryByRole('group', { name: 'Vybírat podle' })).toBeNull();
     });
 
-    it('applies a mode and checks chosen in the open sheet on confirming', async () => {
+    it('applies a mode and checks chosen in the open sheet on confirming, asking for every portfolio unlisted', async () => {
       await setup([classic], [shares]);
       await respondHistory();
       const user = userEvent.setup();
@@ -316,7 +316,7 @@ describe('Overview', () => {
 
       const request = await respondHistory();
       expect(request.params.has('tagIds')).toBe(false);
-      expect(request.params.getAll('portfolioIds')).toHaveLength(2);
+      expect(request.params.has('portfolioIds')).toBe(false);
     });
 
     it('asks for the checked tags and counts a portfolio once', async () => {
