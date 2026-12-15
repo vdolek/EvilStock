@@ -5,7 +5,6 @@ using EvilBrains.EvilStock.Domain.Investments;
 using EvilBrains.EvilStock.Domain.Wallets;
 using EvilBrains.EvilStock.Tests.Data;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging.Abstractions;
 
 namespace EvilBrains.EvilStock.Tests.Wallets;
 
@@ -89,7 +88,7 @@ public class WalletAddressServiceTests
     private async Task<T> Run<T>(Func<WalletAddressService, Task<T>> action)
     {
         await using var context = TestDatabase.CreateContext(this.connectionString);
-        var service = new WalletAddressService(context, NullLogger<WalletAddressService>.Instance);
+        var service = new WalletAddressService(context);
 
         return await action(service);
     }

@@ -4,7 +4,6 @@ using EvilBrains.EvilStock.Data.Entities;
 using EvilBrains.EvilStock.Domain.Investments;
 using EvilBrains.EvilStock.Tests.Data;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging.Abstractions;
 
 namespace EvilBrains.EvilStock.Tests.Accounts;
 
@@ -64,7 +63,7 @@ public class AccountServiceTests
         }
 
         await using var listContext = TestDatabase.CreateContext(this.connectionString);
-        var items = await new AccountService(listContext, NullLogger<AccountService>.Instance).ListAccounts(CancellationToken.None);
+        var items = await new AccountService(listContext).ListAccounts(CancellationToken.None);
 
         using (Assert.EnterMultipleScope())
         {
@@ -76,7 +75,7 @@ public class AccountServiceTests
     private async Task<AccountCreateResult> Create(Platform platform, string name)
     {
         await using var context = TestDatabase.CreateContext(this.connectionString);
-        var service = new AccountService(context, NullLogger<AccountService>.Instance);
+        var service = new AccountService(context);
 
         return await service.CreateAccount(new AccountCreate { Platform = platform, Name = name }, CancellationToken.None);
     }

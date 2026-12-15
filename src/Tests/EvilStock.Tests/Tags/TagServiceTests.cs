@@ -4,7 +4,6 @@ using EvilBrains.EvilStock.Data.Entities;
 using EvilBrains.EvilStock.Domain.Investments;
 using EvilBrains.EvilStock.Tests.Data;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging.Abstractions;
 
 namespace EvilBrains.EvilStock.Tests.Tags;
 
@@ -145,6 +144,6 @@ public class TagServiceTests
     {
         await using var context = TestDatabase.CreateContext(this.connectionString);
 
-        return await call(new TagService(context, NullLogger<TagService>.Instance));
+        return await call(new TagService(context));
     }
 }

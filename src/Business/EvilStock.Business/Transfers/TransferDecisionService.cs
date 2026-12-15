@@ -6,7 +6,6 @@ using EvilBrains.EvilStock.Data;
 using EvilBrains.EvilStock.Data.Entities;
 using EvilBrains.EvilStock.Domain.Investments;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 
 namespace EvilBrains.EvilStock.Business.Transfers;
 
@@ -15,8 +14,7 @@ internal sealed class TransferDecisionService(
     IDistributedLock locks,
     PortuTransferPairing pairing,
     CryptoTransferPairing cryptoPairing,
-    AnyCoinPurchasePairing purchasePairing,
-    ILogger<TransferDecisionService> logger) : ITransferDecisionService
+    AnyCoinPurchasePairing purchasePairing) : ITransferDecisionService
 {
     public async Task<TransferDecisionOutcome> ConfirmTransfer(Guid transactionId, CancellationToken token)
     {
@@ -31,7 +29,6 @@ internal sealed class TransferDecisionService(
             return await this.Missing(transactionId, TransferDecisionOutcome.NotOpen, token);
 
         await transaction.CommitAsync(token);
-        logger.LogInformation("Transfer {TransactionId} was confirmed", transactionId);
 
         return TransferDecisionOutcome.Done;
     }
@@ -70,7 +67,6 @@ internal sealed class TransferDecisionService(
             .ExecuteUpdateAsync(static setters => setters.SetProperty(static open => open.Confirmed, valueExpression: true), token);
 
         await transaction.CommitAsync(token);
-        logger.LogInformation("Transfer {TransferOutId} was paired with {TransferInId} as an exchange", transferOutId, transferInId);
 
         return TransferDecisionOutcome.Done;
     }
@@ -108,7 +104,6 @@ internal sealed class TransferDecisionService(
         await cryptoPairing.Pair(token);
         await purchasePairing.Pair(accountId: null, token);
         await transaction.CommitAsync(token);
-        logger.LogInformation("The decision on transfer {TransactionId} was taken back", transactionId);
 
         return TransferDecisionOutcome.Done;
     }

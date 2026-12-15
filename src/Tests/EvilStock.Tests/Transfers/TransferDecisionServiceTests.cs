@@ -222,8 +222,7 @@ public class TransferDecisionServiceTests
             new PostgresDistributedLock(context),
             new PortuTransferPairing(context),
             new CryptoTransferPairing(context),
-            new AnyCoinPurchasePairing(context),
-            NullLogger<TransferDecisionService>.Instance);
+            new AnyCoinPurchasePairing(context));
 
         return await decide(service);
     }
@@ -231,7 +230,7 @@ public class TransferDecisionServiceTests
     private async Task<InvestmentHistoryItem> History()
     {
         await using var context = TestDatabase.CreateContext(this.connectionString);
-        var result = await new InvestmentHistoryService(context, TimeProvider.System, NullLogger<InvestmentHistoryService>.Instance).GetInvestmentHistory(portfolioIds: null, tagIds: null, untagged: false, from: null, LastDay, CancellationToken.None);
+        var result = await new InvestmentHistoryService(context, TimeProvider.System).GetInvestmentHistory(portfolioIds: null, tagIds: null, untagged: false, from: null, LastDay, CancellationToken.None);
 
         return (InvestmentHistoryItem)result.Value;
     }

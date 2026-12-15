@@ -4,12 +4,11 @@ using EvilBrains.EvilStock.Data;
 using EvilBrains.EvilStock.Data.Entities;
 using EvilBrains.EvilStock.Domain.Tags;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 using Npgsql;
 
 namespace EvilBrains.EvilStock.Business.Tags;
 
-internal sealed class TagService(ApplicationDbContext dbContext, ILogger<TagService> logger) : ITagService
+internal sealed class TagService(ApplicationDbContext dbContext) : ITagService
 {
     private static readonly Expression<Func<Tag, TagItem>> ToItem = static tag => new TagItem
     {
@@ -49,8 +48,6 @@ internal sealed class TagService(ApplicationDbContext dbContext, ILogger<TagServ
             return TagFailure.DuplicateName;
         }
 
-        logger.LogInformation("Tag {TagId} was created", tag.Id);
-
         return new TagItem { Id = tag.Id, Name = tag.Name, PortfolioIds = [] };
     }
 
@@ -76,8 +73,6 @@ internal sealed class TagService(ApplicationDbContext dbContext, ILogger<TagServ
 
         if (renamed == 0)
             return TagFailure.TagNotFound;
-
-        logger.LogInformation("Tag {TagId} was renamed", tagId);
 
         return await this.ReadTag(tagId, token);
     }
@@ -126,8 +121,6 @@ internal sealed class TagService(ApplicationDbContext dbContext, ILogger<TagServ
 
         await dbContext.SaveChangesAsync(token);
 
-        logger.LogInformation("Tag {TagId} has {PortfolioCount} portfolios", tagId, wanted.Count);
-
         return await this.ReadTag(tagId, token);
     }
 
@@ -139,8 +132,6 @@ internal sealed class TagService(ApplicationDbContext dbContext, ILogger<TagServ
 
         if (deleted == 0)
             return TagFailure.TagNotFound;
-
-        logger.LogInformation("Tag {TagId} was deleted", tagId);
 
         return null;
     }

@@ -8,7 +8,6 @@ using EvilBrains.EvilStock.Data.Entities;
 using EvilBrains.EvilStock.Domain.Investments;
 using EvilBrains.EvilStock.Domain.Shares;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 
 namespace EvilBrains.EvilStock.Business.Shares;
 
@@ -16,8 +15,7 @@ internal sealed class ShareEntryService(
     ApplicationDbContext dbContext,
     IDistributedLock locks,
     PriceDownloadSignal priceDownloads,
-    TimeProvider clock,
-    ILogger<ShareEntryService> logger) : IShareEntryService
+    TimeProvider clock) : IShareEntryService
 {
     /// <summary>
     /// The symbol of the shares, of their asset at Yahoo and of the account's one portfolio.
@@ -186,7 +184,6 @@ internal sealed class ShareEntryService(
             .ExecuteDeleteAsync(token);
 
         await transaction.CommitAsync(token);
-        logger.LogInformation("Share entry {EntryId} of account {AccountId} was deleted", entryId, accountId);
 
         return null;
     }
@@ -223,8 +220,6 @@ internal sealed class ShareEntryService(
 
         await transaction.CommitAsync(token);
         await this.AnnounceNewTransactions(planned);
-
-        logger.LogInformation("Share entry {EntryId} of kind {Kind} was added to account {AccountId}", planned[0].Id, planned[0].Kind, accountId);
 
         return answer(planned[0]);
     }

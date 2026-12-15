@@ -8,7 +8,6 @@ using EvilBrains.EvilStock.Domain.Investments;
 using EvilBrains.EvilStock.Tests.Data;
 using EvilBrains.EvilStock.Tests.Prices;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging.Abstractions;
 
 namespace EvilBrains.EvilStock.Tests.Shares;
 
@@ -126,7 +125,7 @@ public class ShareEntryServiceTests
         await this.Run(async service => await service.AddVesting(accountId, Vesting("2026-05-15", 10), CancellationToken.None));
 
         await using var context = TestDatabase.CreateContext(this.connectionString);
-        var result = await new InvestmentHistoryService(context, this.clock, NullLogger<InvestmentHistoryService>.Instance).GetInvestmentHistory(portfolioIds: null, tagIds: null, untagged: false, from: null, to: null, CancellationToken.None);
+        var result = await new InvestmentHistoryService(context, this.clock).GetInvestmentHistory(portfolioIds: null, tagIds: null, untagged: false, from: null, to: null, CancellationToken.None);
         var history = (Api.Contract.Investments.InvestmentHistoryItem)result.Value;
 
         Assert.That(history.Portfolios.Single().DataAsOf, Is.EqualTo(Today));
@@ -145,7 +144,7 @@ public class ShareEntryServiceTests
     private async Task<T> Run<T>(Func<ShareEntryService, Task<T>> action)
     {
         await using var context = TestDatabase.CreateContext(this.connectionString);
-        var service = new ShareEntryService(context, new PostgresDistributedLock(context), new PriceDownloadSignal(), this.clock, NullLogger<ShareEntryService>.Instance);
+        var service = new ShareEntryService(context, new PostgresDistributedLock(context), new PriceDownloadSignal(), this.clock);
 
         return await action(service);
     }

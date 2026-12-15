@@ -1,3 +1,4 @@
+using EvilBrains.EvilStock.Business.Tracing;
 using EvilBrains.EvilStock.Data;
 using EvilBrains.EvilStock.Domain.Investments;
 using Microsoft.EntityFrameworkCore;
@@ -11,6 +12,8 @@ internal sealed record HistoryInputs(IReadOnlyList<HistoryAsset> Assets, IReadOn
 {
     public static async Task<HistoryInputs> Load(ApplicationDbContext dbContext, DateOnly lastDay, CancellationToken token)
     {
+        using var span = Spans.Source.StartActivity("Load history inputs");
+
         var assets = await dbContext.Assets
             .Select(static asset => new HistoryAsset(asset.Id, asset.Kind, asset.QuoteAssetId, asset.Symbol))
             .ToListAsync(token);
@@ -43,6 +46,9 @@ internal sealed record HistoryInputs(IReadOnlyList<HistoryAsset> Assets, IReadOn
             .GroupBy(static row => row.TransactionId)
             .Select(Transaction)
             .ToList();
+
+        span?.SetTag("prices", prices.Count);
+        span?.SetTag("transactions", transactions.Count);
 
         return new HistoryInputs(assets, prices, transactions);
     }
