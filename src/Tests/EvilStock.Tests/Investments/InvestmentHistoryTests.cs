@@ -170,7 +170,7 @@ public class InvestmentHistoryTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(target.Invested, Is.EqualTo(1000m), "the transfer brings the cost of the day the coin arrived");
-            Assert.That((source.Deposits, source.Invested), Is.EqualTo((1000m, 0m)));
+            Assert.That((source.Deposits, source.Invested), Is.EqualTo((1000m, 0m)), "the coin is a deposit whose cost leaves with the transfer out");
         }
     }
 
