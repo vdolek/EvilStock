@@ -61,15 +61,17 @@ header {
   color: var(--color-text-muted);
 }
 
+/* The period's name and its days wrap onto two lines in a narrow card. */
 .range {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
-  white-space: nowrap;
 }
 
 .days {
   color: var(--color-text-secondary);
+  white-space: nowrap;
 }
 
 .pill {
@@ -124,10 +126,5 @@ app-line-chart {
 
   .legend {
     display: none;
-  }
-
-  .range {
-    flex-wrap: wrap;
-    white-space: normal;
   }
 }
