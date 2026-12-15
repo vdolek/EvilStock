@@ -8,7 +8,7 @@ import { Platform } from '../../api/generated/model';
 import { CheckTreeNode, leafIds } from '../../ui/check-tree/check-tree';
 import { formatCount, plural } from '../../ui/format';
 import { Filter, Mode, filterParams, readFilter } from './filter';
-import { pragueDay } from '../../ui/calendar/day';
+import { DayRange, pragueDay } from '../../ui/calendar/day';
 import { Period, firstDay, isDay, periodRange } from './period';
 import { platformNames, selectionTree } from './selection-tree';
 
@@ -83,15 +83,17 @@ export class Selection {
   readonly checked = computed(() => (this.mode() === 'tags' ? this.checkedTags() : this.checkedPortfolios()));
 
   readonly period = computed(() => this.filter().period);
-  readonly to = computed(() => this.filter().to ?? this.today());
+  /** The last day of the period: today, or the day a custom period names. */
+  readonly to = computed(() => (this.period() === 'custom' ? (this.filter().to ?? this.today()) : this.today()));
   readonly customFrom = computed(() => this.filter().from ?? `${this.today().slice(0, 4)}-01-01`);
 
+  /** Why the custom range cannot be shown; every other period is valid. */
   readonly rangeError = computed(() => {
-    const to = this.to();
-    if (!isDay(to) || to < firstDay || to > this.today()) return 'Zadejte den mezi 1. 1. 2000 a dneškem.';
     if (this.period() !== 'custom') return undefined;
     const from = this.customFrom();
+    const to = this.to();
     if (!isDay(from) || from < firstDay) return 'Zadejte den Od od 1. 1. 2000.';
+    if (!isDay(to) || to < firstDay || to > this.today()) return 'Zadejte den Do nejpozději dnes.';
     return from > to ? 'Den Od musí být nejpozději v den Do.' : undefined;
   });
 
@@ -159,7 +161,7 @@ export class Selection {
       .join(', ');
   }
 
-  /** A "Ke dni" left out of the address follows today. */
+  /** The periods that end today follow it past midnight. */
   refreshToday(): void {
     this.today.set(pragueDay(new Date()));
   }
@@ -197,12 +199,9 @@ export class Selection {
     this.update({ period, from: period === 'custom' && filter.period !== 'custom' ? (start ?? from) : from });
   }
 
-  chooseFrom(from: string): void {
-    this.update({ from });
-  }
-
-  chooseTo(to: string): void {
-    this.update({ to: to === this.today() ? undefined : to });
+  /** A custom range that ends today leaves its end out of the address, so that it follows today. */
+  chooseRange(range: DayRange): void {
+    this.update({ from: range.from, to: range.to === this.today() ? undefined : range.to });
   }
 
   /** Writes the mode and its checks; nothing checked or the default mode leaves them out of the address. */

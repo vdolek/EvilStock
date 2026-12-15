@@ -3,10 +3,10 @@ import { userEvent } from '@testing-library/user-event';
 import { Calendar } from './calendar';
 import { pragueDay } from './day';
 
-/** The days lie in the shadow root of cally's month. */
-async function days() {
+/** The days lie in the shadow root of cally's month; the range mode has two. */
+async function days(index = 0) {
   const month = await waitFor(() => {
-    const root = document.querySelector('calendar-month')?.shadowRoot;
+    const root = [...document.querySelectorAll('calendar-month')].at(index)?.shadowRoot;
     if (!root?.querySelector('button')) throw new Error('The month is not drawn yet.');
     return root;
   });
@@ -75,5 +75,59 @@ describe('Calendar', () => {
     expect(screen.getByText(today.slice(0, 4))).toBeTruthy();
     await userEvent.setup().click(screen.getByRole('button', { name: 'Dnes' }));
     expect(chosen).toHaveBeenCalledWith(today);
+  });
+});
+
+describe('Calendar in the range mode', () => {
+  async function setupRange(inputs: { from: string; to: string; min?: string; max?: string }) {
+    const chosen = vi.fn<(range: { from: string; to: string }) => void>();
+    await render(Calendar, { inputs: { mode: 'range', ...inputs }, on: { rangeChange: chosen } });
+    return chosen;
+  }
+
+  it('chooses a range by two clicks in either order and counts its days', async () => {
+    const chosen = await setupRange({ from: '2026-11-03', to: '2026-12-09', max: '2026-12-15' });
+    const user = userEvent.setup();
+
+    await user.click((await days(1)).getByRole('button', { name: '10. prosince' }));
+    expect(screen.getByText(/^Začátek/)).toBeTruthy();
+    await user.click((await days(1)).getByRole('button', { name: '3. prosince' }));
+
+    expect(chosen).toHaveBeenCalledExactlyOnceWith({ from: '2026-12-03', to: '2026-12-10' });
+    expect(screen.getByText(/· 8 dní$/)).toBeTruthy();
+  });
+
+  it('shows the month of the end and the one before it, offering no day after max', async () => {
+    await setupRange({ from: '2026-11-03', to: '2026-12-09', max: '2026-12-15' });
+
+    expect(screen.getByText('listopad')).toBeTruthy();
+    expect(screen.getByText('prosinec')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Další měsíc' })).toHaveProperty('disabled', true);
+    expect((await days(1)).getByRole('button', { name: '16. prosince' })).toHaveProperty('disabled', true);
+  });
+
+  it('keeps the first click while the arrows page back', async () => {
+    const chosen = await setupRange({ from: '2026-11-03', to: '2026-12-09', max: '2026-12-15' });
+    const user = userEvent.setup();
+
+    await user.click((await days(0)).getByRole('button', { name: '5. listopadu' }));
+    await user.click(screen.getByRole('button', { name: 'Předchozí měsíc' }));
+    expect(screen.getByText('říjen')).toBeTruthy();
+    await user.click((await days(0)).getByRole('button', { name: '20. října' }));
+
+    expect(chosen).toHaveBeenCalledExactlyOnceWith({ from: '2026-10-20', to: '2026-11-05' });
+  });
+
+  it('pages back from the months the keyboard moved to', async () => {
+    await setupRange({ from: '2026-10-03', to: '2026-11-20' });
+    const user = userEvent.setup();
+
+    (await days(0)).getByRole('button', { name: '3. října' }).focus();
+    await user.keyboard('{ArrowDown>9/}');
+    expect(screen.getByText('prosinec')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Předchozí měsíc' }));
+
+    expect(screen.getByText('říjen')).toBeTruthy();
+    expect((await days(0)).getByRole('button', { name: '1. října' })).toBeTruthy();
   });
 });

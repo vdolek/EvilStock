@@ -1,7 +1,12 @@
 @let period = history().period;
 @let lastDay = last();
 <header>
-  <span class="label"><app-icon name="chart-area-line" />Hodnota</span>
+  <span class="label"
+    ><app-icon name="chart-area-line" />Hodnota
+    @if (pricesNote(); as note) {
+      <span class="dot" aria-hidden="true">·</span><span class="prices"><app-icon name="clock" />{{ note }}</span>
+    }
+  </span>
   <div class="legend" aria-hidden="true">
     <span class="legend-value">Hodnota</span>
     <span class="legend-invested">Investováno</span>
@@ -13,18 +18,16 @@
     <app-trend appPrivate [value]="period.profit" [text]="formatSignedMoney(period.profit)" />
     <app-trend [value]="period.timeWeightedReturn" [text]="formatPercent(period.timeWeightedReturn)" />
   </span>
-  {{ periodName() }}
-  <span class="prices"><app-icon name="clock" />{{ pricesNote() }}</span>
-</div>
-@if (zoom()) {
-  <div class="zoom">
-    <app-icon name="zoom-in" />
-    <span class="numeric">{{ zoomText() }}</span>
+  <span class="range"
+    >{{ title() }}<span class="dot" aria-hidden="true">·</span
+    ><span class="days numeric">{{ formatDay(period.from) }} – {{ formatDay(period.to) }}</span></span
+  >
+  @if (back(); as back) {
     <button appButton type="button" variant="ghost" icon="zoom-reset" [small]="true" (click)="zoomOut.emit()">
-      Zpět
+      {{ backLabels[back] }}
     </button>
-  </div>
-}
+  }
+</div>
 @if (history().days.length > 0) {
   <app-line-chart
     [label]="'Graf hodnoty a investované částky ' + periodName()"
@@ -37,11 +40,6 @@
     [selectable]="history().days.length > 1"
     (selectRange)="zoomTo.emit($event)"
   />
-  @if (history().days.length > 1) {
-    <p class="hint">
-      <app-icon name="hand-grab" />Tažením v grafu vyberete období. Výběr se propíše do filtru i do adresy.
-    </p>
-  }
 } @else {
   <app-empty-state icon="layout-dashboard" text="V tomto období výběr nic nedržel." />
 }

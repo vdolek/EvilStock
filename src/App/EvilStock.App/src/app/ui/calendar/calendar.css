@@ -8,6 +8,7 @@
   --day-font-size: var(--font-size-label);
   --calendar-accent: var(--color-accent);
   --calendar-on-accent: var(--color-on-accent);
+  --band-join: calc((var(--cell-width) - var(--day-size)) / 2 + var(--border-width));
 }
 
 header {
@@ -39,11 +40,13 @@ header {
   font-family: var(--font-family-numeric);
 }
 
-calendar-date {
+calendar-date,
+calendar-range {
   display: block;
 }
 
-calendar-date::part(header) {
+calendar-date::part(header),
+calendar-range::part(header) {
   display: none;
 }
 
@@ -114,7 +117,7 @@ calendar-month::part(today) {
 }
 
 calendar-month::part(selected),
-calendar-month::part(selected):hover,
+calendar-month::part(selected):hover:enabled,
 calendar-month::part(selected):focus-visible {
   background: var(--color-accent);
   color: var(--color-on-accent);
@@ -142,7 +145,6 @@ footer [appButton] {
 }
 
 .chosen {
-  font-family: var(--font-family-numeric);
   font-size: var(--font-size-caption);
   color: var(--color-text-secondary);
 }

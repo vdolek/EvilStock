@@ -1,4 +1,4 @@
-<header>
+<ng-template #back>
   <span class="arrows">
     <button
       appButton
@@ -23,9 +23,8 @@
       (click)="move(-1)"
     ></button>
   </span>
-  <span class="heading" aria-hidden="true"
-    >{{ month() }} <span class="year">{{ year() }}</span></span
-  >
+</ng-template>
+<ng-template #forward>
   <span class="arrows">
     <button
       appButton
@@ -50,34 +49,100 @@
       (click)="move(12)"
     ></button>
   </span>
-</header>
-<calendar-date
-  locale="cs-CZ"
-  first-day-of-week="1"
-  format-weekday="short"
-  [value]="day()"
-  [min]="from() ?? ''"
-  [max]="to() ?? ''"
-  [today]="today"
-  [focusedDate]="focused()"
-  (focusday)="focusDay($event)"
-  (change)="choose($event)"
->
-  <calendar-month></calendar-month>
-</calendar-date>
-<footer>
-  <button
-    appButton
-    type="button"
-    variant="ghost"
-    icon="calendar-check"
-    [small]="true"
-    [disabled]="!todayAllowed()"
-    (click)="valueChange.emit(today)"
-  >
-    Dnes
-  </button>
-  @if (day(); as value) {
-    <span class="chosen">{{ formatDay(value) }}</span>
+</ng-template>
+
+@if (mode() === 'range') {
+  @let first = firstMonth();
+  @let second = secondMonth();
+  <header class="months">
+    <span class="month first">
+      <ng-container [ngTemplateOutlet]="back" />
+      <span class="heading" aria-hidden="true"
+        >{{ first.name }} <span class="year">{{ first.year }}</span></span
+      >
+      <span class="spacer"></span>
+    </span>
+    <span class="month second">
+      <span class="spacer"></span>
+      <span class="heading" aria-hidden="true"
+        >{{ second.name }} <span class="year">{{ second.year }}</span></span
+      >
+      <ng-container [ngTemplateOutlet]="forward" />
+    </span>
+  </header>
+  <!-- cally pages by the keyboard on its own; the arrows draw it anew on the page they choose. -->
+  @for (page of [drawn()]; track page) {
+    <calendar-range
+      locale="cs-CZ"
+      first-day-of-week="1"
+      format-weekday="short"
+      [months]="months()"
+      page-by="single"
+      [value]="rangeValue()"
+      [tentative]="start() ?? ''"
+      [min]="minDay() ?? ''"
+      [max]="maxDay() ?? ''"
+      [today]="today"
+      [focusedDate]="rangeFocused()"
+      (focusday)="focusDay($event)"
+      (rangestart)="startRange($event)"
+      (change)="choose($event)"
+    >
+      <calendar-month></calendar-month>
+      @if (months() === 2) {
+        <calendar-month offset="1"></calendar-month>
+      }
+    </calendar-range>
   }
-</footer>
+  <footer>
+    <span class="hint"><app-icon name="click" />Klikněte na první a poslední den</span>
+    @if (start(); as start) {
+      <span class="chosen"
+        >Začátek <span class="numeric">{{ formatDay(start) }}</span>, vyberte konec</span
+      >
+    } @else if (rangeText(); as range) {
+      <span class="chosen"
+        ><span class="numeric">{{ range.from }}</span> – <span class="numeric">{{ range.to }}</span> ·
+        {{ range.days }}</span
+      >
+    }
+  </footer>
+} @else {
+  <header>
+    <ng-container [ngTemplateOutlet]="back" />
+    <span class="heading" aria-hidden="true"
+      >{{ month().name }} <span class="year">{{ month().year }}</span></span
+    >
+    <ng-container [ngTemplateOutlet]="forward" />
+  </header>
+  <calendar-date
+    locale="cs-CZ"
+    first-day-of-week="1"
+    format-weekday="short"
+    [value]="day()"
+    [min]="minDay() ?? ''"
+    [max]="maxDay() ?? ''"
+    [today]="today"
+    [focusedDate]="focused()"
+    (focusday)="focusDay($event)"
+    (change)="choose($event)"
+  >
+    <calendar-month></calendar-month>
+  </calendar-date>
+  <footer>
+    <button
+      appButton
+      type="button"
+      variant="ghost"
+      icon="calendar-check"
+      [small]="true"
+      [disabled]="!todayAllowed()"
+      (click)="valueChange.emit(today)"
+    >
+      Dnes
+    </button>
+    @if (day(); as value) {
+      <span class="chosen numeric">{{ formatDay(value) }}</span>
+    }
+  </footer>
+}

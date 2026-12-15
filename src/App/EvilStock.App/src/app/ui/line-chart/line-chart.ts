@@ -13,7 +13,8 @@ import {
 } from '@angular/core';
 import type { EChartsType } from 'echarts/core';
 import { axisLabels } from './axis';
-import { DayRange, dayRange } from './range';
+import { DayRange } from '../calendar/day';
+import { RangeDrag } from './range';
 
 /** A line of values by day: `area` is solid and filled, `step` dashed and stepped. */
 export interface ChartSeries {
@@ -37,8 +38,8 @@ function escape(text: string): string {
 
 /**
  * A line chart of series by day, drawn by Apache ECharts, which loads with the first chart. Pointing at a day or
- * touching it shows the day's popup; a selectable chart chooses a range of days by a mouse drag. Colours and fonts
- * come from the tokens.
+ * touching it shows the day's popup; a selectable chart chooses a range of days by a mouse drag, which Escape cancels.
+ * Colours and fonts come from the tokens.
  */
 @Component({
   selector: 'app-line-chart',
@@ -55,6 +56,7 @@ function escape(text: string): string {
     '(pointerup)': 'endRange($event)',
     '(pointercancel)': 'clearRange()',
     '(lostpointercapture)': 'clearRange()',
+    '(document:keydown.escape)': 'cancelRange($event)',
   },
 })
 export class LineChart {
@@ -78,7 +80,8 @@ export class LineChart {
   private destroyed = false;
   private observer?: ResizeObserver;
   private drawn = false;
-  private range?: { start: number; end: number; band: HTMLElement };
+  private readonly drag = new RangeDrag();
+  private band?: HTMLElement;
 
   constructor() {
     afterNextRender(() => {
@@ -131,29 +134,37 @@ export class LineChart {
     band.setAttribute('aria-hidden', 'true');
     band.append(document.createElement('span'), document.createElement('span'));
     this.host.append(band);
-    this.range = { start, end: start, band };
+    this.band = band;
+    this.drag.begin(start);
     this.showRange();
   }
 
   protected moveRange(event: PointerEvent): void {
-    if (!this.range) return;
+    if (!this.drag.span) return;
     const end = this.indexAt(event);
     if (end === undefined) return;
-    this.range.end = end;
+    this.drag.follow(end);
     this.showRange();
   }
 
   protected endRange(event: PointerEvent): void {
-    const range = this.range;
-    if (!range) return;
-    const chosen = dayRange(this.days(), range.start, this.indexAt(event) ?? range.end);
+    if (!this.drag.span) return;
+    const chosen = this.drag.finish(this.days(), this.indexAt(event));
     this.clearRange();
     if (chosen) this.selectRange.emit(chosen);
   }
 
+  /** Escape drops the range being dragged; releasing the mouse then chooses nothing. */
+  protected cancelRange(event: Event): void {
+    if (!this.drag.span) return;
+    event.preventDefault();
+    this.clearRange();
+  }
+
   protected clearRange(): void {
-    this.range?.band.remove();
-    this.range = undefined;
+    this.band?.remove();
+    this.band = undefined;
+    this.drag.cancel();
   }
 
   /** The day index under the pointer, a fraction between days. */
@@ -167,8 +178,9 @@ export class LineChart {
 
   private showRange(): void {
     const chart = this.chart();
-    const range = this.range;
-    if (!chart || !range) return;
+    const range = this.drag.span;
+    const band = this.band;
+    if (!chart || !range || !band) return;
     const days = this.days();
     const formatDay = this.formatDay();
     const [first, last] = [range.start, range.end]
@@ -176,9 +188,9 @@ export class LineChart {
       .sort((a, b) => a - b);
     const [left] = chart.convertToPixel({ gridIndex: 0 }, [first, 0]);
     const [right] = chart.convertToPixel({ gridIndex: 0 }, [last, 0]);
-    range.band.style.setProperty('--range-left', `${String(left)}px`);
-    range.band.style.setProperty('--range-width', `${String(right - left)}px`);
-    const [from, to] = range.band.children;
+    band.style.setProperty('--range-left', `${String(left)}px`);
+    band.style.setProperty('--range-width', `${String(right - left)}px`);
+    const [from, to] = band.children;
     from.textContent = formatDay(days[first]);
     to.textContent = formatDay(days[last]);
   }

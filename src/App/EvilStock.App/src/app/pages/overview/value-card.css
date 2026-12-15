@@ -36,20 +36,40 @@ header {
   overflow-wrap: anywhere;
 }
 
-.change,
 .prices {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.dot {
+  color: var(--color-text-subtle);
+}
+
+/* The row keeps the height of the button that returns from a zoom, so that the button moves nothing. */
+.change {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2) var(--space-3);
+  min-height: var(--control-height-small);
   font-size: var(--font-size-label);
-  color: var(--color-text-secondary);
-  --icon-size: var(--icon-size-small);
+  color: var(--color-text-muted);
 }
 
-.prices {
-  gap: var(--space-1);
-  color: var(--color-text-muted);
+.range {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  white-space: nowrap;
+}
+
+.days {
+  color: var(--color-text-secondary);
 }
 
 .pill {
@@ -93,30 +113,6 @@ app-line-chart {
   border-top: var(--focus-width) dashed var(--color-text-muted);
 }
 
-.zoom {
-  display: flex;
-  align-items: center;
-  align-self: flex-start;
-  gap: var(--space-2);
-  padding-left: var(--space-3);
-  border: var(--border-width) solid var(--color-accent-line);
-  border-radius: var(--radius-pill);
-  background: var(--color-accent-fill);
-  font-size: var(--font-size-label);
-  color: var(--color-accent-text);
-  --icon-size: var(--icon-size-small);
-}
-
-.hint {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin: 0;
-  font-size: var(--font-size-caption);
-  color: var(--color-text-muted);
-  --icon-size: var(--icon-size-small);
-}
-
 @media (max-width: 40rem) {
   :host {
     padding: var(--space-4);
@@ -126,14 +122,12 @@ app-line-chart {
     font-size: var(--font-size-title);
   }
 
-  .legend,
-  .hint {
+  .legend {
     display: none;
   }
-}
 
-@media (hover: none) {
-  .hint {
-    display: none;
+  .range {
+    flex-wrap: wrap;
+    white-space: normal;
   }
 }

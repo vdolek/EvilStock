@@ -9,6 +9,8 @@
 
 .mode {
   grid-area: mode;
+  z-index: 1;
+  align-self: start;
 }
 
 .panel {

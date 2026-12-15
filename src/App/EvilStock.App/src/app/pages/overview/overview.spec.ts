@@ -13,8 +13,9 @@ import type {
   InvestmentPortfolioItem,
 } from '../../api/generated/model';
 import { LineChart } from '../../ui/line-chart/line-chart';
-import type { DayRange } from '../../ui/line-chart/range';
+import type { DayRange } from '../../ui/calendar/day';
 import { Overview } from './overview';
+import { periodRange } from './period';
 import { pragueDay } from '../../ui/calendar/day';
 import { ValueCard } from './value-card';
 
@@ -359,7 +360,7 @@ describe('Overview', () => {
     expect(request.params.get('to')).toBe(today);
   });
 
-  it('opens with the mode, checks, period and day the address names, skipping an unknown portfolio', async () => {
+  it('opens with the mode, checks and period the address names, skipping an unknown portfolio and a last day', async () => {
     await setup(
       [classic],
       [{ id: '0193a000-0000-7000-8000-000000000401', name: 'Akcie', portfolioIds: [] }],
@@ -368,9 +369,34 @@ describe('Overview', () => {
 
     const request = await historyRequest();
     expect(request.params.getAll('portfolioIds')).toEqual(['0193a000-0000-7000-8000-000000000102']);
-    expect(request.params.get('from')).toBe('2026-04-01');
-    expect(request.params.get('to')).toBe('2026-06-30');
+    expect(request.params.get('from')).toBe(periodRange('months3', today, '').from);
+    expect(request.params.get('to')).toBe(today);
     expect(screen.getAllByText('1 z 2 portfolií · Portu')[0]).toBeTruthy();
+  });
+
+  it('asks for a custom range the address names and drops its last day with another period', async () => {
+    await setup([classic], [], '/?period=custom&from=2026-01-01&to=2026-06-30');
+    const request = await respondHistory();
+    expect(request.params.get('from')).toBe('2026-01-01');
+    expect(request.params.get('to')).toBe('2026-06-30');
+
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Letos' }));
+
+    await waitFor(() => {
+      expect(TestBed.inject(Router).url).toBe('/?period=year');
+    });
+    expect((await historyRequest()).params.get('to')).toBe(today);
+  });
+
+  it('offers the field of the days only for a custom period', async () => {
+    await setup();
+    await respondHistory();
+    expect(screen.queryByRole('textbox', { name: 'Od' })).toBeNull();
+
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Vlastní' }));
+
+    expect(await screen.findByRole('textbox', { name: 'Od' })).toBeTruthy();
+    expect(screen.getByRole('textbox', { name: 'Do' })).toBeTruthy();
   });
 
   it('writes a chosen period to the address and leaves the default out', async () => {
@@ -398,7 +424,7 @@ describe('Overview', () => {
       expect(TestBed.inject(Router).url).toBe('/?period=custom&from=2026-03-02&to=2026-06-30');
     });
     await respondHistory();
-    await userEvent.click(await screen.findByRole('button', { name: 'Zpět' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Zpět na letošek' }));
 
     await waitFor(() => {
       expect(TestBed.inject(Router).url).toBe('/?period=year');
@@ -437,19 +463,22 @@ describe('Overview', () => {
     });
   });
 
-  it('refuses a custom period that starts after it ends', async () => {
+  it('refuses a custom period that starts after it ends and keeps the last overview', async () => {
     await setup();
     await respondHistory();
     const user = userEvent.setup();
 
     await user.click(screen.getByRole('button', { name: 'Vlastní' }));
     await respondHistory();
-    const from = screen.getByLabelText('Od');
+    const from = screen.getByRole('textbox', { name: 'Od' });
     await user.clear(from);
     await user.type(from, '1. 1. 2099');
-    from.dispatchEvent(new Event('change'));
+    await user.tab();
 
-    expect(await screen.findByText('Den Od musí být nejpozději v den Do.')).toBeTruthy();
+    const error = await screen.findByText('Den Od musí být nejpozději v den Do.');
+    expect(from.getAttribute('aria-describedby')).toBe(error.closest('[id]')?.id);
+    expect(screen.getByRole('table', { name: 'Portfolia' })).toBeTruthy();
+    expect(screen.queryByText('Přepočítávám přehled…')).toBeNull();
     http.expectNone((request) => request.url === '/api/investment-history');
   });
 
@@ -484,20 +513,7 @@ describe('Overview', () => {
     expect(screen.getByRole('link', { name: 'Do Přesunů' }).getAttribute('href')).toBe('/import/transfers');
   });
 
-  it('dates the value by the chosen day before today', async () => {
-    await setup();
-    await respondHistory();
-    const day = screen.getByLabelText('Ke dni');
-
-    await userEvent.setup().clear(day);
-    await userEvent.setup().type(day, '5. 1. 2001');
-    day.dispatchEvent(new Event('change'));
-    await respondHistory();
-
-    expect(await screen.findByText('Ke dni 5. 1. 2001')).toBeTruthy();
-  });
-
-  it('moves Ke dni to the new day when the page is shown after midnight', async () => {
+  it('moves the period to the new day when the page is shown after midnight', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     try {
       vi.setSystemTime(new Date('2026-12-15T10:00:00Z'));
@@ -508,7 +524,6 @@ describe('Overview', () => {
       document.dispatchEvent(new Event('visibilitychange'));
 
       expect((await historyRequest()).params.get('to')).toBe('2026-12-16');
-      expect(screen.getByLabelText<HTMLInputElement>('Ke dni').value).toBe('16. 12. 2026');
     } finally {
       vi.useRealTimers();
     }
@@ -522,6 +537,22 @@ describe('Overview', () => {
 
     expect(await screen.findAllByText('Portu · Klasický má data jen k 3. 1. 2000.')).toHaveLength(1);
     expect(screen.getByRole('link', { name: 'Do Importu' }).getAttribute('href')).toBe('/import/portu');
+  });
+
+  it('judges the data of the overview shown against its last day while the range is invalid', async () => {
+    await setup([classic], [], '/?period=custom&from=2026-01-02&to=2026-01-10');
+    const period = { ...history().period, from: '2026-01-02', to: '2026-01-10' };
+    await respondHistory(history({ period, total: period, portfolios: [portfolio('Akciové', '2026-01-08')] }));
+    await screen.findByRole('table', { name: 'Portfolia' });
+    const user = userEvent.setup();
+
+    const to = screen.getByRole('textbox', { name: 'Do' });
+    await user.clear(to);
+    await user.type(to, '1. 1. 2099');
+    await user.tab();
+
+    expect(await screen.findByText('Zadejte den Do nejpozději dnes.')).toBeTruthy();
+    expect(screen.queryByText(/má data jen k/)).toBeNull();
   });
 
   it('lists the assets without a price on showing them', async () => {
