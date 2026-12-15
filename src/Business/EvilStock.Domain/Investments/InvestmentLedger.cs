@@ -72,12 +72,14 @@ internal sealed class InvestmentLedger
         this.crypto = [.. assets.Select(static asset => asset.Kind == AssetKind.Crypto)];
         this.quote = [.. assets.Select(asset => asset.QuoteAssetId is { } quoteAssetId ? indexOfAsset[quoteAssetId] : -1)];
 
-        this.priceRows = PriceRows(prices, transactions, assets, indexOfAsset, to);
+        var trimmed = Trimmed(transactions);
+
+        this.priceRows = PriceRows(prices, trimmed, assets, indexOfAsset, to);
         this.pricePointers = new int[assets.Count];
         this.closes = new decimal?[assets.Count];
         this.czkPrices = new decimal?[assets.Count];
 
-        this.transactions = Booked(transactions, to);
+        this.transactions = Booked(trimmed, to);
 
         this.portfolioIndex = this.transactions
             .Select(static transaction => transaction.PortfolioId)
@@ -506,6 +508,22 @@ internal sealed class InvestmentLedger
     }
 
     /// <summary>
+    /// The transactions with every quantity without trailing zeros.
+    /// </summary>
+    private static List<HistoryTransaction> Trimmed(IReadOnlyList<HistoryTransaction> transactions)
+    {
+        return [.. transactions.Select(static transaction => transaction with { Entries = [.. transaction.Entries.Select(static entry => entry with { Quantity = Trimmed(entry.Quantity) })] })];
+    }
+
+    /// <summary>
+    /// The number without trailing zeros: a quotient takes the smallest scale that holds it.
+    /// </summary>
+    private static decimal Trimmed(decimal value)
+    {
+        return value / 1.0000000000000000000000000000m;
+    }
+
+    /// <summary>
     /// The transactions up to <paramref name="to"/> by day. Both sides of a transfer pair are booked on the earlier
     /// one's day, so nothing is in transit, also where the later one lies after <paramref name="to"/>.
     /// </summary>
@@ -557,7 +575,7 @@ internal sealed class InvestmentLedger
             var rows = this.priceRows[asset];
 
             for (; this.pricePointers[asset] < rows.Length && rows[this.pricePointers[asset]].Day <= day; this.pricePointers[asset]++)
-                this.closes[asset] = rows[this.pricePointers[asset]].Close;
+                this.closes[asset] = Trimmed(rows[this.pricePointers[asset]].Close);
         }
 
         for (var asset = 0; asset < this.assets.Count; asset++)
