@@ -46,12 +46,12 @@ export function sourceLabel(run: ImportRunItem): string {
 }
 
 /**
- * The error of a run, or its warnings; a download keeps only the type of its error, so it gets a sentence. The warnings
- * of a deleted upload are gone with its transactions.
+ * The error of a run, or its warnings; a price or Trading 212 download keeps only the type of its error, so it gets a
+ * sentence. The warnings of a deleted upload are gone with its transactions.
  */
 export function runNote(run: ImportRunItem): string {
   if (run.deleted) return '';
-  if (run.error) return uploaded(run) ? run.error : 'Zdroj neodpověděl nebo odpověděl nečekaně.';
+  if (run.error) return keepsTypeOnly(run) ? 'Zdroj neodpověděl nebo odpověděl nečekaně.' : run.error;
   const [first = '', ...rest] = run.warnings;
   return rest.length === 0
     ? first
@@ -60,5 +60,10 @@ export function runNote(run: ImportRunItem): string {
 
 /** Whether the run is an upload of a file, whose error is the reason the server refused it. */
 function uploaded(run: ImportRunItem): boolean {
-  return run.source !== DataSource.Cnb && run.source !== DataSource.Yahoo && run.source !== DataSource.Trading212;
+  return !keepsTypeOnly(run) && run.source !== DataSource.Blockchain;
+}
+
+/** Whether the run is a download whose error holds only the type of the exception. */
+function keepsTypeOnly(run: ImportRunItem): boolean {
+  return run.source === DataSource.Cnb || run.source === DataSource.Yahoo || run.source === DataSource.Trading212;
 }
