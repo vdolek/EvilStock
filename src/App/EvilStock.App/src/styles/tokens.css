@@ -136,6 +136,9 @@
   --in-selection-row-height: 1.625rem;
   --sheet-list-min-height: 15.5rem;
   --chart-height: 17rem;
+  --chart-min-width: 36rem;
+  --tiles-width: 26rem;
+  --tile-min-width: 11rem;
   --chart-height-mobile: 13rem;
   --chart-range-axis: 1.5rem;
   --sheet-height: 85dvh;

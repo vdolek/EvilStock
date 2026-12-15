@@ -34,13 +34,21 @@
 
 .summary {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
   gap: var(--space-4);
 }
 
+/* The tiles stand beside the chart where both fit, otherwise under it across the whole width. */
+.value {
+  flex: 999 1 var(--chart-min-width);
+  min-width: 0;
+}
+
+/* Two columns beside the chart, at most three under it. */
 .tiles {
+  flex: 1 1 var(--tiles-width);
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(max(var(--tile-min-width), (100% - 2 * var(--space-3)) / 3), 1fr));
   gap: var(--space-3);
   --stat-tile-value-size: var(--font-size-card-title);
 }
