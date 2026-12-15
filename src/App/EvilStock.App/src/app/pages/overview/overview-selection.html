@@ -1,0 +1,30 @@
+<button type="button" class="selection-button" aria-haspopup="dialog" (click)="openSheet()">
+  <app-icon name="filter" />
+  <span class="selection-summary">Výběr: {{ selection.summary() }}</span>
+  <span class="selection-count">{{ selection.portfolioCount() }}</span>
+  <app-icon name="chevron-right" />
+</button>
+
+<app-sheet heading="Výběr" icon="filter" [(open)]="sheetOpen">
+  @if (selection.hasTags()) {
+    <app-segmented
+      class="mode"
+      label="Vybírat podle"
+      [options]="modes"
+      [value]="mode()"
+      (valueChange)="chooseMode($event)"
+    />
+  }
+  <app-selection-panel class="panel" [mode]="mode()" [checked]="checked()" (checkedChange)="check($event)" />
+  <button
+    sheetFooter
+    appButton
+    type="button"
+    icon="filter-off"
+    [disabled]="draft().size === 0"
+    (click)="draft.set(nothing)"
+  >
+    Zrušit filtr
+  </button>
+  <button sheetFooter appButton type="button" variant="primary" icon="check" (click)="apply()">Použít</button>
+</app-sheet>

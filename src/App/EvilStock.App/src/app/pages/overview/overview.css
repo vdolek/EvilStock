@@ -4,19 +4,26 @@
   gap: var(--space-5);
 }
 
-.main {
+/* The mode switch and the period above the selection panel and the overview beside it. */
+.board {
+  display: grid;
+  grid-template-columns: var(--selection-width) minmax(0, 1fr);
+  grid-template-areas:
+    'mode period'
+    'panel side';
+  gap: var(--space-5);
+}
+
+.period {
+  grid-area: period;
+}
+
+.side {
+  grid-area: side;
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
   min-width: 0;
-}
-
-.range-error {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-size: var(--font-size-caption);
-  color: var(--color-loss);
 }
 
 .warnings {
@@ -26,14 +33,14 @@
 }
 
 .summary {
-  display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  display: flex;
+  flex-direction: column;
   gap: var(--space-4);
 }
 
 .tiles {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-3);
   --stat-tile-value-size: var(--font-size-card-title);
 }
@@ -70,8 +77,14 @@
 }
 
 @media (max-width: 40rem) {
-  .summary {
-    grid-template-columns: minmax(0, 1fr);
+  .board {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+
+  .tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 

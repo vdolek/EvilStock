@@ -25,7 +25,6 @@ import {
   formatTime,
   plural,
 } from '../../ui/format';
-import { Icon } from '../../ui/icon/icon';
 import { PageHeader } from '../../ui/page-header/page-header';
 import { StatTile } from '../../ui/stat-tile/stat-tile';
 import { Switch } from '../../ui/switch/switch';
@@ -33,7 +32,8 @@ import { BusyOverlay } from '../../ui/busy-overlay/busy-overlay';
 import { Spinner } from '../../ui/spinner/spinner';
 import { followPendingDownload } from '../import/pending-download';
 import type { Mode } from './filter';
-import { OverviewFilter } from './overview-filter';
+import { OverviewPeriod } from './overview-period';
+import { OverviewSelection } from './overview-selection';
 import { Period, pragueDay } from './period';
 import { Holding, HoldingsTable, isStaleDay } from './holdings-table';
 import { Selection, untaggedId, untaggedName } from './selection';
@@ -76,8 +76,8 @@ const sourceLinks: Record<Platform, string> = {
     Card,
     EmptyState,
     HoldingsTable,
-    Icon,
-    OverviewFilter,
+    OverviewPeriod,
+    OverviewSelection,
     PageHeader,
     RouterLink,
     Spinner,
@@ -95,16 +95,15 @@ export class Overview {
   protected readonly selection = inject(Selection);
   protected readonly accounts = this.selection.accounts;
   protected readonly tree = this.selection.tree;
-  protected readonly checked = this.selection.checked;
   protected readonly mode = this.selection.mode;
   protected readonly period = this.selection.period;
   protected readonly rangeError = this.selection.rangeError;
 
   protected readonly history = getInvestmentHistoryResource(this.selection.params);
-  /** The last history while the next one of the same mode loads. */
-  protected readonly data = linkedSignal<
+  /** The history with the mode it was asked for; the last one stays while the next one loads. */
+  private readonly shown = linkedSignal<
     { value?: InvestmentHistoryItem; loading: boolean; mode: Mode },
-    InvestmentHistoryItem | undefined
+    { history: InvestmentHistoryItem; mode: Mode } | undefined
   >({
     source: () => ({
       value: this.history.hasValue() ? this.history.value() : undefined,
@@ -112,12 +111,15 @@ export class Overview {
       mode: this.mode(),
     }),
     computation: (source, previous) => {
-      if (!source.loading) return source.value;
-      return previous?.source.mode === source.mode ? (source.value ?? previous.value) : undefined;
+      if (source.loading) return previous?.value;
+      return source.value && { history: source.value, mode: source.mode };
     },
   });
+  protected readonly data = computed(() => this.shown()?.history);
+  /** The mode of the table, which shows the last history while the next one loads. */
+  protected readonly tableMode = computed(() => this.shown()?.mode ?? this.mode());
   /** Sorted by value after each change of the mode. */
-  protected readonly sort = linkedSignal({ source: this.mode, computation: () => defaultSort });
+  protected readonly sort = linkedSignal({ source: this.tableMode, computation: () => defaultSort });
   protected readonly tagHoldings = computed(() =>
     (this.data()?.tags ?? []).map((tag): Holding => ({
       ...tag,

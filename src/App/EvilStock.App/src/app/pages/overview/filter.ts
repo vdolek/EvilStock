@@ -6,9 +6,9 @@ export type Mode = 'tags' | 'portfolios';
 /** The overview's selection as its address holds it; a missing part is the default. */
 export interface Filter {
   mode?: Mode;
-  /** The checked tags; none means all. */
+  /** The checked tags; none checked selects every portfolio. */
   tags?: ReadonlySet<string>;
-  /** The checked portfolios; none means all. */
+  /** The checked portfolios; none checked selects every portfolio. */
   portfolios?: ReadonlySet<string>;
   period: Period;
   from?: string;

@@ -2,22 +2,28 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { uploadNewAccount } from './upload';
 
-/** Opens the editable selection: on a phone the sheet, on a desktop the portfolio picker unless `tags`. */
-async function openSelection(page: Page, isMobile: boolean, tags = false) {
-  const filter = page.getByRole('region', { name: 'Výběr a období' });
-  if (isMobile) await filter.getByRole('button', { name: /Výběr:/ }).click();
-  else if (!tags) await filter.getByRole('button', { name: /portfolií?$/ }).click();
+/** On a phone the selection opens in a sheet; on a desktop it lies in the page. */
+async function openSelection(page: Page, isMobile: boolean) {
+  if (isMobile) await page.getByRole('button', { name: /^Výběr:/ }).click();
 }
 
-test('the overview shows an uploaded portfolio, its chart and a selection of nothing', async ({ page, isMobile }) => {
+/** On a phone the sheet applies its draft on confirming; on a desktop a change applies at once. */
+async function applySelection(page: Page, isMobile: boolean) {
+  if (isMobile) await page.getByRole('button', { name: 'Použít' }).click();
+}
+
+test('the overview shows an uploaded portfolio, its chart and a selection narrowed to it', async ({
+  page,
+  isMobile,
+}) => {
   const id = crypto.randomUUID().slice(0, 8);
   const portfolio = `Portfolio ${id}`;
   await uploadNewAccount(page, `E2E ${id}`, portfolio);
   await expect(page.getByRole('dialog', { name: 'Import je hotový' })).toBeVisible();
 
   await page.goto('/?mode=portfolios');
-  const row = page.getByRole('table', { name: 'Portfolia' }).getByRole('row', { name: new RegExp(portfolio) });
-  await expect(row).toContainText('10 000 Kč');
+  const table = page.getByRole('table', { name: 'Portfolia' });
+  await expect(table.getByRole('row', { name: new RegExp(portfolio) })).toContainText('10 000 Kč');
   await expect(
     page
       .getByRole('img', { name: /Graf hodnoty/ })
@@ -26,13 +32,20 @@ test('the overview shows an uploaded portfolio, its chart and a selection of not
   ).toBeVisible();
 
   await openSelection(page, isMobile);
-  await page.getByRole('button', { name: 'Zrušit výběr' }).click();
-  await page.getByRole('button', { name: 'Použít' }).click();
-  await expect(page.getByText('Vyberte alespoň jedno portfolio.')).toBeVisible();
-
+  await page.getByRole('searchbox', { name: 'Hledat portfolio nebo účet' }).fill(portfolio);
+  await page.getByRole('checkbox', { name: portfolio }).check();
+  await applySelection(page, isMobile);
   await expect(page).toHaveURL(/portfolios=/);
+  const narrowed = page.getByText(/^1 z \d+ portfolií · Portu$/).first();
+  await expect(narrowed).toBeVisible();
+
   await page.reload();
-  await expect(page.getByText('Vyberte alespoň jedno portfolio.')).toBeVisible();
+  await expect(narrowed).toBeVisible();
+  await expect(table.getByRole('row', { name: new RegExp(portfolio) })).toBeVisible();
+  await openSelection(page, isMobile);
+  await page.getByRole('button', { name: 'Zrušit filtr' }).click();
+  await applySelection(page, isMobile);
+  await expect(page).not.toHaveURL(/portfolios=/);
 });
 
 test('a tag made in Settings groups its portfolio on the overview', async ({ page, isMobile }) => {
@@ -52,13 +65,15 @@ test('a tag made in Settings groups its portfolio on the overview', async ({ pag
   await expect(page.getByRole('row', { name: new RegExp(tag) })).toContainText(portfolio);
 
   await page.goto('/');
-  const row = page.getByRole('table', { name: 'Štítky' }).getByRole('row', { name: new RegExp(tag) });
-  await expect(row).toContainText('10 000 Kč');
+  const table = page.getByRole('table', { name: 'Štítky' });
+  await expect(table.getByRole('row', { name: new RegExp(tag) })).toContainText('10 000 Kč');
 
-  await openSelection(page, isMobile, true);
-  await page.getByRole('button', { name: 'Vše', pressed: true }).click();
-  if (isMobile) await page.getByRole('button', { name: 'Použít' }).click();
-  await expect(page.getByText('Vyberte alespoň jeden štítek.')).toBeVisible();
+  await openSelection(page, isMobile);
+  await page.getByRole('searchbox', { name: 'Hledat štítek' }).fill(tag);
+  await page.getByRole('checkbox', { name: tag }).check();
+  await applySelection(page, isMobile);
+  await expect(page).toHaveURL(/tags=/);
+  await expect(page.getByText(/^1 z \d+ štítků · 1 portfolio$/).first()).toBeVisible();
 });
 
 test('a drag across the chart zooms into its days and Zpět goes back', async ({ page, isMobile }) => {

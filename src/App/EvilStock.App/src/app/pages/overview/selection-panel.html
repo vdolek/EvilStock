@@ -1,0 +1,81 @@
+<header>
+  <app-icon class="mark" name="filter" />
+  <h2>Výběr</h2>
+  <app-badge class="numeric" [tone]="checked().size === 0 ? 'neutral' : 'accent'">{{ badge() }}</app-badge>
+</header>
+
+<div class="search">
+  <app-input-frame icon="search">
+    <input
+      type="search"
+      [attr.aria-label]="searchLabel()"
+      [placeholder]="searchLabel()"
+      [value]="query()"
+      (input)="search($event)"
+    />
+    @if (query()) {
+      <button
+        inputEnd
+        appButton
+        type="button"
+        variant="ghost"
+        icon="x"
+        [small]="true"
+        [iconOnly]="true"
+        aria-label="Smazat hledání"
+        (click)="query.set('')"
+      ></button>
+    }
+  </app-input-frame>
+</div>
+
+<div class="list">
+  @if (!found()) {
+    <app-empty-state icon="search-off" [text]="'Hledání „' + query().trim() + '“ nic nenašlo.'">
+      <button appButton type="button" variant="ghost" icon="x" [small]="true" (click)="query.set('')">
+        Smazat hledání
+      </button>
+    </app-empty-state>
+  } @else if (mode() === 'tags') {
+    <app-check-tree [nodes]="nodes()" [query]="query()" [(checked)]="checked" />
+  } @else {
+    <app-check-tree [nodes]="nodes()" [query]="query()" [folded]="true" [(checked)]="checked" />
+  }
+</div>
+
+@if (mode() === 'tags') {
+  <section class="in-selection" aria-labelledby="in-selection-heading">
+    <h3 class="caps-heading">
+      <span id="in-selection-heading">Ve výběru</span>
+      <span class="total">{{ selectedCount() }}</span>
+    </h3>
+    <ul>
+      @for (row of platforms(); track row.platform) {
+        <li [class.muted]="row.count === 0">
+          <app-icon [name]="row.icon" />
+          <span class="name">{{ row.name }}</span>
+          <span class="numeric">{{ formatCount(row.count) }}</span>
+        </li>
+      }
+    </ul>
+  </section>
+}
+
+<p class="description">{{ description() }}</p>
+
+<footer>
+  <button
+    appButton
+    type="button"
+    variant="ghost"
+    icon="filter-off"
+    [small]="true"
+    [disabled]="checked().size === 0"
+    (click)="checked.set(nothing)"
+  >
+    Zrušit filtr
+  </button>
+  @if (mode() === 'portfolios') {
+    <span class="platforms">{{ checkedPlatforms() }}</span>
+  }
+</footer>

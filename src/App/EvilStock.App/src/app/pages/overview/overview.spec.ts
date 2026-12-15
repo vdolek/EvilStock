@@ -184,21 +184,52 @@ describe('Overview', () => {
     http.expectNone((request) => request.url === '/api/investment-history');
   });
 
-  it('asks for every portfolio by default and for the checked ones after unchecking one', async () => {
+  it('asks for every portfolio with nothing checked and for the checked one at once after checking it', async () => {
     await setup();
     expect((await respondHistory()).params.has('portfolioIds')).toBe(false);
+    expect(screen.getAllByText('Vše · 2 portfolia')[0]).toBeTruthy();
 
     const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Všech 2 portfolií' }));
-    const picker = screen.getByRole('dialog', { name: 'Výběr portfolií' });
-    await user.click(within(picker).getByRole('checkbox', { name: 'Dluhopisové' }));
-    expect(within(picker).getByRole('checkbox', { name: 'Klasický' })).toHaveProperty('indeterminate', true);
-    http.expectNone((request) => request.url === '/api/investment-history');
-    await user.click(within(picker).getByRole('button', { name: 'Použít' }));
+    await user.click(screen.getByRole('button', { name: 'Rozbalit Portu' }));
+    await user.click(screen.getByRole('button', { name: 'Rozbalit Klasický' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Dluhopisové' }));
 
     const request = await historyRequest();
-    expect(request.params.getAll('portfolioIds')).toEqual(['0193a000-0000-7000-8000-000000000101']);
-    expect(TestBed.inject(Router).url).toBe('/?mode=portfolios&portfolios=0193a000-0000-7000-8000-000000000101');
+    expect(request.params.getAll('portfolioIds')).toEqual(['0193a000-0000-7000-8000-000000000102']);
+    expect(screen.getByRole('checkbox', { name: 'Klasický' })).toHaveProperty('indeterminate', true);
+    expect(TestBed.inject(Router).url).toBe('/?mode=portfolios&portfolios=0193a000-0000-7000-8000-000000000102');
+  });
+
+  it('clears the checks with Zrušit filtr, which is disabled with nothing checked', async () => {
+    await setup([classic], [], '/?portfolios=0193a000-0000-7000-8000-000000000101');
+    expect((await respondHistory()).params.getAll('portfolioIds')).toEqual(['0193a000-0000-7000-8000-000000000101']);
+    expect(screen.getAllByText('1 z 2 portfolií · Portu')[0]).toBeTruthy();
+    const clear = screen.getAllByRole('button', { name: 'Zrušit filtr' })[0];
+
+    await userEvent.setup().click(clear);
+
+    expect((await respondHistory()).params.has('portfolioIds')).toBe(false);
+    expect(clear).toHaveProperty('disabled', true);
+    expect(screen.getByRole('checkbox', { name: 'Akciové' })).toHaveProperty('checked', false);
+  });
+
+  it('narrows the list by a search without changing the checks and offers to clear a search without a match', async () => {
+    await setup([classic], [], '/?portfolios=0193a000-0000-7000-8000-000000000101');
+    await respondHistory();
+    const user = userEvent.setup();
+    const search = screen.getByRole('searchbox', { name: 'Hledat portfolio nebo účet' });
+
+    await user.type(search, 'DLUH');
+    expect(screen.getByRole('checkbox', { name: 'Dluhopisové' })).toHaveProperty('checked', false);
+    expect(screen.queryByRole('checkbox', { name: 'Akciové' })).toBeNull();
+    expect(screen.getByRole('checkbox', { name: 'Klasický' })).toHaveProperty('indeterminate', true);
+
+    await user.type(search, 'xyz');
+    expect(screen.getByText('Hledání „DLUHxyz“ nic nenašlo.')).toBeTruthy();
+    await user.click(screen.getAllByRole('button', { name: 'Smazat hledání' })[1]);
+
+    expect(screen.getByRole('checkbox', { name: 'Akciové' })).toHaveProperty('checked', true);
+    http.expectNone((request) => request.url === '/api/investment-history');
   });
 
   describe('by tags', () => {
@@ -226,7 +257,7 @@ describe('Overview', () => {
       };
     }
 
-    it('starts by every tag and the portfolios without one, sorted by value', async () => {
+    it('starts with nothing checked, asking for every tag and the portfolios without one, sorted by value', async () => {
       await setup([classic], [shares]);
       const request = await respondHistory(history({ tags: [tagRow(shares.id, 'Akcie', 10), tagRow(null, null, 20)] }));
       expect(request.params.getAll('tagIds')).toEqual([shares.id]);
@@ -239,7 +270,7 @@ describe('Overview', () => {
           .getAllByRole('rowheader')
           .map((cell) => cell.textContent.trim()),
       ).toEqual(['Bez štítku', 'Akcie']);
-      expect(screen.getByText('Výběr: vše, 2 štítky, 2 portfolia.')).toBeTruthy();
+      expect(screen.getAllByText('Vše · 2 portfolia')[0]).toBeTruthy();
     });
 
     it('asks for the history once, with the untagged portfolios, when the tags come before the accounts', async () => {
@@ -266,7 +297,7 @@ describe('Overview', () => {
       expect(screen.queryByRole('group', { name: 'Vybírat podle' })).toBeNull();
     });
 
-    it('applies a mode chosen in the open sheet on confirming', async () => {
+    it('applies a mode and checks chosen in the open sheet on confirming', async () => {
       await setup([classic], [shares]);
       await respondHistory();
       const user = userEvent.setup();
@@ -276,12 +307,16 @@ describe('Overview', () => {
       await user.click(opener);
       const sheet = screen.getByRole('dialog', { name: 'Výběr' });
       await user.click(within(sheet).getByRole('button', { name: 'Portfolia' }));
+      await user.click(within(sheet).getByRole('button', { name: 'Rozbalit Portu' }));
+      await user.click(within(sheet).getByRole('checkbox', { name: 'Klasický' }));
       http.expectNone((request) => request.url === '/api/investment-history');
       const apply = within(sheet).getAllByRole('button', { name: 'Použít', hidden: true }).at(-1);
       if (!apply) throw new Error('The sheet applies its draft.');
       await user.click(apply);
 
-      expect((await respondHistory()).params.has('tagIds')).toBe(false);
+      const request = await respondHistory();
+      expect(request.params.has('tagIds')).toBe(false);
+      expect(request.params.getAll('portfolioIds')).toHaveLength(2);
     });
 
     it('asks for the checked tags and counts a portfolio once', async () => {
@@ -289,12 +324,12 @@ describe('Overview', () => {
       await setup([classic], [shares, both]);
       await respondHistory();
 
-      await userEvent.setup().click(screen.getByRole('button', { name: 'Akcie', pressed: true }));
+      await userEvent.setup().click(screen.getByRole('checkbox', { name: 'Dluhopisy' }));
 
       const request = await historyRequest();
       expect(request.params.getAll('tagIds')).toEqual([both.id]);
       expect(request.params.get('untagged')).toBe('false');
-      expect(screen.getByText('Výběr: 1 z 2 štítků, 2 portfolia.')).toBeTruthy();
+      expect(screen.getAllByText('1 z 2 štítků · 2 portfolia')[0]).toBeTruthy();
     });
 
     it('switches to portfolios and sorts by value again', async () => {
@@ -311,20 +346,6 @@ describe('Overview', () => {
       const table = await screen.findByRole('table', { name: 'Portfolia' });
       expect(within(table).getByRole('columnheader', { name: 'Hodnota' }).getAttribute('aria-sort')).toBe('descending');
     });
-  });
-
-  it('asks for nothing and prompts for a selection with nothing checked', async () => {
-    await setup();
-    await respondHistory();
-
-    const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Všech 2 portfolií' }));
-    const picker = screen.getByRole('dialog', { name: 'Výběr portfolií' });
-    await user.click(within(picker).getByRole('button', { name: 'Zrušit výběr' }));
-    await user.click(within(picker).getByRole('button', { name: 'Použít' }));
-
-    expect(await screen.findByText('Vyberte alespoň jedno portfolio.')).toBeTruthy();
-    http.expectNone((request) => request.url === '/api/investment-history');
   });
 
   it('starts this year on the first of January of the end day', async () => {
@@ -349,7 +370,7 @@ describe('Overview', () => {
     expect(request.params.getAll('portfolioIds')).toEqual(['0193a000-0000-7000-8000-000000000102']);
     expect(request.params.get('from')).toBe('2026-04-01');
     expect(request.params.get('to')).toBe('2026-06-30');
-    expect(screen.getByRole('button', { name: '1 z 2 portfolií' })).toBeTruthy();
+    expect(screen.getAllByText('1 z 2 portfolií · Portu')[0]).toBeTruthy();
   });
 
   it('writes a chosen period to the address and leaves the default out', async () => {

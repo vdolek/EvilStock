@@ -1,6 +1,7 @@
 import type { AccountItem } from '../../api/generated/model';
 import { Platform } from '../../api/generated/model';
 import { CheckTreeNode } from '../../ui/check-tree/check-tree';
+import { IconName } from '../../ui/icon/icons';
 
 export const platformNames: Record<Platform, string> = {
   [Platform.Portu]: 'Portu',
@@ -8,6 +9,14 @@ export const platformNames: Record<Platform, string> = {
   [Platform.Revolut]: 'Revolut',
   [Platform.Trezor]: 'Trezor',
   [Platform.Ibi]: 'IBI',
+};
+
+export const platformIcons: Record<Platform, IconName> = {
+  [Platform.Portu]: 'building-bank',
+  [Platform.Trading212]: 'chart-candle',
+  [Platform.Revolut]: 'credit-card',
+  [Platform.Trezor]: 'shield-lock',
+  [Platform.Ibi]: 'briefcase',
 };
 
 /** Platforms, their accounts and the accounts' portfolios; an account without a portfolio has nothing to check. */
@@ -27,6 +36,6 @@ export function selectionTree(accounts: readonly AccountItem[]): CheckTreeNode[]
       }));
     return children.length === 0
       ? []
-      : [{ id: `platform:${platform}`, label: platformNames[platform], icon: 'building-bank' as const, children }];
+      : [{ id: `platform:${platform}`, label: platformNames[platform], icon: platformIcons[platform], children }];
   });
 }
