@@ -38,7 +38,7 @@ a páruje se sám. Dividenda se eviduje po zdanění. Řádky nenesou čas.
 ### Trading 212
 
 Aplikace čte historii jednoho účtu: obchody, dividendy, vklady, výběry, úroky a poplatky. Klíč
-k API je tajemství nasazení, stačí mu oprávnění ke čtení a do databáze se neukládá.
+k API zadává uživatel v Nastavení; stačí mu oprávnění ke čtení.
 
 Každý Pie je portfolio a nese jeho název. Portfolio Mimo Pies drží hotovost celého účtu a vše, co
 v žádném Pie není. Portfolio Pie drží jen cenné papíry: nákup do něj přesune peníze z portfolia
@@ -72,8 +72,8 @@ a tokeny, které aplikace umí ocenit; token se pozná podle kontraktu, ne podle
 potvrzené transakce. Z přesunu mezi vlastními adresami je ztrátou jen jeho poplatek. Výměna
 v peněžence je výměna aktiva: získaná mince převezme pořizovací cenu odevzdané.
 
-BNB Smart Chain se čte přes službu s klíčem; klíč je tajemství nasazení. Bez klíče se tato síť
-nečte.
+BNB Smart Chain se čte přes službu s klíčem, který uživatel zadává v Nastavení. Bez klíče se tato
+síť nečte.
 
 Síť, kterou se nepodaří přečíst, je varování stažení; ostatní sítě se uloží a příští stažení
 pokračuje tam, kde skončilo. Zůstatek se s blockchainem porovnává za každou minci.
@@ -114,6 +114,13 @@ Každé stažení a nahrání zanechá záznam: zdroj, čas, výsledek, počet n
 Po stažení se dopočtený stav porovná se zůstatkem, který hlásí zdroj; rozdíl je varování.
 Přehled u každého portfolia ukáže den, ke kterému má data.
 
+### Klíče zdrojů
+
+Klíč Trading 212 a klíč služby pro BNB Smart Chain jsou v databázi zašifrované šifrovacím klíčem
+nasazení. Aplikace uložený klíč nikdy nevrací; rozhraní ukáže jen to, že je nastaven, a poslední
+tři znaky klíče API. Klíč se před uložením ověří u služby. Bez šifrovacího klíče nasazení klíč
+uložit nejde a zdroj se nestahuje. Z proměnných prostředí se klíče zdrojů nečtou.
+
 ## Rozhodnutí
 
 - Portu a Revolut: napodobit přihlášení uživatele / nahrát export. Platí export.
@@ -139,8 +146,10 @@ Přehled u každého portfolia ukáže den, ke kterému má data.
 - Hotovost v Pie: v portfoliu Pie / v portfoliu Mimo Pies. Platí Mimo Pies; pohyby hotovosti
   mezi účtem a Pie zdroj nevrací.
 - Neznámá událost při stažení: zastavit stažení / upozornit a pokračovat. Platí upozornit.
+- Klíče zdrojů: tajemství nasazení / v databázi zašifrované. Platí databáze; klíč se mění bez
+  nového nasazení a v nasazení zůstává jen šifrovací klíč.
 
 ## Dopady
 
 - [SDD-001](sdd-001-architektura.md): stahování běží v procesu aplikace a ve více instancích se
-  o něj dělí přes databázi; klíče zdrojů jsou tajemství z proměnných prostředí.
+  o něj dělí přes databázi; šifrovací klíč klíčů zdrojů je tajemství z proměnné prostředí.
