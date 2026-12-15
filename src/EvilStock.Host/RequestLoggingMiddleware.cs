@@ -12,6 +12,9 @@ internal sealed class RequestLoggingMiddleware(RequestDelegate next, TimeProvide
 {
     public const string ApiPath = "/api";
 
+    // A signed-out caller picks the path and the route values; an entry keeps their start only.
+    private const int MaxValueLength = 200;
+
     public async Task Invoke(HttpContext context)
     {
         var started = clock.GetTimestamp();
@@ -39,7 +42,7 @@ internal sealed class RequestLoggingMiddleware(RequestDelegate next, TimeProvide
         var failure = context.Features.Get<IExceptionHandlerFeature>();
         var endpoint = failure?.Endpoint ?? context.GetEndpoint();
         var routeValues = failure?.RouteValues ?? request.RouteValues;
-        var route = (endpoint as RouteEndpoint)?.RoutePattern.RawText ?? request.Path.Value;
+        var route = (endpoint as RouteEndpoint)?.RoutePattern.RawText ?? Cap(request.Path.Value);
         var userId = context.User.FindFirstValue(AuthClaims.Subject);
 
         // The server span takes these tags before the forwarded headers apply and before sign-in.
@@ -53,7 +56,7 @@ internal sealed class RequestLoggingMiddleware(RequestDelegate next, TimeProvide
         foreach (var (key, value) in routeValues)
         {
             if (key is not ("controller" or "action"))
-                properties[char.ToUpperInvariant(key[0]) + key[1..]] = value;
+                properties[char.ToUpperInvariant(key[0]) + key[1..]] = value is string text ? Cap(text) : value;
         }
 
         using var scope = logger.BeginScope(properties);
@@ -65,6 +68,11 @@ internal sealed class RequestLoggingMiddleware(RequestDelegate next, TimeProvide
             route,
             statusCode,
             (long)elapsed.TotalMilliseconds);
+    }
+
+    private static string? Cap(string? value)
+    {
+        return value is { Length: > MaxValueLength } ? value[..MaxValueLength] : value;
     }
 
     private static LogLevel Level(int statusCode)
