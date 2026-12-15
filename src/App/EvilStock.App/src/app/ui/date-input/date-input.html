@@ -27,26 +27,11 @@
     [attr.aria-expanded]="open()"
     [attr.aria-controls]="open() ? panelId : null"
     [attr.aria-label]="'Vybrat den ' + label()"
-    (click)="open.set(!open())"
+    (click)="layer.toggle()"
   ></button>
 </app-input-frame>
-<div #layer class="layer" popover="manual">
+<app-calendar-layer #layer [anchor]="host" [opener]="opener" [label]="label()" [panelId]="panelId" [(open)]="open">
   @if (open()) {
-    <div #panel class="panel" role="dialog" tabindex="-1" [id]="panelId" [attr.aria-label]="label()">
-      <span class="grip" aria-hidden="true"></span>
-      <header>
-        <h2><app-icon name="calendar" />{{ label() }}</h2>
-        <button
-          appButton
-          type="button"
-          variant="ghost"
-          icon="x"
-          [iconOnly]="true"
-          aria-label="Zavřít"
-          (click)="open.set(false)"
-        ></button>
-      </header>
-      <app-calendar [value]="value()" [min]="min()" [max]="max()" (valueChange)="chosen($event)" />
-    </div>
+    <app-calendar [value]="value()" [min]="min()" [max]="max()" (valueChange)="chosen($event)" />
   }
-</div>
+</app-calendar-layer>
