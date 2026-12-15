@@ -209,7 +209,7 @@
               [holdings]="tagHoldings()"
               [periodName]="periodName()"
               [total]="lastDay()?.value ?? 0"
-              [to]="selection.to()"
+              [to]="shownTo()"
               [(sort)]="sort"
             />
           </app-card>
@@ -229,7 +229,7 @@
                 [holdings]="portfolioHoldings()"
                 [periodName]="periodName()"
                 [total]="lastDay()?.value ?? 0"
-                [to]="selection.to()"
+                [to]="shownTo()"
                 [(sort)]="sort"
               />
             }

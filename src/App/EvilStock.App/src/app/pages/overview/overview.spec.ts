@@ -539,6 +539,22 @@ describe('Overview', () => {
     expect(screen.getByRole('link', { name: 'Do Importu' }).getAttribute('href')).toBe('/import/portu');
   });
 
+  it('judges the data of the overview shown against its last day while the range is invalid', async () => {
+    await setup([classic], [], '/?period=custom&from=2026-01-02&to=2026-01-10');
+    const period = { ...history().period, from: '2026-01-02', to: '2026-01-10' };
+    await respondHistory(history({ period, total: period, portfolios: [portfolio('Akciové', '2026-01-08')] }));
+    await screen.findByRole('table', { name: 'Portfolia' });
+    const user = userEvent.setup();
+
+    const to = screen.getByRole('textbox', { name: 'Do' });
+    await user.clear(to);
+    await user.type(to, '1. 1. 2099');
+    await user.tab();
+
+    expect(await screen.findByText('Zadejte den Do nejpozději dnes.')).toBeTruthy();
+    expect(screen.queryByText(/má data jen k/)).toBeNull();
+  });
+
   it('lists the assets without a price on showing them', async () => {
     await setup();
     await respondHistory(history({ assetsWithoutPrice: [{ symbol: 'XYZW', portfolio: 'Akciové' }] }));

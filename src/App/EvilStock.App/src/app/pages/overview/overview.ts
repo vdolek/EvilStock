@@ -148,6 +148,8 @@ export class Overview {
       : `${formatCount(shown)} z ${formatCount(all)} ${selected}`;
   });
   protected readonly lastDay = computed(() => this.data()?.days.at(-1));
+  /** The last day of the history shown, which staleness is judged against. */
+  protected readonly shownTo = computed(() => this.data()?.period.to ?? this.selection.to());
   protected readonly downloading = signal(false);
   private readonly priceState = getPriceDownloadStateResource();
   /** A download of newly imported data; the history reloads once it ends. */
@@ -215,7 +217,7 @@ export class Overview {
   protected staleAccounts(history: InvestmentHistoryItem): StaleAccount[] {
     const accounts = new Map<string, StaleAccount>();
     for (const portfolio of history.portfolios) {
-      if (portfolio.dataAsOf && isStaleDay(portfolio.dataAsOf, this.selection.to()))
+      if (portfolio.dataAsOf && isStaleDay(portfolio.dataAsOf, history.period.to))
         accounts.set(`${portfolio.platform}:${portfolio.account}`, {
           text: `${platformNames[portfolio.platform]} · ${portfolio.account} má data jen k ${formatDay(portfolio.dataAsOf)}.`,
           link: sourceLinks[portfolio.platform],
