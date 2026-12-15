@@ -78,8 +78,9 @@ stránku frontendu.
 
 Nastavení bez tajemství — přepínač migrace při startu, chování za reverzní proxy — jsou
 v `appsettings.json` a přepisují se proměnnými prostředí s prefixem `EvilBrains__EvilStock__`.
-Secrets, včetně connection stringu nasazení, přicházejí jen z proměnných prostředí. Repozitář
-nenese žádný secret.
+Secrets, včetně connection stringu nasazení, přicházejí jen z proměnných prostředí. Výjimkou
+jsou klíče zdrojů dat podle [SDD-006](sdd-006-zdroje-dat.md): zadává je uživatel a v databázi
+jsou zašifrované klíčem z proměnné prostředí. Repozitář nenese žádný secret.
 
 ### Více instancí
 
