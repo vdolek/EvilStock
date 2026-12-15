@@ -105,10 +105,12 @@
 
       <p class="note">
         <app-icon name="info-circle" />
-        @if (held() !== undefined) {
-          V držení je <span appPrivate>{{ formatCount(held()!) }} ks</span>.
-        }
-        {{ sale() ? 'Prodej je výběr čistého výnosu z účtu.' : 'Přidělení je vklad akcií v ceně toho dne.' }}
+        <span>
+          @if (held() !== undefined) {
+            V držení je <span appPrivate>{{ formatCount(held()!) }} ks</span>.
+          }
+          {{ sale() ? 'Prodej je výběr čistého výnosu z účtu.' : 'Přidělení je vklad akcií v ceně toho dne.' }}
+        </span>
       </p>
 
       @if (refused(); as refusal) {
