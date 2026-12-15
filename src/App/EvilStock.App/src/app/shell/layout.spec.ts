@@ -15,7 +15,14 @@ const user = { email: 'jmeno@example.com', accessTokenExpires: '2026-12-08T10:15
 
 async function setup() {
   await render(Layout, {
-    providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([{ path: '**', component: Blank }])],
+    providers: [
+      provideHttpClient(),
+      provideHttpClientTesting(),
+      provideRouter([
+        { path: 'import/portu', component: Blank, data: { back: '/import', heading: 'Portu' } },
+        { path: '**', component: Blank },
+      ]),
+    ],
   });
   const controller = TestBed.inject(HttpTestingController);
   const session = TestBed.inject(Session);
@@ -41,6 +48,16 @@ describe('Layout', () => {
       expect(TestBed.inject(Router).url).toBe('/login');
     });
     expect(session.user()).toBeNull();
+  });
+
+  it('leads the top bar of a subpage back to the page above it', async () => {
+    await setup();
+
+    expect(screen.queryByRole('link', { name: 'Zpět', hidden: true })).toBeNull();
+    // The top bar shows on mobile only.
+    await TestBed.inject(Router).navigateByUrl('/import/portu');
+
+    expect((await screen.findByRole('link', { name: 'Zpět', hidden: true })).getAttribute('href')).toBe('/import');
   });
 
   it('stays signed in and says so when the sign-out fails', async () => {

@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using EvilBrains.EvilStock.Api.Contract.ImportRuns;
 using EvilBrains.EvilStock.Business.ImportRuns;
+using EvilBrains.EvilStock.Domain.Investments;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
@@ -11,13 +12,13 @@ namespace EvilBrains.EvilStock.Api.Controllers;
 public class ImportRunsController : ControllerBase
 {
     /// <summary>
-    /// The 20 latest uploads and downloads, newest first.
+    /// The 100 latest uploads and downloads of the sources, of every source when none is given, newest first.
     /// </summary>
     [HttpGet("")]
     [ProducesResponseType(StatusCodes.Status200OK)]
-    public async Task<ActionResult<IReadOnlyList<ImportRunItem>>> ListImportRuns([FromServices] IImportRunService importRuns, CancellationToken token)
+    public async Task<ActionResult<IReadOnlyList<ImportRunItem>>> ListImportRuns([FromServices] IImportRunService importRuns, [FromQuery(Name = "source")] DataSource[] sources, CancellationToken token)
     {
-        var items = await importRuns.ListImportRuns(token);
+        var items = await importRuns.ListImportRuns(sources, token);
 
         return this.Ok(items);
     }

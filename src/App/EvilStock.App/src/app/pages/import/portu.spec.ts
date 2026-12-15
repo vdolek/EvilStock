@@ -1,0 +1,50 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { render, screen, waitFor } from '@testing-library/angular';
+import { userEvent } from '@testing-library/user-event';
+import { chooseFile, classic, imported, respond, state } from './fixtures';
+import { Portu } from './portu';
+
+async function setup() {
+  await render(Portu, { providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])] });
+  await respond('GET', '/api/accounts', [classic]);
+  await respond('GET', '/api/price-downloads', state);
+  await respond('GET', '/api/import-runs?source=Portu', []);
+}
+
+describe('Portu', () => {
+  afterEach(() => {
+    TestBed.inject(HttpTestingController).verify();
+  });
+
+  it('renders', async () => {
+    await setup();
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Portu' })).toBeTruthy();
+    expect(await screen.findByText('Zatím žádný běh.')).toBeTruthy();
+  });
+
+  it('reloads the runs after an upload and follows the price download it started', async () => {
+    await setup();
+    await chooseFile();
+
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Nahrát' }));
+    await respond('POST', `/api/accounts/${classic.id}/portu-imports`, imported, 201);
+    await respond('GET', '/api/import-runs?source=Portu', []);
+    await respond('GET', '/api/price-downloads', { ...state, pending: true });
+
+    expect(await screen.findByText(/Stahuji ceny nově nahraných transakcí/)).toBeTruthy();
+
+    const controller = TestBed.inject(HttpTestingController);
+    const poll = await waitFor(() => controller.expectOne({ method: 'GET', url: '/api/price-downloads' }), {
+      timeout: 4000,
+    });
+    poll.flush(state);
+
+    await waitFor(() => {
+      expect(screen.queryByText(/Stahuji ceny nově nahraných transakcí/)).toBeNull();
+    });
+  }, 10_000);
+});

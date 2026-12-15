@@ -1,7 +1,7 @@
 import { expect, test } from './fixtures';
 import { uploadNewAccount } from './upload';
 
-test('an uploaded export of a new account shows its result and its row in the latest runs', async ({ page }) => {
+test('an uploaded export of a new account shows its result and its row in the run history', async ({ page }) => {
   const id = crypto.randomUUID().slice(0, 8);
   const account = `E2E ${id}`;
 
@@ -10,7 +10,7 @@ test('an uploaded export of a new account shows its result and its row in the la
   const result = page.getByRole('region', { name: 'Výsledek nahrání' });
   await expect(result.getByText(`Data účtu Portu · ${account} jsou k`)).toBeVisible();
 
-  const runs = page.getByRole('table', { name: 'Poslední běhy' });
+  const runs = page.getByRole('table', { name: 'Historie běhů' });
   await expect(runs.getByRole('row', { name: new RegExp(`Portu · ${account}`) })).toContainText('V pořádku');
 });
 

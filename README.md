@@ -1,6 +1,6 @@
 # EvilStock
 
-A personal application for tracking assets over time: stocks, funds and accounts. Built so far: the Portu export upload, ČNB and Yahoo price downloads and the Data page that runs them.
+A personal application for tracking assets over time: stocks, funds, crypto and employee shares. It imports exports and downloads accounts, prices and wallet transactions, and shows their value over time on the overview.
 
 > **Proprietary — all rights reserved.** No right to run, copy, modify or distribute the software is granted; see [LICENSE.txt](LICENSE.txt) and ask before you use anything.
 

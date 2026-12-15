@@ -45,7 +45,7 @@ import { Segmented, SegmentedOption } from '../../ui/segmented/segmented';
 import { Sheet } from '../../ui/sheet/sheet';
 import { StatTile } from '../../ui/stat-tile/stat-tile';
 import { Trend } from '../../ui/trend/trend';
-import { followPendingDownload } from '../data/pending-download';
+import { followPendingDownload } from '../import/pending-download';
 import { ConfirmedTransfers } from './confirmed-transfers';
 import { Period, daysBetween, firstDay, periodRange, pragueDay } from './period';
 import { platformNames, selectionTree } from './selection-tree';

@@ -1,12 +1,14 @@
 <app-card heading="Nahrát soubor" icon="upload" [subtitle]="text().subtitle">
   <div class="fields">
-    <app-segmented
-      label="Zdroj"
-      [options]="sources"
-      [value]="source()"
-      [disabled]="form().submitting() || accountForm().submitting()"
-      (valueChange)="chooseSource($event)"
-    />
+    @if (options().length > 1) {
+      <app-segmented
+        label="Zdroj"
+        [options]="options()"
+        [value]="source()"
+        [disabled]="form().submitting() || accountForm().submitting()"
+        (valueChange)="chooseSource($event)"
+      />
+    }
 
     <app-field
       for="upload-account"

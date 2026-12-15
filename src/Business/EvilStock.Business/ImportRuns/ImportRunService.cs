@@ -25,12 +25,13 @@ internal sealed class ImportRunService(
 
     private static readonly DataSource[] Uploads = [DataSource.Portu, DataSource.Revolut, DataSource.Trezor, DataSource.AnyCoin];
 
-    public async Task<IReadOnlyList<ImportRunItem>> ListImportRuns(CancellationToken token)
+    public async Task<IReadOnlyList<ImportRunItem>> ListImportRuns(IReadOnlyCollection<DataSource> sources, CancellationToken token)
     {
         // Both reads see one state.
         await using var transaction = await dbContext.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
 
         var runs = await dbContext.ImportRuns
+            .Where(run => sources.Count == 0 || sources.Contains(run.Source))
             .OrderByDescending(static run => run.Started)
             .ThenByDescending(static run => run.Id)
             .Take(Count)

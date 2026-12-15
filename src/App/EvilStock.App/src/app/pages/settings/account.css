@@ -1,0 +1,41 @@
+.sign-in {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-3) var(--space-4);
+  margin: 0 0 var(--space-5);
+  font-size: var(--font-size-label);
+}
+
+.sign-in dt {
+  color: var(--color-text-muted);
+}
+
+.sign-in dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  text-align: right;
+}
+
+.outcome {
+  margin-bottom: var(--space-4);
+}
+
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.account-name {
+  display: none;
+}
+
+.submit {
+  align-self: flex-start;
+}
+
+@media (max-width: 40rem) {
+  .submit {
+    align-self: stretch;
+  }
+}

@@ -1,5 +1,16 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, ElementRef, computed, effect, inject, output, signal, viewChild } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  computed,
+  effect,
+  inject,
+  input,
+  linkedSignal,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { form, FormField, FormRoot, maxLength, required, validate } from '@angular/forms/signals';
 import { firstValueFrom } from 'rxjs';
 import {
@@ -100,11 +111,6 @@ const sourceTexts: Record<UploadSource, SourceText> = {
   },
 };
 
-const sources: readonly SegmentedOption<UploadSource>[] = (Object.keys(sourceTexts) as UploadSource[]).map((value) => ({
-  value,
-  label: sourceTexts[value].label,
-}));
-
 const platformNames: Partial<Record<Platform, string>> = {
   [Platform.Portu]: 'Portu',
   [Platform.Revolut]: 'Revolut',
@@ -124,11 +130,16 @@ export class AccountUpload {
   private readonly trezorImports = inject(TrezorImportsService);
   private readonly anyCoinImports = inject(AnyCoinImportsService);
 
+  /** The files the page takes; more than one offers a choice. */
+  readonly sources = input.required<readonly UploadSource[]>();
+
   /** After every upload that reached the server. */
   readonly uploaded = output();
 
-  protected readonly sources = sources;
-  protected readonly source = signal<UploadSource>('Portu');
+  protected readonly options = computed<readonly SegmentedOption<UploadSource>[]>(() =>
+    this.sources().map((value) => ({ value, label: sourceTexts[value].label })),
+  );
+  protected readonly source = linkedSignal(() => this.sources()[0] ?? 'Portu');
   protected readonly text = computed(() => sourceTexts[this.source()]);
   protected readonly platformName = computed(() => platformNames[this.text().platform] ?? '');
 
