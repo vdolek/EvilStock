@@ -33,7 +33,20 @@ public class ImportRunsController : ControllerBase
     }
 
     /// <summary>
-    /// Takes back the latest successful upload of an account.
+    /// What a delete of the run takes back.
+    /// </summary>
+    [HttpGet("{id:guid}/deletion")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    public async Task<ActionResult<ImportRunDeletionItem>> PreviewImportRunDelete([FromServices] IImportRunService importRuns, [FromRoute] Guid id, CancellationToken token)
+    {
+        var item = await importRuns.PreviewImportRunDelete(id, token);
+
+        return item is null ? this.Problem(statusCode: StatusCodes.Status404NotFound, title: "The run is not deletable") : this.Ok(item);
+    }
+
+    /// <summary>
+    /// Takes back the latest upload of an account that did not fail, or its latest download that added transactions.
     /// </summary>
     [HttpDelete("{id:guid}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -47,7 +60,7 @@ public class ImportRunsController : ControllerBase
         {
             ImportRunDeleteOutcome.Deleted => this.NoContent(),
             ImportRunDeleteOutcome.NotFound => this.Problem(statusCode: StatusCodes.Status404NotFound, title: "The run does not exist"),
-            ImportRunDeleteOutcome.NotDeletable => this.Problem(statusCode: StatusCodes.Status409Conflict, title: "Only the latest successful upload of an account can be deleted"),
+            ImportRunDeleteOutcome.NotDeletable => this.Problem(statusCode: StatusCodes.Status409Conflict, title: "Only the latest run of an account that added transactions can be deleted"),
             _ => throw new UnreachableException(),
         };
     }

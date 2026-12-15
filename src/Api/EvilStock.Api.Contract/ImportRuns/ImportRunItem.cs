@@ -34,12 +34,12 @@ public sealed record ImportRunItem
     public required IReadOnlyList<string> Warnings { get; init; }
 
     /// <summary>
-    /// When the user took the upload back.
+    /// When the user took the run back.
     /// </summary>
     public DateTime? Deleted { get; init; }
 
     /// <summary>
-    /// The latest successful upload of its account, which a delete takes back.
+    /// The latest upload or download of its account and source that a delete takes back.
     /// </summary>
     public required bool Deletable { get; init; }
 }

@@ -28,6 +28,11 @@ internal sealed class ImportRunService(
 
     private static readonly DataSource[] Uploads = [DataSource.Portu, DataSource.Revolut, DataSource.Trezor, DataSource.AnyCoin];
 
+    /// <summary>
+    /// The downloads that bring transactions into an account.
+    /// </summary>
+    private static readonly DataSource[] AccountDownloads = [DataSource.Trading212, DataSource.Blockchain];
+
     public async Task<ImportRunPageItem> ListImportRuns(ImportRunQuery query, CancellationToken token)
     {
         // All reads see one state.
@@ -62,6 +67,36 @@ internal sealed class ImportRunService(
             Total = total,
             Unchanged = unchangedCount,
         };
+    }
+
+    public async Task<ImportRunDeletionItem?> PreviewImportRunDelete(Guid id, CancellationToken token)
+    {
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+
+        var accountId = await this.DeletableRuns()
+            .Where(run => run.Id == id)
+            .Select(static run => run.AccountId)
+            .SingleOrDefaultAsync(token);
+
+        if (accountId is null)
+            return null;
+
+        var imported = dbContext.Transactions.Where(transaction => transaction.RawRecord!.ImportRunId == id);
+        var kept = dbContext.Transactions.Where(transaction => transaction.RawRecordId == null || transaction.RawRecord!.ImportRunId != id);
+
+        var transactions = await imported.CountAsync(token);
+
+        var emptyPortfolios = await dbContext.Portfolios
+            .Where(portfolio => portfolio.AccountId == accountId
+                && imported.Any(other => other.PortfolioId == portfolio.Id)
+                && !kept.Any(other => other.PortfolioId == portfolio.Id))
+            .CountAsync(token);
+
+        var unpairedTransfers = await kept
+            .Where(other => imported.Any(given => given.Id == other.TransferOutTransactionId || given.TransferOutTransactionId == other.Id))
+            .CountAsync(token);
+
+        return new ImportRunDeletionItem { Transactions = transactions, EmptyPortfolios = emptyPortfolios, UnpairedTransfers = unpairedTransfers };
     }
 
     public async Task<ImportRunDeleteOutcome> DeleteImportRun(Guid id, CancellationToken token)
@@ -142,16 +177,16 @@ internal sealed class ImportRunService(
     }
 
     /// <summary>
-    /// The latest successful upload of each account that is not deleted.
+    /// The latest upload of each account and source that did not fail, and the latest download that added transactions;
+    /// a deleted run does not count.
     /// </summary>
     private IQueryable<ImportRun> DeletableRuns()
     {
-        return dbContext.ImportRuns
-            .Where(static run => Uploads.Contains(run.Source) && run.AccountId != null && run.Outcome != ImportOutcome.Failed && run.Deleted == null)
-            .Where(run => !dbContext.ImportRuns.Any(later => later.AccountId == run.AccountId
-                && later.Source == run.Source
-                && later.Outcome != ImportOutcome.Failed
-                && later.Deleted == null
-                && later.Sequence > run.Sequence));
+        var counted = dbContext.ImportRuns.Where(static run => run.AccountId != null
+            && run.Outcome != ImportOutcome.Failed
+            && run.Deleted == null
+            && (Uploads.Contains(run.Source) || (AccountDownloads.Contains(run.Source) && run.NewRows > 0)));
+
+        return counted.Where(run => !counted.Any(later => later.AccountId == run.AccountId && later.Source == run.Source && later.Sequence > run.Sequence));
     }
 }

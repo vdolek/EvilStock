@@ -164,6 +164,37 @@ public class WalletDownloadServiceTests
     }
 
     [Test]
+    public async Task ADeletedDownloadComesBackWithTheNextOne()
+    {
+        var accountId = await this.CreateAccount();
+        await this.AddAddress(accountId, WalletNetwork.Bitcoin, "btc-account");
+
+        var bitcoin = new FakeReader(WalletNetwork.Bitcoin, "BTC");
+
+        bitcoin.Moves.Add(new ChainMove("aa01", Day, "BTC", TransactionKind.TransferIn, 0.5m, "own1"));
+        await this.Download(bitcoin);
+
+        await using (var context = TestDatabase.CreateContext(this.connectionString))
+        {
+            var download = await context.ImportRuns.SingleAsync();
+            var outcome = await ImportRunServices.Create(context).DeleteImportRun(download.Id, CancellationToken.None);
+
+            Assert.That(outcome, Is.EqualTo(ImportRunDeleteOutcome.Deleted));
+        }
+
+        var deleted = await this.Holdings(accountId);
+
+        this.clock.Now += TimeSpan.FromHours(2);
+        await this.Download(bitcoin);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(deleted, Is.Empty, "the delete takes back the download's transactions");
+            Assert.That(await this.Holdings(accountId), Is.EqualTo(["BTC:0.5"]).AsCollection, "the next download reads the addresses whole");
+        }
+    }
+
+    [Test]
     public async Task ADownloadKeepsTheCursorsAnUploadDeleteResetMeanwhile()
     {
         var accountId = await this.CreateAccount();
