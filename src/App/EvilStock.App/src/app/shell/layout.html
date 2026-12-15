@@ -1,46 +1,90 @@
-<header class="header">
-  <div class="bar">
+<aside class="panel">
+  <a class="brand" routerLink="/">
+    <img class="mark" src="icon.svg" alt="" width="30" height="30" />
+    EvilStock
+  </a>
+  <nav class="panel-nav" aria-label="Hlavní navigace">
+    <a routerLink="/" routerLinkActive="active" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="{ exact: true }"
+      ><app-icon name="layout-dashboard" />Přehled</a
+    >
+    <h2 class="group" id="panel-import">Import</h2>
+    <ul aria-labelledby="panel-import">
+      <li>
+        <a
+          routerLink="/import"
+          routerLinkActive="active"
+          ariaCurrentWhenActive="page"
+          [routerLinkActiveOptions]="{ exact: true }"
+          ><app-icon name="activity" />Stav zdrojů</a
+        >
+      </li>
+      @for (item of importPages; track item.link) {
+        <li>
+          <a [routerLink]="item.link" routerLinkActive="active" ariaCurrentWhenActive="page"
+            ><app-icon [name]="item.icon" />{{ item.label }}</a
+          >
+        </li>
+      }
+    </ul>
+    <h2 class="group" id="panel-settings">Nastavení</h2>
+    <ul aria-labelledby="panel-settings">
+      @for (item of settingsPages; track item.link) {
+        <li>
+          <a [routerLink]="item.link" routerLinkActive="active" ariaCurrentWhenActive="page"
+            ><app-icon [name]="item.icon" />{{ item.label }}</a
+          >
+        </li>
+      }
+    </ul>
+  </nav>
+  <div class="account">
+    <app-icon name="user-circle" />
+    <span class="email">{{ session.user()?.email }}</span>
+    <button
+      appButton
+      type="button"
+      variant="ghost"
+      icon="logout-2"
+      aria-label="Odhlásit"
+      [small]="true"
+      [busy]="signOut.busy()"
+      [disabled]="signOut.busy()"
+      (click)="signOut.run()"
+    ></button>
+  </div>
+</aside>
+
+<header class="top">
+  @if (page().back; as back) {
+    <a class="back" [routerLink]="back" aria-label="Zpět"><app-icon name="arrow-left" /></a>
+    <span class="top-title">{{ page().heading }}</span>
+  } @else {
     <a class="brand" routerLink="/">
       <img class="mark" src="icon.svg" alt="" width="30" height="30" />
       EvilStock
     </a>
-    <nav aria-label="Hlavní navigace">
-      <a
-        routerLink="/"
-        routerLinkActive="active"
-        ariaCurrentWhenActive="page"
-        [routerLinkActiveOptions]="{ exact: true }"
-        ><app-icon name="layout-dashboard" />Přehled</a
-      >
-      <a routerLink="/data" routerLinkActive="active" ariaCurrentWhenActive="page"><app-icon name="database" />Data</a>
-      <a routerLink="/settings" routerLinkActive="active" ariaCurrentWhenActive="page"
-        ><app-icon name="settings" />Nastavení</a
-      >
-    </nav>
-    <div class="account">
-      <span class="email"><app-icon name="user" />{{ session.user()?.email }}</span>
-      <button
-        appButton
-        type="button"
-        variant="ghost"
-        icon="logout-2"
-        aria-label="Odhlásit"
-        [small]="true"
-        [collapseOnMobile]="true"
-        [busy]="signingOut()"
-        [disabled]="signingOut()"
-        (click)="signOut()"
-      >
-        <span class="collapsible">Odhlásit</span>
-      </button>
-    </div>
-  </div>
-</header>
-<main class="main">
-  @if (signOutFailed()) {
-    <app-alert class="sign-out-failed" tone="error"
-      >Odhlášení se nepodařilo, zůstáváte přihlášeni. Zkuste to znovu.</app-alert
-    >
   }
-  <router-outlet />
+</header>
+
+<main class="main">
+  <div class="content" [class.wide]="page().wide">
+    @if (signOut.failed()) {
+      <app-alert class="sign-out-failed" tone="error"
+        >Odhlášení se nepodařilo, zůstáváte přihlášeni. Zkuste to znovu.</app-alert
+      >
+    }
+    <router-outlet />
+  </div>
 </main>
+
+<nav class="tabs" aria-label="Hlavní navigace">
+  <a routerLink="/" routerLinkActive="active" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="{ exact: true }"
+    ><app-icon name="layout-dashboard" />Přehled</a
+  >
+  <a routerLink="/import" routerLinkActive="active" ariaCurrentWhenActive="page"
+    ><app-icon name="database-import" />Import</a
+  >
+  <a routerLink="/settings" routerLinkActive="active" ariaCurrentWhenActive="page"
+    ><app-icon name="settings" />Nastavení</a
+  >
+</nav>

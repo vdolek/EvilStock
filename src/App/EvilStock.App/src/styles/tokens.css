@@ -110,7 +110,10 @@
   --empty-mark-size: 2.75rem;
   --card-mark-size: 2.25rem;
   --badge-height: 1.5rem;
-  --content-width: 72rem;
+  --content-width: 97.5rem;
+  --content-width-wide: 110rem;
+  --panel-width: 15.5rem;
+  --nav-item-height: 2.25rem;
   --sign-in-width: 25rem;
   --form-width: 35rem;
   --column-main: 35rem;

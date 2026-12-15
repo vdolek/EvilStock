@@ -1,0 +1,33 @@
+import { Component } from '@angular/core';
+import { DataSource } from '../../api/generated/model';
+import { Columns } from '../../ui/columns/columns';
+import { PageHeader } from '../../ui/page-header/page-header';
+import { AccountUpload } from './account-upload';
+import { importCrumbs } from './crumbs';
+import { PriceSources } from './price-sources';
+import { RunHistory } from './run-history';
+import { WalletDownload } from './wallet-download';
+
+@Component({
+  selector: 'app-trezor',
+  imports: [AccountUpload, Columns, PageHeader, PriceSources, RunHistory, WalletDownload],
+  template: `
+    <app-page-header
+      heading="Trezor"
+      icon="shield-lock"
+      subtitle="Stažení z veřejných adres, exporty Trezor Suite a nákupy z AnyCoinu"
+      [crumbs]="crumbs"
+    />
+    <app-columns>
+      <app-account-upload main [sources]="['Trezor', 'AnyCoin']" (uploaded)="runs.reload(); prices.refresh()" />
+      <app-wallet-download side (downloaded)="runs.reload(); prices.refresh()" />
+      <app-price-sources side #prices />
+    </app-columns>
+    <app-run-history #runs [sources]="sources" (deleted)="prices.reload()" />
+  `,
+  styleUrl: '../page.css',
+})
+export class Trezor {
+  protected readonly crumbs = importCrumbs;
+  protected readonly sources = [DataSource.Trezor, DataSource.AnyCoin, DataSource.Blockchain];
+}

@@ -1,10 +1,10 @@
 import { type Page, expect } from '@playwright/test';
 import { portuExport } from './portu-export';
 
-/** Creates a Portu account and uploads an export of one portfolio into it from the Data page. */
+/** Creates a Portu account and uploads an export of one portfolio into it from the Portu page. */
 export async function uploadNewAccount(page: Page, account: string, portfolio: string): Promise<void> {
-  await page.goto('/data');
-  await expect(page.getByRole('heading', { level: 1, name: 'Data' })).toBeVisible();
+  await page.goto('/import/portu');
+  await expect(page.getByRole('heading', { level: 1, name: 'Portu' })).toBeAttached();
 
   const upload = page.getByRole('region', { name: 'Nahrát soubor' });
   await upload.getByRole('button', { name: 'Nový účet' }).click();

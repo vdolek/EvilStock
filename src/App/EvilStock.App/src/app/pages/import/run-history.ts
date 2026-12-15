@@ -1,6 +1,7 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { ImportRunsService, listImportRunsResource } from '../../api/generated';
+import type { DataSource } from '../../api/generated/model';
 import { Alert } from '../../ui/alert/alert';
 import { Badge } from '../../ui/badge/badge';
 import { Button } from '../../ui/button/button';
@@ -8,35 +9,29 @@ import { Card } from '../../ui/card/card';
 import { DataList } from '../../ui/data-list/data-list';
 import { EmptyState } from '../../ui/empty-state/empty-state';
 import { formatCount, formatDateTime } from '../../ui/format';
-import { PageHeader } from '../../ui/page-header/page-header';
-import { AccountUpload } from './account-upload';
-import { EmployeeShares } from './employee-shares';
-import { PriceSources } from './price-sources';
 import { outcomeLabel, runNote, sourceLabel } from './run-labels';
-import { Trading212Download } from './trading212-download';
-import { WalletDownload } from './wallet-download';
 
+/** The latest runs of the page's sources; the latest upload of an account can be deleted after a confirmation. */
 @Component({
-  selector: 'app-data',
-  imports: [
-    AccountUpload,
-    Alert,
-    Badge,
-    Button,
-    Card,
-    DataList,
-    EmployeeShares,
-    EmptyState,
-    PageHeader,
-    PriceSources,
-    Trading212Download,
-    WalletDownload,
-  ],
-  templateUrl: './data.html',
-  styleUrl: './data.css',
+  selector: 'app-run-history',
+  imports: [Alert, Badge, Button, Card, DataList, EmptyState],
+  templateUrl: './run-history.html',
+  styleUrl: './run-history.css',
 })
-export class Data {
-  protected readonly runs = listImportRunsResource();
+export class RunHistory {
+  readonly sources = input.required<readonly DataSource[]>();
+
+  /** After a deleted run, as the assets may have changed. */
+  readonly deleted = output();
+
+  // The server lists the latest runs of all sources; paging per source is deferred.
+  private readonly allRuns = listImportRunsResource();
+  protected readonly runs = computed(() =>
+    this.allRuns.hasValue() ? this.allRuns.value().filter((run) => this.sources().includes(run.source)) : undefined,
+  );
+  protected readonly loading = this.allRuns.isLoading;
+  protected readonly loadFailed = computed(() => this.allRuns.error() !== undefined);
+
   /** The run whose delete waits for a confirmation. */
   protected readonly confirming = signal<string | undefined>(undefined);
   protected readonly deleting = signal(false);
@@ -50,12 +45,17 @@ export class Data {
   protected readonly formatCount = formatCount;
   protected readonly formatDateTime = formatDateTime;
 
+  reload(): void {
+    this.deleteFailed.set(false);
+    this.allRuns.reload();
+  }
+
   protected confirm(id: string): void {
     this.deleteFailed.set(false);
     this.confirming.set(id);
   }
 
-  protected async deleteRun(id: string, prices: PriceSources): Promise<void> {
+  protected async deleteRun(id: string): Promise<void> {
     this.deleting.set(true);
     try {
       await firstValueFrom(this.importRuns.deleteImportRun(id));
@@ -65,12 +65,7 @@ export class Data {
       this.deleting.set(false);
       if (this.confirming() === id) this.confirming.set(undefined);
     }
-    this.runs.reload();
-    prices.reload();
-  }
-
-  protected reloadRuns(): void {
-    this.deleteFailed.set(false);
-    this.runs.reload();
+    this.allRuns.reload();
+    this.deleted.emit();
   }
 }

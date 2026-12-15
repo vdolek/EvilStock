@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { signedInGuard, signedOutGuard } from './auth/auth.guards';
 import { Layout } from './shell/layout';
+import type { PageData } from './shell/navigation';
 
 export const routes: Routes = [
   {
@@ -17,17 +18,76 @@ export const routes: Routes = [
       {
         path: '',
         title: 'Přehled · EvilStock',
+        data: { wide: true } satisfies PageData,
         loadComponent: () => import('./pages/overview/overview').then((m) => m.Overview),
       },
       {
         path: 'data',
-        title: 'Data · EvilStock',
-        loadComponent: () => import('./pages/data/data').then((m) => m.Data),
+        redirectTo: 'import',
+      },
+      {
+        path: 'import',
+        title: 'Import · EvilStock',
+        loadComponent: () => import('./pages/import/import').then((m) => m.Import),
+      },
+      {
+        path: 'import/portu',
+        title: 'Portu · EvilStock',
+        data: { back: '/import', heading: 'Portu' } satisfies PageData,
+        loadComponent: () => import('./pages/import/portu').then((m) => m.Portu),
+      },
+      {
+        path: 'import/trading-212',
+        title: 'Trading 212 · EvilStock',
+        data: { back: '/import', heading: 'Trading 212' } satisfies PageData,
+        loadComponent: () => import('./pages/import/trading212').then((m) => m.Trading212),
+      },
+      {
+        path: 'import/revolut',
+        title: 'Revolut · EvilStock',
+        data: { back: '/import', heading: 'Revolut' } satisfies PageData,
+        loadComponent: () => import('./pages/import/revolut').then((m) => m.Revolut),
+      },
+      {
+        path: 'import/trezor',
+        title: 'Trezor · EvilStock',
+        data: { back: '/import', heading: 'Trezor' } satisfies PageData,
+        loadComponent: () => import('./pages/import/trezor').then((m) => m.Trezor),
+      },
+      {
+        path: 'import/employee-shares',
+        title: 'Zaměstnanecké akcie · EvilStock',
+        data: { back: '/import', heading: 'Zaměstnanecké akcie' } satisfies PageData,
+        loadComponent: () => import('./pages/import/shares').then((m) => m.Shares),
+      },
+      {
+        path: 'import/prices',
+        title: 'Ceny a kurzy · EvilStock',
+        data: { back: '/import', heading: 'Ceny a kurzy' } satisfies PageData,
+        loadComponent: () => import('./pages/import/prices').then((m) => m.Prices),
       },
       {
         path: 'settings',
         title: 'Nastavení · EvilStock',
         loadComponent: () => import('./pages/settings/settings').then((m) => m.Settings),
+      },
+      {
+        path: 'settings/tags',
+        title: 'Štítky · EvilStock',
+        data: { back: '/settings', heading: 'Štítky' } satisfies PageData,
+        loadComponent: () => import('./pages/settings/tag-settings').then((m) => m.TagSettings),
+      },
+      {
+        path: 'settings/wallet-addresses',
+        title: 'Adresy peněženky · EvilStock',
+        data: { back: '/settings', heading: 'Adresy peněženky' } satisfies PageData,
+        loadComponent: () => import('./pages/settings/address-settings').then((m) => m.AddressSettings),
+      },
+      {
+        path: 'settings/account',
+        title: 'Účet · EvilStock',
+        data: { back: '/settings', heading: 'Účet' } satisfies PageData,
+        loadComponent: () => import('./pages/settings/account').then((m) => m.Account),
       },
       {
         path: '**',

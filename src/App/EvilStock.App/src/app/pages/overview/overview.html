@@ -14,7 +14,7 @@
     <app-page-header heading="Přehled investic" />
     <app-card>
       <app-empty-state icon="layout-dashboard" text="Zatím tu nejsou žádné transakce. Nahrajte export z Portu.">
-        <a appButton variant="primary" icon="upload" routerLink="/data">Nahrát soubor</a>
+        <a appButton variant="primary" icon="upload" routerLink="/import/portu">Nahrát soubor</a>
       </app-empty-state>
     </app-card>
   } @else {
@@ -22,7 +22,7 @@
       heading="Přehled investic"
       [subtitle]="'Výběr: ' + selectionSummary() + ', ' + portfolioCount() + '.'"
     >
-      <a appButton icon="upload" routerLink="/data" [collapseOnMobile]="true" aria-label="Nahrát soubor">
+      <a appButton icon="upload" routerLink="/import" [collapseOnMobile]="true" aria-label="Nahrát soubor">
         <span class="collapsible">Nahrát soubor</span>
       </a>
       <button
@@ -83,7 +83,7 @@
             [checked]="treeChecked()"
             (checkedChange)="select($event)"
           />
-          <a class="edit-tags" appButton variant="ghost" icon="pencil" [small]="true" routerLink="/settings">
+          <a class="edit-tags" appButton variant="ghost" icon="pencil" [small]="true" routerLink="/settings/tags">
             Upravit štítky v Nastavení
           </a>
         } @else {
@@ -260,7 +260,7 @@
               <app-alert class="stale" tone="warning" iconName="clock">
                 <div class="warning-body">
                   <p>{{ line }}</p>
-                  <a appButton variant="ghost" icon="upload" [small]="true" routerLink="/data">Nahrát soubor</a>
+                  <a appButton variant="ghost" icon="upload" [small]="true" routerLink="/import">Nahrát soubor</a>
                 </div>
               </app-alert>
             }

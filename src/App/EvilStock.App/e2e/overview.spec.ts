@@ -46,7 +46,7 @@ test('a tag made in Settings groups its portfolio on the overview', async ({ pag
   await uploadNewAccount(page, `E2E ${id}`, portfolio);
   await expect(page.getByRole('region', { name: 'Výsledek nahrání' })).toBeVisible();
 
-  await page.goto('/settings');
+  await page.goto('/settings/tags');
   await page.getByRole('textbox', { name: /Nový štítek/ }).fill(tag);
   await page.getByRole('button', { name: 'Přidat štítek' }).click();
   await page.getByRole('button', { name: `Portfolia štítku ${tag}` }).click();

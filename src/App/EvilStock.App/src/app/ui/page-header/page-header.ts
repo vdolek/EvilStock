@@ -1,20 +1,54 @@
-import { Component, input } from '@angular/core';
+import { Component, computed, input } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { Icon } from '../icon/icon';
+import { IconName } from '../icon/icons';
 
-/** The page's `h1` with an optional subtitle; projected content is the page's actions. */
+/** A page above this one. */
+export interface Crumb {
+  label: string;
+  link: string;
+}
+
+/**
+ * The page's `h1` with an optional icon, subtitle and the pages above it; projected content is the page's actions.
+ * On mobile the top bar names a page with crumbs, so its title is left to screen readers.
+ */
 @Component({
   selector: 'app-page-header',
+  imports: [Icon, RouterLink],
   template: `
-    <div class="titles">
-      <h1>{{ heading() }}</h1>
-      @if (subtitle(); as subtitle) {
-        <p>{{ subtitle }}</p>
+    <div class="heading">
+      @if (crumbs().length > 0) {
+        <nav class="crumbs" aria-label="Drobečková navigace">
+          @for (crumb of crumbs(); track crumb.link) {
+            <a [routerLink]="crumb.link">{{ crumb.label }}</a>
+            <app-icon name="chevron-right" />
+          }
+          <span aria-current="page">{{ heading() }}</span>
+        </nav>
       }
+      <div class="title">
+        @if (icon(); as icon) {
+          <span class="mark"><app-icon [name]="icon" /></span>
+        }
+        <div class="titles">
+          <h1>{{ heading() }}</h1>
+          @if (subtitle(); as subtitle) {
+            <p>{{ subtitle }}</p>
+          }
+        </div>
+      </div>
     </div>
     <div class="actions"><ng-content /></div>
   `,
   styleUrl: './page-header.css',
+  host: { '[class.subpage]': 'subpage()' },
 })
 export class PageHeader {
   readonly heading = input.required<string>();
   readonly subtitle = input<string>();
+  readonly icon = input<IconName>();
+  readonly crumbs = input<readonly Crumb[]>([]);
+
+  protected readonly subpage = computed(() => this.crumbs().length > 0);
 }
