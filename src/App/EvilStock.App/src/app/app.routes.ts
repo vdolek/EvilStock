@@ -81,7 +81,7 @@ export const routes: Routes = [
         path: 'settings/tags',
         title: 'Štítky · EvilStock',
         data: { back: '/settings', heading: 'Štítky' } satisfies PageData,
-        loadComponent: () => import('./pages/settings/tag-settings').then((m) => m.TagSettings),
+        loadComponent: () => import('./pages/settings/tags').then((m) => m.Tags),
       },
       {
         path: 'settings/connections',

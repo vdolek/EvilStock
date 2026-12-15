@@ -43,13 +43,13 @@ test('a tag made in Settings groups its portfolio on the overview', async ({ pag
   await expect(page.getByRole('region', { name: 'Výsledek nahrání' })).toBeVisible();
 
   await page.goto('/settings/tags');
-  await page.getByRole('textbox', { name: /Nový štítek/ }).fill(tag);
-  await page.getByRole('button', { name: 'Přidat štítek' }).click();
-  await page.getByRole('button', { name: `Portfolia štítku ${tag}` }).click();
-  const portfolios = page.getByRole('group', { name: `Portfolia se štítkem ${tag}` });
-  await portfolios.getByRole('checkbox', { name: portfolio }).check();
-  await portfolios.getByRole('button', { name: 'Uložit' }).click();
-  await expect(page.getByText(`1 portfolio: ${portfolio}`)).toBeVisible();
+  await page.getByRole('button', { name: 'Nový štítek' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Nový štítek' });
+  await dialog.getByRole('textbox', { name: /Název/ }).fill(tag);
+  await dialog.getByRole('searchbox', { name: 'Hledat portfolio' }).fill(portfolio);
+  await dialog.getByRole('checkbox', { name: portfolio }).check();
+  await dialog.getByRole('button', { name: 'Uložit' }).click();
+  await expect(page.getByRole('row', { name: new RegExp(tag) })).toContainText(portfolio);
 
   await page.goto('/');
   const row = page.getByRole('table', { name: 'Štítky' }).getByRole('row', { name: new RegExp(tag) });

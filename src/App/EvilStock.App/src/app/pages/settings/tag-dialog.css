@@ -1,0 +1,45 @@
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.portfolios {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.portfolios-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-secondary);
+}
+
+.count {
+  font-size: var(--font-size-caption);
+  color: var(--color-text-muted);
+}
+
+.tree {
+  padding: var(--space-2);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-input);
+}
+
+.delete {
+  margin-right: auto;
+}
+
+@media (max-width: 40rem) {
+  .delete {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    margin-right: 0;
+  }
+}
