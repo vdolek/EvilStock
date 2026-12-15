@@ -1,15 +1,17 @@
-<label class="row all">
-  <input
-    type="checkbox"
-    [checked]="state(nodes()) === 'checked'"
-    [indeterminate]="state(nodes()) === 'mixed'"
-    (change)="toggle(nodes())"
-  />
-  {{ allLabel() }}
-</label>
+@if (allLabel(); as allLabel) {
+  <label class="row all">
+    <input
+      type="checkbox"
+      [checked]="state(nodes()) === 'checked'"
+      [indeterminate]="state(nodes()) === 'mixed'"
+      (change)="toggle(nodes())"
+    />
+    {{ allLabel }}
+  </label>
+}
 @for (row of rows(); track row.node.id) {
   <div [class]="'row depth-' + row.depth" [class.leaf]="!row.node.children">
-    @if (row.node.children; as children) {
+    @if (row.node.children) {
       <button
         type="button"
         class="fold"
@@ -28,7 +30,10 @@
         (change)="toggle([row.node])"
       />
       <app-icon class="kind" [name]="row.node.icon" />
-      <span class="label">{{ row.node.label }}</span>
+      <app-highlight class="label" [text]="row.node.label" [query]="query()" />
     </label>
+    @if (row.node.detail; as detail) {
+      <span class="detail numeric">{{ detail }}</span>
+    }
   </div>
 }

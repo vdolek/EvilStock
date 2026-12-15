@@ -4,11 +4,12 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { map } from 'rxjs';
 import { listAccountsResource, listTagsResource } from '../../api/generated';
 import type { GetInvestmentHistoryParams } from '../../api/generated/model';
+import { Platform } from '../../api/generated/model';
 import { CheckTreeNode, leafIds } from '../../ui/check-tree/check-tree';
 import { formatCount, plural } from '../../ui/format';
 import { Filter, Mode, filterParams, readFilter } from './filter';
 import { Period, firstDay, isDay, periodRange, pragueDay } from './period';
-import { selectionTree } from './selection-tree';
+import { platformNames, selectionTree } from './selection-tree';
 
 interface Zoom {
   readonly back: Pick<Filter, 'period' | 'from' | 'to'>;
@@ -35,8 +36,18 @@ export class Selection {
   readonly today = signal(pragueDay(new Date()));
 
   readonly accounts = listAccountsResource();
-  readonly tree = computed(() => selectionTree(this.accounts.hasValue() ? this.accounts.value() : []));
+  private readonly accountList = computed(() => (this.accounts.hasValue() ? this.accounts.value() : []));
+  readonly tree = computed(() => selectionTree(this.accountList()));
   readonly allIds = computed(() => leafIds(this.tree()));
+  /** The platform of each portfolio. */
+  readonly platforms = computed(
+    () =>
+      new Map(
+        this.accountList().flatMap((account) =>
+          account.portfolios.map((portfolio) => [portfolio.id, account.platform] as const),
+        ),
+      ),
+  );
   readonly checkedPortfolios = computed(() => checkedOf(this.allIds(), this.filter().portfolios));
 
   readonly tags = listTagsResource();
@@ -45,10 +56,22 @@ export class Selection {
     const tagged = new Set(this.tagList().flatMap((tag) => tag.portfolioIds));
     return this.allIds().filter((id) => !tagged.has(id));
   });
-  readonly tagNodes = computed<CheckTreeNode[]>(() => [
-    ...this.tagList().map((tag) => ({ id: tag.id, label: tag.name, icon: 'tag' as const })),
-    ...(this.untaggedIds().length > 0 ? [{ id: untaggedId, label: untaggedName, icon: 'tag-off' as const }] : []),
-  ]);
+  /** The tags with the number of their portfolios, and the portfolios without a tag when there is one. */
+  readonly tagNodes = computed<CheckTreeNode[]>(() => {
+    const known = new Set(this.allIds());
+    const untagged = this.untaggedIds().length;
+    return [
+      ...this.tagList().map((tag) => ({
+        id: tag.id,
+        label: tag.name,
+        icon: 'tag' as const,
+        detail: formatCount(tag.portfolioIds.filter((id) => known.has(id)).length),
+      })),
+      ...(untagged > 0
+        ? [{ id: untaggedId, label: untaggedName, icon: 'tag-off' as const, detail: formatCount(untagged) }]
+        : []),
+    ];
+  });
   readonly allTagIds = computed(() => leafIds(this.tagNodes()));
   readonly checkedTags = computed(() => checkedOf(this.allTagIds(), this.filter().tags));
   readonly hasTags = computed(() => this.tagList().length > 0);
@@ -57,16 +80,6 @@ export class Selection {
   readonly mode = computed<Mode>(() => (this.hasTags() ? (this.filter().mode ?? 'tags') : 'portfolios'));
   /** The checked tags or portfolios, by the mode. */
   readonly checked = computed(() => (this.mode() === 'tags' ? this.checkedTags() : this.checkedPortfolios()));
-  /** The portfolios the checked tags or portfolios select. */
-  private readonly selectedPortfolios = computed<ReadonlySet<string>>(() => {
-    if (this.mode() === 'portfolios') return this.checkedPortfolios();
-    const checked = this.checkedTags();
-    const known = new Set(this.allIds());
-    const tagged = this.tagList()
-      .filter((tag) => checked.has(tag.id))
-      .flatMap((tag) => tag.portfolioIds.filter((id) => known.has(id)));
-    return new Set([...tagged, ...(checked.has(untaggedId) ? this.untaggedIds() : [])]);
-  });
 
   readonly period = computed(() => this.filter().period);
   readonly to = computed(() => this.filter().to ?? this.today());
@@ -81,32 +94,69 @@ export class Selection {
     return from > to ? 'Den Od musí být nejpozději v den Do.' : undefined;
   });
 
-  /** The history query, once the selection is known and valid; the untagged portfolios need the accounts too. */
+  /**
+   * The history query, once there is a portfolio and the selection is known and valid; the untagged portfolios need the
+   * accounts too. Every portfolio checked asks for all of them without listing them; nothing checked asks for every
+   * tag, so that the table has a row for each.
+   */
   readonly params = computed<GetInvestmentHistoryParams | undefined>(() => {
-    const checked = this.checked();
     const accountsKnown = this.accounts.hasValue() || this.accounts.error() !== undefined;
     const tagsKnown = this.tags.hasValue() || this.tags.error() !== undefined;
-    if (checked.size === 0 || this.rangeError() || !accountsKnown || !tagsKnown) return undefined;
+    if (this.rangeError() || !accountsKnown || !tagsKnown || this.allIds().length === 0) return undefined;
     const range = periodRange(this.period(), this.to(), this.customFrom());
-    if (this.mode() === 'tags')
-      return { ...range, tagIds: [...checked].filter((id) => id !== untaggedId), untagged: checked.has(untaggedId) };
-    const all = checked.size === this.allIds().length;
-    return { ...range, ...(all ? {} : { portfolioIds: [...checked] }) };
+    const checked = this.checked();
+    if (this.mode() === 'portfolios') {
+      const narrowed = checked.size > 0 && checked.size < this.allIds().length;
+      return { ...range, ...(narrowed ? { portfolioIds: [...checked] } : {}) };
+    }
+    const tags = checked.size > 0 ? checked : new Set(this.allTagIds());
+    return { ...range, tagIds: [...tags].filter((id) => id !== untaggedId), untagged: tags.has(untaggedId) };
   });
 
-  readonly summary = computed(() => {
-    const byTags = this.mode() === 'tags';
-    const total = byTags ? this.allTagIds().length : this.allIds().length;
-    const count = this.checked().size;
-    const tagWord = byTags ? ` ${plural(total, 'štítku', 'štítků', 'štítků')}` : '';
-    if (count === total)
-      return byTags ? `vše, ${formatCount(total)} ${plural(total, 'štítek', 'štítky', 'štítků')}` : 'vše';
-    return count === 0 ? 'nic' : `${formatCount(count)} z ${formatCount(total)}${tagWord}`;
-  });
-  readonly portfolioCount = computed(() => {
-    const count = this.selectedPortfolios().size;
-    return `${formatCount(count)} ${plural(count, 'portfolio', 'portfolia', 'portfolií')}`;
-  });
+  /** The selection's summary on the page and in its button. */
+  readonly summary = computed(() => this.summaryOf(this.mode(), this.checked()));
+  readonly description = computed(() => this.describe(this.mode(), this.checked()));
+  readonly portfolioCount = computed(() => portfolioCount(this.selectedPortfolios(this.mode(), this.checked()).size));
+
+  /** The portfolios that `checked` selects in `mode`; nothing checked selects every portfolio. */
+  selectedPortfolios(mode: Mode, checked: ReadonlySet<string>): ReadonlySet<string> {
+    if (checked.size === 0) return new Set(this.allIds());
+    if (mode === 'portfolios') return checked;
+    const known = new Set(this.allIds());
+    const tagged = this.tagList()
+      .filter((tag) => checked.has(tag.id))
+      .flatMap((tag) => tag.portfolioIds.filter((id) => known.has(id)));
+    return new Set([...tagged, ...(checked.has(untaggedId) ? this.untaggedIds() : [])]);
+  }
+
+  /** "Vše", or how many tags or portfolios of all are checked. */
+  summaryOf(mode: Mode, checked: ReadonlySet<string>): string {
+    if (checked.size === 0) return 'Vše';
+    const total = (mode === 'tags' ? this.allTagIds() : this.allIds()).length;
+    const of =
+      mode === 'tags'
+        ? plural(total, 'štítku', 'štítků', 'štítků')
+        : plural(total, 'portfolia', 'portfolií', 'portfolií');
+    return `${formatCount(checked.size)} z ${formatCount(total)} ${of}`;
+  }
+
+  /** The summary with the number of the portfolios selected, or the platforms of the portfolios checked. */
+  describe(mode: Mode, checked: ReadonlySet<string>): string {
+    const end =
+      mode === 'portfolios' && checked.size > 0
+        ? this.platformNames(checked)
+        : portfolioCount(this.selectedPortfolios(mode, checked).size);
+    return `${this.summaryOf(mode, checked)} · ${end}`;
+  }
+
+  /** The names of the platforms that hold one of `portfolios`. */
+  platformNames(portfolios: ReadonlySet<string>): string {
+    const platforms = new Set([...portfolios].map((id) => this.platforms().get(id)));
+    return Object.values(Platform)
+      .filter((platform) => platforms.has(platform))
+      .map((platform) => platformNames[platform])
+      .join(', ');
+  }
 
   /** A "Ke dni" left out of the address follows today. */
   refreshToday(): void {
@@ -154,12 +204,12 @@ export class Selection {
     this.update({ to: to === this.today() ? undefined : to });
   }
 
-  /** Writes the mode and its checks; all checked or the default mode leaves them out of the address. */
+  /** Writes the mode and its checks; nothing checked or the default mode leaves them out of the address. */
   choose(mode: Mode, checked: ReadonlySet<string>): void {
-    const all = checked.size === (mode === 'tags' ? this.allTagIds() : this.allIds()).length;
+    const listed = checked.size > 0 ? checked : undefined;
     this.update({
-      mode: mode === 'portfolios' && (this.hasTags() || !all) ? mode : undefined,
-      ...(mode === 'tags' ? { tags: all ? undefined : checked } : { portfolios: all ? undefined : checked }),
+      mode: mode === 'portfolios' && (this.hasTags() || listed) ? mode : undefined,
+      ...(mode === 'tags' ? { tags: listed } : { portfolios: listed }),
     });
   }
 
@@ -175,7 +225,11 @@ export class Selection {
   }
 }
 
-/** The checked ones of `ids`: all without a list, else the listed ones that still exist. */
+/** The listed ones of `ids` that still exist. */
 function checkedOf(ids: readonly string[], listed: ReadonlySet<string> | undefined): ReadonlySet<string> {
-  return new Set(listed ? ids.filter((id) => listed.has(id)) : ids);
+  return new Set(listed ? ids.filter((id) => listed.has(id)) : []);
+}
+
+export function portfolioCount(count: number): string {
+  return `${formatCount(count)} ${plural(count, 'portfolio', 'portfolia', 'portfolií')}`;
 }

@@ -101,3 +101,7 @@
   color: var(--color-text-subtle);
   cursor: default;
 }
+
+.button.ghost:disabled {
+  background: transparent;
+}

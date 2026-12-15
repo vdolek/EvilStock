@@ -37,6 +37,7 @@
   --color-disabled: #2a2f4a;
   --color-segment-selected: #2a2f4a;
   --color-focus: #a99bff;
+  --color-mark: rgb(106 85 245 / 42%);
 
   --color-gain: #2fd08a;
   --color-gain-background: #0f2a20;
@@ -87,6 +88,7 @@
   --space-6: 1.5rem;
   --space-8: 2rem;
 
+  --radius-mark: 0.1875rem;
   --radius-small: 0.4375rem;
   --radius-control: 0.625rem;
   --radius-drop: 0.75rem;
@@ -95,6 +97,7 @@
   --border-width: 1px;
   --focus-width: 2px;
   --ring-width: 3px;
+  --mark-spread: 1.5px;
 
   --icon-size-small: 0.875rem;
   --icon-size: 1rem;
@@ -128,7 +131,14 @@
   --column-main: 35rem;
   --column-side: 21rem;
   --column-tree: 16rem;
+  --selection-width: 18rem;
+  --selection-min-height: 36rem;
+  --in-selection-row-height: 1.625rem;
+  --sheet-list-min-height: 15.5rem;
   --chart-height: 17rem;
+  --chart-min-width: 36rem;
+  --tiles-width: 26rem;
+  --tile-min-width: 11rem;
   --chart-height-mobile: 13rem;
   --chart-range-axis: 1.5rem;
   --sheet-height: 85dvh;

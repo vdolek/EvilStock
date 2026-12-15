@@ -4,19 +4,31 @@
   gap: var(--space-5);
 }
 
-.main {
+/* The mode switch and the period above the selection panel and the overview beside it. */
+.board {
+  display: grid;
+  grid-template-columns: var(--selection-width) minmax(0, 1fr);
+  grid-template-areas:
+    'mode period'
+    'panel side';
+  gap: var(--space-5);
+}
+
+.period {
+  grid-area: period;
+}
+
+.side {
+  grid-area: side;
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
   min-width: 0;
 }
 
-.range-error {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-size: var(--font-size-caption);
-  color: var(--color-loss);
+/* Where the selection panel is taller, the summary stretches to its height. */
+.body {
+  flex: 1;
 }
 
 .warnings {
@@ -26,14 +38,24 @@
 }
 
 .summary {
-  display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--space-4);
 }
 
+/* The tiles stand beside the chart where both fit, otherwise under it across the whole width. */
+.value {
+  flex: 999 1 var(--chart-min-width);
+  min-width: 0;
+}
+
+/* Two columns beside the chart, at most three under it. */
 .tiles {
+  flex: 1 1 var(--tiles-width);
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(max(var(--tile-min-width), (100% - 2 * var(--space-3)) / 3), 1fr));
+  grid-auto-rows: 1fr;
   gap: var(--space-3);
   --stat-tile-value-size: var(--font-size-card-title);
 }
@@ -70,8 +92,15 @@
 }
 
 @media (max-width: 40rem) {
-  .summary {
-    grid-template-columns: minmax(0, 1fr);
+  .board {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+
+  .tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: auto;
   }
 }
 
