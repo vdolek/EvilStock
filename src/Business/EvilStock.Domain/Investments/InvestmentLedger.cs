@@ -47,9 +47,9 @@ internal sealed class InvestmentLedger
     // The assets each portfolio books, in asset order.
     private readonly int[][] portfolioAssets;
 
-    // At the end of the day each portfolio was last valued, the value of each asset it held with a price and the
+    // At the end of the day each portfolio was last valued, the value of the assets it held with a price and the
     // assets it held without one, in asset order.
-    private readonly List<decimal>[] values;
+    private readonly decimal[] values;
 
     private readonly List<int>[] unpriced;
 
@@ -102,7 +102,7 @@ internal sealed class InvestmentLedger
         this.quantities = [.. this.portfolioIndex.Select(_ => new decimal[assets.Count])];
         this.costs = [.. this.portfolioIndex.Select(_ => new decimal[assets.Count])];
         this.portfolioAssets = this.PortfolioAssets();
-        this.values = [.. this.portfolioIndex.Select(static _ => new List<decimal>())];
+        this.values = new decimal[this.portfolioIndex.Count];
         this.unpriced = [.. this.portfolioIndex.Select(static _ => new List<int>())];
         this.valuedDays = new int[this.portfolioIndex.Count];
     }
@@ -132,15 +132,14 @@ internal sealed class InvestmentLedger
     /// </summary>
     public PortfolioValuation Valuation(int portfolio)
     {
-        var assetValues = this.values[portfolio];
         var assetsWithoutPrice = this.unpriced[portfolio];
 
         if (this.valuedDays[portfolio] == this.bookedDays)
-            return new PortfolioValuation(assetValues, assetsWithoutPrice);
+            return new PortfolioValuation(this.values[portfolio], assetsWithoutPrice);
 
         var quantity = this.quantities[portfolio];
+        decimal value = 0;
 
-        assetValues.Clear();
         assetsWithoutPrice.Clear();
 
         foreach (var asset in this.portfolioAssets[portfolio])
@@ -149,14 +148,15 @@ internal sealed class InvestmentLedger
                 continue;
 
             if (this.czkPrices[asset] is { } czkPrice)
-                assetValues.Add(quantity[asset] * czkPrice);
+                value += quantity[asset] * czkPrice;
             else
                 assetsWithoutPrice.Add(asset);
         }
 
+        this.values[portfolio] = value;
         this.valuedDays[portfolio] = this.bookedDays;
 
-        return new PortfolioValuation(assetValues, assetsWithoutPrice);
+        return new PortfolioValuation(value, assetsWithoutPrice);
     }
 
     public Guid AssetId(int asset)

@@ -213,10 +213,9 @@ internal sealed class SelectionTotals(InvestmentLedger ledger, IReadOnlySet<Guid
 
         foreach (var portfolio in this.portfolios)
         {
-            var (assetValues, withoutPrice) = ledger.Valuation(portfolio);
+            var (portfolioValue, withoutPrice) = ledger.Valuation(portfolio);
 
-            for (var asset = 0; asset < assetValues.Count; asset++)
-                total += assetValues[asset];
+            total += portfolioValue;
 
             if (withoutPrice.Count == 0)
                 continue;
