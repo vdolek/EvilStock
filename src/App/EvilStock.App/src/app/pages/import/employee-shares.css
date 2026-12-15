@@ -2,75 +2,30 @@
   display: block;
 }
 
-.fields,
-.new-account {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-
-.fields + .new-account,
-.new-account + .held,
-.fields + .held,
-.held + .fields,
-.new-account + .fields {
-  margin-top: var(--space-4);
-}
-
-.new-account {
-  padding: var(--space-4);
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-control);
-  background: var(--color-surface-raised);
-}
-
-.account {
-  display: flex;
-  gap: var(--space-2);
-}
-
-.account-select {
-  flex: 1;
-}
-
-.new-account-actions {
+.toolbar {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
 }
 
+.account-select {
+  flex: 1;
+  min-width: 0;
+}
+
+.loaded,
 .held {
   display: flex;
-}
-
-app-segmented {
-  align-self: flex-start;
-}
-
-.grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-4);
-  align-items: start;
+  margin-top: var(--space-4);
 }
 
 .unit {
   font-size: var(--font-size-label);
   color: var(--color-text-muted);
-  padding-right: var(--space-3);
 }
 
-.note {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
+.lead {
   margin: 0;
-  font-size: var(--font-size-caption);
-  color: var(--color-text-muted);
-}
-
-.submit {
-  align-self: flex-start;
 }
 
 .list-header {
@@ -97,7 +52,6 @@ app-segmented {
   color: var(--color-text-muted);
 }
 
-.list-header + app-alert,
 .list-header ~ app-empty-state,
 .list-header ~ .entries,
 .list-header ~ app-alert {
@@ -143,27 +97,9 @@ app-segmented {
   white-space: nowrap;
 }
 
-.confirm {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--space-2);
-}
-
-.question {
-  display: none;
-  font-size: var(--font-size-label);
-  color: var(--color-text-secondary);
-}
-
 @media (max-width: 40rem) {
-  .submit {
-    align-self: stretch;
-  }
-
-  .grid > :nth-child(-n + 2) {
-    grid-column: 1 / -1;
+  .account-select {
+    flex-basis: 100%;
   }
 
   .day {
@@ -197,13 +133,5 @@ app-segmented {
   .actions {
     order: 4;
     margin-left: auto;
-  }
-
-  .actions.confirming {
-    flex-basis: 100%;
-  }
-
-  .question {
-    display: inline;
   }
 }

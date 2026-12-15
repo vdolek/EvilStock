@@ -1,6 +1,14 @@
-<app-card heading="Výsledek nahrání">
+<app-dialog
+  [heading]="heading()"
+  [icon]="saved() ? 'circle-check' : 'ban'"
+  [danger]="!saved()"
+  [open]="true"
+  (openChange)="closed.emit()"
+>
   @if (saved(); as saved) {
-    <span cardActions class="finished numeric">{{ formatDateTime(saved.finished) }}</span>
+    <span dialogSubtitle
+      >{{ saved.account }} · <span class="numeric">{{ formatDateTime(saved.finished) }}</span></span
+    >
   }
   @if (rejected(); as reason) {
     <app-alert tone="error">
@@ -65,18 +73,6 @@
                   }
                 </ul>
               </div>
-              @if (transfers.otherAccount) {
-                <button
-                  appButton
-                  type="button"
-                  icon="upload"
-                  variant="ghost"
-                  [small]="true"
-                  (click)="uploadAnother.emit()"
-                >
-                  Nahrát druhý účet
-                </button>
-              }
             </app-alert>
           }
         </section>
@@ -113,4 +109,21 @@
       }
     </div>
   }
-</app-card>
+  @if (transfers()?.otherAccount && (transfers()?.unpaired?.length ?? 0) > 0) {
+    <button dialogActions appButton type="button" icon="upload" (click)="uploadAnother.emit()">
+      Nahrát druhý účet
+    </button>
+  } @else if ((transfers()?.unpaired?.length ?? 0) > 0) {
+    <a dialogActions appButton routerLink="/import/transfers" icon="arrows-exchange">Otevřít přesuny</a>
+  }
+  <button
+    dialogActions
+    appButton
+    type="button"
+    variant="primary"
+    [icon]="saved() ? 'check' : 'x'"
+    (click)="closed.emit()"
+  >
+    {{ saved() ? 'Hotovo' : 'Zavřít' }}
+  </button>
+</app-dialog>

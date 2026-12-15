@@ -1,0 +1,89 @@
+<app-dialog
+  icon="tag"
+  [heading]="existing() ? 'Upravit štítek' : 'Nový štítek'"
+  [open]="edit() !== undefined"
+  (openChange)="close($event)"
+  [busy]="form().submitting()"
+>
+  @if (edit() !== undefined) {
+    <form id="tag-form" class="fields" [formRoot]="form">
+      <app-field
+        for="tag-name"
+        label="Název"
+        hint="Nejvýš 50 znaků"
+        [required]="true"
+        [error]="form.name().touched() && form.name().invalid() ? form.name().errors()[0]?.message : undefined"
+      >
+        <app-input-frame icon="tag">
+          <input
+            id="tag-name"
+            type="text"
+            autocomplete="off"
+            placeholder="Např. Akcie"
+            [formField]="form.name"
+            [attr.aria-invalid]="form.name().touched() && form.name().invalid()"
+            aria-describedby="tag-name-message"
+          />
+        </app-input-frame>
+      </app-field>
+      <div class="portfolios" role="group" aria-labelledby="tag-portfolios-label">
+        <div class="portfolios-head">
+          <span id="tag-portfolios-label">Portfolia</span>
+          <span class="count numeric">{{ countText() }}</span>
+        </div>
+        @if (tree(); as tree) {
+          @if (tree.length === 0) {
+            <app-empty-state icon="folder" text="Zatím žádné portfolio. Nahrajte data v Importu." />
+          } @else {
+            <app-input-frame icon="search">
+              <input
+                type="search"
+                aria-label="Hledat portfolio"
+                placeholder="Hledat portfolio, účet nebo platformu"
+                [value]="query()"
+                (input)="search($event)"
+              />
+            </app-input-frame>
+            <div class="tree">
+              <app-check-tree allLabel="Všechna portfolia" [nodes]="shownTree()" [(checked)]="checked" />
+            </div>
+          }
+        } @else {
+          <app-spinner text="Načítám portfolia…" [block]="true" />
+        }
+      </div>
+      @if (failed()) {
+        <app-alert tone="error">Portfolia štítku se nepodařilo uložit. Zkuste to znovu.</app-alert>
+      }
+    </form>
+  }
+  @if (existing(); as tag) {
+    <button
+      dialogActions
+      appButton
+      class="delete"
+      type="button"
+      variant="ghost"
+      icon="trash"
+      [disabled]="form().submitting()"
+      (click)="askDelete(tag)"
+    >
+      Smazat štítek
+    </button>
+  }
+  <button dialogActions appButton type="button" icon="x" [disabled]="form().submitting()" (click)="edit.set(undefined)">
+    Zrušit
+  </button>
+  <button
+    dialogActions
+    appButton
+    type="submit"
+    form="tag-form"
+    variant="primary"
+    icon="device-floppy"
+    [busy]="form().submitting()"
+    [disabled]="form().submitting() || tree() === undefined"
+  >
+    Uložit
+  </button>
+</app-dialog>

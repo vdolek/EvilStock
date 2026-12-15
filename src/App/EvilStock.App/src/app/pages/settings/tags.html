@@ -1,55 +1,19 @@
-<app-card heading="Štítky" icon="tag" subtitle="Seskupují portfolia na Přehledu">
-  <form class="create" [formRoot]="createForm">
-    <app-field
-      for="tag-name"
-      label="Nový štítek"
-      [required]="true"
-      [error]="
-        createForm.name().touched() && createForm.name().invalid() ? createForm.name().errors()[0]?.message : undefined
-      "
-    >
-      <div class="create-row">
-        <app-input-frame class="create-input" icon="tag">
-          <input
-            id="tag-name"
-            type="text"
-            autocomplete="off"
-            placeholder="Např. Akcie"
-            [formField]="createForm.name"
-            [attr.aria-invalid]="createForm.name().touched() && createForm.name().invalid()"
-            [attr.aria-describedby]="
-              createForm.name().touched() && createForm.name().invalid() ? 'tag-name-message' : null
-            "
-          />
-        </app-input-frame>
-        <button
-          appButton
-          class="create-submit"
-          type="submit"
-          variant="primary"
-          icon="plus"
-          [busy]="createForm().submitting()"
-          [disabled]="createForm().submitting()"
-        >
-          Přidat štítek
-        </button>
-      </div>
-    </app-field>
-  </form>
+<app-page-header
+  heading="Štítky"
+  icon="tags"
+  subtitle="Seskupují portfolia na Přehledu. Portfolio může mít víc štítků i žádný."
+  [crumbs]="crumbs"
+>
+  <button appButton type="button" variant="primary" icon="plus" (click)="open('new')">Nový štítek</button>
+</app-page-header>
 
-  <div class="list-header">
-    <h3><app-icon name="list" />Štítky</h3>
-    @if (tags.hasValue()) {
-      <span class="count">{{ tagCount(tags.value().length) }}</span>
-    }
-  </div>
+@if (notice(); as notice) {
+  <app-alert tone="error">{{ notice }}</app-alert>
+}
 
-  @if (failure(); as failure) {
-    <app-alert tone="error">{{ failure }}</app-alert>
-  }
-
+<app-card [flush]="true">
   @if (tags.error() || accounts.error()) {
-    <app-alert tone="error">
+    <app-alert class="inset" tone="error">
       Štítky se nepodařilo načíst.
       <button
         appButton
@@ -63,175 +27,107 @@
       </button>
     </app-alert>
   } @else if (tags.hasValue() && tags.value().length === 0) {
-    <app-empty-state icon="tag" text="Zatím žádný štítek." />
+    <app-empty-state class="inset" icon="tag" text="Zatím žádný štítek." />
   } @else if (tags.hasValue()) {
-    <ul class="tags" aria-label="Štítky">
-      @for (tag of tags.value(); track tag.id) {
-        <li class="tag" [class.confirming]="isEditing(tag.id, 'delete')">
-          @if (isEditing(tag.id, 'rename')) {
-            <form class="rename" [formRoot]="renameForm">
-              <app-field
-                for="tag-rename"
-                [label]="'Nový název štítku ' + tag.name"
-                [error]="renameForm.name().invalid() ? renameForm.name().errors()[0]?.message : undefined"
-              >
-                <div class="rename-row">
-                  <app-input-frame class="rename-input" icon="tag">
-                    <input
-                      id="tag-rename"
-                      type="text"
-                      autocomplete="off"
-                      [formField]="renameForm.name"
-                      [attr.aria-invalid]="renameForm.name().invalid()"
-                      [attr.aria-describedby]="renameForm.name().invalid() ? 'tag-rename-message' : null"
-                    />
-                  </app-input-frame>
-                  <button
-                    appButton
-                    type="submit"
-                    variant="primary"
-                    icon="device-floppy"
-                    [small]="true"
-                    [busy]="renameForm().submitting()"
-                    [disabled]="renameForm().submitting()"
-                  >
-                    Uložit
-                  </button>
-                  <button
-                    appButton
-                    type="button"
-                    variant="ghost"
-                    icon="x"
-                    [small]="true"
-                    (click)="editing.set(undefined)"
-                  >
-                    Zrušit
-                  </button>
-                </div>
-              </app-field>
-            </form>
-          } @else {
-            <div class="row">
-              <div class="name">
-                <span class="title"><app-icon name="tag" />{{ tag.name }}</span>
-                <span class="portfolios">{{ portfolios(tag) }}</span>
-              </div>
-              @if (isEditing(tag.id, 'delete')) {
-                <span class="confirm">
-                  <span class="question">Smazat štítek? Portfolia zůstanou.</span>
-                  <button
-                    appButton
-                    type="button"
-                    variant="danger"
-                    icon="trash"
-                    [small]="true"
-                    [busy]="busy()"
-                    [disabled]="busy()"
-                    (click)="deleteTag()"
-                  >
-                    Smazat
-                  </button>
-                  <button
-                    appButton
-                    type="button"
-                    variant="ghost"
-                    icon="x"
-                    [small]="true"
-                    [disabled]="busy()"
-                    (click)="editing.set(undefined)"
-                  >
-                    Ponechat
-                  </button>
-                </span>
-              } @else {
-                <span class="actions">
-                  <button
-                    appButton
-                    type="button"
-                    icon="folder"
-                    [small]="true"
-                    [attr.aria-expanded]="isEditing(tag.id, 'portfolios')"
-                    [attr.aria-controls]="isEditing(tag.id, 'portfolios') ? 'tag-portfolios' : null"
-                    [attr.aria-label]="'Portfolia štítku ' + tag.name"
-                    (click)="togglePortfolios(tag)"
-                  >
-                    Portfolia
-                    <app-icon [name]="isEditing(tag.id, 'portfolios') ? 'chevron-up' : 'chevron-down'" />
-                  </button>
-                  <button
-                    appButton
-                    type="button"
-                    variant="ghost"
-                    icon="pencil"
-                    [small]="true"
-                    [iconOnly]="true"
-                    [attr.aria-label]="'Přejmenovat štítek ' + tag.name"
-                    (click)="startRename(tag)"
-                  ></button>
-                  <button
-                    appButton
-                    type="button"
-                    variant="ghost"
-                    icon="trash"
-                    [small]="true"
-                    [iconOnly]="true"
-                    [attr.aria-label]="'Smazat štítek ' + tag.name"
-                    (click)="confirmDelete(tag.id)"
-                  ></button>
+    <table appDataList aria-label="Štítky">
+      <thead>
+        <tr>
+          <th scope="col">Štítek</th>
+          <th scope="col" class="end">Portfolií</th>
+          <th scope="col">Portfolia</th>
+          <th scope="col" aria-label="Akce"></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (tag of tags.value(); track tag.id) {
+          <tr>
+            <th scope="row" class="name"><app-icon name="tag" />{{ tag.name }}</th>
+            <td class="end numeric" data-label="Portfolií:">{{ formatCount(tag.portfolioIds.length) }}</td>
+            <td class="names">
+              @if (tag.portfolioIds.length === 0) {
+                <span class="muted">Žádné portfolio</span>
+              } @else if (accounts.hasValue()) {
+                <span class="pills">
+                  @for (name of names(tag); track $index) {
+                    <span class="pill">{{ name }}</span>
+                  }
+                  @if (more(tag); as more) {
+                    <span class="more numeric">+{{ more }}</span>
+                  }
                 </span>
               }
-            </div>
-            @if (isEditing(tag.id, 'portfolios')) {
-              <div
-                id="tag-portfolios"
-                class="panel"
-                role="group"
-                [attr.aria-label]="'Portfolia se štítkem ' + tag.name"
+            </td>
+            <td class="end actions">
+              <button
+                appButton
+                type="button"
+                variant="ghost"
+                icon="pencil"
+                [small]="true"
+                [attr.aria-label]="'Upravit štítek ' + tag.name"
+                (click)="open(tag)"
               >
-                <p class="panel-heading">Portfolia se štítkem {{ tag.name }}</p>
-                @if (!accounts.hasValue()) {
-                  <app-spinner text="Načítám portfolia…" [block]="true" />
-                } @else if (tree().length === 0) {
-                  <app-empty-state icon="folder" text="Zatím žádné portfolio. Nahrajte data na stránce Data." />
-                } @else {
-                  <app-check-tree
-                    allLabel="Všechna portfolia"
-                    [nodes]="tree()"
-                    [checked]="checkedOf(tag.id)"
-                    (checkedChange)="check(tag.id, $event)"
-                  />
-                }
-                <div class="panel-actions">
-                  <button
-                    appButton
-                    type="button"
-                    variant="primary"
-                    icon="device-floppy"
-                    [small]="true"
-                    [busy]="busy()"
-                    [disabled]="busy() || !accounts.hasValue()"
-                    (click)="savePortfolios()"
-                  >
-                    Uložit
-                  </button>
-                  <button
-                    appButton
-                    type="button"
-                    variant="ghost"
-                    icon="x"
-                    [small]="true"
-                    (click)="editing.set(undefined)"
-                  >
-                    Zrušit
-                  </button>
-                </div>
-              </div>
-            }
-          }
-        </li>
+                Upravit
+              </button>
+              <button
+                appButton
+                type="button"
+                variant="ghost"
+                icon="trash"
+                [small]="true"
+                [iconOnly]="true"
+                [attr.aria-label]="'Smazat štítek ' + tag.name"
+                (click)="confirm(tag)"
+              ></button>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+    @if (untagged(); as untagged) {
+      @if (untagged.length > 0) {
+        <p class="untagged"><app-icon name="tag-off" />{{ untaggedText(untagged) }}</p>
       }
-    </ul>
+    }
   } @else {
-    <app-spinner class="loading" text="Načítám štítky…" />
+    <app-spinner class="inset" text="Načítám štítky…" [block]="true" />
   }
 </app-card>
+
+<app-tag-dialog
+  [(edit)]="editing"
+  [tree]="tree()"
+  (saved)="tags.reload()"
+  (deleteRequested)="confirm($event)"
+  (gone)="gone()"
+/>
+
+<app-dialog
+  icon="trash"
+  heading="Smazat štítek?"
+  [danger]="true"
+  [open]="confirming() !== undefined"
+  (openChange)="closeDelete($event)"
+  [busy]="deleting()"
+>
+  <span dialogSubtitle>{{ confirming()?.name }}</span>
+  <p class="lead">Štítek zmizí z filtru a tabulky Přehledu. Portfolia zůstanou.</p>
+  @if (deleteFailed()) {
+    <app-alert tone="error">Štítek se nepodařilo smazat. Zkuste to znovu.</app-alert>
+  }
+  <button dialogActions appButton type="button" icon="x" [disabled]="deleting()" (click)="confirming.set(undefined)">
+    Zrušit
+  </button>
+  <button
+    dialogActions
+    appButton
+    type="button"
+    variant="danger"
+    icon="trash"
+    [busy]="deleting()"
+    [disabled]="deleting()"
+    (click)="deleteTag(confirming()!)"
+  >
+    Smazat štítek
+  </button>
+</app-dialog>

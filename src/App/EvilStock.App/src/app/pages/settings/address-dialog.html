@@ -1,0 +1,74 @@
+<app-dialog
+  icon="wallet"
+  heading="Přidat adresu"
+  [open]="open()"
+  (openChange)="close($event)"
+  [busy]="form().submitting()"
+>
+  <span dialogSubtitle>{{ accountName() }}</span>
+  @if (open()) {
+    <form id="address-form" class="fields" [formRoot]="form">
+      <app-field for="wallet-network" label="Síť" [required]="true">
+        <app-select icon="world">
+          <select id="wallet-network" [formField]="form.network">
+            @for (network of networks; track network) {
+              <option [value]="network">{{ networkTexts[network].name }}</option>
+            }
+          </select>
+        </app-select>
+      </app-field>
+
+      <app-field
+        for="wallet-address"
+        [label]="bitcoin() ? 'Veřejný klíč účtu' : 'Adresa'"
+        [required]="true"
+        [error]="form.address().touched() && form.address().invalid() ? form.address().errors()[0]?.message : undefined"
+      >
+        <app-input-frame [icon]="bitcoin() ? 'key' : 'hash'">
+          <input
+            id="wallet-address"
+            class="mono"
+            type="text"
+            autocomplete="off"
+            spellcheck="false"
+            [placeholder]="networkTexts[form.network().value()].placeholder"
+            [formField]="form.address"
+            [attr.aria-invalid]="form.address().touched() && form.address().invalid()"
+            [attr.aria-describedby]="
+              form.address().touched() && form.address().invalid() ? 'wallet-address-message' : 'wallet-address-note'
+            "
+          />
+        </app-input-frame>
+      </app-field>
+
+      <p id="wallet-address-note" class="note">
+        <app-icon name="shield-lock" />
+        @if (bitcoin()) {
+          V Trezor Suite je v detailech účtu jako Veřejný klíč (XPUB). Aplikace z něj odvodí adresy účtu a nikam ho
+          neposílá.
+        } @else {
+          Stačí veřejná adresa. Soukromý klíč ani seed nikam nezadávejte.
+        }
+      </p>
+
+      @if (failed()) {
+        <app-alert tone="error">Adresu se nepodařilo přidat. Zkuste to znovu.</app-alert>
+      }
+    </form>
+  }
+  <button dialogActions appButton type="button" icon="x" [disabled]="form().submitting()" (click)="open.set(false)">
+    Zrušit
+  </button>
+  <button
+    dialogActions
+    appButton
+    type="submit"
+    form="address-form"
+    variant="primary"
+    icon="plus"
+    [busy]="form().submitting()"
+    [disabled]="form().submitting()"
+  >
+    Přidat adresu
+  </button>
+</app-dialog>

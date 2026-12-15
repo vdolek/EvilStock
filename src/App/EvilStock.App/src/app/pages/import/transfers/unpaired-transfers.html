@@ -110,7 +110,7 @@
   }
 </app-card>
 
-<app-dialog heading="Je to výměna" icon="arrows-exchange" [(open)]="dialogOpen">
+<app-dialog heading="Je to výměna" icon="arrows-exchange" [(open)]="dialogOpen" [busy]="decision.busy()">
   <span dialogSubtitle>
     @if (exchanging(); as transfer) {
       Odchod <span appPrivate>{{ formatAmount(transfer.quantity, transfer.symbol) }}</span> · {{ transfer.portfolio }} ·

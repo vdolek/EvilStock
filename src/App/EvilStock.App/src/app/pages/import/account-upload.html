@@ -5,7 +5,7 @@
         label="Zdroj"
         [options]="options()"
         [value]="source()"
-        [disabled]="form().submitting() || accountForm().submitting()"
+        [disabled]="form().submitting()"
         (valueChange)="chooseSource($event)"
       />
     }
@@ -43,9 +43,8 @@
           icon="plus"
           aria-label="Nový účet"
           [collapseOnMobile]="true"
-          [attr.aria-expanded]="addingAccount()"
-          aria-controls="new-account"
-          (click)="addingAccount.set(!addingAccount())"
+          aria-haspopup="dialog"
+          (click)="addingAccount.set(true)"
         >
           <span class="collapsible">Nový účet</span>
         </button>
@@ -61,50 +60,6 @@
       </app-alert>
     }
   </div>
-
-  @if (addingAccount()) {
-    <form id="new-account" class="new-account" [formRoot]="accountForm">
-      <app-field
-        for="account-name"
-        [label]="'Název nového účtu ' + platformName()"
-        [required]="true"
-        [error]="
-          accountForm.name().touched() && accountForm.name().invalid()
-            ? accountForm.name().errors()[0]?.message
-            : undefined
-        "
-      >
-        <app-input-frame icon="wallet">
-          <input
-            id="account-name"
-            type="text"
-            autocomplete="off"
-            [formField]="accountForm.name"
-            [attr.aria-invalid]="accountForm.name().touched() && accountForm.name().invalid()"
-            [attr.aria-describedby]="
-              accountForm.name().touched() && accountForm.name().invalid() ? 'account-name-message' : null
-            "
-          />
-        </app-input-frame>
-      </app-field>
-      <div class="new-account-actions">
-        <button
-          appButton
-          type="submit"
-          variant="primary"
-          icon="plus"
-          [small]="true"
-          [busy]="accountForm().submitting()"
-          [disabled]="accountForm().submitting()"
-        >
-          Založit účet
-        </button>
-        <button appButton type="button" variant="ghost" icon="x" [small]="true" (click)="addingAccount.set(false)">
-          Zrušit
-        </button>
-      </div>
-    </form>
-  }
 
   <form class="fields" [formRoot]="form">
     <app-field for="upload-file" [label]="maxFiles() > 1 ? 'Soubory' : 'Soubor'" [required]="true">
@@ -137,5 +92,12 @@
 </app-card>
 
 @if (upload(); as upload) {
-  <app-upload-result [upload]="upload" (uploadAnother)="uploadAnother()" />
+  <app-upload-result [upload]="upload" (uploadAnother)="uploadAnother()" (closed)="closeResult()" />
 }
+
+<app-new-account-dialog
+  [platform]="text().platform"
+  [platformName]="platformName()"
+  [(open)]="addingAccount"
+  (created)="accountCreated($event)"
+/>

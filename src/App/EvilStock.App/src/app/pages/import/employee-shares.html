@@ -1,98 +1,46 @@
 <app-card heading="Zaměstnanecké akcie" icon="briefcase" subtitle="Ruční zápis přidělení a prodejů akcií">
-  <div class="fields">
-    <app-field
-      for="shares-account"
-      label="Účet"
-      [required]="true"
-      [error]="
-        form.accountId().touched() && form.accountId().invalid() ? form.accountId().errors()[0]?.message : undefined
-      "
+  <div class="toolbar">
+    <app-select class="account-select" icon="wallet">
+      <select aria-label="Účet" [disabled]="ibiAccounts().length === 0" (change)="choose($event)">
+        @if (ibiAccounts().length === 0) {
+          <option value="">Nejdřív založte účet</option>
+        }
+        @for (item of ibiAccounts(); track item.id) {
+          <option [value]="item.id" [selected]="item.id === account()?.id">{{ accountLabel(item) }}</option>
+        }
+      </select>
+    </app-select>
+    <button
+      appButton
+      type="button"
+      icon="plus"
+      aria-label="Nový účet IBI"
+      aria-haspopup="dialog"
+      [collapseOnMobile]="true"
+      (click)="addingAccount.set(true)"
     >
-      <div class="account">
-        <app-select class="account-select" icon="wallet">
-          <select
-            id="shares-account"
-            [formField]="form.accountId"
-            [attr.aria-invalid]="form.accountId().touched() && form.accountId().invalid()"
-            [attr.aria-describedby]="
-              form.accountId().touched() && form.accountId().invalid() ? 'shares-account-message' : null
-            "
-          >
-            @if (ibiAccounts().length === 0) {
-              <option value="">Nejdřív založte účet</option>
-            }
-            @for (account of ibiAccounts(); track account.id) {
-              <option [value]="account.id">{{ accountLabel(account) }}</option>
-            }
-          </select>
-        </app-select>
-        <button
-          appButton
-          type="button"
-          icon="plus"
-          aria-label="Nový účet IBI"
-          [collapseOnMobile]="true"
-          [attr.aria-expanded]="addingAccount()"
-          aria-controls="new-ibi-account"
-          (click)="addingAccount.set(!addingAccount())"
-        >
-          <span class="collapsible">Nový účet</span>
-        </button>
-      </div>
-    </app-field>
-
-    @if (accounts.error()) {
-      <app-alert tone="error">
-        Účty se nepodařilo načíst.
-        <button appButton type="button" icon="refresh" variant="ghost" [small]="true" (click)="accounts.reload()">
-          Zkusit znovu
-        </button>
-      </app-alert>
-    }
+      <span class="collapsible">Nový účet</span>
+    </button>
+    <button
+      appButton
+      type="button"
+      variant="primary"
+      icon="plus"
+      aria-haspopup="dialog"
+      [disabled]="account() === undefined || accounts.isLoading()"
+      (click)="entering.set(true)"
+    >
+      Nový zápis
+    </button>
   </div>
 
-  @if (addingAccount()) {
-    <form id="new-ibi-account" class="new-account" [formRoot]="accountForm">
-      <app-field
-        for="ibi-account-name"
-        label="Název nového účtu IBI"
-        [required]="true"
-        [error]="
-          accountForm.name().touched() && accountForm.name().invalid()
-            ? accountForm.name().errors()[0]?.message
-            : undefined
-        "
-      >
-        <app-input-frame icon="wallet">
-          <input
-            id="ibi-account-name"
-            type="text"
-            autocomplete="off"
-            [formField]="accountForm.name"
-            [attr.aria-invalid]="accountForm.name().touched() && accountForm.name().invalid()"
-            [attr.aria-describedby]="
-              accountForm.name().touched() && accountForm.name().invalid() ? 'ibi-account-name-message' : null
-            "
-          />
-        </app-input-frame>
-      </app-field>
-      <div class="new-account-actions">
-        <button
-          appButton
-          type="submit"
-          variant="primary"
-          icon="plus"
-          [small]="true"
-          [busy]="accountForm().submitting()"
-          [disabled]="accountForm().submitting()"
-        >
-          Založit účet
-        </button>
-        <button appButton type="button" variant="ghost" icon="x" [small]="true" (click)="addingAccount.set(false)">
-          Zrušit
-        </button>
-      </div>
-    </form>
+  @if (accounts.error()) {
+    <app-alert class="loaded" tone="error">
+      Účty se nepodařilo načíst.
+      <button appButton type="button" icon="refresh" variant="ghost" [small]="true" (click)="accounts.reload()">
+        Zkusit znovu
+      </button>
+    </app-alert>
   }
 
   @if (entries.hasValue() && entries.value(); as shares) {
@@ -106,144 +54,12 @@
     />
   }
 
-  <form class="fields" [formRoot]="form">
-    <app-segmented
-      label="Zápis"
-      [options]="kinds"
-      [value]="kind()"
-      [disabled]="form().submitting()"
-      (valueChange)="chooseKind($event)"
-    />
-
-    <div class="grid">
-      <app-field
-        for="shares-day"
-        label="Den"
-        [required]="true"
-        [error]="form.day().touched() && form.day().invalid() ? form.day().errors()[0]?.message : undefined"
-      >
-        <app-date-input
-          inputId="shares-day"
-          label="Den"
-          [min]="firstDay"
-          [max]="today()"
-          [value]="form.day().value()"
-          [invalid]="form.day().touched() && form.day().invalid()"
-          [describedBy]="form.day().touched() && form.day().invalid() ? 'shares-day-message' : undefined"
-          (valueChange)="chooseDay($event)"
-        />
-      </app-field>
-
-      <app-field
-        for="shares-quantity"
-        label="Počet kusů"
-        [required]="true"
-        [error]="
-          form.quantity().touched() && form.quantity().invalid() ? form.quantity().errors()[0]?.message : undefined
-        "
-      >
-        <app-input-frame icon="hash">
-          <input
-            id="shares-quantity"
-            class="numeric"
-            type="text"
-            inputmode="numeric"
-            autocomplete="off"
-            placeholder="0"
-            [formField]="form.quantity"
-            [attr.aria-invalid]="form.quantity().touched() && form.quantity().invalid()"
-            [attr.aria-describedby]="
-              form.quantity().touched() && form.quantity().invalid() ? 'shares-quantity-message' : null
-            "
-          />
-          <span inputEnd class="unit">ks</span>
-        </app-input-frame>
-      </app-field>
-
-      @if (sale()) {
-        <app-field
-          for="shares-price"
-          label="Cena za kus"
-          [required]="true"
-          [error]="form.price().touched() && form.price().invalid() ? form.price().errors()[0]?.message : undefined"
-        >
-          <app-input-frame icon="coins">
-            <input
-              id="shares-price"
-              class="numeric"
-              type="text"
-              inputmode="decimal"
-              autocomplete="off"
-              placeholder="0,00"
-              [formField]="form.price"
-              [attr.aria-invalid]="form.price().touched() && form.price().invalid()"
-              [attr.aria-describedby]="form.price().touched() && form.price().invalid() ? 'shares-price-message' : null"
-            />
-            <span inputEnd class="unit">USD</span>
-          </app-input-frame>
-        </app-field>
-
-        <app-field
-          for="shares-fee"
-          label="Poplatek (nepovinný)"
-          [error]="form.fee().touched() && form.fee().invalid() ? form.fee().errors()[0]?.message : undefined"
-        >
-          <app-input-frame icon="coins">
-            <input
-              id="shares-fee"
-              class="numeric"
-              type="text"
-              inputmode="decimal"
-              autocomplete="off"
-              placeholder="0,00"
-              [formField]="form.fee"
-              [attr.aria-invalid]="form.fee().touched() && form.fee().invalid()"
-              [attr.aria-describedby]="form.fee().touched() && form.fee().invalid() ? 'shares-fee-message' : null"
-            />
-            <span inputEnd class="unit">USD</span>
-          </app-input-frame>
-        </app-field>
-      }
-    </div>
-
-    <p class="note">
-      <app-icon name="info-circle" />
-      {{ sale() ? 'Prodej je zároveň výběr čistého výnosu z účtu.' : 'Přidělení je vklad akcií v ceně toho dne.' }}
-    </p>
-
-    @if (refused(); as refusal) {
-      <app-alert tone="error">
-        <strong>{{ refusal.title }}</strong>
-        {{ refusal.reason }}
-      </app-alert>
-    }
-
-    <button
-      appButton
-      class="submit"
-      type="submit"
-      variant="primary"
-      icon="plus"
-      [busy]="form().submitting()"
-      [disabled]="form().submitting()"
-    >
-      {{ sale() ? 'Zapsat prodej' : 'Zapsat přidělení' }}
-    </button>
-  </form>
-
   <div class="list-header">
     <h3><app-icon name="list" />Zápisy</h3>
     @if (entries.hasValue() && entries.value(); as shares) {
       <span class="count">{{ entryCount(shares.entries.length) }}</span>
     }
   </div>
-
-  @if (deleteRefused(); as reason) {
-    <app-alert tone="error">
-      <strong>Zápis nejde smazat.</strong>
-      {{ reason }}
-    </app-alert>
-  }
 
   @if (entries.error()) {
     <app-alert tone="error">
@@ -292,47 +108,17 @@
                     <span class="unit">poplatek </span><span appPrivate>{{ dollars(entry.fee) }}</span>
                   }
                 </td>
-                <td class="actions" [class.confirming]="confirming() === entry.id">
-                  @if (confirming() === entry.id) {
-                    <span class="confirm">
-                      <span class="question">Smazat zápis?</span>
-                      <button
-                        appButton
-                        type="button"
-                        variant="danger"
-                        icon="trash"
-                        [small]="true"
-                        [busy]="deleting()"
-                        [disabled]="deleting()"
-                        (click)="deleteEntry(entry.id)"
-                      >
-                        Smazat
-                      </button>
-                      <button
-                        appButton
-                        type="button"
-                        variant="ghost"
-                        icon="x"
-                        [small]="true"
-                        [iconOnly]="true"
-                        aria-label="Zrušit"
-                        [disabled]="deleting()"
-                        (click)="confirming.set(undefined)"
-                      ></button>
-                    </span>
-                  } @else {
-                    <button
-                      appButton
-                      type="button"
-                      variant="ghost"
-                      icon="trash"
-                      [small]="true"
-                      [iconOnly]="true"
-                      [attr.aria-label]="'Smazat zápis z ' + formatDay(entry.day)"
-                      [disabled]="deleting()"
-                      (click)="confirm(entry.id)"
-                    ></button>
-                  }
+                <td class="actions">
+                  <button
+                    appButton
+                    type="button"
+                    variant="ghost"
+                    icon="trash"
+                    [small]="true"
+                    [iconOnly]="true"
+                    [attr.aria-label]="'Smazat zápis z ' + formatDay(entry.day)"
+                    (click)="confirm(entry)"
+                  ></button>
                 </td>
               </tr>
             }
@@ -342,3 +128,55 @@
     }
   }
 </app-card>
+
+<app-new-account-dialog
+  placeholder="Např. Zaměstnavatel"
+  platformName="IBI"
+  [platform]="ibi"
+  [(open)]="addingAccount"
+  (created)="accountCreated($event)"
+/>
+
+@if (account(); as account) {
+  <app-share-entry-dialog
+    [accountId]="account.id"
+    [accountName]="accountLabel(account)"
+    [held]="entries.hasValue() ? entries.value()?.held : undefined"
+    [(open)]="entering"
+    (changed)="entered($event)"
+  />
+
+  <app-dialog
+    icon="trash"
+    heading="Smazat zápis?"
+    [danger]="true"
+    [open]="confirming() !== undefined"
+    (openChange)="closeDelete($event)"
+    [busy]="deleting()"
+  >
+    @if (confirming(); as entry) {
+      <p class="lead">
+        Zápis {{ kindName(entry) }} <span appPrivate>{{ formatCount(entry.quantity) }} ks</span> z
+        {{ formatDay(entry.day) }} se odebere z evidence. Počet kusů v držení se přepočítá.
+      </p>
+    }
+    @if (deleteRefused(); as reason) {
+      <app-alert tone="error"><strong>Zápis nejde smazat.</strong> {{ reason }}</app-alert>
+    }
+    <button dialogActions appButton type="button" icon="x" [disabled]="deleting()" (click)="confirming.set(undefined)">
+      Zrušit
+    </button>
+    <button
+      dialogActions
+      appButton
+      type="button"
+      variant="danger"
+      icon="trash"
+      [busy]="deleting()"
+      [disabled]="deleting()"
+      (click)="deleteEntry(account.id, confirming()!)"
+    >
+      Smazat zápis
+    </button>
+  </app-dialog>
+}

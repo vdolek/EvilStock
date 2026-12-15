@@ -7,7 +7,7 @@ test('an uploaded export of a new account shows its result and its row in the ru
 
   await uploadNewAccount(page, account, `Portfolio ${id}`);
 
-  const result = page.getByRole('region', { name: 'Výsledek nahrání' });
+  const result = page.getByRole('dialog', { name: 'Import je hotový' });
   await expect(result.getByText(`Data účtu Portu · ${account} jsou k`)).toBeVisible();
 
   const runs = page.getByRole('table', { name: 'Historie běhů' });

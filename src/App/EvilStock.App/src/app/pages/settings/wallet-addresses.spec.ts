@@ -36,9 +36,17 @@ async function setup(accounts: AccountItem[] = [], addresses: WalletAddressItem[
 
 async function addAddress(network: string, address: string) {
   const user = userEvent.setup();
-  await user.selectOptions(screen.getByLabelText(/^Síť/), network);
-  await user.type(screen.getByLabelText(/^Adresa/), address);
-  await user.click(screen.getByRole('button', { name: 'Přidat adresu' }));
+  if (screen.queryByRole('dialog', { name: 'Přidat adresu' }) === null) {
+    const open = screen.getByRole('button', { name: 'Přidat adresu' });
+    await waitFor(() => {
+      expect(open).toHaveProperty('disabled', false);
+    });
+    await user.click(open);
+  }
+  const dialog = screen.getByRole('dialog', { name: 'Přidat adresu' });
+  await user.selectOptions(within(dialog).getByLabelText(/^Síť/), network);
+  await user.type(within(dialog).getByLabelText(/^Adresa/), address);
+  await user.click(within(dialog).getByRole('button', { name: 'Přidat adresu' }));
 }
 
 describe('WalletAddresses', () => {
@@ -50,7 +58,7 @@ describe('WalletAddresses', () => {
   it('asks for a Trezor account while there is none', async () => {
     await setup();
 
-    expect(await screen.findByLabelText(/^Název nového účtu Trezor/)).toBeTruthy();
+    expect(await screen.findByText('Adresy patří k účtu Trezor. Nejdřív ho založte.')).toBeTruthy();
     expect(screen.getByText('Zatím žádná adresa.')).toBeTruthy();
   });
 
@@ -93,7 +101,8 @@ describe('WalletAddresses', () => {
     const user = userEvent.setup();
 
     await user.click(await screen.findByRole('button', { name: 'Smazat adresu Ethereum 0x11111111…111111' }));
-    await user.click(screen.getByRole('button', { name: 'Smazat' }));
+    const dialog = screen.getByRole('dialog', { name: 'Smazat adresu?' });
+    await user.click(within(dialog).getByRole('button', { name: 'Smazat adresu' }));
     (await waitFor(() => controller.expectOne({ method: 'DELETE', url: `${addressesUrl}/${ethereum.id}` }))).flush(
       null,
       {
@@ -112,7 +121,7 @@ describe('WalletAddresses', () => {
     const created: AccountItem = { ...trezor, id: '0193a000-0000-7000-8000-000000000005', name: 'Druhý' };
 
     await user.click(screen.getByRole('button', { name: 'Nový účet Trezor' }));
-    await user.type(screen.getByLabelText(/^Název nového účtu Trezor/), 'Druhý');
+    await user.type(screen.getByLabelText(/^Název účtu/), 'Druhý');
     await user.click(screen.getByRole('button', { name: 'Založit účet' }));
     const request = await waitFor(() => controller.expectOne({ method: 'POST', url: '/api/accounts' }));
     request.flush(created, { status: 201, statusText: 'Created' });
@@ -141,6 +150,7 @@ describe('WalletAddresses', () => {
       await waitFor(() => controller.expectOne({ method: 'GET', url: `/api/accounts/${other.id}/wallet-addresses` }))
     ).flush([]);
 
+    expect(await screen.findByText('Účet už neexistuje.')).toBeTruthy();
     await waitFor(() => {
       expect(screen.getByLabelText<HTMLSelectElement>(/^Účet/).value).toBe(other.id);
     });

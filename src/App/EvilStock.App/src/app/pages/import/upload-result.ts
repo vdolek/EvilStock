@@ -1,9 +1,10 @@
 import { Component, computed, input, output } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import type { UnpairedTransferItem } from '../../api/generated/model';
 import { TransactionKind } from '../../api/generated/model';
 import { Alert } from '../../ui/alert/alert';
 import { Button } from '../../ui/button/button';
-import { Card } from '../../ui/card/card';
+import { Dialog } from '../../ui/dialog/dialog';
 import { Icon } from '../../ui/icon/icon';
 import { formatCount, formatDate, formatDateTime, formatDay, plural } from '../../ui/format';
 import { StatTile } from '../../ui/stat-tile/stat-tile';
@@ -26,13 +27,14 @@ interface Transfers {
 
 @Component({
   selector: 'app-upload-result',
-  imports: [Alert, Button, Card, Icon, StatTile],
+  imports: [Alert, Button, Dialog, Icon, RouterLink, StatTile],
   templateUrl: './upload-result.html',
   styleUrl: './upload-result.css',
 })
 export class UploadResult {
   readonly upload = input.required<Upload>();
   readonly uploadAnother = output();
+  readonly closed = output();
 
   protected readonly saved = computed(() => {
     const upload = this.upload();
@@ -43,6 +45,8 @@ export class UploadResult {
     const upload = this.upload();
     return upload.kind === 'rejected' ? upload.reason : undefined;
   });
+
+  protected readonly heading = computed(() => (this.saved() ? 'Import je hotový' : 'Soubor se nenahrál'));
 
   /** An AnyCoin upload names no data day. */
   protected readonly dataDay = computed(() => this.saved()?.source !== 'AnyCoin');

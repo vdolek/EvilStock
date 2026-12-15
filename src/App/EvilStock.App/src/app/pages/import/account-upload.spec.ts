@@ -55,7 +55,7 @@ describe('AccountUpload', () => {
     const upload = await respond('POST', `/api/accounts/${classic.id}/portu-imports`, imported, 201);
 
     expect((upload.request.body as FormData).get('file')).toBeInstanceOf(File);
-    const result = await screen.findByRole('region', { name: 'Výsledek nahrání' });
+    const result = await screen.findByRole('dialog');
     expect(within(result).getByText(/Data účtu Portu · Klasický jsou k/)).toBeTruthy();
     expect(within(result).getByText('3 přesuny spárovány', { exact: false })).toBeTruthy();
     expect(within(result).getByText('14. 3. 2025: převod CZK z Akciové do DIP')).toBeTruthy();
@@ -74,7 +74,7 @@ describe('AccountUpload', () => {
     await userEvent.setup().click(screen.getByRole('button', { name: 'Nahrát' }));
     await respond('POST', `/api/accounts/${crypto.id}/revolut-imports`, revolutImported, 201);
 
-    const result = await screen.findByRole('region', { name: 'Výsledek nahrání' });
+    const result = await screen.findByRole('dialog');
     expect(within(result).getByText(/Data účtu Revolut · Krypto jsou k/)).toBeTruthy();
     expect(within(result).getByText('Nové řádky')).toBeTruthy();
     expect(within(result).getByText(/Mince XYZ nemá zdroj ceny/)).toBeTruthy();
@@ -102,7 +102,7 @@ describe('AccountUpload', () => {
 
     const sent = (upload.request.body as FormData).getAll('files').map((file) => (file as File).name);
     expect(sent).toEqual(['bitcoin.csv', 'solana.csv']);
-    const result = await screen.findByRole('region', { name: 'Výsledek nahrání' });
+    const result = await screen.findByRole('dialog');
     expect(within(result).getByText('Soubory uloženy.')).toBeTruthy();
     expect(within(result).getByText(/Data účtu Trezor · Peněženka jsou k/)).toBeTruthy();
     expect(within(result).getAllByText(/: příchod BTC do BTC/)).toHaveLength(5);
@@ -140,14 +140,14 @@ describe('AccountUpload', () => {
     await user.click(screen.getByRole('button', { name: 'Nahrát' }));
     await respond('POST', `/api/accounts/${wallet.id}/anycoin-imports`, anyCoinImported, 201);
 
-    const result = await screen.findByRole('region', { name: 'Výsledek nahrání' });
+    const result = await screen.findByRole('dialog');
     expect(within(result).getByText(/k účtu Trezor · Peněženka/)).toBeTruthy();
     expect(within(result).queryByText(/Data účtu/)).toBeNull();
     expect(within(result).getByText(/1 nákup čeká na příchod do peněženky/)).toBeTruthy();
     expect(within(result).getByText('9. 12. 2026: ETH')).toBeTruthy();
   });
 
-  it('clears the result when the source changes', async () => {
+  it('closes the result and keeps the chosen account', async () => {
     await setup(['Trezor', 'AnyCoin'], [wallet]);
     const user = userEvent.setup();
     await waitFor(() => {
@@ -156,11 +156,11 @@ describe('AccountUpload', () => {
     await chooseFile(new File(['UID,DATE'], 'anycoin.csv', { type: 'text/csv' }));
     await user.click(screen.getByRole('button', { name: 'Nahrát' }));
     await respond('POST', `/api/accounts/${wallet.id}/trezor-imports`, trezorImported, 201);
-    await screen.findByRole('region', { name: 'Výsledek nahrání' });
+    await screen.findByRole('dialog');
 
-    await user.click(screen.getByRole('button', { name: 'AnyCoin' }));
+    await user.click(screen.getByRole('button', { name: 'Hotovo' }));
 
-    expect(screen.queryByRole('region', { name: 'Výsledek nahrání' })).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
     expect(uploadAccount().value).toBe(wallet.id);
   });
 
@@ -196,7 +196,7 @@ describe('AccountUpload', () => {
     const user = userEvent.setup();
 
     await user.click(screen.getByRole('button', { name: 'Nový účet' }));
-    await user.type(screen.getByLabelText(/^Název nového účtu/), 'DIP');
+    await user.type(screen.getByLabelText(/^Název účtu/), 'DIP');
     await user.click(screen.getByRole('button', { name: 'Založit účet' }));
 
     const dip: AccountItem = {
@@ -219,7 +219,7 @@ describe('AccountUpload', () => {
     const user = userEvent.setup();
 
     await user.click(screen.getByRole('button', { name: 'Nový účet' }));
-    await user.type(screen.getByLabelText(/^Název nového účtu/), 'Klasický');
+    await user.type(screen.getByLabelText(/^Název účtu/), 'Klasický');
     await user.click(screen.getByRole('button', { name: 'Založit účet' }));
     await respond('POST', '/api/accounts', null, 409);
 

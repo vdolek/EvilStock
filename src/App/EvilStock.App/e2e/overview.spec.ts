@@ -13,7 +13,7 @@ test('the overview shows an uploaded portfolio, its chart and a selection of not
   const id = crypto.randomUUID().slice(0, 8);
   const portfolio = `Portfolio ${id}`;
   await uploadNewAccount(page, `E2E ${id}`, portfolio);
-  await expect(page.getByRole('region', { name: 'Výsledek nahrání' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Import je hotový' })).toBeVisible();
 
   await page.goto('/?mode=portfolios');
   const row = page.getByRole('table', { name: 'Portfolia' }).getByRole('row', { name: new RegExp(portfolio) });
@@ -40,16 +40,16 @@ test('a tag made in Settings groups its portfolio on the overview', async ({ pag
   const portfolio = `Portfolio ${id}`;
   const tag = `Štítek ${id}`;
   await uploadNewAccount(page, `E2E ${id}`, portfolio);
-  await expect(page.getByRole('region', { name: 'Výsledek nahrání' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Import je hotový' })).toBeVisible();
 
   await page.goto('/settings/tags');
-  await page.getByRole('textbox', { name: /Nový štítek/ }).fill(tag);
-  await page.getByRole('button', { name: 'Přidat štítek' }).click();
-  await page.getByRole('button', { name: `Portfolia štítku ${tag}` }).click();
-  const portfolios = page.getByRole('group', { name: `Portfolia se štítkem ${tag}` });
-  await portfolios.getByRole('checkbox', { name: portfolio }).check();
-  await portfolios.getByRole('button', { name: 'Uložit' }).click();
-  await expect(page.getByText(`1 portfolio: ${portfolio}`)).toBeVisible();
+  await page.getByRole('button', { name: 'Nový štítek' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Nový štítek' });
+  await dialog.getByRole('textbox', { name: /Název/ }).fill(tag);
+  await dialog.getByRole('searchbox', { name: 'Hledat portfolio' }).fill(portfolio);
+  await dialog.getByRole('checkbox', { name: portfolio }).check();
+  await dialog.getByRole('button', { name: 'Uložit' }).click();
+  await expect(page.getByRole('row', { name: new RegExp(tag) })).toContainText(portfolio);
 
   await page.goto('/');
   const row = page.getByRole('table', { name: 'Štítky' }).getByRole('row', { name: new RegExp(tag) });
@@ -65,7 +65,7 @@ test('a drag across the chart zooms into its days and Zpět goes back', async ({
   test.skip(isMobile, 'A touch does not choose a range.');
   const id = crypto.randomUUID().slice(0, 8);
   await uploadNewAccount(page, `E2E ${id}`, `Portfolio ${id}`);
-  await expect(page.getByRole('region', { name: 'Výsledek nahrání' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Import je hotový' })).toBeVisible();
 
   await page.goto('/?mode=portfolios');
   const chart = page.getByRole('img', { name: /Graf hodnoty/ });
