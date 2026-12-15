@@ -16,6 +16,13 @@ export function addMonths(day: string, months: number): string {
   return target.toISOString().slice(0, 10);
 }
 
+/** `text` when it is a real day in the API's form, otherwise undefined. */
+export function realDay(text: string | undefined): string | undefined {
+  if (!text || !/^\d{4}-\d{2}-\d{2}$/.test(text)) return undefined;
+  const moment = new Date(`${text}T00:00:00Z`);
+  return !Number.isNaN(moment.getTime()) && moment.toISOString().startsWith(text) ? text : undefined;
+}
+
 /** `day` moved inside `min` and `max` where they are set. */
 export function clampDay(day: string, min: string | undefined, max: string | undefined): string {
   if (min && day < min) return min;

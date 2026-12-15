@@ -55,9 +55,9 @@
   locale="cs-CZ"
   first-day-of-week="1"
   format-weekday="short"
-  [value]="value()"
-  [min]="min() ?? ''"
-  [max]="max() ?? ''"
+  [value]="day()"
+  [min]="from() ?? ''"
+  [max]="to() ?? ''"
   [today]="today"
   [focusedDate]="focused()"
   (focusday)="focusDay($event)"
@@ -77,7 +77,7 @@
   >
     Dnes
   </button>
-  @if (value(); as value) {
+  @if (day(); as value) {
     <span class="chosen">{{ formatDay(value) }}</span>
   }
 </footer>

@@ -2,7 +2,7 @@ import 'cally';
 import { CUSTOM_ELEMENTS_SCHEMA, Component, computed, input, linkedSignal, output } from '@angular/core';
 import { Button } from '../button/button';
 import { formatDay } from '../format';
-import { addMonths, clampDay, pragueDay } from './day';
+import { addMonths, clampDay, pragueDay, realDay } from './day';
 
 const monthName = new Intl.DateTimeFormat('cs-CZ', { month: 'long', timeZone: 'UTC' });
 
@@ -25,11 +25,15 @@ export class Calendar {
   readonly valueChange = output<string>();
 
   protected readonly today = pragueDay(new Date());
+  // A value or a limit that is no real day, such as one from the address, counts as unset.
+  protected readonly day = computed(() => realDay(this.value()) ?? '');
+  protected readonly from = computed(() => realDay(this.min()));
+  protected readonly to = computed(() => realDay(this.max()));
   /** The day the keyboard is on; its month is the one shown. */
-  protected readonly focused = linkedSignal(() => clampDay(this.value() || this.today, this.min(), this.max()));
+  protected readonly focused = linkedSignal(() => clampDay(this.day() || this.today, this.from(), this.to()));
   protected readonly month = computed(() => monthName.format(new Date(`${this.focused()}T00:00:00Z`)));
   protected readonly year = computed(() => this.focused().slice(0, 4));
-  protected readonly todayAllowed = computed(() => clampDay(this.today, this.min(), this.max()) === this.today);
+  protected readonly todayAllowed = computed(() => clampDay(this.today, this.from(), this.to()) === this.today);
   protected readonly formatDay = formatDay;
 
   /** Whether moving by `months` reaches another month inside the limits. */
@@ -54,6 +58,6 @@ export class Calendar {
   }
 
   private moved(months: number): string {
-    return clampDay(addMonths(this.focused(), months), this.min(), this.max());
+    return clampDay(addMonths(this.focused(), months), this.from(), this.to());
   }
 }

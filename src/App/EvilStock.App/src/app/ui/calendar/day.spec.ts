@@ -1,4 +1,4 @@
-import { addMonths, clampDay, pragueDay } from './day';
+import { addMonths, clampDay, pragueDay, realDay } from './day';
 
 describe('pragueDay', () => {
   it('is the day in Prague, not in the browser', () => {
@@ -25,5 +25,14 @@ describe('clampDay', () => {
     expect(clampDay('1999-05-01', '2000-01-01', undefined)).toBe('2000-01-01');
     expect(clampDay('2027-01-01', undefined, '2026-12-15')).toBe('2026-12-15');
     expect(clampDay('2026-06-01', '2000-01-01', '2026-12-15')).toBe('2026-06-01');
+  });
+});
+
+describe('realDay', () => {
+  it('keeps a real day and refuses one the calendar does not have', () => {
+    expect(realDay('2024-02-29')).toBe('2024-02-29');
+    expect(realDay('2026-02-30')).toBeUndefined();
+    expect(realDay('2020-13-45')).toBeUndefined();
+    expect(realDay('9. 12. 2026')).toBeUndefined();
   });
 });

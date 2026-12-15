@@ -67,4 +67,13 @@ describe('Calendar', () => {
 
     expect(screen.getByRole('button', { name: 'Dnes' })).toHaveProperty('disabled', true);
   });
+
+  it('opens on today when the value and a limit are no real days', async () => {
+    const chosen = await setup({ value: '2020-13-45', max: '2020-13-45' });
+    const today = pragueDay(new Date());
+
+    expect(screen.getByText(today.slice(0, 4))).toBeTruthy();
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Dnes' }));
+    expect(chosen).toHaveBeenCalledWith(today);
+  });
 });
