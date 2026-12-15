@@ -131,7 +131,10 @@ var version = typeof(Program).Assembly.GetCustomAttribute<AssemblyInformationalV
 
 builder.Services
     .AddOpenTelemetry()
-    .ConfigureResource(resource => resource.AddService("evilstock", serviceVersion: version))
+    .ConfigureResource(
+        resource => resource
+            .AddService("evilstock", serviceVersion: version)
+            .AddAttributes([new("deployment.environment.name", builder.Environment.EnvironmentName)]))
     .WithLogging(
         logging =>
         {
@@ -147,7 +150,7 @@ builder.Services
         tracing =>
         {
             tracing
-                .SetSampler(new HealthCheckSampler())
+                .SetSampler(new ApiSampler())
                 .AddSource("Microsoft.AspNetCore")
                 .AddSource("System.Net.Http")
                 .AddNpgsql()
@@ -190,6 +193,11 @@ if (!generatingOpenApi)
 
 if (hosting.BehindReverseProxy)
     app.UseForwardedHeaders();
+
+// Outside the exception handler, so a failed request logs the status the handler answered with.
+app.UseWhen(
+    static context => context.Request.Path.StartsWithSegments(RequestLoggingMiddleware.ApiPath, StringComparison.OrdinalIgnoreCase),
+    static branch => branch.UseMiddleware<RequestLoggingMiddleware>());
 
 app.UseExceptionHandler();
 app.UseStatusCodePages();

@@ -19,7 +19,15 @@ public static class Bootstrap
             {
                 var data = serviceProvider.GetRequiredService<IOptions<DataOptions>>();
 
-                options.UseNpgsql(data.Value.ConnectionString, static npgsql => npgsql.UseEvilStockMigrations());
+                options.UseNpgsql(
+                    data.Value.ConnectionString,
+                    static npgsql =>
+                    {
+                        npgsql.UseEvilStockMigrations();
+
+                        // The event lands in the log store as an entry of its own for every query.
+                        npgsql.ConfigureDataSource(static source => source.ConfigureTracing(static tracing => tracing.EnableFirstResponseEvent(false)));
+                    });
                 options.UseQueryTrackingBehavior(QueryTrackingBehavior.NoTracking);
 
                 var environment = serviceProvider.GetRequiredService<IHostEnvironment>();

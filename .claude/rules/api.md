@@ -14,8 +14,8 @@ paths:
   Development is exempt.
 - An unknown path under `/api/` answers 404 as ProblemDetails JSON, never the app's HTML.
 - Health responses carry no description or exception detail; `/health/live` checks no dependency.
-  `/health/*` is neither traced nor redirected to HTTPS. Outside Development the host runs from
-  `dotnet publish` output.
+  `/health/*` is not redirected to HTTPS. Outside Development the host runs from `dotnet publish`
+  output.
 - `EvilBrains:EvilStock:Hosting` adapts the pipeline to what fronts it; see `deploy/README.md`.
 - The build-time OpenAPI generation runs `Program.cs` without a database: anything that touches
   the database at startup is skipped when the entry assembly is `GetDocument.Insider`.
