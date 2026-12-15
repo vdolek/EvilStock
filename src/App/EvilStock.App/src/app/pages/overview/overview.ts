@@ -1,6 +1,7 @@
 import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, interval } from 'rxjs';
 import {
   PriceDownloadsService,
   getInvestmentHistoryResource,
@@ -112,11 +113,13 @@ const staleDays = 7;
   ],
   templateUrl: './overview.html',
   styleUrl: './overview.css',
+  host: { '(document:visibilitychange)': 'refreshToday()' },
 })
 export class Overview {
   private readonly downloads = inject(PriceDownloadsService);
 
-  protected readonly today = pragueDay(new Date());
+  /** Follows the clock, so a page left open past midnight moves to the new day. */
+  protected readonly today = signal(pragueDay(new Date()));
   protected readonly emptySet: ReadonlySet<string> = new Set();
   protected readonly firstDay = firstDay;
   protected readonly periods: readonly SegmentedOption<Period>[] = [
@@ -182,12 +185,12 @@ export class Overview {
   protected readonly hasTags = computed(() => this.tagList().length > 0);
 
   protected readonly period = signal<Period>('start');
-  protected readonly to = signal(this.today);
-  protected readonly customFrom = signal(`${this.today.slice(0, 4)}-01-01`);
+  protected readonly to = signal(this.today());
+  protected readonly customFrom = signal(`${this.today().slice(0, 4)}-01-01`);
 
   protected readonly rangeError = computed(() => {
     const to = this.to();
-    if (!to || to < firstDay || to > this.today) return 'Zadejte den mezi 1. 1. 2000 a dneškem.';
+    if (!to || to < firstDay || to > this.today()) return 'Zadejte den mezi 1. 1. 2000 a dneškem.';
     if (this.period() !== 'custom') return undefined;
     const from = this.customFrom();
     if (!from || from < firstDay) return 'Zadejte den Od od 1. 1. 2000.';
@@ -297,6 +300,22 @@ export class Overview {
   protected readonly formatCompact = formatCompact;
   protected readonly platformName = (platform: Platform) => platformNames[platform];
 
+  constructor() {
+    interval(60_000)
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => {
+        this.refreshToday();
+      });
+  }
+
+  /** On a new day, a "Ke dni" left on the old today moves to it. */
+  protected refreshToday(): void {
+    const today = pragueDay(new Date());
+    if (today === this.today()) return;
+    if (this.to() === this.today()) this.to.set(today);
+    this.today.set(today);
+  }
+
   /** A custom period starts where the period before it started. */
   protected choosePeriod(period: Period): void {
     if (period === 'custom' && this.period() !== 'custom') {
@@ -363,10 +382,10 @@ export class Overview {
   }
 
   protected pricesNote(history: InvestmentHistoryItem): string {
-    if (this.to() !== this.today) return `Ke dni ${formatDay(this.to())}`;
+    if (this.to() !== this.today()) return `Ke dni ${formatDay(this.to())}`;
     if (!history.pricesAsOf) return 'Ceny se zatím nestáhly';
     const pricesAsOf = new Date(history.pricesAsOf);
-    return pragueDay(pricesAsOf) === this.today
+    return pragueDay(pricesAsOf) === this.today()
       ? `Dnešní ceny z ${formatTime(history.pricesAsOf)}`
       : `Ceny z ${formatDateTime(pricesAsOf)}`;
   }

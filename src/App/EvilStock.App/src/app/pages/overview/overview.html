@@ -115,7 +115,7 @@
               class="day"
               [label]="period() === 'custom' ? 'Do' : 'Ke dni'"
               [min]="firstDay"
-              [max]="today"
+              [max]="today()"
               [value]="to()"
               [invalid]="!!rangeError()"
               [describedBy]="rangeError() ? 'range-error' : undefined"
