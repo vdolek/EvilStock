@@ -37,6 +37,11 @@ internal sealed class AuthService(
     private const string EveryClient = "*";
 
     /// <summary>
+    /// Prefixes the partition that counts a session's wrong current passwords; no address partition starts with it.
+    /// </summary>
+    private const string SessionPrefix = "session:";
+
+    /// <summary>
     /// Verified against when the e-mail is unknown, so the response time does not tell known e-mails from unknown ones.
     /// </summary>
     private static readonly Lazy<string> DecoyHash = new(static () => PasswordHasher.HashPassword(null!, "decoy password of no user"));
@@ -47,13 +52,13 @@ internal sealed class AuthService(
         var user = await dbContext.Users.SingleOrDefaultAsync(user => user.Email == normalized, token);
 
         // An unknown e-mail is counted and locked like a known one, so neither answer tells them apart.
-        var verification = await this.VerifyPassword(normalized, user, password, client, token);
+        var verification = await this.VerifyPassword(normalized, user, password, [client.Partition], everyClient: true, token);
 
         if (verification is not { } result)
             return LoginFailure.LockedOut;
 
         if (result == PasswordVerificationResult.Failed || user is null)
-            return await this.IsLockedOut(normalized, client, token) ? LoginFailure.LockedOut : LoginFailure.InvalidCredentials;
+            return await this.IsLockedOut(normalized, [client.Partition], everyClient: true, token) ? LoginFailure.LockedOut : LoginFailure.InvalidCredentials;
 
         await using var transaction = await dbContext.Database.BeginTransactionAsync(token);
 
@@ -163,13 +168,16 @@ internal sealed class AuthService(
         if (!UserPassword.IsValid(request.NewPassword))
             return PasswordChangeOutcome.InvalidNewPassword;
 
-        var verification = await this.VerifyPassword(user.Email, user, request.CurrentPassword, client, token);
+        // The caller holds a live session: the e-mail's ceiling neither counts nor refuses it; the session's lockout
+        // and its client's do. The session goes first, so a locked session spends nothing of its client's count.
+        string[] partitions = [SessionPrefix + authSessionId.ToString("N", CultureInfo.InvariantCulture), client.Partition];
+        var verification = await this.VerifyPassword(user.Email, user, request.CurrentPassword, partitions, everyClient: false, token);
 
         if (verification is not { } result)
             return PasswordChangeOutcome.LockedOut;
 
         if (result == PasswordVerificationResult.Failed)
-            return await this.IsLockedOut(user.Email, client, token) ? PasswordChangeOutcome.LockedOut : PasswordChangeOutcome.WrongCurrentPassword;
+            return await this.IsLockedOut(user.Email, partitions, everyClient: false, token) ? PasswordChangeOutcome.LockedOut : PasswordChangeOutcome.WrongCurrentPassword;
 
         var hash = PasswordHasher.HashPassword(user, request.NewPassword);
         var now = timeProvider.GetUtcNow().UtcDateTime;
@@ -246,17 +254,19 @@ internal sealed class AuthService(
     }
 
     /// <summary>
-    /// <see langword="null"/> while the e-mail is locked out for the client. Counts the attempt before verifying, so
-    /// parallel guesses cannot outrun the lockout; a success forgets the client's failures. Without a user it
-    /// verifies against the decoy and fails.
+    /// <see langword="null"/> while the e-mail is locked out for one of the partitions, or with
+    /// <paramref name="everyClient"/> for every client. Counts the attempt in each partition in turn before
+    /// verifying, so parallel guesses cannot outrun the lockout; the e-mail's ceiling counts only an attempt the
+    /// partitions let through, and an attempt it refuses counts nowhere. A success forgets the partitions' failures
+    /// and takes its own count, and a lock it set, back from the ceiling. Without a user it verifies against the
+    /// decoy and fails.
     /// </summary>
-    private async Task<PasswordVerificationResult?> VerifyPassword(string email, User? user, string password, ClientInfo client, CancellationToken token)
+    private async Task<PasswordVerificationResult?> VerifyPassword(string email, User? user, string password, IReadOnlyList<string> partitions, bool everyClient, CancellationToken token)
     {
         // PostgreSQL keeps microseconds; the success below finds this attempt's row by its exact time.
         var now = timeProvider.GetUtcNow().UtcDateTime;
         now = now.AddTicks(-(now.Ticks % 10));
         var emailHash = Sha256Hex(email);
-        var partition = client.Partition;
 
         var lockout = options.Value.Lockout;
 
@@ -266,11 +276,19 @@ internal sealed class AuthService(
             .Where(failure => failure.LastFailure < forgetBefore && (failure.LockoutEnd == null || failure.LockoutEnd <= now))
             .ExecuteDeleteAsync(token);
 
-        if (!await this.CountFailure(emailHash, EveryClient, now, lockout.MaxFailedAttemptsPerEmail, lockout.EmailDuration, token)
-            || !await this.CountFailure(emailHash, partition, now, lockout.MaxFailedAttempts, lockout.Duration, token))
-        {
+        var ceilingEnd = now.Add(lockout.EmailDuration);
+
+        if (everyClient && await dbContext.LoginFailures.AnyAsync(failure => failure.EmailHash == emailHash && failure.Client == EveryClient && failure.LockoutEnd > now, token))
             return null;
+
+        foreach (var partition in partitions)
+        {
+            if (!await this.CountFailure(emailHash, partition, now, lockout.MaxFailedAttempts, lockout.Duration, fromFirstFailure: false, token))
+                return null;
         }
+
+        if (everyClient && !await this.CountFailure(emailHash, EveryClient, now, lockout.MaxFailedAttemptsPerEmail, lockout.EmailDuration, fromFirstFailure: true, token))
+            return null;
 
         if (user is null)
         {
@@ -284,18 +302,42 @@ internal sealed class AuthService(
         if (result != PasswordVerificationResult.Failed)
         {
             await dbContext.LoginFailures
-                .Where(failure => failure.EmailHash == emailHash && failure.Client == partition && (failure.LockoutEnd == null || failure.LockoutEnd <= now || failure.LastFailure == now))
+                .Where(failure => failure.EmailHash == emailHash && partitions.Contains(failure.Client) && (failure.LockoutEnd == null || failure.LockoutEnd <= now || failure.LastFailure == now))
                 .ExecuteDeleteAsync(token);
+
+            if (everyClient)
+                await this.GiveBackToTheCeiling(emailHash, now, ceilingEnd, token);
         }
 
         return result;
     }
 
     /// <summary>
-    /// Counts a failure in advance in one statement; <see langword="false"/> while the e-mail is locked out for the
-    /// partition. A failure older than the lockout starts the count again.
+    /// The ceiling counts failures: a success takes its own count back, and a lock it set at the ceiling.
     /// </summary>
-    private async Task<bool> CountFailure(string emailHash, string partition, DateTime now, int maxAttempts, TimeSpan duration, CancellationToken token)
+    private async Task GiveBackToTheCeiling(string emailHash, DateTime now, DateTime ceilingEnd, CancellationToken token)
+    {
+        var restored = options.Value.Lockout.MaxFailedAttemptsPerEmail - 1;
+        await dbContext.LoginFailures
+            .Where(failure => failure.EmailHash == emailHash && failure.Client == EveryClient && (failure.LockoutEnd == ceilingEnd || ((failure.LockoutEnd == null || failure.LockoutEnd <= now) && failure.FailedAttempts > 0)))
+            .ExecuteUpdateAsync(
+                setters => setters
+                    .SetProperty(static failure => failure.FailedAttempts, failure => failure.LockoutEnd == ceilingEnd ? restored : failure.FailedAttempts - 1)
+                    .SetProperty(static failure => failure.LockoutEnd, failure => failure.LockoutEnd == ceilingEnd ? null : failure.LockoutEnd),
+                token);
+
+        // A row that holds no failure would keep a window start no unknown e-mail has.
+        await dbContext.LoginFailures
+            .Where(failure => failure.EmailHash == emailHash && failure.Client == EveryClient && failure.FailedAttempts == 0 && (failure.LockoutEnd == null || failure.LockoutEnd <= now))
+            .ExecuteDeleteAsync(token);
+    }
+
+    /// <summary>
+    /// Counts a failure in advance in one statement; <see langword="false"/> while the e-mail is locked out for the
+    /// partition. A last failure older than the lockout starts the count again; with
+    /// <paramref name="fromFirstFailure"/> the first failure of the count does, so the count covers a fixed window.
+    /// </summary>
+    private async Task<bool> CountFailure(string emailHash, string partition, DateTime now, int maxAttempts, TimeSpan duration, bool fromFirstFailure, CancellationToken token)
     {
         var lockoutEnd = now.Add(duration);
         var forgetBefore = now.Subtract(duration);
@@ -313,7 +355,7 @@ internal sealed class AuthService(
                 "LockoutEnd" = CASE
                     WHEN (CASE WHEN failure."LastFailure" < {forgetBefore} THEN 0 ELSE failure."FailedAttempts" END) + 1 >= {maxAttempts} THEN {lockoutEnd}
                 END,
-                "LastFailure" = {now}
+                "LastFailure" = CASE WHEN {fromFirstFailure} AND failure."LastFailure" >= {forgetBefore} THEN failure."LastFailure" ELSE {now} END
             WHERE failure."LockoutEnd" IS NULL OR failure."LockoutEnd" <= {now}
             """,
             token);
@@ -322,21 +364,29 @@ internal sealed class AuthService(
     }
 
     /// <summary>
-    /// After a failed verification: whether that attempt was the one that locked the e-mail out for the client.
+    /// After a failed verification: whether that attempt was the one that locked the e-mail out for one of the
+    /// partitions, or with <paramref name="everyClient"/> for every client.
     /// </summary>
-    private async Task<bool> IsLockedOut(string email, ClientInfo client, CancellationToken token)
+    private async Task<bool> IsLockedOut(string email, IReadOnlyList<string> partitions, bool everyClient, CancellationToken token)
     {
         var now = timeProvider.GetUtcNow().UtcDateTime;
         var emailHash = Sha256Hex(email);
-        var partition = client.Partition;
-        var lockedOut = await dbContext.LoginFailures.AnyAsync(
-            failure => failure.EmailHash == emailHash && (failure.Client == partition || failure.Client == EveryClient) && failure.LockoutEnd > now,
-            token);
+        var lockout = options.Value.Lockout;
+        var locked = await dbContext.LoginFailures
+            .Where(failure => failure.EmailHash == emailHash && (partitions.Contains(failure.Client) || (everyClient && failure.Client == EveryClient)) && failure.LockoutEnd > now)
+            .OrderBy(static failure => failure.Client)
+            .Select(static failure => failure.Client)
+            .ToListAsync(token);
 
-        if (lockedOut)
-            logger.LogWarning("Sign-in was locked for client {Client} after {Attempts} failed password attempts", partition, options.Value.Lockout.MaxFailedAttempts);
+        foreach (var partition in locked)
+        {
+            if (string.Equals(partition, EveryClient, StringComparison.Ordinal))
+                logger.LogWarning("Sign-in to an e-mail was locked for every client for {Duration} after {Attempts} failed passwords", lockout.EmailDuration, lockout.MaxFailedAttemptsPerEmail);
+            else
+                logger.LogWarning("Password attempts were locked for {Partition} for {Duration} after {Attempts} failed passwords", partition, lockout.Duration, lockout.MaxFailedAttempts);
+        }
 
-        return lockedOut;
+        return locked.Count > 0;
     }
 
     private async Task RevokeSession(Guid userId, Guid authSessionId, DateTime now, CancellationToken token)

@@ -26,5 +26,8 @@ public sealed record LoginFailure
 
     public DateTime? LockoutEnd { get; init; }
 
+    /// <summary>
+    /// The latest failure; in the partition of every client the first failure of the current count.
+    /// </summary>
     public DateTime LastFailure { get; init; }
 }

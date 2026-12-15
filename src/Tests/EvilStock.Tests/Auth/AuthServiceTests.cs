@@ -97,17 +97,109 @@ public class AuthServiceTests
     public async Task FailuresFromManyClientsLockTheEMailForEveryClient()
     {
         for (var attempt = 0; attempt < 8; attempt++)
-            await this.Login("wrong-password-123", new ClientInfo { IpAddress = string.Create(CultureInfo.InvariantCulture, $"203.0.113.{attempt + 1}") });
+            await this.Login("wrong-password-123", Numbered(attempt));
 
-        var fresh = await this.Login(Password, new ClientInfo { IpAddress = "203.0.113.200" });
+        var fresh = await this.Login(Password, Numbered(200));
 
         this.clock.Offset = TimeSpan.FromHours(1);
-        var afterwards = await this.Login(Password, new ClientInfo { IpAddress = "203.0.113.200" });
+        var afterwards = await this.Login(Password, Numbered(200));
 
         using (Assert.EnterMultipleScope())
         {
             Assert.That(fresh.Value, Is.EqualTo(LoginFailure.LockedOut), "the ceiling per e-mail holds across clients");
             Assert.That(afterwards.Value, Is.TypeOf<AuthSession>());
+        }
+    }
+
+    [Test]
+    public async Task AttemptsOfALockedOutClientDoNotCountTowardsTheEMailsCeiling()
+    {
+        for (var attempt = 0; attempt < 10; attempt++)
+            await this.Login("wrong-password-123");
+
+        var other = await this.Login(Password, OtherClient);
+
+        Assert.That(other.Value, Is.TypeOf<AuthSession>(), "only attempts that pass the client's lockout count towards the e-mail's ceiling");
+    }
+
+    [Test]
+    public async Task ASignInDoesNotCountTowardsTheEMailsCeiling()
+    {
+        for (var attempt = 0; attempt < 6; attempt++)
+            await this.Login("wrong-password-123", Numbered(attempt));
+
+        await this.Login(Password, Numbered(6));
+        var seventhFailure = await this.Login("wrong-password-123", Numbered(7));
+
+        Assert.That(seventhFailure.Value, Is.EqualTo(LoginFailure.InvalidCredentials), "the ceiling counts wrong passwords only");
+    }
+
+    [Test]
+    public async Task ASignInAtTheEMailsCeilingDoesNotLockIt()
+    {
+        for (var attempt = 0; attempt < 7; attempt++)
+            await this.Login("wrong-password-123", Numbered(attempt));
+
+        var atTheCeiling = await this.Login(Password, Numbered(7));
+        var next = await this.Login(Password, Numbered(8));
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(atTheCeiling.Value, Is.TypeOf<AuthSession>());
+            Assert.That(next.Value, Is.TypeOf<AuthSession>(), "a sign-in that reaches the ceiling takes back the lock it set");
+        }
+    }
+
+    [Test]
+    public async Task AnAttemptTheEMailsCeilingRefusesDoesNotCountForItsClient()
+    {
+        for (var attempt = 0; attempt < 8; attempt++)
+            await this.Login("wrong-password-123", Numbered(attempt));
+
+        this.clock.Offset = TimeSpan.FromMinutes(50);
+
+        for (var attempt = 0; attempt < 5; attempt++)
+            await this.Login(Password);
+
+        this.clock.Offset = TimeSpan.FromHours(1);
+        var afterwards = await this.Login(Password);
+
+        Assert.That(afterwards.Value, Is.TypeOf<AuthSession>(), "attempts the ceiling refuses do not lock their own client");
+    }
+
+    [Test]
+    public async Task FailuresSpreadOverMoreThanAnHourDoNotLockTheEMail()
+    {
+        for (var attempt = 0; attempt < 4; attempt++)
+            await this.Login("wrong-password-123", Numbered(attempt));
+
+        this.clock.Offset = TimeSpan.FromMinutes(40);
+
+        for (var attempt = 4; attempt < 7; attempt++)
+            await this.Login("wrong-password-123", Numbered(attempt));
+
+        this.clock.Offset = TimeSpan.FromMinutes(80);
+
+        for (var attempt = 7; attempt < 10; attempt++)
+            await this.Login("wrong-password-123", Numbered(attempt));
+
+        var fresh = await this.Login(Password, Numbered(200));
+
+        Assert.That(fresh.Value, Is.TypeOf<AuthSession>(), "the ceiling counts the failures of one hour from its first failure");
+    }
+
+    [Test]
+    public async Task ASignInLeavesNoWindowOfTheEMailsCeilingBehind()
+    {
+        var known = await this.FailAfterASignIn(Email);
+
+        await this.SeedTheUser();
+        var unknown = await this.FailAfterASignIn("nobody@example.com");
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(known.Value, Is.EqualTo(LoginFailure.LockedOut), "the ceiling's window starts at the first failure after a sign-in");
+            Assert.That(unknown.Value, Is.EqualTo(known.Value), "the ceiling does not tell a user's e-mail from an unknown one");
         }
     }
 
@@ -241,6 +333,67 @@ public class AuthServiceTests
     }
 
     [Test]
+    public async Task WrongCurrentPasswordsOfOneSessionLockItsPasswordChangeFromEveryClient()
+    {
+        var session = (AuthSession)(await this.Login(Password)).Value!;
+        var sessionId = await this.SessionId(session.RefreshToken);
+
+        var outcomes = new List<PasswordChangeOutcome>();
+
+        for (var attempt = 0; attempt < 5; attempt++)
+            outcomes.Add(await this.ChangePassword(sessionId, "wrong-password-123", "a-new-password-1", Numbered(attempt)));
+
+        var whileLocked = await this.ChangePassword(sessionId, Password, "a-new-password-1", Numbered(5));
+
+        this.clock.Offset = TimeSpan.FromMinutes(15);
+        var afterwards = await this.ChangePassword(sessionId, Password, "a-new-password-1", Numbered(6));
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(outcomes.Take(4), Is.All.EqualTo(PasswordChangeOutcome.WrongCurrentPassword));
+            Assert.That(outcomes[4], Is.EqualTo(PasswordChangeOutcome.LockedOut), "the fifth wrong current password locks the session's password change");
+            Assert.That(whileLocked, Is.EqualTo(PasswordChangeOutcome.LockedOut), "a new address does not reopen a locked session's password change");
+            Assert.That(afterwards, Is.EqualTo(PasswordChangeOutcome.Changed));
+        }
+    }
+
+    [Test]
+    public async Task WrongCurrentPasswordsDoNotCountTowardsTheEMailsCeiling()
+    {
+        for (var session = 0; session < 2; session++)
+        {
+            var signedIn = (AuthSession)(await this.Login(Password)).Value!;
+            var sessionId = await this.SessionId(signedIn.RefreshToken);
+
+            for (var attempt = 0; attempt < 4; attempt++)
+                await this.ChangePassword(sessionId, "wrong-password-123", "a-new-password-1", Numbered((session * 4) + attempt));
+        }
+
+        var fresh = await this.Login(Password, Numbered(200));
+
+        Assert.That(fresh.Value, Is.TypeOf<AuthSession>(), "only wrong passwords at sign-in count towards the e-mail's ceiling");
+    }
+
+    [Test]
+    public async Task APasswordChangeIsNotHeldByTheEMailsCeiling()
+    {
+        var session = (AuthSession)(await this.Login(Password)).Value!;
+        var sessionId = await this.SessionId(session.RefreshToken);
+
+        for (var attempt = 0; attempt < 8; attempt++)
+            await this.Login("wrong-password-123", Numbered(attempt));
+
+        var fresh = await this.Login(Password, Numbered(200));
+        var changed = await this.ChangePassword(sessionId, Password, "a-new-password-1");
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(fresh.Value, Is.EqualTo(LoginFailure.LockedOut));
+            Assert.That(changed, Is.EqualTo(PasswordChangeOutcome.Changed), "a signed-in device changes the password while the e-mail is locked");
+        }
+    }
+
+    [Test]
     public async Task ASignInThatOverlapsAPasswordChangeFails()
     {
         await using var change = TestDatabase.CreateContext(this.connectionString);
@@ -289,6 +442,32 @@ public class AuthServiceTests
         await context.Database.SqlQuery<string>($"""SELECT "PasswordHash" AS "Value" FROM "Users" FOR UPDATE""").ToListAsync();
     }
 
+    private static ClientInfo Numbered(int client)
+    {
+        return new ClientInfo { IpAddress = string.Create(CultureInfo.InvariantCulture, $"203.0.113.{client + 1}") };
+    }
+
+    /// <summary>
+    /// A sign-in from the default client, then eight wrong passwords from other clients: four after 30 minutes and
+    /// four after 61. Returns the answer to the eighth.
+    /// </summary>
+    private async Task<LoginResult> FailAfterASignIn(string email)
+    {
+        await this.Login(Password);
+
+        this.clock.Offset = TimeSpan.FromMinutes(30);
+
+        for (var attempt = 0; attempt < 4; attempt++)
+            await this.Use(async auth => await auth.Login(email, "wrong-password-123", Numbered(attempt), CancellationToken.None));
+
+        this.clock.Offset = TimeSpan.FromMinutes(61);
+
+        for (var attempt = 4; attempt < 7; attempt++)
+            await this.Use(async auth => await auth.Login(email, "wrong-password-123", Numbered(attempt), CancellationToken.None));
+
+        return await this.Use(async auth => await auth.Login(email, "wrong-password-123", Numbered(7), CancellationToken.None));
+    }
+
     private async Task<LoginResult> Login(string password, ClientInfo? client = null)
     {
         return await this.Use(async auth => await auth.Login(Email, password, client ?? Client, CancellationToken.None));
@@ -299,13 +478,13 @@ public class AuthServiceTests
         return await this.Use(async auth => await auth.Refresh(refreshToken, Client, CancellationToken.None));
     }
 
-    private async Task<PasswordChangeOutcome> ChangePassword(Guid authSessionId, string current, string replacement)
+    private async Task<PasswordChangeOutcome> ChangePassword(Guid authSessionId, string current, string replacement, ClientInfo? client = null)
     {
         await using var context = TestDatabase.CreateContext(this.connectionString);
         var userId = await context.Users.Select(static user => user.Id).SingleAsync();
 
         return await this.Use(
-            async auth => await auth.ChangePassword(userId, authSessionId, new PasswordChange { CurrentPassword = current, NewPassword = replacement }, Client, CancellationToken.None));
+            async auth => await auth.ChangePassword(userId, authSessionId, new PasswordChange { CurrentPassword = current, NewPassword = replacement }, client ?? Client, CancellationToken.None));
     }
 
     private async Task<Guid> SessionId(string refreshToken)
