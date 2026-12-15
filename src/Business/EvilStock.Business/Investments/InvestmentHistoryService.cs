@@ -87,7 +87,7 @@ internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, T
         var finished = clock.GetTimestamp();
 
         logger.LogInformation(
-            "Investment history of {PortfolioCount} portfolios in {PartCount} parts took {TotalMs} ms: selection {SelectionMs} ms, inputs of {PriceCount} prices and {TransactionCount} transactions {LoadMs} ms, calculation {CalculationMs} ms, rows {RowsMs} ms",
+            "Investment history of {PortfolioCount} portfolios in {PartCount} parts took {TotalMs} ms: selection {SelectionMs} ms, inputs of {PriceCount} prices and {TransactionCount} transactions {LoadMs} ms, calculation {CalculationMs} ms, rows and the prices' day {RowsMs} ms",
             portfolioCount,
             partCount,
             this.Milliseconds(starts.Selection, finished),
