@@ -21,7 +21,7 @@ import { Trading212Download } from './trading212-download';
       <app-trading212-download main (downloaded)="runs.reload(); prices.refresh()" />
       <app-price-sources side #prices />
     </app-columns>
-    <app-run-history #runs [sources]="sources" (deleted)="prices.reload()" />
+    <app-run-history #runs [sources]="sources" [automatic]="true" (deleted)="prices.reload()" />
   `,
   styleUrl: '../page.css',
 })

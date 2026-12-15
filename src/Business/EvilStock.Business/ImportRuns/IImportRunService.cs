@@ -1,14 +1,13 @@
 using EvilBrains.EvilStock.Api.Contract.ImportRuns;
-using EvilBrains.EvilStock.Domain.Investments;
 
 namespace EvilBrains.EvilStock.Business.ImportRuns;
 
 public interface IImportRunService
 {
     /// <summary>
-    /// The latest uploads and downloads of the sources, of every source when none is given, newest first.
+    /// A page of the uploads and downloads of the sources, of every source when none is given, newest first.
     /// </summary>
-    public Task<IReadOnlyList<ImportRunItem>> ListImportRuns(IReadOnlyCollection<DataSource> sources, CancellationToken token);
+    public Task<ImportRunPageItem> ListImportRuns(ImportRunQuery query, CancellationToken token);
 
     /// <summary>
     /// Takes back the latest successful upload of an account: its transactions and the portfolios left without any. The

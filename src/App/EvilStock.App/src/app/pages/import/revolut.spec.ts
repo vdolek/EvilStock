@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { render, screen } from '@testing-library/angular';
-import { crypto, respond, state } from './fixtures';
+import { crypto, respond, state, runsPage, runsUrl } from './fixtures';
 import { Revolut } from './revolut';
 
 describe('Revolut', () => {
@@ -10,7 +10,7 @@ describe('Revolut', () => {
     await render(Revolut, { providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])] });
     await respond('GET', '/api/accounts', [crypto]);
     await respond('GET', '/api/price-downloads', state);
-    await respond('GET', '/api/import-runs?source=Revolut', []);
+    await respond('GET', runsUrl(['Revolut']), runsPage([]));
 
     expect(screen.getByRole('heading', { level: 1, name: 'Revolut' })).toBeTruthy();
   });

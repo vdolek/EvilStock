@@ -344,7 +344,7 @@
         "tags": [
           "ImportRuns"
         ],
-        "summary": "The 100 latest uploads and downloads of the sources, of every source when none is given, newest first.",
+        "summary": "A page of the uploads and downloads of the sources, of every source when none is given, newest first; without\nthe successful downloads that added nothing when hideUnchanged.",
         "operationId": "ListImportRuns",
         "parameters": [
           {
@@ -356,6 +356,35 @@
                 "$ref": "#/components/schemas/DataSource"
               }
             }
+          },
+          {
+            "name": "hideUnchanged",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "maximum": 100000,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32",
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32",
+              "default": 20
+            }
           }
         ],
         "responses": {
@@ -364,10 +393,17 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/ImportRunItem"
-                  }
+                  "$ref": "#/components/schemas/ImportRunPageItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
                 }
               }
             }
@@ -1980,6 +2016,33 @@
           }
         },
         "description": "One upload or download."
+      },
+      "ImportRunPageItem": {
+        "required": [
+          "items",
+          "total",
+          "unchanged"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportRunItem"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "description": "The runs on all pages.",
+            "format": "int32"
+          },
+          "unchanged": {
+            "type": "integer",
+            "description": "The successful downloads of the sources that added nothing, hidden or not.",
+            "format": "int32"
+          }
+        },
+        "description": "One page of the runs, newest first."
       },
       "InvestmentDayItem": {
         "required": [

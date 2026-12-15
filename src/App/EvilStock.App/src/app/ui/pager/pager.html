@@ -1,0 +1,34 @@
+<span class="range numeric">{{ range() }}</span>
+<div class="controls">
+  <div class="size">
+    <span class="size-label" aria-hidden="true">Na stránku</span>
+    <app-select icon="list">
+      <select aria-label="Na stránku" (change)="chooseSize($event)">
+        @for (size of sizes(); track size) {
+          <option [value]="size" [selected]="size === pageSize()">{{ size }}</option>
+        }
+      </select>
+    </app-select>
+  </div>
+  <button
+    appButton
+    type="button"
+    icon="chevron-left"
+    [small]="true"
+    [iconOnly]="true"
+    aria-label="Předchozí stránka"
+    [disabled]="page() <= 1"
+    (click)="page.set(page() - 1)"
+  ></button>
+  <span class="position numeric">{{ page() }} / {{ pages() }}</span>
+  <button
+    appButton
+    type="button"
+    icon="chevron-right"
+    [small]="true"
+    [iconOnly]="true"
+    aria-label="Další stránka"
+    [disabled]="page() >= pages()"
+    (click)="page.set(page() + 1)"
+  ></button>
+</div>

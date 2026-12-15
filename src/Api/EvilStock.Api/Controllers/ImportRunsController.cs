@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
 using EvilBrains.EvilStock.Api.Contract.ImportRuns;
 using EvilBrains.EvilStock.Business.ImportRuns;
@@ -12,15 +13,23 @@ namespace EvilBrains.EvilStock.Api.Controllers;
 public class ImportRunsController : ControllerBase
 {
     /// <summary>
-    /// The 100 latest uploads and downloads of the sources, of every source when none is given, newest first.
+    /// A page of the uploads and downloads of the sources, of every source when none is given, newest first; without
+    /// the successful downloads that added nothing when <paramref name="hideUnchanged"/>.
     /// </summary>
     [HttpGet("")]
     [ProducesResponseType(StatusCodes.Status200OK)]
-    public async Task<ActionResult<IReadOnlyList<ImportRunItem>>> ListImportRuns([FromServices] IImportRunService importRuns, [FromQuery(Name = "source")] DataSource[] sources, CancellationToken token)
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
+    public async Task<ActionResult<ImportRunPageItem>> ListImportRuns(
+        [FromServices] IImportRunService importRuns,
+        [FromQuery(Name = "source")] DataSource[] sources,
+        [FromQuery] bool hideUnchanged,
+        [FromQuery][Range(1, 100_000)] int page = 1,
+        [FromQuery][Range(1, 100)] int pageSize = 20,
+        CancellationToken token = default)
     {
-        var items = await importRuns.ListImportRuns(sources, token);
+        var item = await importRuns.ListImportRuns(new ImportRunQuery(sources, hideUnchanged, page, pageSize), token);
 
-        return this.Ok(items);
+        return this.Ok(item);
     }
 
     /// <summary>

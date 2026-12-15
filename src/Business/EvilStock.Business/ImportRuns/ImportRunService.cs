@@ -21,28 +21,47 @@ internal sealed class ImportRunService(
     TimeProvider clock,
     ILogger<ImportRunService> logger) : IImportRunService
 {
-    private const int Count = 100;
+    /// <summary>
+    /// The sources that download on their own.
+    /// </summary>
+    private static readonly DataSource[] Downloads = [DataSource.Cnb, DataSource.Yahoo, DataSource.Trading212, DataSource.Blockchain];
 
     private static readonly DataSource[] Uploads = [DataSource.Portu, DataSource.Revolut, DataSource.Trezor, DataSource.AnyCoin];
 
-    public async Task<IReadOnlyList<ImportRunItem>> ListImportRuns(IReadOnlyCollection<DataSource> sources, CancellationToken token)
+    public async Task<ImportRunPageItem> ListImportRuns(ImportRunQuery query, CancellationToken token)
     {
-        // Both reads see one state.
+        // All reads see one state.
         await using var transaction = await dbContext.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
 
-        var runs = await dbContext.ImportRuns
-            .Where(run => sources.Count == 0 || sources.Contains(run.Source))
+        var sources = query.Sources;
+        var ofSources = dbContext.ImportRuns.Where(run => sources.Count == 0 || sources.Contains(run.Source));
+        var unchanged = ofSources.Where(static run =>
+            Downloads.Contains(run.Source) && run.Outcome == ImportOutcome.Succeeded && run.NewRows == 0 && run.Deleted == null);
+        var listed = query.HideUnchanged
+            ? ofSources.Where(run => !unchanged.Select(static hidden => hidden.Id).Contains(run.Id))
+            : ofSources;
+
+        var runs = await listed
             .OrderByDescending(static run => run.Started)
             .ThenByDescending(static run => run.Id)
-            .Take(Count)
+            .Skip((query.Page - 1) * query.PageSize)
+            .Take(query.PageSize)
             .Select(ImportRunItems.FromRun)
             .ToListAsync(token);
+
+        var total = await listed.CountAsync(token);
+        var unchangedCount = await unchanged.CountAsync(token);
 
         var deletable = await this.DeletableRuns()
             .Select(static run => run.Id)
             .ToListAsync(token);
 
-        return runs.ConvertAll(run => run with { Deletable = deletable.Contains(run.Id) });
+        return new ImportRunPageItem
+        {
+            Items = runs.ConvertAll(run => run with { Deletable = deletable.Contains(run.Id) }),
+            Total = total,
+            Unchanged = unchangedCount,
+        };
     }
 
     public async Task<ImportRunDeleteOutcome> DeleteImportRun(Guid id, CancellationToken token)

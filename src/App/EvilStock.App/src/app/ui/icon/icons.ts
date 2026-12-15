@@ -63,6 +63,7 @@ export const icons = {
   check: ['M5 12l5 5l10 -10'],
   checks: ['M7 12l5 5l10 -10', 'M2 12l5 5m5 -5l5 -5'],
   'chevron-down': ['M6 9l6 6l6 -6'],
+  'chevron-left': ['M15 6l-6 6l6 6'],
   'chevron-right': ['M9 6l6 6l-6 6'],
   'chevron-up': ['M6 15l6 -6l6 6'],
   'circle-check': ['M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0', 'M9 12l2 2l4 -4'],

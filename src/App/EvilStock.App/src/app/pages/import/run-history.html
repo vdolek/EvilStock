@@ -1,4 +1,9 @@
 <app-card heading="Historie běhů" icon="history" [flush]="true">
+  @if (automatic()) {
+    <app-switch cardActions [(checked)]="hideUnchanged">
+      Skrýt běhy beze změn <span class="count">({{ formatCount(result()?.unchanged ?? 0) }})</span>
+    </app-switch>
+  }
   <button
     cardActions
     appButton
@@ -25,7 +30,10 @@
     </app-alert>
   } @else if (runs(); as runs) {
     @if (runs.length === 0) {
-      <app-empty-state icon="history" text="Zatím žádný běh." />
+      <app-empty-state
+        icon="history"
+        [text]="hideUnchanged() && result()?.unchanged ? 'Žádný běh nic nezměnil.' : 'Zatím žádný běh.'"
+      />
     } @else {
       <table appDataList class="runs" aria-label="Historie běhů">
         <thead>
@@ -98,6 +106,7 @@
           }
         </tbody>
       </table>
+      <app-pager [total]="result()?.total ?? 0" [(page)]="page" [(pageSize)]="pageSize" />
     }
   }
 </app-card>
