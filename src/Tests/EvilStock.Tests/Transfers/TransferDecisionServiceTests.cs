@@ -70,7 +70,7 @@ public class TransferDecisionServiceTests
         await this.ImportTrezor(accountId, [SentXrp], [ReceivedBnb, ReceivedBnbLater]);
         await this.AddPrices();
 
-        var before = await this.History();
+        var before = await this.Transfers();
         var sent = before.UnpairedTransfers.Single(static transfer => string.Equals(transfer.Symbol, "XRP", StringComparison.Ordinal));
         var received = before.UnpairedTransfers.Single(static transfer => string.Equals(transfer.Symbol, "BNB", StringComparison.Ordinal) && transfer.Day == new DateOnly(2026, 1, 6));
         var later = before.UnpairedTransfers.Single(static transfer => string.Equals(transfer.Symbol, "BNB", StringComparison.Ordinal) && transfer.Day == new DateOnly(2026, 1, 8));
@@ -78,10 +78,10 @@ public class TransferDecisionServiceTests
         var tooLate = await this.Decide(async service => await service.ExchangeTransfer(sent.TransactionId, later.TransactionId, CancellationToken.None));
         var reversed = await this.Decide(async service => await service.ExchangeTransfer(received.TransactionId, sent.TransactionId, CancellationToken.None));
         var exchanged = await this.Decide(async service => await service.ExchangeTransfer(sent.TransactionId, received.TransactionId, CancellationToken.None));
-        var after = await this.History();
+        var after = await this.Transfers();
         var pairedAgain = await this.Decide(async service => await service.ExchangeTransfer(later.TransactionId, received.TransactionId, CancellationToken.None));
         var takenBack = await this.Decide(async service => await service.TakeBackTransfer(received.TransactionId, CancellationToken.None));
-        var undone = await this.History();
+        var undone = await this.Transfers();
 
         using (Assert.EnterMultipleScope())
         {
@@ -105,15 +105,17 @@ public class TransferDecisionServiceTests
         var accountId = await this.CreateAccount(Platform.Trezor, "Wallet");
         await this.ImportTrezor(accountId, [ReceivedBnb]);
         await this.AddPrices();
-        var transfer = (await this.History()).UnpairedTransfers.Single();
+        var transfer = (await this.Transfers()).UnpairedTransfers.Single();
 
         var confirmed = await this.Decide(async service => await service.ConfirmTransfer(transfer.TransactionId, CancellationToken.None));
         var again = await this.Decide(async service => await service.ConfirmTransfer(transfer.TransactionId, CancellationToken.None));
-        var after = await this.History();
+        var after = await this.Transfers();
+        var afterHistory = await this.History();
         var takenBack = await this.Decide(async service => await service.TakeBackTransfer(transfer.TransactionId, CancellationToken.None));
         var takenBackAgain = await this.Decide(async service => await service.TakeBackTransfer(transfer.TransactionId, CancellationToken.None));
         var unknown = await this.Decide(static async service => await service.ConfirmTransfer(Guid.NewGuid(), CancellationToken.None));
-        var undone = await this.History();
+        var undone = await this.Transfers();
+        var undoneHistory = await this.History();
 
         using (Assert.EnterMultipleScope())
         {
@@ -121,7 +123,7 @@ public class TransferDecisionServiceTests
             Assert.That(again, Is.EqualTo(TransferDecisionOutcome.NotOpen));
             Assert.That(after.UnpairedTransfers, Is.Empty);
             Assert.That(after.ConfirmedTransfers.Select(static item => (item.TransactionId, item.ExchangedFor)), Is.EqualTo([(transfer.TransactionId, (string?)null)]));
-            Assert.That(after.Period.Deposits, Is.EqualTo(undone.Period.Deposits), "a confirmed transfer in counts as a deposit as before");
+            Assert.That(afterHistory.Period.Deposits, Is.EqualTo(undoneHistory.Period.Deposits), "a confirmed transfer in counts as a deposit as before");
             Assert.That(takenBack, Is.EqualTo(TransferDecisionOutcome.Done));
             Assert.That(takenBackAgain, Is.EqualTo(TransferDecisionOutcome.NotConfirmed));
             Assert.That(unknown, Is.EqualTo(TransferDecisionOutcome.NotFound));
@@ -136,19 +138,22 @@ public class TransferDecisionServiceTests
         var walletId = await this.CreateAccount(Platform.Trezor, "Wallet");
         await this.ImportRevolut(revolutId, "BTC,Buy,0.002,\"2,000,000.00 CZK\",\"4,000.00 CZK\",0.00 CZK,\"Jan 4, 2026, 1:00:00 PM\"", "BTC,Send,0.001,\"2,000,000.00 CZK\",\"2,000.00 CZK\",0.00 CZK,\"Jan 5, 2026, 1:00:00 PM\"");
         await this.AddPrices();
-        var send = (await this.History()).UnpairedTransfers.Single();
+        var send = (await this.Transfers()).UnpairedTransfers.Single();
         await this.Decide(async service => await service.ConfirmTransfer(send.TransactionId, CancellationToken.None));
 
         await this.ImportTrezor(walletId, [ReceivedBtc]);
-        var confirmed = await this.History();
+        var confirmed = await this.Transfers();
         await this.Decide(async service => await service.TakeBackTransfer(send.TransactionId, CancellationToken.None));
-        var takenBack = await this.History();
+        var takenBack = await this.Transfers();
 
         using (Assert.EnterMultipleScope())
         {
             Assert.That(confirmed.UnpairedTransfers.Select(static transfer => transfer.Kind), Is.EqualTo([TransactionKind.TransferIn]), "the user's decision holds against pairing");
             Assert.That(takenBack.UnpairedTransfers, Is.Empty, "taking back pairs the send with its arrival");
             Assert.That(takenBack.ConfirmedTransfers, Is.Empty);
+            Assert.That(
+                takenBack.PairedTransfers.Select(static transfer => (transfer.From.Account, transfer.To.Account, transfer.Symbol, transfer.Quantity, transfer.Paid)),
+                Is.EqualTo([("Revolut", "Wallet", "BTC", 0.001m, (decimal?)null)]));
         }
     }
 
@@ -160,16 +165,16 @@ public class TransferDecisionServiceTests
         await this.ImportRevolut(revolutId, "BTC,Buy,0.002,\"2,000,000.00 CZK\",\"4,000.00 CZK\",0.00 CZK,\"Jan 4, 2026, 1:00:00 PM\"", "BTC,Send,0.001,\"2,000,000.00 CZK\",\"2,000.00 CZK\",0.00 CZK,\"Jan 5, 2026, 1:00:00 PM\"");
         await this.ImportTrezor(walletId, [ReceivedBnb]);
         await this.AddPrices();
-        var before = await this.History();
+        var before = await this.Transfers();
         var received = before.UnpairedTransfers.Single(static transfer => string.Equals(transfer.Symbol, "BNB", StringComparison.Ordinal));
         await this.Decide(async service => await service.ConfirmTransfer(received.TransactionId, CancellationToken.None));
-        var after = await this.History();
+        var after = await this.Transfers();
 
         using (Assert.EnterMultipleScope())
         {
             Assert.That(
                 before.UnpairedTransfers.Select(static transfer => (transfer.Symbol, transfer.Quantity, transfer.Value, transfer.ExplorerUrl)),
-                Is.EqualTo([("BTC", 0.001m, (decimal?)1_000m, (string?)null), ("BNB", 0.2m, 200_000m, "https://bscscan.com/tx/bn01")]),
+                Is.EqualTo([("BNB", 0.2m, (decimal?)200_000m, (string?)"https://bscscan.com/tx/bn01"), ("BTC", 0.001m, 1_000m, null)]),
                 "only a Trezor transfer knows its blockchain transaction");
             Assert.That(
                 after.ConfirmedTransfers.Select(static transfer => (transfer.Quantity, transfer.Value, transfer.ExplorerUrl)),
@@ -185,7 +190,7 @@ public class TransferDecisionServiceTests
         var firstRunId = await this.ImportTrezor(accountId, receivedLast ? [SentXrp] : [ReceivedBnb]);
         var lastRunId = await this.ImportTrezor(accountId, receivedLast ? [ReceivedBnb] : [SentXrp]);
         await this.AddPrices();
-        var before = await this.History();
+        var before = await this.Transfers();
         var sent = before.UnpairedTransfers.Single(static transfer => string.Equals(transfer.Symbol, "XRP", StringComparison.Ordinal));
         var received = before.UnpairedTransfers.Single(static transfer => string.Equals(transfer.Symbol, "BNB", StringComparison.Ordinal));
         await this.Decide(async service => await service.ExchangeTransfer(sent.TransactionId, received.TransactionId, CancellationToken.None));
@@ -193,7 +198,7 @@ public class TransferDecisionServiceTests
         await using (var context = TestDatabase.CreateContext(this.connectionString))
             await ImportRunServices.Create(context).DeleteImportRun(lastRunId, CancellationToken.None);
 
-        var after = await this.History();
+        var after = await this.Transfers();
         var left = receivedLast ? sent : received;
 
         using (Assert.EnterMultipleScope())
@@ -229,6 +234,17 @@ public class TransferDecisionServiceTests
         var result = await new InvestmentHistoryService(context, TimeProvider.System).GetInvestmentHistory(portfolioIds: null, tagIds: null, untagged: false, from: null, LastDay, CancellationToken.None);
 
         return (InvestmentHistoryItem)result.Value;
+    }
+
+    private async Task<TransferLists> Transfers()
+    {
+        await using var context = TestDatabase.CreateContext(this.connectionString);
+        var service = new TransferListService(context, TimeProvider.System);
+
+        return new TransferLists(
+            (await service.ListUnpairedTransfers(1, 100, CancellationToken.None)).Items,
+            (await service.ListConfirmedTransfers(1, 100, CancellationToken.None)).Items,
+            (await service.ListPairedTransfers(1, 100, CancellationToken.None)).Items);
     }
 
     private async Task<Guid> ImportTrezor(Guid accountId, params string[][] files)
@@ -291,4 +307,9 @@ public class TransferDecisionServiceTests
 
         return account.Id;
     }
+
+    private sealed record TransferLists(
+        IReadOnlyList<OpenTransferItem> UnpairedTransfers,
+        IReadOnlyList<ConfirmedTransferItem> ConfirmedTransfers,
+        IReadOnlyList<Api.Contract.Transfers.PairedTransferItem> PairedTransfers);
 }

@@ -163,6 +163,7 @@ public static class Bootstrap
         services.AddScoped<ITagService, TagService>();
         services.AddScoped<ITrading212DownloadService, Trading212DownloadService>();
         services.AddScoped<ITransferDecisionService, TransferDecisionService>();
+        services.AddScoped<ITransferListService, TransferListService>();
         services.AddScoped<ITrezorImportService, TrezorImportService>();
         services.AddScoped<TrezorLedger>();
         services.AddScoped<Trading212Store>();

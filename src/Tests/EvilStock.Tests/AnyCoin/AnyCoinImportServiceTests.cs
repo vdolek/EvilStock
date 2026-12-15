@@ -7,6 +7,7 @@ using EvilBrains.EvilStock.Business.ImportRuns;
 using EvilBrains.EvilStock.Business.Investments;
 using EvilBrains.EvilStock.Business.Lock;
 using EvilBrains.EvilStock.Business.Prices;
+using EvilBrains.EvilStock.Business.Transfers;
 using EvilBrains.EvilStock.Business.Trezor;
 using EvilBrains.EvilStock.Data.Entities;
 using EvilBrains.EvilStock.Domain.AnyCoin;
@@ -65,6 +66,8 @@ public class AnyCoinImportServiceTests
         var again = await this.ImportAnyCoin(accountId, Bought, Waiting);
         var history = await this.History();
         var last = history.Days[^1];
+        await using var context = TestDatabase.CreateContext(this.connectionString);
+        var paired = await new TransferListService(context, TimeProvider.System).ListPairedTransfers(1, 20, CancellationToken.None);
 
         using (Assert.EnterMultipleScope())
         {
@@ -73,7 +76,8 @@ public class AnyCoinImportServiceTests
             Assert.That((again.NewPurchases, again.KnownPurchases, again.PairedPurchases), Is.EqualTo((0, 2, 0)));
             Assert.That((last.Deposits, last.Invested), Is.EqualTo((20400m, 20400m)), "the payment is deposited and invested on the day of the arrival");
             Assert.That(history.Days[0].Day, Is.EqualTo(new DateOnly(2026, 1, 5)), "the waiting purchase is not booked");
-            Assert.That(history.UnpairedTransfers, Is.Empty);
+            Assert.That(history.UnpairedTransfers, Is.Zero);
+            Assert.That(paired.Items.Select(static transfer => (transfer.Symbol, transfer.Paid)), Is.EqualTo([("BTC", (decimal?)20400m)]), "the arrival is paired with the payment");
         }
     }
 

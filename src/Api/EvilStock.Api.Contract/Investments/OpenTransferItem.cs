@@ -13,6 +13,10 @@ public sealed record OpenTransferItem
 
     public required string Portfolio { get; init; }
 
+    public required string Account { get; init; }
+
+    public required Platform Platform { get; init; }
+
     /// <summary>
     /// <see cref="TransactionKind.TransferOut"/> or <see cref="TransactionKind.TransferIn"/>.
     /// </summary>
