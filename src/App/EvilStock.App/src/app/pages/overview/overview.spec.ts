@@ -180,7 +180,7 @@ describe('Overview', () => {
       within(table)
         .getAllByRole('row')
         .slice(1)
-        .map((row) => row.querySelector('app-share')?.textContent.replace(/\s+/g, ' ').trim());
+        .map((row) => within(row).getAllByRole('cell')[1].textContent.replace(/\s+/g, ' ').trim());
 
     expect(shares()).toEqual(['75,0 %', '25,0 %']);
     expect(screen.getByText('2 z 3 vybraných portfolií')).toBeTruthy();

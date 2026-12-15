@@ -205,15 +205,21 @@
               <app-switch cardActions [(checked)]="hideEmpty">
                 Skrýt prázdná <span class="count">({{ emptyCount() }})</span>
               </app-switch>
-              <app-holdings-table
-                label="Portfolia"
-                nameHeading="Portfolio"
-                [holdings]="portfolioHoldings()"
-                [periodName]="periodName()"
-                [total]="lastDay()?.value ?? 0"
-                [to]="selection.to()"
-                [(sort)]="sort"
-              />
+              @if (portfolioHoldings().length === 0 && emptyCount() > 0) {
+                <app-empty-state icon="folders" text="Všechna vybraná portfolia jsou prázdná.">
+                  <button appButton type="button" icon="eye" (click)="hideEmpty.set(false)">Ukázat prázdná</button>
+                </app-empty-state>
+              } @else {
+                <app-holdings-table
+                  label="Portfolia"
+                  nameHeading="Portfolio"
+                  [holdings]="portfolioHoldings()"
+                  [periodName]="periodName()"
+                  [total]="lastDay()?.value ?? 0"
+                  [to]="selection.to()"
+                  [(sort)]="sort"
+                />
+              }
             </app-card>
           }
         </app-busy-overlay>
