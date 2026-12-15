@@ -72,6 +72,19 @@ public class HostTests
         }
     }
 
+    [Test]
+    public async Task OnlyApiResponsesAreKeptOutOfEveryCache()
+    {
+        using var api = await this.client.GetAsync(new Uri("/api/nope", UriKind.Relative));
+        using var app = await this.client.GetAsync(new Uri("/", UriKind.Relative));
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(Header(api, "Cache-Control"), Is.EqualTo("no-store"), "an API answer never reaches a cache");
+            Assert.That(Header(app, "Cache-Control") ?? "", Does.Not.Contain("no-store"), "the app's files keep their caching");
+        }
+    }
+
     private static string? Header(HttpResponseMessage response, string name)
     {
         return response.Headers.TryGetValues(name, out var values) ? string.Join(", ", values) : null;

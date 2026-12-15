@@ -14,11 +14,15 @@ internal sealed class SecurityHeadersMiddleware(RequestDelegate next)
 
     private static readonly Func<object, Task> WriteHeaders = static state =>
     {
-        var headers = ((HttpResponse)state).Headers;
+        var response = (HttpResponse)state;
+        var headers = response.Headers;
 
         headers.ContentSecurityPolicy = ContentSecurityPolicy;
         headers.XContentTypeOptions = "nosniff";
         headers["Referrer-Policy"] = "no-referrer";
+
+        if (response.HttpContext.Request.Path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase))
+            headers.CacheControl = "no-store";
 
         return Task.CompletedTask;
     };
