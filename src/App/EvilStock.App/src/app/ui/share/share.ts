@@ -4,7 +4,8 @@ import { formatShare } from '../format';
 /** A part of a whole: a bar filled by the part and its percentage. */
 @Component({
   selector: 'app-share',
-  template: `<span class="bar" aria-hidden="true"><span class="fill"></span></span>{{ text() }}`,
+  template: `<span class="bar" aria-hidden="true"><span class="fill"></span></span
+    ><span class="text">{{ text() }}</span>`,
   styleUrl: './share.css',
   host: { '[style.--share]': 'fill()' },
 })

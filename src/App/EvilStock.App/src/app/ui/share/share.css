@@ -24,8 +24,17 @@
   background: var(--color-accent);
 }
 
+.text {
+  min-width: var(--share-text-width);
+  text-align: right;
+}
+
 @media (max-width: 40rem) {
   .bar {
     display: none;
+  }
+
+  .text {
+    min-width: 0;
   }
 }
