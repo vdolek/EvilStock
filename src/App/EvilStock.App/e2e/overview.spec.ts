@@ -36,7 +36,7 @@ test('the overview shows an uploaded portfolio, its chart and a selection narrow
   await page.getByRole('checkbox', { name: portfolio }).check();
   await applySelection(page, isMobile);
   await expect(page).toHaveURL(/portfolios=/);
-  const narrowed = page.getByText(/^1 z \d+ portfolií · Portu$/).first();
+  const narrowed = page.getByText(/^1 z \d+ portfoli[aí] · Portu$/).first();
   await expect(narrowed).toBeVisible();
 
   await page.reload();
@@ -73,7 +73,7 @@ test('a tag made in Settings groups its portfolio on the overview', async ({ pag
   await page.getByRole('checkbox', { name: tag }).check();
   await applySelection(page, isMobile);
   await expect(page).toHaveURL(/tags=/);
-  await expect(page.getByText(/^1 z \d+ štítků · 1 portfolio$/).first()).toBeVisible();
+  await expect(page.getByText(/^1 z \d+ štítk[uů] · 1 portfolio$/).first()).toBeVisible();
 });
 
 test('a drag across the chart zooms into its days and Zpět goes back', async ({ page, isMobile }) => {
