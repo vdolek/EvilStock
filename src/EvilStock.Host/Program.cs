@@ -6,6 +6,7 @@ using EvilBrains.EvilStock.Api.Controllers;
 using EvilBrains.EvilStock.Api.HealthChecks;
 using EvilBrains.EvilStock.Business;
 using EvilBrains.EvilStock.Business.Auth;
+using EvilBrains.EvilStock.Business.Tracing;
 using EvilBrains.EvilStock.Data;
 using EvilBrains.EvilStock.Host;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -150,8 +151,9 @@ builder.Services
         tracing =>
         {
             tracing
-                .SetSampler(new ApiSampler())
+                .SetSampler(new TraceSampler())
                 .AddSource("Microsoft.AspNetCore")
+                .AddSource(Spans.SourceName)
                 .AddSource("System.Net.Http")
                 .AddNpgsql()
                 .AddProcessor<WalletRequestRedaction>();

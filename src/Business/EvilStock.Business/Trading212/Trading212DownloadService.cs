@@ -5,6 +5,7 @@ using EvilBrains.EvilStock.Business.ImportRuns;
 using EvilBrains.EvilStock.Business.Lock;
 using EvilBrains.EvilStock.Business.Prices;
 using EvilBrains.EvilStock.Business.SourceKeys;
+using EvilBrains.EvilStock.Business.Tracing;
 using EvilBrains.EvilStock.Data;
 using EvilBrains.EvilStock.Domain.Investments;
 using EvilBrains.EvilStock.Domain.SourceKeys;
@@ -53,6 +54,8 @@ internal sealed class Trading212DownloadService(
 
         if (trigger == Trading212DownloadTrigger.Scheduled && !await this.IsDue(token))
             return;
+
+        using var span = Spans.Source.StartActivity("Trading 212 download");
 
         signal.MarkRunning(value: true);
 
@@ -148,7 +151,7 @@ internal sealed class Trading212DownloadService(
             // The record keeps the type, never content.
             await runs.Fail(DataSource.Trading212, account?.Id, started, exception.GetType().Name, token);
 
-            logger.LogWarning("Trading 212 download failed: {ExceptionType}", exception.GetType().Name);
+            logger.LogWarning(exception, "Trading 212 download failed");
 
             return;
         }

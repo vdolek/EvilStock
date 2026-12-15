@@ -5,6 +5,7 @@ using EvilBrains.EvilStock.Business.ImportRuns;
 using EvilBrains.EvilStock.Business.Lock;
 using EvilBrains.EvilStock.Business.Prices.Cnb;
 using EvilBrains.EvilStock.Business.Prices.Yahoo;
+using EvilBrains.EvilStock.Business.Tracing;
 using EvilBrains.EvilStock.Data;
 using EvilBrains.EvilStock.Data.Entities;
 using EvilBrains.EvilStock.Domain.Investments;
@@ -44,6 +45,8 @@ internal sealed class PriceDownloadService(
         // Another instance may have finished a download since the check.
         if (trigger == PriceDownloadTrigger.Scheduled && !await this.IsDue(token))
             return new PriceDownloadItem { Skipped = true, Sources = [] };
+
+        using var span = Spans.Source.StartActivity("Price download");
 
         // The first run starts before the assets are listed, so an import committed after that stays pending.
         var started = clock.GetUtcNow().UtcDateTime;

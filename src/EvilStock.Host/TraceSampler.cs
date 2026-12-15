@@ -1,16 +1,22 @@
+using System.Diagnostics;
 using OpenTelemetry.Trace;
 
 namespace EvilBrains.EvilStock.Host;
 
 /// <summary>
-/// Keeps the server spans of <c>/api/**</c> only; ASP.NET Core sets <c>url.path</c> before sampling.
+/// Keeps the server spans of <c>/api/**</c>, our own spans and what runs inside them; ASP.NET Core sets
+/// <c>url.path</c> before sampling.
 /// </summary>
-internal sealed class ApiSampler : Sampler
+internal sealed class TraceSampler : Sampler
 {
     private readonly ParentBasedSampler inner = new(new AlwaysOnSampler());
 
     public override SamplingResult ShouldSample(in SamplingParameters samplingParameters)
     {
+        // A query or call outside a request or a run, such as a background check whether a run is due.
+        if (samplingParameters.ParentContext.TraceId == default && samplingParameters.Kind == ActivityKind.Client)
+            return new SamplingResult(SamplingDecision.Drop);
+
         foreach (var tag in samplingParameters.Tags ?? [])
         {
             if (string.Equals(tag.Key, "url.path", StringComparison.Ordinal)
