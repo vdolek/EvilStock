@@ -34,10 +34,19 @@ internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, T
         var groups = byTags ? await this.ListTagGroups(tagIds ?? [], untagged, token) : [];
         var selection = byTags ? Union(groups) : await this.SelectPortfolios(portfolioIds, token);
 
+        var portfolios = await this.ListSelectedPortfolios(selection, token);
+
+        // A part a portfolio, then a part a tag group.
+        List<IReadOnlySet<Guid>> parts =
+        [
+            .. portfolios.Select(static portfolio => new HashSet<Guid> { portfolio.Id }),
+            .. groups.Select(static group => group.PortfolioIds.ToHashSet()),
+        ];
+
         var inputs = await this.LoadInputs(lastDay, token);
-        var history = inputs.Calculate(selection, from, lastDay);
-        var total = from is null ? history : inputs.Calculate(selection, from: null, lastDay);
-        var rows = await this.ListPortfolioRows(inputs, selection, history.Period.From, lastDay, token);
+        var calculated = InvestmentHistory.Calculate(inputs.Assets, inputs.Prices, inputs.Transactions, selection, parts, from, lastDay);
+        var history = calculated.Selected;
+        var rows = await this.ListPortfolioRows(inputs, portfolios, calculated.Parts, token);
 
         var pricesAsOf = await dbContext.ImportRuns
             .Where(static run => run.Source <= DataSource.Yahoo && run.Outcome != ImportOutcome.Failed)
@@ -47,9 +56,9 @@ internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, T
         {
             Days = [.. history.Days.Select(DayItem)],
             Period = PeriodItem(history.Period),
-            Total = PeriodItem(total.Period),
+            Total = PeriodItem(calculated.Total.Period),
             Portfolios = rows.Portfolios,
-            Tags = groups.ConvertAll(group => TagRow(inputs, group, rows.Portfolios, history.Period.From, lastDay)),
+            Tags = [.. groups.Select((group, index) => TagRow(group, calculated.Parts[portfolios.Count + index], rows.Portfolios))],
             AssetsWithoutPrice =
             [
                 .. rows.AssetsWithoutPrice
@@ -107,13 +116,12 @@ internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, T
     }
 
     /// <summary>
-    /// The tag's portfolios together: their state at the last day, their return from <paramref name="firstDay"/>, and
+    /// The tag's portfolios together: their state at the last day, their return from the selection's first day, and
     /// the oldest data day of the <paramref name="portfolios"/> rows among them.
     /// </summary>
-    private static InvestmentTagItem TagRow(HistoryInputs inputs, TagGroup group, List<InvestmentPortfolioItem> portfolios, DateOnly firstDay, DateOnly lastDay)
+    private static InvestmentTagItem TagRow(TagGroup group, History period, List<InvestmentPortfolioItem> portfolios)
     {
         var members = group.PortfolioIds.ToHashSet();
-        var period = inputs.Calculate(members, firstDay, lastDay);
         var last = period.Days[^1];
 
         return new InvestmentTagItem
@@ -164,19 +172,23 @@ internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, T
         return new HistoryInputs(assets, prices, transactions);
     }
 
-    /// <summary>
-    /// A row a portfolio: its state at the last day, its return from <paramref name="firstDay"/>, and what of it had no price.
-    /// </summary>
-    private async Task<PortfolioRows> ListPortfolioRows(HistoryInputs inputs, IReadOnlySet<Guid> selection, DateOnly firstDay, DateOnly lastDay, CancellationToken token)
+    private async Task<List<SelectedPortfolio>> ListSelectedPortfolios(IReadOnlySet<Guid> selection, CancellationToken token)
     {
-        var portfolios = await dbContext.Portfolios
+        return await dbContext.Portfolios
             .Where(portfolio => selection.Contains(portfolio.Id))
             .OrderBy(static portfolio => portfolio.Account!.Platform)
             .ThenBy(static portfolio => portfolio.Account!.Name)
             .ThenBy(static portfolio => portfolio.Name)
             .Select(static portfolio => new SelectedPortfolio(portfolio.Id, portfolio.Name, portfolio.AccountId, portfolio.Account!.Name, portfolio.Account.Platform))
             .ToListAsync(token);
+    }
 
+    /// <summary>
+    /// A row a portfolio from its part of the history: its state at the last day, its return from the selection's first
+    /// day, and what of it had no price.
+    /// </summary>
+    private async Task<PortfolioRows> ListPortfolioRows(HistoryInputs inputs, List<SelectedPortfolio> portfolios, IReadOnlyList<History> parts, CancellationToken token)
+    {
         // A run that failed brought nothing; a deleted one has nothing left; AnyCoin brings no transaction of the wallet.
         var uploads = await dbContext.ImportRuns
             .Where(static run => run.AccountId != null && run.Outcome != ImportOutcome.Failed && run.Deleted == null && run.Source != DataSource.AnyCoin)
@@ -188,10 +200,8 @@ internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, T
         var symbols = inputs.Assets.ToDictionary(static asset => asset.Id, static asset => asset.Symbol);
         var rows = new PortfolioRows([], []);
 
-        foreach (var portfolio in portfolios)
+        foreach (var (portfolio, period) in portfolios.Zip(parts))
         {
-            HashSet<Guid> one = [portfolio.Id];
-            var period = inputs.Calculate(one, firstDay, lastDay);
             var last = period.Days[^1];
 
             rows.Portfolios.Add(new InvestmentPortfolioItem
@@ -425,13 +435,7 @@ internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, T
         return Math.Round(amount, 2, MidpointRounding.AwayFromZero);
     }
 
-    private sealed record HistoryInputs(IReadOnlyList<HistoryAsset> Assets, IReadOnlyList<HistoryPrice> Prices, IReadOnlyList<HistoryTransaction> Transactions)
-    {
-        public History Calculate(IReadOnlySet<Guid> portfolioIds, DateOnly? from, DateOnly to)
-        {
-            return InvestmentHistory.Calculate(this.Assets, this.Prices, this.Transactions, portfolioIds, from, to);
-        }
-    }
+    private sealed record HistoryInputs(IReadOnlyList<HistoryAsset> Assets, IReadOnlyList<HistoryPrice> Prices, IReadOnlyList<HistoryTransaction> Transactions);
 
     private sealed record TagGroup(Guid? TagId, string? Name, List<Guid> PortfolioIds);
 

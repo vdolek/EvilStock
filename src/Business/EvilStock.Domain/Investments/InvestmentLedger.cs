@@ -3,8 +3,8 @@ using System.Diagnostics;
 namespace EvilBrains.EvilStock.Domain.Investments;
 
 /// <summary>
-/// Quantities and costs of every portfolio, booked day by day, and the totals of the selection. Every portfolio is
-/// booked, so a transfer across the selection's boundary carries its cost from the other side.
+/// Quantities and costs of every portfolio, booked day by day, for every selection at once. Every portfolio is booked,
+/// so a transfer across a selection's boundary carries its cost from the other side.
 /// </summary>
 internal sealed class InvestmentLedger
 {
@@ -31,8 +31,6 @@ internal sealed class InvestmentLedger
 
     private readonly List<HistoryTransaction> transactions;
 
-    private readonly IReadOnlySet<Guid> portfolioIds;
-
     private readonly Dictionary<Guid, int> portfolioIndex;
 
     private readonly Dictionary<Guid, Guid> transferOutPortfolios;
@@ -46,14 +44,14 @@ internal sealed class InvestmentLedger
 
     private readonly decimal[][] costs;
 
-    private readonly SortedSet<int> withoutPrice = [];
+    // What each portfolio holds at the end of the last booked day, in asset order.
+    private readonly List<Holding>[] holdings;
 
     private int next;
 
-    public InvestmentLedger(IReadOnlyList<HistoryAsset> assets, IReadOnlyList<HistoryPrice> prices, IReadOnlyList<HistoryTransaction> transactions, IReadOnlySet<Guid> portfolioIds, DateOnly to)
+    public InvestmentLedger(IReadOnlyList<HistoryAsset> assets, IReadOnlyList<HistoryPrice> prices, IReadOnlyList<HistoryTransaction> transactions, DateOnly to)
     {
         this.assets = assets;
-        this.portfolioIds = portfolioIds;
 
         var indexOfAsset = assets
             .Select(static (asset, index) => (asset.Id, index))
@@ -100,33 +98,44 @@ internal sealed class InvestmentLedger
 
         this.quantities = [.. this.portfolioIndex.Select(_ => new decimal[assets.Count])];
         this.costs = [.. this.portfolioIndex.Select(_ => new decimal[assets.Count])];
+        this.holdings = [.. this.portfolioIndex.Select(static _ => new List<Holding>())];
     }
 
     public DateOnly? FirstDay => this.transactions.Count > 0 ? this.transactions[0].Day : null;
 
-    public DateOnly? FirstSelectedDay => this.transactions.Find(transaction => this.portfolioIds.Contains(transaction.PortfolioId))?.Day;
-
-    public decimal Deposits { get; private set; }
-
-    public decimal Withdrawals { get; private set; }
-
-    public decimal Invested { get; private set; }
-
-    public List<Guid> UnpairedTransfers { get; } = [];
+    public DateOnly? FirstDayOf(IReadOnlySet<Guid> portfolioIds)
+    {
+        return this.transactions.Find(transaction => portfolioIds.Contains(transaction.PortfolioId))?.Day;
+    }
 
     /// <summary>
-    /// The value of the day of each selected transfer without its other side, confirmed or not; none where an asset
-    /// had no price.
+    /// The indexes of the booked portfolios among <paramref name="portfolioIds"/>, in booked order.
     /// </summary>
-    public Dictionary<Guid, decimal?> TransferValues { get; } = [];
+    public List<int> PortfolioIndexes(IReadOnlySet<Guid> portfolioIds)
+    {
+        return
+        [
+            .. this.portfolioIndex
+                .Where(pair => portfolioIds.Contains(pair.Key))
+                .Select(static pair => pair.Value),
+        ];
+    }
 
-    public IReadOnlyList<Guid> AssetsWithoutPrice => [.. this.withoutPrice.Select(asset => this.assets[asset].Id)];
+    public IReadOnlyList<Holding> Holdings(int portfolio)
+    {
+        return this.holdings[portfolio];
+    }
+
+    public Guid AssetId(int asset)
+    {
+        return this.assets[asset].Id;
+    }
 
     /// <summary>
-    /// Books the day's transactions after its prices; answers what came into and went out of the selection, at its
-    /// value of the day. An unpaired transfer is counted only <paramref name="inRange"/>.
+    /// Books the day's transactions after its prices and values the holdings at its end; answers each transaction as
+    /// booked, in booked order.
     /// </summary>
-    public Flows BookDay(DateOnly day, bool inRange)
+    public List<BookedTransaction> BookDay(DateOnly day)
     {
         this.UpdatePrices(day);
 
@@ -162,70 +171,26 @@ internal sealed class InvestmentLedger
 
         ordered.AddRange(dayTransactions.Where(static transaction => transaction.Kind is TransactionKind.Sell or TransactionKind.Withdrawal or TransactionKind.Fee));
 
-        decimal inflow = 0;
-        decimal outflow = 0;
+        var booked = ordered.ConvertAll(this.Book);
 
-        foreach (var transaction in ordered)
-        {
-            var (transactionInflow, transactionOutflow) = this.Book(transaction, inRange);
+        this.ValueHoldings();
 
-            inflow += transactionInflow;
-            outflow += transactionOutflow;
-        }
-
-        return new Flows(inflow, outflow);
+        return booked;
     }
 
-    /// <summary>
-    /// The value of the selection at the last booked day, and whether every asset it holds had a price; one without
-    /// counts zero and is noted when <paramref name="noteWithoutPrice"/>.
-    /// </summary>
-    public Valuation Value(bool noteWithoutPrice)
-    {
-        decimal value = 0;
-        var complete = true;
-
-        foreach (var (portfolioId, portfolio) in this.portfolioIndex)
-        {
-            if (!this.portfolioIds.Contains(portfolioId))
-                continue;
-
-            for (var asset = 0; asset < this.assets.Count; asset++)
-            {
-                var quantity = this.quantities[portfolio][asset];
-
-                if (quantity == 0)
-                    continue;
-
-                if (this.czkPrices[asset] is { } czkPrice)
-                {
-                    value += quantity * czkPrice;
-                }
-                else
-                {
-                    complete = false;
-
-                    if (noteWithoutPrice)
-                        this.withoutPrice.Add(asset);
-                }
-            }
-        }
-
-        return new Valuation(value, complete);
-    }
-
-    private Flows Book(HistoryTransaction transaction, bool inRange)
+    private BookedTransaction Book(HistoryTransaction transaction)
     {
         if (transaction.Kind == TransactionKind.StockSplit)
-            return this.Split(transaction);
+        {
+            this.Split(transaction);
+
+            return new BookedTransaction(transaction, Market: 0, CostMoved: 0, Dust: false, OtherPortfolioId: null, Priced: true);
+        }
 
         var pairedTransferOutId = this.PairedTransferOutId(transaction);
 
         var dust = transaction.Kind == TransactionKind.TransferIn && pairedTransferOutId is null && this.Dust(transaction);
         var (market, costMoved) = this.BookEntries(transaction, pairedTransferOutId, dust);
-
-        if (!this.portfolioIds.Contains(transaction.PortfolioId) || dust)
-            return new Flows(0, 0);
 
         var otherPortfolioId = transaction.Kind switch
         {
@@ -236,37 +201,8 @@ internal sealed class InvestmentLedger
                 or TransactionKind.StockSplit or TransactionKind.Reward or TransactionKind.Exchange or TransactionKind.Vesting => null,
             _ => throw new UnreachableException(),
         };
-        var transfer = transaction.Kind is TransactionKind.TransferOut or TransactionKind.TransferIn;
 
-        if (transfer && otherPortfolioId is null)
-            this.TransferValues[transaction.Id] = this.Priced(transaction) ? market : null;
-
-        if (transfer && otherPortfolioId is null && inRange && !transaction.Confirmed)
-            this.UnpairedTransfers.Add(transaction.Id);
-
-        // A transfer within the selection changes nothing; an unpaired one is a deposit or a withdrawal at its value of the day.
-        if (transfer && otherPortfolioId is { } other && this.portfolioIds.Contains(other))
-            return new Flows(0, 0);
-
-        var (deposit, withdrawal, inflow, outflow, invested) = transaction.Kind switch
-        {
-            TransactionKind.Deposit or TransactionKind.Vesting => (market, 0m, market, 0m, market),
-            TransactionKind.TransferIn when otherPortfolioId is null => (market, 0m, market, 0m, market),
-            TransactionKind.Withdrawal => (0m, market, 0m, market, -market),
-            TransactionKind.TransferOut when otherPortfolioId is null => (0m, market, 0m, market, -market),
-            TransactionKind.TransferIn => (0m, 0m, market, 0m, costMoved),
-            TransactionKind.TransferOut => (0m, 0m, 0m, market, -costMoved),
-            TransactionKind.Buy or TransactionKind.Sell or TransactionKind.CurrencyExchange or TransactionKind.Dividend
-                or TransactionKind.CapitalReturn or TransactionKind.Fee or TransactionKind.Interest or TransactionKind.StockSplit
-                or TransactionKind.Reward or TransactionKind.Exchange => (0m, 0m, 0m, 0m, 0m),
-            _ => throw new UnreachableException(),
-        };
-
-        this.Deposits += deposit;
-        this.Withdrawals += withdrawal;
-        this.Invested += invested;
-
-        return new Flows(inflow, outflow);
+        return new BookedTransaction(transaction, market, costMoved, dust, otherPortfolioId, this.Priced(transaction));
     }
 
     private Guid? PairedTransferOutId(HistoryTransaction transaction)
@@ -281,14 +217,12 @@ internal sealed class InvestmentLedger
     /// <summary>
     /// Moves the quantities; a split moves no value and keeps the cost.
     /// </summary>
-    private Flows Split(HistoryTransaction transaction)
+    private void Split(HistoryTransaction transaction)
     {
         var quantity = this.quantities[this.portfolioIndex[transaction.PortfolioId]];
 
         foreach (var entry in transaction.Entries)
             quantity[this.assetIndex[entry.AssetId]] += entry.Quantity;
-
-        return new Flows(0, 0);
     }
 
     private bool Priced(HistoryTransaction transaction)
@@ -518,6 +452,27 @@ internal sealed class InvestmentLedger
                 czkPrice = ++depth > 2 ? null : czkPrice * this.closes[current];
 
             this.czkPrices[asset] = czkPrice;
+        }
+    }
+
+    /// <summary>
+    /// The value of each asset a portfolio holds; none where the asset has no price.
+    /// </summary>
+    private void ValueHoldings()
+    {
+        for (var portfolio = 0; portfolio < this.holdings.Length; portfolio++)
+        {
+            var held = this.holdings[portfolio];
+
+            held.Clear();
+
+            for (var asset = 0; asset < this.assets.Count; asset++)
+            {
+                var quantity = this.quantities[portfolio][asset];
+
+                if (quantity != 0)
+                    held.Add(new Holding(asset, this.czkPrices[asset] is { } czkPrice ? quantity * czkPrice : null));
+            }
         }
     }
 
