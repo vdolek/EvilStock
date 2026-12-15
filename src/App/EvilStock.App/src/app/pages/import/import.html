@@ -6,9 +6,10 @@
     [collapseOnMobile]="true"
     [busy]="downloading() === 'all'"
     [disabled]="downloading() !== undefined"
+    aria-label="Stáhnout vše teď"
     (click)="downloadAll()"
   >
-    Stáhnout vše teď
+    <span class="collapsible">Stáhnout vše teď</span>
   </button>
 </app-page-header>
 
@@ -69,7 +70,7 @@
             </th>
             <td class="accounts">{{ accountsText(row) }}</td>
             <td class="last-run">
-              <span class="numeric">{{ lastRunText(row) }}</span>
+              <span [class.numeric]="row.status.lastRun">{{ lastRunText(row) }}</span>
               <span class="detail">{{ lastRunDetail(row) }}</span>
             </td>
             <td class="as-of numeric" data-label="Data k">

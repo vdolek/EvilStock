@@ -32,10 +32,13 @@
   color: var(--color-accent-text);
 }
 
-.texts,
-.last-run {
+.texts {
   display: flex;
   flex-direction: column;
+}
+
+.detail {
+  display: block;
 }
 
 .name {
