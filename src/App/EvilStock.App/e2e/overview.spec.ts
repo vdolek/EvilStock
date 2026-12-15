@@ -60,3 +60,24 @@ test('a tag made in Settings groups its portfolio on the overview', async ({ pag
   if (isMobile) await page.getByRole('button', { name: 'Použít' }).click();
   await expect(page.getByText('Vyberte alespoň jeden štítek.')).toBeVisible();
 });
+
+test('a drag across the chart zooms into its days and Zpět goes back', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'A touch does not choose a range.');
+  const id = crypto.randomUUID().slice(0, 8);
+  await uploadNewAccount(page, `E2E ${id}`, `Portfolio ${id}`);
+  await expect(page.getByRole('region', { name: 'Výsledek nahrání' })).toBeVisible();
+
+  await page.goto('/?mode=portfolios');
+  const chart = page.getByRole('img', { name: /Graf hodnoty/ });
+  await expect(chart.locator('canvas').first()).toBeVisible();
+  const box = await chart.boundingBox();
+  if (!box) throw new Error('The chart has no box.');
+  await page.mouse.move(box.x + box.width * 0.3, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.7, box.y + box.height / 2, { steps: 5 });
+  await page.mouse.up();
+
+  await expect(page).toHaveURL(/period=custom&from=\d{4}-\d{2}-\d{2}/);
+  await page.getByRole('button', { name: 'Zpět' }).click();
+  await expect(page).toHaveURL(/\/\?mode=portfolios$/);
+});

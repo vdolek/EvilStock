@@ -8,10 +8,12 @@ import {
   effect,
   inject,
   input,
+  output,
   signal,
 } from '@angular/core';
 import type { EChartsType } from 'echarts/core';
 import { axisLabels } from './axis';
+import { DayRange, dayRange } from './range';
 
 /** A line of values by day: `area` is solid and filled, `step` dashed and stepped. */
 export interface ChartSeries {
@@ -35,14 +37,24 @@ function escape(text: string): string {
 
 /**
  * A line chart of series by day, drawn by Apache ECharts, which loads with the first chart. Pointing at a day or
- * touching it shows the day's popup; colours and fonts come from the tokens.
+ * touching it shows the day's popup; a selectable chart chooses a range of days by a mouse drag. Colours and fonts
+ * come from the tokens.
  */
 @Component({
   selector: 'app-line-chart',
   template: '',
   styleUrl: './line-chart.css',
   encapsulation: ViewEncapsulation.None,
-  host: { role: 'img', '[attr.aria-label]': 'label()', '[class.amounts]': 'amounts()' },
+  host: {
+    role: 'img',
+    '[attr.aria-label]': 'label()',
+    '[class.amounts]': 'amounts()',
+    '[class.selectable]': 'selectable()',
+    '(pointerdown)': 'startRange($event)',
+    '(pointermove)': 'moveRange($event)',
+    '(pointerup)': 'endRange($event)',
+    '(pointercancel)': 'clearRange()',
+  },
 })
 export class LineChart {
   readonly label = input.required<string>();
@@ -54,6 +66,9 @@ export class LineChart {
   readonly tooltip = input.required<(index: number) => readonly ChartTooltipRow[]>();
   /** The values are amounts: the value axis and the popup's values blur in the private mode. */
   readonly amounts = input(false);
+  /** A mouse drag across the chart chooses a range of days. */
+  readonly selectable = input(false);
+  readonly selectRange = output<DayRange>();
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly chart = signal<EChartsType | undefined>(undefined);
@@ -62,6 +77,7 @@ export class LineChart {
   private destroyed = false;
   private observer?: ResizeObserver;
   private drawn = false;
+  private range?: { start: number; end: number; band: HTMLElement };
 
   constructor() {
     afterNextRender(() => {
@@ -99,6 +115,68 @@ export class LineChart {
       this.host.style.setProperty('--chart-axis-width', `${String(left)}px`);
     });
     this.chart.set(chart);
+  }
+
+  protected startRange(event: PointerEvent): void {
+    const start = this.indexAt(event);
+    if (!this.selectable() || event.pointerType !== 'mouse' || event.button !== 0 || start === undefined) return;
+    event.preventDefault();
+    this.host.setPointerCapture(event.pointerId);
+    const document = this.host.ownerDocument;
+    const band = document.createElement('div');
+    band.className = 'chart-range';
+    band.setAttribute('aria-hidden', 'true');
+    band.append(document.createElement('span'), document.createElement('span'));
+    this.host.append(band);
+    this.range = { start, end: start, band };
+    this.showRange();
+  }
+
+  protected moveRange(event: PointerEvent): void {
+    const end = this.indexAt(event);
+    if (!this.range || end === undefined) return;
+    this.range.end = end;
+    this.showRange();
+  }
+
+  protected endRange(event: PointerEvent): void {
+    const range = this.range;
+    if (!range) return;
+    const chosen = dayRange(this.days(), range.start, this.indexAt(event) ?? range.end);
+    this.clearRange();
+    if (chosen) this.selectRange.emit(chosen);
+  }
+
+  protected clearRange(): void {
+    this.range?.band.remove();
+    this.range = undefined;
+  }
+
+  /** The day index under the pointer, a fraction between days. */
+  private indexAt(event: PointerEvent): number | undefined {
+    const chart = this.chart();
+    if (!chart || !this.drawn || chart.isDisposed()) return undefined;
+    const x = event.clientX - this.host.getBoundingClientRect().left;
+    const [index] = chart.convertFromPixel({ gridIndex: 0 }, [x, 0]);
+    return Number.isFinite(index) ? index : undefined;
+  }
+
+  private showRange(): void {
+    const chart = this.chart();
+    const range = this.range;
+    if (!chart || !range) return;
+    const days = this.days();
+    const formatDay = this.formatDay();
+    const [first, last] = [range.start, range.end]
+      .map((index) => Math.min(Math.max(Math.round(index), 0), days.length - 1))
+      .sort((a, b) => a - b);
+    const [left] = chart.convertToPixel({ gridIndex: 0 }, [first, 0]);
+    const [right] = chart.convertToPixel({ gridIndex: 0 }, [last, 0]);
+    range.band.style.setProperty('--range-left', `${String(left)}px`);
+    range.band.style.setProperty('--range-width', `${String(right - left)}px`);
+    const [from, to] = range.band.children;
+    from.textContent = formatDay(days[first]);
+    to.textContent = formatDay(days[last]);
   }
 
   private draw(chart: EChartsType): void {

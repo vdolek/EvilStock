@@ -16,6 +16,15 @@
   {{ periodName() }}
   <span class="prices"><app-icon name="clock" />{{ pricesNote() }}</span>
 </div>
+@if (zoom()) {
+  <div class="zoom">
+    <app-icon name="zoom-in" />
+    <span class="numeric">{{ zoomText() }}</span>
+    <button appButton type="button" variant="ghost" icon="zoom-reset" [small]="true" (click)="zoomOut.emit()">
+      Zpět
+    </button>
+  </div>
+}
 @if (history().days.length > 0) {
   <app-line-chart
     [label]="'Graf hodnoty a investované částky ' + periodName()"
@@ -25,7 +34,14 @@
     [amounts]="true"
     [formatDay]="formatDay"
     [tooltip]="tooltip()"
+    [selectable]="history().days.length > 1"
+    (selectRange)="zoomTo.emit($event)"
   />
+  @if (history().days.length > 1) {
+    <p class="hint">
+      <app-icon name="hand-grab" />Tažením v grafu vyberete období. Výběr se propíše do filtru i do adresy.
+    </p>
+  }
 } @else {
   <app-empty-state icon="layout-dashboard" text="V tomto období výběr nic nedržel." />
 }

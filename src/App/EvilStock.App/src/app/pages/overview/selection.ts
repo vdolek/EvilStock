@@ -10,6 +10,12 @@ import { Filter, Mode, filterParams, readFilter } from './filter';
 import { Period, firstDay, isDay, periodRange, pragueDay } from './period';
 import { selectionTree } from './selection-tree';
 
+interface Zoom {
+  readonly back: Pick<Filter, 'period' | 'from' | 'to'>;
+  readonly from: string;
+  readonly to: string;
+}
+
 /** The check of the portfolios without a tag in the tag list. */
 export const untaggedId = 'untagged';
 export const untaggedName = 'Bez štítku';
@@ -22,6 +28,8 @@ export class Selection {
   private readonly filter = toSignal(this.route.queryParamMap.pipe(map(readFilter)), { requireSync: true });
 
   private pending?: Filter;
+  /** The period and days before the last zoom into the chart, with the zoomed range. */
+  private readonly zoomed = signal<Zoom | undefined>(undefined);
 
   /** Today in Prague, kept current. */
   readonly today = signal(pragueDay(new Date()));
@@ -105,6 +113,30 @@ export class Selection {
   }
 
   /** A custom period starts at `start`, where the period before it started. */
+  /** The zoom into the chart while its range stays chosen. */
+  readonly zoom = computed(() => {
+    const zoom = this.zoomed();
+    return zoom && this.period() === 'custom' && this.customFrom() === zoom.from && this.to() === zoom.to
+      ? zoom
+      : undefined;
+  });
+
+  /** Chooses a range of the chart as a custom period; a zoom within a zoom goes back to before the first. */
+  zoomTo(from: string, to: string): void {
+    const filter = this.pending ?? this.filter();
+    const back = this.zoom()?.back ?? { period: filter.period, from: filter.from, to: filter.to };
+    this.zoomed.set({ back, from, to });
+    this.update({ period: 'custom', from, to: to === this.today() ? undefined : to });
+  }
+
+  /** Returns to the period and days before the zoom. */
+  zoomOut(): void {
+    const zoom = this.zoom();
+    if (!zoom) return;
+    this.zoomed.set(undefined);
+    this.update(zoom.back);
+  }
+
   choosePeriod(period: Period, start: string | undefined): void {
     const from = this.filter().from;
     this.update({ period, from: period === 'custom' && this.period() !== 'custom' ? (start ?? from) : from });
