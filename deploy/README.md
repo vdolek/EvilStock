@@ -81,7 +81,7 @@ The host keeps no state of its own, so any number of replicas can run behind one
 
 ## Telemetry
 
-Logs go to the console always: JSON outside `Development`. Logs and traces are exported over OTLP only when `OTEL_EXPORTER_OTLP_ENDPOINT` is set; every exporter setting comes from the standard `OTEL_*` variables. Only requests to `/api/**` are traced and logged one entry each. The service name is `evilstock`; `deployment.environment.name` carries the ASP.NET Core environment.
+Logs go to the console always: JSON outside `Development`. Logs and traces are exported over OTLP only when `OTEL_EXPORTER_OTLP_ENDPOINT` is set; every exporter setting comes from the standard `OTEL_*` variables. Requests to `/api/**` are traced and logged one entry each; a background download is traced from its start. The service name is `evilstock`; `deployment.environment.name` carries the ASP.NET Core environment.
 
 For Seq:
 

@@ -4,6 +4,7 @@ using EvilBrains.EvilStock.Business.AnyCoin;
 using EvilBrains.EvilStock.Business.Crypto;
 using EvilBrains.EvilStock.Business.ImportRuns;
 using EvilBrains.EvilStock.Business.Lock;
+using EvilBrains.EvilStock.Business.Tracing;
 using EvilBrains.EvilStock.Business.Trezor;
 using EvilBrains.EvilStock.Data;
 using EvilBrains.EvilStock.Data.Entities;
@@ -55,6 +56,8 @@ internal sealed class WalletDownloadService(
 
         if (trigger == WalletDownloadTrigger.Scheduled && !await this.IsDue(token))
             return;
+
+        using var span = Spans.Source.StartActivity("Wallet download");
 
         signal.MarkRunning(value: true);
 
@@ -204,18 +207,8 @@ internal sealed class WalletDownloadService(
             }
             catch (Exception exception) when ((IsSourceFailure(exception) || exception is OperationCanceledException) && !token.IsCancellationRequested)
             {
-                // The record keeps the type, never content.
-                var failure = exception as HttpRequestException;
-
                 unread.Failed.Add(network.Key);
-                logger.LogWarning(
-                    "Wallet download of account {AccountId} could not read {Network}: {ExceptionType} {StatusCode} {RequestError} {InnerType}",
-                    accountId,
-                    network.Key,
-                    exception.GetType().Name,
-                    failure?.StatusCode,
-                    failure?.HttpRequestError,
-                    exception.InnerException?.GetType().Name);
+                logger.LogWarning(exception, "Wallet download of account {AccountId} could not read {Network}", accountId, network.Key);
             }
         }
 

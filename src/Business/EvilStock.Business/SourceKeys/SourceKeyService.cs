@@ -145,7 +145,7 @@ internal sealed class SourceKeyService(
         }
         catch (Exception exception) when (exception is HttpRequestException or JsonException || (exception is TaskCanceledException && !token.IsCancellationRequested))
         {
-            logger.LogWarning("The key of {Source} could not be checked: {ExceptionType}", source, exception.GetType().Name);
+            logger.LogWarning(exception, "The key of {Source} could not be checked", source);
 
             return null;
         }

@@ -36,7 +36,7 @@ internal sealed class Trading212DownloadWorker(
             catch (Exception exception) when (!stoppingToken.IsCancellationRequested)
             {
                 // A download that could not record its run waits an interval, not a check.
-                logger.LogError("Trading 212 download failed: {ExceptionType}", exception.GetType().Name);
+                logger.LogError(exception, "Trading 212 download failed");
                 await Task.Delay(options.Value.Interval, clock, stoppingToken);
             }
 

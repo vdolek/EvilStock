@@ -36,7 +36,7 @@ internal sealed class WalletDownloadWorker(
             catch (Exception exception) when (!stoppingToken.IsCancellationRequested)
             {
                 // A download that could not record its run waits an interval, not a check.
-                logger.LogError("Wallet download failed: {ExceptionType}", exception.GetType().Name);
+                logger.LogError(exception, "Wallet download failed");
                 await Task.Delay(options.Value.Interval, clock, stoppingToken);
             }
 
