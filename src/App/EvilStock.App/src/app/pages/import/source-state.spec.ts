@@ -19,14 +19,20 @@ const run: ImportRunItem = {
 };
 
 function status(changes: Partial<SourceStatusItem>): SourceStatusItem {
-  return { page: 'Portu', accounts: ['Klasický'], lastRun: run, dataAsOf: today, canDownload: false, ...changes };
+  return {
+    page: 'Portu',
+    accounts: ['Klasický'],
+    lastRun: run,
+    dataAsOf: today,
+    failed: false,
+    canDownload: false,
+    ...changes,
+  };
 }
 
 describe('sourceState', () => {
   it('puts a failed last run before stale data', () => {
-    expect(sourceState(status({ lastRun: { ...run, outcome: 'Failed' }, dataAsOf: '2026-11-01' }), today)).toBe(
-      'failed',
-    );
+    expect(sourceState(status({ failed: true, dataAsOf: '2026-11-01' }), today)).toBe('failed');
   });
 
   it('calls data more than seven days old stale', () => {
@@ -34,8 +40,8 @@ describe('sourceState', () => {
     expect(sourceState(status({ dataAsOf: '2026-12-07' }), today)).toBe('stale');
   });
 
-  it('ignores the outcome of a deleted run', () => {
-    expect(sourceState(status({ lastRun: { ...run, outcome: 'Failed', deleted: today } }), today)).toBe('ok');
+  it('has no state while an account has no data', () => {
+    expect(sourceState(status({ dataAsOf: null }), today)).toBe('empty');
   });
 
   it('has no state without an account, and prices none before a run', () => {

@@ -2916,6 +2916,7 @@
         "required": [
           "page",
           "accounts",
+          "failed",
           "canDownload"
         ],
         "type": "object",
@@ -2936,17 +2937,29 @@
                 "type": "null"
               },
               {
-                "description": "The newest upload or download of the source; none before the first or for an account entered by hand.",
+                "description": "The newest upload or download of the source that was not deleted; none before the first or for an account\nentered by hand.",
                 "$ref": "#/components/schemas/ImportRunItem"
               }
             ]
+          },
+          "failed": {
+            "type": "boolean",
+            "description": "Whether the newest run of any of the source's kinds of import, per account, failed."
+          },
+          "lastDownload": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The start of the source's newest download, leaving out file uploads.",
+            "format": "date-time"
           },
           "dataAsOf": {
             "type": [
               "null",
               "string"
             ],
-            "description": "The oldest day of data of the source's accounts: the day of an account's last upload or download that was not\ndeleted and did not fail, today for an account entered by hand; none for prices or without data.",
+            "description": "The oldest day of data of the source's accounts: the day of an account's last upload or download that was not\ndeleted and did not fail, today for an account entered by hand; none for prices or while an account has no data.",
             "format": "date"
           },
           "nextDownload": {

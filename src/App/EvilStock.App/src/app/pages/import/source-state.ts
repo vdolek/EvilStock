@@ -10,17 +10,18 @@ export const staleDays = 7;
 export type SourceState = 'ok' | 'warning' | 'stale' | 'failed' | 'manual' | 'empty';
 
 /**
- * The state of a source: a failed last run first, then stale data, then a warning; employee shares are entered by
- * hand and a source without an account or a run has no state.
+ * The state of a source: a failed run first, then stale data, then a warning; employee shares are entered by hand and
+ * a source without an account, a run or an account's data has no state.
  */
 export function sourceState(status: SourceStatusItem, today: string): SourceState {
   const run = status.lastRun;
   if (status.page !== ImportPage.Prices && status.accounts.length === 0) return 'empty';
   if (status.page === ImportPage.EmployeeShares) return 'manual';
   if (!run) return 'empty';
-  if (!run.deleted && run.outcome === ImportOutcome.Failed) return 'failed';
+  if (status.failed) return 'failed';
+  if (status.page !== ImportPage.Prices && !status.dataAsOf) return 'empty';
   if (status.dataAsOf && daysBetween(status.dataAsOf, today) > staleDays) return 'stale';
-  if (!run.deleted && run.outcome === ImportOutcome.SucceededWithWarnings) return 'warning';
+  if (run.outcome === ImportOutcome.SucceededWithWarnings) return 'warning';
   return 'ok';
 }
 

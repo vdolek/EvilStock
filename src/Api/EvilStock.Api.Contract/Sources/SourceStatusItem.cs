@@ -15,13 +15,24 @@ public sealed record SourceStatusItem
     public required IReadOnlyList<string> Accounts { get; init; }
 
     /// <summary>
-    /// The newest upload or download of the source; none before the first or for an account entered by hand.
+    /// The newest upload or download of the source that was not deleted; none before the first or for an account
+    /// entered by hand.
     /// </summary>
     public ImportRunItem? LastRun { get; init; }
 
     /// <summary>
+    /// Whether the newest run of any of the source's kinds of import, per account, failed.
+    /// </summary>
+    public required bool Failed { get; init; }
+
+    /// <summary>
+    /// The start of the source's newest download, leaving out file uploads.
+    /// </summary>
+    public DateTime? LastDownload { get; init; }
+
+    /// <summary>
     /// The oldest day of data of the source's accounts: the day of an account's last upload or download that was not
-    /// deleted and did not fail, today for an account entered by hand; none for prices or without data.
+    /// deleted and did not fail, today for an account entered by hand; none for prices or while an account has no data.
     /// </summary>
     public DateOnly? DataAsOf { get; init; }
 

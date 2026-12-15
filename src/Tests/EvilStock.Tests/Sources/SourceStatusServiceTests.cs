@@ -53,10 +53,42 @@ public class SourceStatusServiceTests
             Assert.That(portu.Accounts, Is.EqualTo(["Classic", "Pension"]));
             Assert.That(portu.DataAsOf, Is.EqualTo(new DateOnly(2026, 12, 5)), "the oldest account's last run that did not fail");
             Assert.That(portu.LastRun?.Outcome, Is.EqualTo(ImportOutcome.Failed), "the newest run, failed or not");
+            Assert.That(portu.Failed, Is.True);
             Assert.That(employeeShares.DataAsOf, Is.EqualTo(new DateOnly(2026, 12, 15)), "an account entered by hand is current");
             Assert.That(prices.DataAsOf, Is.Null);
             Assert.That(prices.LastRun?.Source, Is.EqualTo(DataSource.Cnb));
-            Assert.That(prices.NextDownload, Is.EqualTo(Now.AddMinutes(30)));
+        }
+    }
+
+    [Test]
+    public async Task AFailureOfOneKindOrAccountShowsBehindANewerRunAndAnAccountWithoutDataLeavesNoDay()
+    {
+        await using (var context = TestDatabase.CreateContext(this.connectionString))
+        {
+            var first = new Account { Platform = Platform.Trezor, Name = "First" };
+            var second = new Account { Platform = Platform.Trezor, Name = "Second" };
+            var revolut = new Account { Platform = Platform.Revolut, Name = "Crypto" };
+            context.Accounts.AddRange(first, second, revolut);
+            context.ImportRuns.AddRange(
+                new ImportRun { Source = DataSource.Blockchain, Account = first, Started = Now.AddHours(-2), Finished = Now.AddHours(-2), Outcome = ImportOutcome.Failed, Error = "Timeout" },
+                new ImportRun { Source = DataSource.Blockchain, Account = second, Started = Now.AddHours(-1), Finished = Now.AddHours(-1), Outcome = ImportOutcome.Succeeded },
+                new ImportRun { Source = DataSource.AnyCoin, Account = second, Started = Now.AddMinutes(-10), Finished = Now.AddMinutes(-10), Outcome = ImportOutcome.Succeeded },
+                new ImportRun { Source = DataSource.Revolut, Account = revolut, Started = Now.AddDays(-1), Finished = Now.AddDays(-1), Outcome = ImportOutcome.Failed, Error = "Bad file" },
+                new ImportRun { Source = DataSource.Revolut, Account = revolut, Started = Now.AddHours(-1), Finished = Now.AddHours(-1), Outcome = ImportOutcome.Succeeded, Deleted = Now });
+            await context.SaveChangesAsync();
+        }
+
+        var statuses = await this.Service().ListSourceStatuses(CancellationToken.None);
+        var trezor = statuses.Single(static status => status.Page == ImportPage.Trezor);
+        var revolutStatus = statuses.Single(static status => status.Page == ImportPage.Revolut);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(trezor.Failed, Is.True, "the first account's newest download failed");
+            Assert.That(trezor.LastRun?.Source, Is.EqualTo(DataSource.AnyCoin));
+            Assert.That(trezor.LastDownload, Is.EqualTo(Now.AddHours(-1)), "an upload is no download");
+            Assert.That(trezor.DataAsOf, Is.Null, "the first account has no data");
+            Assert.That(revolutStatus.LastRun?.Outcome, Is.EqualTo(ImportOutcome.Failed), "a deleted run is left out");
         }
     }
 

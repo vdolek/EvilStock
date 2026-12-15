@@ -12,19 +12,20 @@ import { Import } from './import';
 const today = pragueDay(new Date());
 
 const statuses: SourceStatusItem[] = [
-  { page: 'Portu', accounts: ['Klasický'], lastRun: run, dataAsOf: '2020-01-02', canDownload: false },
+  { page: 'Portu', accounts: ['Klasický'], lastRun: run, dataAsOf: '2020-01-02', failed: true, canDownload: false },
   {
     page: 'Trading212',
     accounts: ['Invest'],
     lastRun: { ...trading212Run, outcome: 'Succeeded', newRows: 0 },
     dataAsOf: today,
     nextDownload: '2026-12-15T09:27:00Z',
+    failed: false,
     canDownload: true,
   },
-  { page: 'Revolut', accounts: [], canDownload: false },
-  { page: 'Trezor', accounts: [], canDownload: false },
-  { page: 'EmployeeShares', accounts: [], canDownload: false },
-  { page: 'Prices', accounts: [], canDownload: true },
+  { page: 'Revolut', accounts: [], failed: false, canDownload: false },
+  { page: 'Trezor', accounts: [], failed: false, canDownload: false },
+  { page: 'EmployeeShares', accounts: [], failed: false, canDownload: false },
+  { page: 'Prices', accounts: [], failed: false, canDownload: true },
 ];
 
 async function setup() {

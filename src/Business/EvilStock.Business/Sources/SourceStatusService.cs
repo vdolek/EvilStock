@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using EvilBrains.EvilStock.Api.Contract.ImportRuns;
 using EvilBrains.EvilStock.Api.Contract.Sources;
 using EvilBrains.EvilStock.Business.ImportRuns;
 using EvilBrains.EvilStock.Business.Prices;
@@ -27,6 +28,9 @@ internal sealed class SourceStatusService(
         new(ImportPage.Prices, [], [DataSource.Cnb, DataSource.Yahoo]),
     ];
 
+    private static readonly IReadOnlyList<DataSource> Downloads =
+        [DataSource.Trading212, DataSource.Blockchain, DataSource.Cnb, DataSource.Yahoo];
+
     public async Task<IReadOnlyList<SourceStatusItem>> ListSourceStatuses(CancellationToken token)
     {
         var accounts = await dbContext.Accounts
@@ -36,15 +40,7 @@ internal sealed class SourceStatusService(
 
         var uploaded = await AccountDataDays.ListByAccount(dbContext, token);
 
-        var lastRuns = await dbContext.ImportRuns
-            .GroupBy(static run => run.Source)
-            .Select(static group => group.OrderByDescending(static run => run.Started).ThenByDescending(static run => run.Id).First().Id)
-            .ToListAsync(token);
-
-        var runs = await dbContext.ImportRuns
-            .Where(run => lastRuns.Contains(run.Id))
-            .Select(ImportRunItems.FromRun)
-            .ToListAsync(token);
+        var runs = await this.ListLastRuns(token);
 
         var trading212State = await trading212.GetTrading212DownloadState(token);
         var walletState = await wallets.GetWalletDownloadState(token);
@@ -56,16 +52,20 @@ internal sealed class SourceStatusService(
         foreach (var definition in Definitions)
         {
             var own = accounts.Where(account => definition.Platforms.Contains(account.Platform)).ToList();
+            var ownRuns = runs
+                .Where(run => definition.Sources.Contains(run.Source))
+                .OrderByDescending(static run => run.Started)
+                .ToList();
+            var days = own.ConvertAll(account => DataAsOf(account, uploaded, today));
 
             items.Add(new SourceStatusItem
             {
                 Page = definition.Page,
                 Accounts = own.ConvertAll(static account => account.Name),
-                LastRun = runs
-                    .Where(run => definition.Sources.Contains(run.Source))
-                    .OrderByDescending(static run => run.Started)
-                    .FirstOrDefault(),
-                DataAsOf = own.Count == 0 ? null : own.Min(account => DataAsOf(account, uploaded, today)),
+                LastRun = ownRuns.FirstOrDefault(),
+                Failed = ownRuns.Exists(static run => run.Outcome == ImportOutcome.Failed),
+                LastDownload = ownRuns.Find(static run => Downloads.Contains(run.Source))?.Started,
+                DataAsOf = days.Count == 0 || days.Contains(null) ? null : days.Min(),
                 NextDownload = definition.Page switch
                 {
                     ImportPage.Trading212 => trading212State.NextDownload,
@@ -86,6 +86,23 @@ internal sealed class SourceStatusService(
         }
 
         return items;
+    }
+
+    /// <summary>
+    /// The newest run of each kind of import and account that was not deleted.
+    /// </summary>
+    private async Task<List<ImportRunItem>> ListLastRuns(CancellationToken token)
+    {
+        var lastRuns = await dbContext.ImportRuns
+            .Where(static run => run.Deleted == null)
+            .GroupBy(static run => new { run.Source, run.AccountId })
+            .Select(static group => group.OrderByDescending(static run => run.Started).ThenByDescending(static run => run.Id).First().Id)
+            .ToListAsync(token);
+
+        return await dbContext.ImportRuns
+            .Where(run => lastRuns.Contains(run.Id))
+            .Select(ImportRunItems.FromRun)
+            .ToListAsync(token);
     }
 
     /// <summary>

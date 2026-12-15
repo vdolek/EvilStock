@@ -3,7 +3,7 @@ import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { PriceDownloadsService, Trading212DownloadsService, WalletDownloadsService } from '../../api/generated';
 import type { SourceStatusItem } from '../../api/generated/model';
-import { ImportPage } from '../../api/generated/model';
+import { ImportOutcome, ImportPage } from '../../api/generated/model';
 import { ImportPageLink, importPages } from '../../shell/navigation';
 import { Alert } from '../../ui/alert/alert';
 import { Badge } from '../../ui/badge/badge';
@@ -16,6 +16,7 @@ import type { IconName } from '../../ui/icon/icons';
 import { PageHeader } from '../../ui/page-header/page-header';
 import { Spinner } from '../../ui/spinner/spinner';
 import { StatTile } from '../../ui/stat-tile/stat-tile';
+import { pragueDay } from '../overview/period';
 import { stateLabels } from './source-state';
 import { SourceStatuses } from './source-statuses';
 
@@ -78,12 +79,12 @@ export class Import {
     };
   });
   protected readonly lastDownload = computed(() => {
-    const downloads = this.rows()
-      .filter((row) => row.status.nextDownload !== undefined && row.status.nextDownload !== null && row.status.lastRun)
-      .sort((a, b) => (b.status.lastRun?.started ?? '').localeCompare(a.status.lastRun?.started ?? ''));
-    const latest = downloads.at(0);
-    return latest?.status.lastRun
-      ? { time: formatTime(latest.status.lastRun.started), source: latest.link.label }
+    const latest = this.rows()
+      .filter((row) => row.status.lastDownload)
+      .sort((a, b) => (b.status.lastDownload ?? '').localeCompare(a.status.lastDownload ?? ''))
+      .at(0);
+    return latest?.status.lastDownload
+      ? { time: moment(latest.status.lastDownload), source: latest.link.label }
       : undefined;
   });
   protected readonly nextDownload = computed(() => {
@@ -91,9 +92,7 @@ export class Import {
       .filter((row) => row.status.nextDownload)
       .sort((a, b) => (a.status.nextDownload ?? '').localeCompare(b.status.nextDownload ?? ''))
       .at(0);
-    return next?.status.nextDownload
-      ? { time: formatTime(next.status.nextDownload), source: next.link.label }
-      : undefined;
+    return next?.status.nextDownload ? { time: moment(next.status.nextDownload), source: next.link.label } : undefined;
   });
 
   protected readonly downloading = signal<ImportPage | 'all' | undefined>(undefined);
@@ -116,9 +115,11 @@ export class Import {
     const run = row.status.lastRun;
     if (!run) return '';
     const rows =
-      run.newRows === 0
-        ? 'beze změn'
-        : `${formatCount(run.newRows)} ${plural(run.newRows, 'nový řádek', 'nové řádky', 'nových řádků')}`;
+      run.outcome === ImportOutcome.Failed
+        ? 'selhalo'
+        : run.newRows === 0
+          ? 'beze změn'
+          : `${formatCount(run.newRows)} ${plural(run.newRows, 'nový řádek', 'nové řádky', 'nových řádků')}`;
     const next = row.status.nextDownload;
     return next ? `${rows} · další v ${formatTime(next)}` : rows;
   }
@@ -163,4 +164,9 @@ export class Import {
         return firstValueFrom(this.prices.createPriceDownload());
     }
   }
+}
+
+/** The time of a moment today, its date and time on another day. */
+function moment(value: string): string {
+  return pragueDay(new Date(value)) === pragueDay(new Date()) ? formatTime(value) : formatDateTime(value);
 }
