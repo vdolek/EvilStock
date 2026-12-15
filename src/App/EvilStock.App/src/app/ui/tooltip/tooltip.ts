@@ -12,11 +12,11 @@ let nextTooltipId = 0;
   host: {
     '[attr.aria-describedby]': 'id',
     '(mouseenter)': 'open.set(true)',
-    '(mouseleave)': 'open.set(false)',
+    '(mouseleave)': 'leave()',
     '(focus)': 'open.set(true)',
     '(blur)': 'open.set(false)',
     '(click)': 'open.set(true)',
-    '(keydown.escape)': 'open.set(false)',
+    '(document:keydown.escape)': 'open.set(false)',
     '(document:pointerdown)': 'closeOutside($event)',
   },
 })
@@ -60,6 +60,10 @@ export class Tooltip {
       });
       onCleanup(stop);
     });
+  }
+
+  protected leave(): void {
+    if (this.host.ownerDocument.activeElement !== this.host) this.open.set(false);
   }
 
   protected closeOutside(event: PointerEvent): void {

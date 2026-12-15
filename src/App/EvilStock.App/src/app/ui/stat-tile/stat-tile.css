@@ -60,14 +60,6 @@
   text-transform: none;
 }
 
-:host(.compact) .label-text {
-  flex: 1;
-}
-
-.label > app-icon {
-  color: var(--color-icon);
-}
-
-.value {
+:host(.compact) .value {
   font-size: var(--font-size-card-title);
 }

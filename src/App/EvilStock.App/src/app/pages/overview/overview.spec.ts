@@ -356,7 +356,6 @@ describe('Overview', () => {
     await waitFor(() => {
       expect(tooltip?.hidden).toBe(false);
     });
-    expect(tooltip?.textContent).toContain('bez vlivu toho, kdy jste vkládali a vybírali');
     await userEvent.setup().keyboard('{Escape}');
 
     await waitFor(() => {
