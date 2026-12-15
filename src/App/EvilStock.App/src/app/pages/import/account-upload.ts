@@ -11,7 +11,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { form, FormField, FormRoot, maxLength, required, validate } from '@angular/forms/signals';
+import { form, FormField, FormRoot, required, validate } from '@angular/forms/signals';
 import { firstValueFrom } from 'rxjs';
 import {
   AccountsService,
@@ -34,23 +34,18 @@ import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
 import { Field } from '../../ui/field/field';
 import { FileDrop } from '../../ui/file-drop/file-drop';
-import { InputFrame } from '../../ui/input-frame/input-frame';
 import { Segmented } from '../../ui/segmented/segmented';
 import type { SegmentedOption } from '../../ui/segmented/segmented';
 import { Select } from '../../ui/select/select';
+import { NewAccountDialog } from './new-account-dialog';
 import { UploadResult } from './upload-result';
 
 const maxFileBytes = 5 * 1024 * 1024;
 const maxTrezorFiles = 20;
-const nameMaxLength = 100;
 
 interface UploadForm {
   accountId: string;
   files: readonly File[];
-}
-
-interface AccountForm {
-  name: string;
 }
 
 /** The file that is uploaded; an AnyCoin export goes to a Trezor account. */
@@ -119,7 +114,19 @@ const platformNames: Partial<Record<Platform, string>> = {
 
 @Component({
   selector: 'app-account-upload',
-  imports: [Alert, Button, Card, Field, FileDrop, FormField, FormRoot, InputFrame, Segmented, Select, UploadResult],
+  imports: [
+    Alert,
+    Button,
+    Card,
+    Field,
+    FileDrop,
+    FormField,
+    FormRoot,
+    NewAccountDialog,
+    Segmented,
+    Select,
+    UploadResult,
+  ],
   templateUrl: './account-upload.html',
   styleUrl: './account-upload.css',
 })
@@ -191,44 +198,10 @@ export class AccountUpload {
     },
   );
 
-  private readonly accountModel = signal<AccountForm>({ name: '' });
-
-  protected readonly accountForm = form(
-    this.accountModel,
-    (path) => {
-      required(path.name, { message: 'Zadejte název účtu.' });
-      validate(path.name, ({ value }) =>
-        value() !== '' && value().trim() === ''
-          ? { kind: 'blank', message: 'Název nesmí obsahovat jen mezery.' }
-          : undefined,
-      );
-      maxLength(path.name, nameMaxLength, { message: `Název může mít nejvýše ${String(nameMaxLength)} znaků.` });
-    },
-    {
-      submission: {
-        action: async (field) => {
-          let created: AccountItem;
-          try {
-            created = await firstValueFrom(
-              this.accountsService.createAccount({ platform: this.text().platform, name: field().value().name }),
-            );
-          } catch (error) {
-            const message =
-              error instanceof HttpErrorResponse && error.status === 409
-                ? 'Účet s tímto názvem už existuje.'
-                : 'Účet se nepodařilo založit. Zkuste to znovu.';
-            return { fieldTree: field.name, kind: 'server', message };
-          }
-
-          this.accounts.reload();
-          this.form.accountId().value.set(created.id);
-          field().reset({ name: '' });
-          this.addingAccount.set(false);
-          return undefined;
-        },
-      },
-    },
-  );
+  protected accountCreated(account: AccountItem): void {
+    this.accounts.reload();
+    this.form.accountId().value.set(account.id);
+  }
 
   /** Sends the files to the chosen source. */
   private async send(accountId: string, files: readonly File[], account: string): Promise<SavedUpload> {
@@ -268,7 +241,6 @@ export class AccountUpload {
     const sameAccounts = platform === this.text().platform;
     this.source.set(source);
     this.form().reset({ accountId: sameAccounts ? this.model().accountId : '', files: [] });
-    this.accountForm().reset({ name: '' });
     this.addingAccount.set(false);
     this.upload.set(undefined);
   }

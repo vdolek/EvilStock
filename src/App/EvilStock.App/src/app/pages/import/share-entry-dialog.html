@@ -1,0 +1,137 @@
+<app-dialog icon="briefcase" heading="Nový zápis" [open]="open()" (openChange)="close($event)">
+  <span dialogSubtitle>{{ accountName() }}</span>
+  @if (open()) {
+    <form id="share-entry-form" class="fields" [formRoot]="form">
+      <app-segmented
+        label="Zápis"
+        [options]="kinds"
+        [value]="kind()"
+        [disabled]="form().submitting()"
+        (valueChange)="chooseKind($event)"
+      />
+
+      <div class="grid">
+        <app-field
+          for="shares-day"
+          label="Den"
+          [required]="true"
+          [error]="form.day().touched() && form.day().invalid() ? form.day().errors()[0]?.message : undefined"
+        >
+          <app-date-input
+            inputId="shares-day"
+            label="Den"
+            [min]="firstDay"
+            [max]="today()"
+            [value]="form.day().value()"
+            [invalid]="form.day().touched() && form.day().invalid()"
+            [describedBy]="form.day().touched() && form.day().invalid() ? 'shares-day-message' : undefined"
+            (valueChange)="chooseDay($event)"
+          />
+        </app-field>
+
+        <app-field
+          for="shares-quantity"
+          label="Počet kusů"
+          [required]="true"
+          [error]="
+            form.quantity().touched() && form.quantity().invalid() ? form.quantity().errors()[0]?.message : undefined
+          "
+        >
+          <app-input-frame icon="hash">
+            <input
+              id="shares-quantity"
+              class="numeric"
+              type="text"
+              inputmode="numeric"
+              autocomplete="off"
+              placeholder="0"
+              [formField]="form.quantity"
+              [attr.aria-invalid]="form.quantity().touched() && form.quantity().invalid()"
+              [attr.aria-describedby]="
+                form.quantity().touched() && form.quantity().invalid() ? 'shares-quantity-message' : null
+              "
+            />
+            <span inputEnd class="unit">ks</span>
+          </app-input-frame>
+        </app-field>
+
+        @if (sale()) {
+          <app-field
+            for="shares-price"
+            label="Cena za kus"
+            [required]="true"
+            [error]="form.price().touched() && form.price().invalid() ? form.price().errors()[0]?.message : undefined"
+          >
+            <app-input-frame icon="coins">
+              <input
+                id="shares-price"
+                class="numeric"
+                type="text"
+                inputmode="decimal"
+                autocomplete="off"
+                placeholder="0,00"
+                [formField]="form.price"
+                [attr.aria-invalid]="form.price().touched() && form.price().invalid()"
+                [attr.aria-describedby]="
+                  form.price().touched() && form.price().invalid() ? 'shares-price-message' : null
+                "
+              />
+              <span inputEnd class="unit">USD</span>
+            </app-input-frame>
+          </app-field>
+
+          <app-field
+            for="shares-fee"
+            label="Poplatek (nepovinný)"
+            [error]="form.fee().touched() && form.fee().invalid() ? form.fee().errors()[0]?.message : undefined"
+          >
+            <app-input-frame icon="coins">
+              <input
+                id="shares-fee"
+                class="numeric"
+                type="text"
+                inputmode="decimal"
+                autocomplete="off"
+                placeholder="0,00"
+                [formField]="form.fee"
+                [attr.aria-invalid]="form.fee().touched() && form.fee().invalid()"
+                [attr.aria-describedby]="form.fee().touched() && form.fee().invalid() ? 'shares-fee-message' : null"
+              />
+              <span inputEnd class="unit">USD</span>
+            </app-input-frame>
+          </app-field>
+        }
+      </div>
+
+      <p class="note">
+        <app-icon name="info-circle" />
+        @if (held() !== undefined) {
+          V držení je <span appPrivate>{{ formatCount(held()!) }} ks</span>.
+        }
+        {{ sale() ? 'Prodej je výběr čistého výnosu z účtu.' : 'Přidělení je vklad akcií v ceně toho dne.' }}
+      </p>
+
+      @if (refused(); as refusal) {
+        <app-alert tone="error">
+          <strong>{{ refusal.title }}</strong>
+          {{ refusal.reason }}
+        </app-alert>
+      }
+    </form>
+  }
+  <button dialogActions appButton type="button" icon="x" [disabled]="form().submitting()" (click)="open.set(false)">
+    Zrušit
+  </button>
+  <button
+    dialogActions
+    appButton
+    type="submit"
+    form="share-entry-form"
+    variant="primary"
+    icon="plus"
+    [busy]="form().submitting()"
+    [disabled]="form().submitting()"
+  >
+    {{ sale() ? 'Zapsat prodej' : 'Zapsat přidělení' }}
+  </button>
+</app-dialog>

@@ -196,7 +196,7 @@ describe('AccountUpload', () => {
     const user = userEvent.setup();
 
     await user.click(screen.getByRole('button', { name: 'Nový účet' }));
-    await user.type(screen.getByLabelText(/^Název nového účtu/), 'DIP');
+    await user.type(screen.getByLabelText(/^Název účtu/), 'DIP');
     await user.click(screen.getByRole('button', { name: 'Založit účet' }));
 
     const dip: AccountItem = {
@@ -219,7 +219,7 @@ describe('AccountUpload', () => {
     const user = userEvent.setup();
 
     await user.click(screen.getByRole('button', { name: 'Nový účet' }));
-    await user.type(screen.getByLabelText(/^Název nového účtu/), 'Klasický');
+    await user.type(screen.getByLabelText(/^Název účtu/), 'Klasický');
     await user.click(screen.getByRole('button', { name: 'Založit účet' }));
     await respond('POST', '/api/accounts', null, 409);
 

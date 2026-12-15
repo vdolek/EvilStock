@@ -8,8 +8,9 @@ export async function uploadNewAccount(page: Page, account: string, portfolio: s
 
   const upload = page.getByRole('region', { name: 'Nahrát soubor' });
   await upload.getByRole('button', { name: 'Nový účet' }).click();
-  await upload.getByRole('textbox', { name: 'Název nového účtu Portu' }).fill(account);
-  await upload.getByRole('button', { name: 'Založit účet' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Nový účet Portu' });
+  await dialog.getByRole('textbox', { name: /Název účtu/ }).fill(account);
+  await dialog.getByRole('button', { name: 'Založit účet' }).click();
   await expect(upload.getByRole('combobox', { name: /Účet/ }).locator('option:checked')).toHaveText(
     `Portu · ${account}`,
   );

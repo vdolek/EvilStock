@@ -1,10 +1,11 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { render, screen, waitFor } from '@testing-library/angular';
+import { render, screen, waitFor, within } from '@testing-library/angular';
 import { userEvent } from '@testing-library/user-event';
 import type { AccountItem, ShareEntriesItem } from '../../api/generated/model';
-import { dollarMicros, EmployeeShares, parseDollars } from './employee-shares';
+import { EmployeeShares } from './employee-shares';
+import { dollarMicros, parseDollars } from './share-entry-dialog';
 
 const ibi: AccountItem = {
   id: '0193a000-0000-7000-8000-000000000005',
@@ -55,6 +56,16 @@ async function setup() {
   return changed;
 }
 
+/** Opens the dialog of a new entry once the account is known. */
+async function openEntry(user: ReturnType<typeof userEvent.setup>) {
+  const button = await screen.findByRole('button', { name: 'Nový zápis' });
+  await waitFor(() => {
+    expect(button).toHaveProperty('disabled', false);
+  });
+  await user.click(button);
+  return screen.getByRole('dialog', { name: 'Nový zápis' });
+}
+
 describe('EmployeeShares', () => {
   afterEach(() => {
     TestBed.inject(HttpTestingController).verify();
@@ -70,6 +81,7 @@ describe('EmployeeShares', () => {
     const changed = await setup();
     const user = userEvent.setup();
 
+    await openEntry(user);
     await user.click(await screen.findByRole('button', { name: 'Prodej' }));
     await user.type(screen.getByLabelText(/^Počet kusů/), '10');
     await user.type(screen.getByLabelText(/^Cena za kus/), '12,5');
@@ -79,6 +91,7 @@ describe('EmployeeShares', () => {
     const sale = await respond('POST', `/api/accounts/${ibi.id}/share-sales`, entries.entries[0], 201);
     await respond('GET', entriesUrl, entries);
 
+    expect(screen.queryByRole('dialog')).toBeNull();
     expect(sale.request.body).toEqual(expect.objectContaining({ quantity: 10, pricePerShare: 12.5, fee: 1.25 }));
     expect(changed).toHaveBeenCalledOnce();
   });
@@ -87,6 +100,7 @@ describe('EmployeeShares', () => {
     await setup();
     const user = userEvent.setup();
 
+    await openEntry(user);
     await user.click(await screen.findByRole('button', { name: 'Prodej' }));
     await user.type(screen.getByLabelText(/^Počet kusů/), '3');
     await user.type(screen.getByLabelText(/^Cena za kus/), '0,1');
@@ -100,6 +114,7 @@ describe('EmployeeShares', () => {
     await setup();
     const user = userEvent.setup();
 
+    await openEntry(user);
     await user.click(await screen.findByRole('button', { name: 'Prodej' }));
     await user.type(screen.getByLabelText(/^Počet kusů/), '250');
     await user.type(screen.getByLabelText(/^Cena za kus/), '10');
@@ -122,6 +137,7 @@ describe('EmployeeShares', () => {
     await setup();
     const user = userEvent.setup();
 
+    await openEntry(user);
     await user.type(await screen.findByLabelText(/^Počet kusů/), '40');
     await user.click(screen.getByRole('button', { name: 'Zapsat přidělení' }));
     const controller = TestBed.inject(HttpTestingController);
@@ -139,7 +155,8 @@ describe('EmployeeShares', () => {
     const user = userEvent.setup();
 
     await user.click(await screen.findByRole('button', { name: 'Smazat zápis z 1. 9. 2026' }));
-    await user.click(screen.getByRole('button', { name: 'Smazat' }));
+    const dialog = screen.getByRole('dialog', { name: 'Smazat zápis?' });
+    await user.click(within(dialog).getByRole('button', { name: 'Smazat zápis' }));
     await respond(
       'DELETE',
       `${entriesUrl}/${entries.entries[1]?.id ?? ''}`,
@@ -149,13 +166,13 @@ describe('EmployeeShares', () => {
       },
       409,
     );
-    await respond('GET', entriesUrl, entries);
 
-    expect(await screen.findByText('Zápis nejde smazat.')).toBeTruthy();
+    expect(await within(dialog).findByText('Zápis nejde smazat.')).toBeTruthy();
     expect(changed).not.toHaveBeenCalled();
 
+    await user.click(within(dialog).getByRole('button', { name: 'Zrušit' }));
     await user.click(screen.getByRole('button', { name: 'Smazat zápis z 20. 10. 2026' }));
-    await user.click(screen.getByRole('button', { name: 'Smazat' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Smazat zápis' }));
     await respond('DELETE', `${entriesUrl}/${entries.entries[0]?.id ?? ''}`, null, 204);
     await respond('GET', entriesUrl, { held: 80, entries: [entries.entries[1]] });
 
