@@ -64,6 +64,22 @@ public class SourceKeyServiceTests
     }
 
     [Test]
+    public async Task ASecondKeyReplacesTheFirst()
+    {
+        await Task.WhenAll(
+            this.Service().SaveNodeRealKey(new NodeRealKeySave { ApiKey = "first111" }, CancellationToken.None),
+            this.Service().SaveNodeRealKey(new NodeRealKeySave { ApiKey = "second222" }, CancellationToken.None));
+        await this.Service().SaveNodeRealKey(new NodeRealKeySave { ApiKey = "third333" }, CancellationToken.None);
+
+        await using var context = TestDatabase.CreateContext(this.connectionString);
+        var hints = await context.SourceKeys
+            .Select(static key => key.Hint)
+            .ToListAsync();
+
+        Assert.That(hints, Is.EqualTo(["333"]), "a source keeps one key, the last saved");
+    }
+
+    [Test]
     public async Task ARefusedUnreachableOrMalformedKeyIsNotSaved()
     {
         this.trading212.AcceptsKey = false;

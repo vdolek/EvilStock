@@ -80,7 +80,8 @@ internal sealed class NodeRealClient(HttpClient http, ISourceKeyStore keys) : IN
 
         var answer = await response.Content.ReadFromJsonAsync<JsonRpcResponse<string>>(SourceJson.Options, token) ?? throw new JsonException("The answer is empty.");
 
-        return answer.Error is null;
+        // An error of a call that needs no parameters is the node's, such as its rate limit, not the key's.
+        return answer.Error is null ? true : throw new HttpRequestException("The node answered an error.");
     }
 
     private async Task<HttpResponseMessage> Send(string key, string method, object[] parameters, CancellationToken token)

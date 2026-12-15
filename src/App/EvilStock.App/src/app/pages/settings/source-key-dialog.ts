@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, effect, inject, input, model, output, signal, untracked } from '@angular/core';
-import { form, FormField, FormRoot, maxLength, pattern, required, validate } from '@angular/forms/signals';
+import { form, FormField, FormRoot, maxLength, required, validate } from '@angular/forms/signals';
 import { firstValueFrom } from 'rxjs';
 import { SourceKeysService } from '../../api/generated';
 import { KeySource } from '../../api/generated/model';
@@ -68,9 +68,11 @@ export class SourceKeyDialog {
       });
       required(path.apiSecret, { message: 'Zadejte tajný klíč.', when: () => this.trading212() });
       maxLength(path.apiSecret, keyMaxLength, { message: 'Klíč je příliš dlouhý.' });
-      pattern(path.apiSecret, trading212Part, {
-        message: 'Klíč nesmí obsahovat mezeru, dvojtečku ani diakritiku.',
-      });
+      validate(path.apiSecret, ({ value }) =>
+        trading212Part.test(value().trim())
+          ? undefined
+          : { kind: 'format', message: 'Klíč nesmí obsahovat mezeru, dvojtečku ani diakritiku.' },
+      );
     },
     {
       submission: {

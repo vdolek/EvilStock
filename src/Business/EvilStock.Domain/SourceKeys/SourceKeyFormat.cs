@@ -22,10 +22,10 @@ public static class SourceKeyFormat
     }
 
     /// <summary>
-    /// The last characters of the key that the user sees; a key no longer than twice that shows none.
+    /// The last characters of the key that the user sees.
     /// </summary>
     public static string Hint(string apiKey)
     {
-        return apiKey.Length > 2 * HintLength ? apiKey[^HintLength..] : "";
+        return apiKey.Length > HintLength ? apiKey[^HintLength..] : "";
     }
 }

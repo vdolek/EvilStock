@@ -6,7 +6,6 @@ using EvilBrains.EvilStock.Business.ImportRuns;
 using EvilBrains.EvilStock.Business.Trading212;
 using EvilBrains.EvilStock.Business.Wallets.BnbSmartChain;
 using EvilBrains.EvilStock.Data;
-using EvilBrains.EvilStock.Data.Entities;
 using EvilBrains.EvilStock.Domain.Investments;
 using EvilBrains.EvilStock.Domain.SourceKeys;
 using Microsoft.EntityFrameworkCore;
@@ -44,7 +43,7 @@ internal sealed class SourceKeyService(
                 Saved = key?.Saved,
                 Hint = key?.Hint,
                 Unreadable = key is not null && cipher.Decrypt(source, key.Secret) is null,
-                LastRun = await this.FindLastRun(source, token),
+                LastRun = key is null ? null : await this.FindLastRun(source, key.Saved, token),
             });
         }
 
@@ -113,17 +112,17 @@ internal sealed class SourceKeyService(
         if (accepted is not true)
             return accepted is null ? SourceKeySaveOutcome.Unreachable : SourceKeySaveOutcome.Rejected;
 
-        var key = new SourceKey { Source = source, Secret = cipher.Encrypt(source, secret), Hint = SourceKeyFormat.Hint(secret.ApiKey), Saved = clock.GetUtcNow().UtcDateTime };
+        var encrypted = cipher.Encrypt(source, secret);
+        var hint = SourceKeyFormat.Hint(secret.ApiKey);
+        var saved = clock.GetUtcNow().UtcDateTime;
 
-        await using var transaction = await dbContext.Database.BeginTransactionAsync(token);
-
-        await dbContext.SourceKeys
-            .Where(saved => saved.Source == source)
-            .ExecuteDeleteAsync(token);
-
-        dbContext.SourceKeys.Add(key);
-        await dbContext.SaveChangesAsync(token);
-        await transaction.CommitAsync(token);
+        // One statement, so two saves at once leave the later key instead of a failure.
+        await dbContext.Database.ExecuteSqlAsync(
+            $"""
+            INSERT INTO "SourceKeys" ("Source", "Secret", "Hint", "Saved") VALUES ({(int)source}, {encrypted}, {hint}, {saved})
+            ON CONFLICT ("Source") DO UPDATE SET "Secret" = excluded."Secret", "Hint" = excluded."Hint", "Saved" = excluded."Saved"
+            """,
+            token);
 
         logger.LogInformation("The key of {Source} was saved", source);
 
@@ -152,7 +151,10 @@ internal sealed class SourceKeyService(
         }
     }
 
-    private async Task<ImportRunItem?> FindLastRun(KeySource source, CancellationToken token)
+    /// <summary>
+    /// The last run of the source since the key was saved.
+    /// </summary>
+    private async Task<ImportRunItem?> FindLastRun(KeySource source, DateTime saved, CancellationToken token)
     {
         var dataSource = source switch
         {
@@ -162,7 +164,7 @@ internal sealed class SourceKeyService(
         };
 
         return await dbContext.ImportRuns
-            .Where(run => run.Source == dataSource)
+            .Where(run => run.Source == dataSource && run.Started >= saved)
             .OrderByDescending(static run => run.Started)
             .ThenByDescending(static run => run.Id)
             .Select(ImportRunItems.FromRun)
