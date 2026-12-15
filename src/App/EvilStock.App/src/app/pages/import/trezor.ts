@@ -23,7 +23,7 @@ import { WalletDownload } from './wallet-download';
       <app-wallet-download side (downloaded)="runs.reload(); prices.refresh()" />
       <app-price-sources side #prices />
     </app-columns>
-    <app-run-history #runs [sources]="sources" (deleted)="prices.reload()" />
+    <app-run-history #runs [sources]="sources" [automatic]="true" (deleted)="prices.reload()" />
   `,
   styleUrl: '../page.css',
 })

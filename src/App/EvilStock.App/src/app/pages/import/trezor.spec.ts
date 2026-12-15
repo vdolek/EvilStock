@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { render, screen } from '@testing-library/angular';
-import { respond, state, wallet, walletNone } from './fixtures';
+import { respond, state, wallet, walletNone, runsPage, runsUrl } from './fixtures';
 import { Trezor } from './trezor';
 
 describe('Trezor', () => {
@@ -11,7 +11,7 @@ describe('Trezor', () => {
     await respond('GET', '/api/accounts', [wallet]);
     await respond('GET', '/api/wallet-downloads', walletNone);
     await respond('GET', '/api/price-downloads', state);
-    await respond('GET', '/api/import-runs?source=Trezor&source=AnyCoin&source=Blockchain', []);
+    await respond('GET', runsUrl(['Trezor', 'AnyCoin', 'Blockchain'], true), runsPage([]));
 
     expect(screen.getByRole('heading', { level: 1, name: 'Trezor' })).toBeTruthy();
   });

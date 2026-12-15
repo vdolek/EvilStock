@@ -19,7 +19,7 @@ import { RunHistory } from './run-history';
     <app-columns>
       <app-price-sources main #prices (downloaded)="runs.reload()" />
     </app-columns>
-    <app-run-history #runs [sources]="sources" (deleted)="prices.reload()" />
+    <app-run-history #runs [sources]="sources" [automatic]="true" (deleted)="prices.reload()" />
   `,
   styleUrl: '../page.css',
 })

@@ -3,22 +3,18 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { render, screen, within } from '@testing-library/angular';
 import { userEvent } from '@testing-library/user-event';
-import type { DataSource, ImportRunItem } from '../../api/generated/model';
-import { crypto, respond, run, trading212Run, walletRun } from './fixtures';
+import type { DataSource, ImportRunItem, ImportRunPageItem } from '../../api/generated/model';
+import { crypto, respond, run, runsPage, runsUrl, trading212Run, walletRun } from './fixtures';
 import { RunHistory } from './run-history';
 
-function runsUrl(sources: DataSource[]): string {
-  return `/api/import-runs?${sources.map((source) => `source=${source}`).join('&')}`;
-}
-
-async function setup(sources: DataSource[], runs: ImportRunItem[]) {
+async function setup(sources: DataSource[], runs: ImportRunItem[] | ImportRunPageItem, automatic = false) {
   const deleted = vi.fn();
   await render(RunHistory, {
-    inputs: { sources },
+    inputs: { sources, automatic },
     on: { deleted },
     providers: [provideHttpClient(), provideHttpClientTesting()],
   });
-  await respond('GET', runsUrl(sources), runs);
+  await respond('GET', runsUrl(sources, automatic), Array.isArray(runs) ? runsPage(runs) : runs);
   return deleted;
 }
 
@@ -33,6 +29,28 @@ describe('RunHistory', () => {
     const table = await screen.findByRole('table', { name: 'Historie běhů' });
     expect(within(table).getByRole('rowheader', { name: 'Portu · Klasický' })).toBeTruthy();
     expect(within(table).getByRole('rowheader', { name: 'Trading 212 · Invest' })).toBeTruthy();
+  });
+
+  it('moves to the next page of runs', async () => {
+    await setup(['Portu'], runsPage([run], 0, 25));
+    const pager = await screen.findByRole('navigation', { name: 'Stránkování' });
+
+    expect(within(pager).getByText('1–20 z 25')).toBeTruthy();
+    await userEvent.click(within(pager).getByRole('button', { name: 'Další stránka' }));
+    await respond('GET', runsUrl(['Portu'], false, 2), runsPage([trading212Run], 0, 25));
+
+    expect(await within(pager).findByText('21–25 z 25')).toBeTruthy();
+    expect(within(pager).getByRole('button', { name: 'Další stránka' })).toHaveProperty('disabled', true);
+  });
+
+  it('hides the downloads that added nothing until switched off', async () => {
+    await setup(['Trading212'], runsPage([trading212Run], 3), true);
+    const hide = await screen.findByRole('switch', { name: 'Skrýt běhy beze změn (3)' });
+
+    await userEvent.click(hide);
+    await respond('GET', runsUrl(['Trading212']), runsPage([trading212Run], 3, 4));
+
+    expect(hide.getAttribute('aria-checked')).toBe('false');
   });
 
   it('says so when its sources have no run', async () => {
@@ -76,7 +94,11 @@ describe('RunHistory', () => {
     await user.click(await screen.findByRole('button', { name: /^Smazat import/ }));
     await user.click(screen.getByRole('button', { name: 'Smazat' }));
     await respond('DELETE', `/api/import-runs/${latest.id}`, null, 204);
-    await respond('GET', runsUrl(['Portu']), [{ ...latest, deleted: '2026-12-09T19:50:00Z', deletable: false }]);
+    await respond(
+      'GET',
+      runsUrl(['Portu']),
+      runsPage([{ ...latest, deleted: '2026-12-09T19:50:00Z', deletable: false }]),
+    );
 
     expect(await screen.findByText('Smazáno')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /^Smazat import/ })).toBeNull();

@@ -55,7 +55,7 @@ public class ImportRunServiceTests
     }
 
     [Test]
-    public async Task TheListHoldsTheHundredLatestRunsNewestFirst()
+    public async Task APageHoldsItsRunsNewestFirst()
     {
         var start = new DateTime(2026, 12, 1, 8, 0, 0, DateTimeKind.Utc);
 
@@ -80,16 +80,47 @@ public class ImportRunServiceTests
             }
         }
 
-        var runs = await this.Service().ListImportRuns([], CancellationToken.None);
+        var first = await this.Service().ListImportRuns(new ImportRunQuery([], HideUnchanged: false, Page: 1, PageSize: 50), CancellationToken.None);
+        var last = await this.Service().ListImportRuns(new ImportRunQuery([], HideUnchanged: false, Page: 3, PageSize: 50), CancellationToken.None);
+        var runs = first.Items;
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(runs, Has.Count.EqualTo(100));
+            Assert.That(runs, Has.Count.EqualTo(50));
+            Assert.That(first.Total, Is.EqualTo(102));
             Assert.That(runs[0].Started, Is.EqualTo(start.AddHours(101)));
-            Assert.That(runs[^1].Started, Is.EqualTo(start.AddHours(2)));
+            Assert.That(last.Items.Select(static run => run.Started), Is.EqualTo([start.AddHours(1), start]), "the last page holds the oldest runs");
             Assert.That(runs[0].AccountName, Is.EqualTo("Classic"));
             Assert.That(runs[0].Warnings, Is.EqualTo(["First", "Second"]), "a warning is a line");
             Assert.That(runs.Where(static run => run.Deletable).Select(static run => run.Started), Is.EqualTo([start.AddHours(101)]), "only the latest upload of an account is deletable");
+        }
+    }
+
+    [Test]
+    public async Task HidingUnchangedRunsLeavesOutOnlySuccessfulDownloadsThatAddedNothing()
+    {
+        var start = new DateTime(2026, 12, 1, 8, 0, 0, DateTimeKind.Utc);
+
+        await using (var context = TestDatabase.CreateContext(this.connectionString))
+        {
+            var invest = new Account { Platform = Platform.Trading212, Name = "Invest" };
+            var classic = new Account { Platform = Platform.Portu, Name = "Classic" };
+            context.ImportRuns.AddRange(
+                new ImportRun { Source = DataSource.Trading212, Account = invest, Started = start, Finished = start, Outcome = ImportOutcome.Succeeded },
+                new ImportRun { Source = DataSource.Trading212, Account = invest, Started = start.AddHours(1), Finished = start.AddHours(1), Outcome = ImportOutcome.Succeeded, NewRows = 2 },
+                new ImportRun { Source = DataSource.Trading212, Account = invest, Started = start.AddHours(2), Finished = start.AddHours(2), Outcome = ImportOutcome.Failed },
+                new ImportRun { Source = DataSource.Trading212, Account = invest, Started = start.AddHours(3), Finished = start.AddHours(3), Outcome = ImportOutcome.SucceededWithWarnings, Warnings = "Late" },
+                new ImportRun { Source = DataSource.Portu, Account = classic, Started = start.AddHours(4), Finished = start.AddHours(4), Outcome = ImportOutcome.Succeeded });
+            await context.SaveChangesAsync();
+        }
+
+        var page = await this.Service().ListImportRuns(new ImportRunQuery([], HideUnchanged: true, Page: 1, PageSize: 20), CancellationToken.None);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(page.Items.Select(static run => run.Started), Is.EqualTo([start.AddHours(4), start.AddHours(3), start.AddHours(2), start.AddHours(1)]), "an upload, a failure, a warning and new rows stay");
+            Assert.That(page.Total, Is.EqualTo(4));
+            Assert.That(page.Unchanged, Is.EqualTo(1));
         }
     }
 
@@ -109,7 +140,7 @@ public class ImportRunServiceTests
             await context.SaveChangesAsync();
         }
 
-        var runs = await this.Service().ListImportRuns([DataSource.Portu, DataSource.Revolut], CancellationToken.None);
+        var runs = (await this.Service().ListImportRuns(new ImportRunQuery([DataSource.Portu, DataSource.Revolut], HideUnchanged: false, Page: 1, PageSize: 100), CancellationToken.None)).Items;
 
         Assert.That(runs.Select(static run => run.Source), Is.EqualTo([DataSource.Portu]), "only the runs of the sources are listed");
     }
@@ -137,7 +168,7 @@ public class ImportRunServiceTests
 
         var outcome = await this.Service().DeleteImportRun(latest.ImportRunId, CancellationToken.None);
         var after = await this.Snapshot();
-        var runs = await this.Service().ListImportRuns([], CancellationToken.None);
+        var runs = (await this.Service().ListImportRuns(new ImportRunQuery([], HideUnchanged: false, Page: 1, PageSize: 100), CancellationToken.None)).Items;
 
         await using var context = TestDatabase.CreateContext(this.connectionString);
 

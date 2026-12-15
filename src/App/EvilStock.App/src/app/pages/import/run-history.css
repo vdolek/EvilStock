@@ -2,6 +2,10 @@
   margin: var(--space-5);
 }
 
+.count {
+  color: var(--color-text-muted);
+}
+
 .time {
   font-size: var(--font-size-label);
   color: var(--color-text-secondary);

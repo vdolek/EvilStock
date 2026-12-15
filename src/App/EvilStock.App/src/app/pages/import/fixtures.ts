@@ -5,7 +5,9 @@ import { userEvent } from '@testing-library/user-event';
 import type {
   AccountItem,
   AnyCoinImportItem,
+  DataSource,
   ImportRunItem,
+  ImportRunPageItem,
   PortuImportItem,
   PriceDownloadStateItem,
   RevolutImportItem,
@@ -185,4 +187,15 @@ export async function respondAll(url: string, body: unknown) {
 
 export async function chooseFile(file = new File(['Datum;Portfolio'], 'portu.csv', { type: 'text/csv' })) {
   await userEvent.setup().upload(screen.getByLabelText(/Vybrat soubor/), file);
+}
+
+/** The address of a page of the runs of the sources. */
+export function runsUrl(sources: readonly DataSource[], hideUnchanged = false, page = 1, pageSize = 20): string {
+  const source = sources.map((name) => `source=${name}`).join('&');
+  return `/api/import-runs?${source}&hideUnchanged=${String(hideUnchanged)}&page=${String(page)}&pageSize=${String(pageSize)}`;
+}
+
+/** A page of runs; all of them unless `total` says more. */
+export function runsPage(items: ImportRunItem[], unchanged = 0, total = items.length): ImportRunPageItem {
+  return { items, total, unchanged };
 }
