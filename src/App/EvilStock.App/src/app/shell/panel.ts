@@ -6,6 +6,8 @@ import { Button } from '../ui/button/button';
 import { Icon } from '../ui/icon/icon';
 import { PrivateMode } from '../ui/private/private-mode';
 import { Switch } from '../ui/switch/switch';
+import { SourceState, stateLabels } from '../pages/import/source-state';
+import { SourceStatuses } from '../pages/import/source-statuses';
 import { importPages, settingsPages } from './navigation';
 
 /** The desktop side panel: logo, navigation, the private mode, the signed-in user and the sign-out. */
@@ -19,6 +21,11 @@ export class Panel {
   protected readonly session = inject(Session);
   protected readonly signOut = inject(SignOut);
   protected readonly privateMode = inject(PrivateMode);
+
+  protected readonly statuses = inject(SourceStatuses);
+  protected readonly stateLabels = stateLabels;
+  /** The states the panel marks with a dot. */
+  protected readonly dotStates = new Set<SourceState>(['ok', 'warning', 'stale', 'failed']);
 
   protected readonly importPages = importPages;
   protected readonly settingsPages = settingsPages;

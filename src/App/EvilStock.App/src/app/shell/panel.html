@@ -18,10 +18,14 @@
       >
     </li>
     @for (item of importPages; track item.link) {
+      @let state = statuses.states().get(item.page);
       <li>
         <a [routerLink]="item.link" routerLinkActive="active" ariaCurrentWhenActive="page"
-          ><app-icon [name]="item.icon" />{{ item.label }}</a
-        >
+          ><app-icon [name]="item.icon" />{{ item.label }}
+          @if (state && dotStates.has(state)) {
+            <span class="dot" [class]="state" role="img" [attr.aria-label]="stateLabels[state].text"></span>
+          }
+        </a>
       </li>
     }
   </ul>

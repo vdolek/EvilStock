@@ -968,6 +968,30 @@
         }
       }
     },
+    "/api/source-statuses": {
+      "get": {
+        "tags": [
+          "SourceStatuses"
+        ],
+        "summary": "The state of every source of data, in the order of the Import pages.",
+        "operationId": "ListSourceStatuses",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SourceStatusItem"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/tags": {
       "get": {
         "tags": [
@@ -1940,6 +1964,17 @@
           "Failed"
         ]
       },
+      "ImportPage": {
+        "enum": [
+          "Portu",
+          "Trading212",
+          "Revolut",
+          "Trezor",
+          "EmployeeShares",
+          "Prices"
+        ],
+        "description": "A page of Import with its own source of data."
+      },
       "ImportRunItem": {
         "required": [
           "id",
@@ -2877,6 +2912,71 @@
           }
         }
       },
+      "SourceStatusItem": {
+        "required": [
+          "page",
+          "accounts",
+          "failed",
+          "canDownload"
+        ],
+        "type": "object",
+        "properties": {
+          "page": {
+            "$ref": "#/components/schemas/ImportPage"
+          },
+          "accounts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The names of the source's accounts; none for prices."
+          },
+          "lastRun": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The newest upload or download of the source that was not deleted; none before the first or for an account\nentered by hand.",
+                "$ref": "#/components/schemas/ImportRunItem"
+              }
+            ]
+          },
+          "failed": {
+            "type": "boolean",
+            "description": "Whether the newest run of any of the source's kinds of import, per account, failed."
+          },
+          "lastDownload": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The start of the source's newest download, leaving out file uploads.",
+            "format": "date-time"
+          },
+          "dataAsOf": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The oldest day of data of the source's accounts: the day of an account's last upload or download that was not\ndeleted and did not fail, today for an account entered by hand; none for prices or while an account has no data.",
+            "format": "date"
+          },
+          "nextDownload": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The next scheduled download of a source that downloads on its own.",
+            "format": "date-time"
+          },
+          "canDownload": {
+            "type": "boolean",
+            "description": "Whether a source that downloads on its own can download: the key is set or an address is entered."
+          }
+        },
+        "description": "The state of one source of data."
+      },
       "TagCreate": {
         "required": [
           "name"
@@ -3282,6 +3382,9 @@
     },
     {
       "name": "ShareEntries"
+    },
+    {
+      "name": "SourceStatuses"
     },
     {
       "name": "Tags"

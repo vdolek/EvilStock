@@ -133,3 +133,20 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+.dot {
+  width: var(--dot-size);
+  height: var(--dot-size);
+  margin-left: auto;
+  border-radius: var(--radius-pill);
+  background: var(--color-gain);
+}
+
+.dot.warning,
+.dot.stale {
+  background: var(--color-warning);
+}
+
+.dot.failed {
+  background: var(--color-loss);
+}

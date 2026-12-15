@@ -1,0 +1,116 @@
+<app-page-header heading="Import" icon="database-import" subtitle="Stav všech zdrojů dat a co je potřeba vyřešit">
+  <button
+    appButton
+    type="button"
+    icon="cloud-download"
+    [collapseOnMobile]="true"
+    [busy]="downloading() === 'all'"
+    [disabled]="downloading() !== undefined"
+    aria-label="Stáhnout vše teď"
+    (click)="downloadAll()"
+  >
+    <span class="collapsible">Stáhnout vše teď</span>
+  </button>
+</app-page-header>
+
+@if (downloadFailed()) {
+  <app-alert tone="error">Některé stažení se nepodařilo spustit.</app-alert>
+}
+
+@if (sources.resource.error()) {
+  <app-alert tone="error">
+    Stav zdrojů se nepodařilo načíst.
+    <button appButton type="button" icon="refresh" variant="ghost" [small]="true" (click)="sources.resource.reload()">
+      Zkusit znovu
+    </button>
+  </app-alert>
+} @else if (rows().length === 0) {
+  <app-card><app-spinner text="Načítám stav zdrojů…" [block]="true" /></app-card>
+} @else {
+  <section class="tiles" aria-label="Souhrn">
+    <app-stat-tile label="Zdroje v pořádku" icon="circle-check" [value]="health().value" [detail]="health().detail" />
+    <app-stat-tile
+      label="Poslední stažení"
+      icon="cloud-download"
+      [value]="lastDownload()?.time ?? '–'"
+      [detail]="lastDownload()?.source"
+    />
+    <app-stat-tile
+      label="Další stažení"
+      icon="clock"
+      [value]="nextDownload()?.time ?? '–'"
+      [detail]="nextDownload()?.source"
+    />
+  </section>
+
+  <app-card [flush]="true">
+    <table appDataList class="sources" aria-label="Zdroje">
+      <thead>
+        <tr>
+          <th scope="col">Zdroj</th>
+          <th scope="col">Účty</th>
+          <th scope="col">Poslední běh</th>
+          <th scope="col">Data k</th>
+          <th scope="col">Stav</th>
+          <th scope="col" aria-label="Akce"></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of rows(); track row.link.page) {
+          @let label = stateOf(row);
+          <tr>
+            <th scope="row" class="source">
+              <a class="source-link" [routerLink]="row.link.link">
+                <span class="mark"><app-icon [name]="row.link.icon" /></span>
+                <span class="texts">
+                  <span class="name">{{ row.link.label }}</span>
+                  <span class="description">{{ row.link.description }}</span>
+                </span>
+              </a>
+            </th>
+            <td class="accounts">{{ accountsText(row) }}</td>
+            <td class="last-run">
+              <span [class.numeric]="row.status.lastRun">{{ lastRunText(row) }}</span>
+              <span class="detail">{{ lastRunDetail(row) }}</span>
+            </td>
+            <td class="as-of numeric" data-label="Data k">
+              {{ row.status.dataAsOf ? formatDay(row.status.dataAsOf) : '–' }}
+            </td>
+            <td class="state">
+              @if (label.tone) {
+                <app-badge [tone]="label.tone" [icon]="label.icon">{{ label.text }}</app-badge>
+              } @else {
+                <span class="plain-state">{{ label.text }}</span>
+              }
+            </td>
+            <td class="action">
+              @if (row.action.download; as page) {
+                <button
+                  appButton
+                  type="button"
+                  [icon]="row.action.icon"
+                  [small]="true"
+                  [busy]="downloading() === page"
+                  [disabled]="downloading() !== undefined"
+                  [attr.aria-label]="row.action.text + ' ' + row.link.label"
+                  (click)="download(page)"
+                >
+                  {{ row.action.text }}
+                </button>
+              } @else {
+                <a
+                  appButton
+                  [icon]="row.action.icon"
+                  [small]="true"
+                  [routerLink]="row.link.link"
+                  [attr.aria-label]="row.action.text + ' ' + row.link.label"
+                  >{{ row.action.text }}</a
+                >
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </app-card>
+}

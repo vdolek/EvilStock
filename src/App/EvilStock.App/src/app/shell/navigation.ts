@@ -1,28 +1,55 @@
+import { ImportPage } from '../api/generated/model';
 import type { LinkListItem } from '../ui/link-list/link-list';
 
+/** A page of the import with its source. */
+export interface ImportPageLink extends LinkListItem {
+  page: ImportPage;
+}
+
 /** The pages of the import, in the order of the panel. */
-export const importPages: readonly LinkListItem[] = [
-  { link: '/import/portu', icon: 'building-bank', label: 'Portu', description: 'Soubor · export transakcí' },
+export const importPages: readonly ImportPageLink[] = [
   {
+    page: ImportPage.Portu,
+    link: '/import/portu',
+    icon: 'building-bank',
+    label: 'Portu',
+    description: 'Soubor · export transakcí',
+  },
+  {
+    page: ImportPage.Trading212,
     link: '/import/trading-212',
     icon: 'chart-candle',
     label: 'Trading 212',
     description: 'Automaticky · stažení účtu',
   },
-  { link: '/import/revolut', icon: 'credit-card', label: 'Revolut', description: 'Soubor · výpis kryptoměn' },
   {
+    page: ImportPage.Revolut,
+    link: '/import/revolut',
+    icon: 'credit-card',
+    label: 'Revolut',
+    description: 'Soubor · výpis kryptoměn',
+  },
+  {
+    page: ImportPage.Trezor,
     link: '/import/trezor',
     icon: 'shield-lock',
     label: 'Trezor',
     description: 'Automaticky z adres · soubory Trezor Suite a AnyCoin',
   },
   {
+    page: ImportPage.EmployeeShares,
     link: '/import/employee-shares',
     icon: 'briefcase',
     label: 'Zaměstnanecké akcie',
     description: 'Ruční zápis',
   },
-  { link: '/import/prices', icon: 'coins', label: 'Ceny a kurzy', description: 'Automaticky · ČNB a Yahoo Finance' },
+  {
+    page: ImportPage.Prices,
+    link: '/import/prices',
+    icon: 'coins',
+    label: 'Ceny a kurzy',
+    description: 'Automaticky · ČNB a Yahoo Finance',
+  },
 ];
 
 /** The pages of the settings, in the order of the panel. */
