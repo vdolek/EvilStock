@@ -3,10 +3,11 @@ using EvilBrains.EvilStock.Business.ImportRuns;
 using EvilBrains.EvilStock.Data;
 using EvilBrains.EvilStock.Domain.Investments;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace EvilBrains.EvilStock.Business.Investments;
 
-internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, TimeProvider clock) : IInvestmentHistoryService
+internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, TimeProvider clock, ILogger<InvestmentHistoryService> logger) : IInvestmentHistoryService
 {
     public static readonly DateOnly FirstDay = new(2000, 1, 1);
 
@@ -29,6 +30,7 @@ internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, T
         if (byTags && portfolioIds is { Count: > 0 })
             return InvestmentHistoryFailure.MixedSelection;
 
+        var started = clock.GetTimestamp();
         var groups = byTags ? await this.ListTagGroups(tagIds ?? [], untagged, token) : [];
         var selection = byTags ? Union(groups) : await this.SelectPortfolios(portfolioIds, token);
 
@@ -41,14 +43,16 @@ internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, T
             .. groups.Select(static group => group.PortfolioIds.ToHashSet()),
         ];
 
+        var selectedAt = clock.GetTimestamp();
         var inputs = await HistoryInputs.Load(dbContext, lastDay, token);
+        var loadedAt = clock.GetTimestamp();
         var calculated = InvestmentHistory.Calculate(inputs.Assets, inputs.Prices, inputs.Transactions, selection, parts, from, lastDay);
+        var calculatedAt = clock.GetTimestamp();
         var history = calculated.Selected;
         var rows = await this.ListPortfolioRows(inputs, portfolios, calculated.Parts, token);
+        var pricesAsOf = await this.PricesAsOf(token);
 
-        var pricesAsOf = await dbContext.ImportRuns
-            .Where(static run => run.Source <= DataSource.Yahoo && run.Outcome != ImportOutcome.Failed)
-            .MaxAsync(static run => (DateTime?)run.Finished, token);
+        this.LogDurations(selection.Count, parts.Count, inputs, new PhaseStarts(started, selectedAt, loadedAt, calculatedAt));
 
         return new InvestmentHistoryItem
         {
@@ -66,6 +70,38 @@ internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, T
             UnpairedTransfers = history.UnpairedTransfers.Count,
             PricesAsOf = pricesAsOf,
         };
+    }
+
+    /// <summary>
+    /// When the last download of prices or rates that did not fail finished.
+    /// </summary>
+    private async Task<DateTime?> PricesAsOf(CancellationToken token)
+    {
+        return await dbContext.ImportRuns
+            .Where(static run => run.Source <= DataSource.Yahoo && run.Outcome != ImportOutcome.Failed)
+            .MaxAsync(static run => (DateTime?)run.Finished, token);
+    }
+
+    private void LogDurations(int portfolioCount, int partCount, HistoryInputs inputs, PhaseStarts starts)
+    {
+        var finished = clock.GetTimestamp();
+
+        logger.LogInformation(
+            "Investment history of {PortfolioCount} portfolios in {PartCount} parts took {TotalMs} ms: selection {SelectionMs} ms, inputs of {PriceCount} prices and {TransactionCount} transactions {LoadMs} ms, calculation {CalculationMs} ms, rows and the prices' day {RowsMs} ms",
+            portfolioCount,
+            partCount,
+            this.Milliseconds(starts.Selection, finished),
+            this.Milliseconds(starts.Selection, starts.Load),
+            inputs.Prices.Count,
+            inputs.Transactions.Count,
+            this.Milliseconds(starts.Load, starts.Calculation),
+            this.Milliseconds(starts.Calculation, starts.Rows),
+            this.Milliseconds(starts.Rows, finished));
+    }
+
+    private long Milliseconds(long start, long end)
+    {
+        return (long)clock.GetElapsedTime(start, end).TotalMilliseconds;
     }
 
     private async Task<HashSet<Guid>> SelectPortfolios(IReadOnlyList<Guid>? portfolioIds, CancellationToken token)
@@ -236,6 +272,11 @@ internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, T
     {
         return Math.Round(amount, 2, MidpointRounding.AwayFromZero);
     }
+
+    /// <summary>
+    /// The timestamps at which each phase of the request started.
+    /// </summary>
+    private sealed record PhaseStarts(long Selection, long Load, long Calculation, long Rows);
 
     private sealed record TagGroup(Guid? TagId, string? Name, List<Guid> PortfolioIds);
 
