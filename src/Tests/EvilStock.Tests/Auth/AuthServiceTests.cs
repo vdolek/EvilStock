@@ -333,6 +333,48 @@ public class AuthServiceTests
     }
 
     [Test]
+    public async Task WrongCurrentPasswordsOfOneSessionLockItsPasswordChangeFromEveryClient()
+    {
+        var session = (AuthSession)(await this.Login(Password)).Value!;
+        var sessionId = await this.SessionId(session.RefreshToken);
+
+        var outcomes = new List<PasswordChangeOutcome>();
+
+        for (var attempt = 0; attempt < 5; attempt++)
+            outcomes.Add(await this.ChangePassword(sessionId, "wrong-password-123", "a-new-password-1", Numbered(attempt)));
+
+        var whileLocked = await this.ChangePassword(sessionId, Password, "a-new-password-1", Numbered(5));
+
+        this.clock.Offset = TimeSpan.FromMinutes(15);
+        var afterwards = await this.ChangePassword(sessionId, Password, "a-new-password-1", Numbered(6));
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(outcomes.Take(4), Is.All.EqualTo(PasswordChangeOutcome.WrongCurrentPassword));
+            Assert.That(outcomes[4], Is.EqualTo(PasswordChangeOutcome.LockedOut), "the fifth wrong current password locks the session's password change");
+            Assert.That(whileLocked, Is.EqualTo(PasswordChangeOutcome.LockedOut), "a new address does not reopen a locked session's password change");
+            Assert.That(afterwards, Is.EqualTo(PasswordChangeOutcome.Changed));
+        }
+    }
+
+    [Test]
+    public async Task WrongCurrentPasswordsDoNotCountTowardsTheEMailsCeiling()
+    {
+        for (var session = 0; session < 2; session++)
+        {
+            var signedIn = (AuthSession)(await this.Login(Password)).Value!;
+            var sessionId = await this.SessionId(signedIn.RefreshToken);
+
+            for (var attempt = 0; attempt < 4; attempt++)
+                await this.ChangePassword(sessionId, "wrong-password-123", "a-new-password-1", Numbered((session * 4) + attempt));
+        }
+
+        var fresh = await this.Login(Password, Numbered(200));
+
+        Assert.That(fresh.Value, Is.TypeOf<AuthSession>(), "only wrong passwords at sign-in count towards the e-mail's ceiling");
+    }
+
+    [Test]
     public async Task APasswordChangeIsNotHeldByTheEMailsCeiling()
     {
         var session = (AuthSession)(await this.Login(Password)).Value!;
@@ -436,13 +478,13 @@ public class AuthServiceTests
         return await this.Use(async auth => await auth.Refresh(refreshToken, Client, CancellationToken.None));
     }
 
-    private async Task<PasswordChangeOutcome> ChangePassword(Guid authSessionId, string current, string replacement)
+    private async Task<PasswordChangeOutcome> ChangePassword(Guid authSessionId, string current, string replacement, ClientInfo? client = null)
     {
         await using var context = TestDatabase.CreateContext(this.connectionString);
         var userId = await context.Users.Select(static user => user.Id).SingleAsync();
 
         return await this.Use(
-            async auth => await auth.ChangePassword(userId, authSessionId, new PasswordChange { CurrentPassword = current, NewPassword = replacement }, Client, CancellationToken.None));
+            async auth => await auth.ChangePassword(userId, authSessionId, new PasswordChange { CurrentPassword = current, NewPassword = replacement }, client ?? Client, CancellationToken.None));
     }
 
     private async Task<Guid> SessionId(string refreshToken)
