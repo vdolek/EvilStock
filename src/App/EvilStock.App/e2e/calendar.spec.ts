@@ -49,6 +49,12 @@ test('a day chosen in the calendar of Ke dni goes into the address', async ({ pa
   expect(await table.boundingBox(), 'the open calendar moves nothing on the page').toEqual(before);
   await page.getByRole('heading', { level: 1 }).click({ force: true });
   await expect(page.getByRole('dialog', { name: 'Ke dni' })).toBeHidden();
+
+  await opener.click();
+  const panel = page.getByRole('dialog', { name: 'Ke dni' });
+  await panel.getByRole('button', { name: 'Dnes' }).focus();
+  await page.keyboard.press('Tab');
+  await expect(panel, 'focus leaving the calendar closes it').toBeHidden();
 });
 
 test('the calendar of Ke dni stays under its field when the page scrolls', async ({ page, isMobile }) => {

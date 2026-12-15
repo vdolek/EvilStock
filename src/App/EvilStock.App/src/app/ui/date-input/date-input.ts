@@ -48,6 +48,7 @@ export function parseDay(text: string): string | undefined {
     '[class.open]': 'open()',
     '(document:pointerdown)': 'closeOutside($event)',
     '(document:keydown.escape)': 'escape($event)',
+    '(document:focusin)': 'closeOnFocusOut($event)',
   },
 })
 export class DateInput {
@@ -136,6 +137,11 @@ export class DateInput {
   }
 
   protected closeOutside(event: PointerEvent): void {
+    if (this.open() && this.outside(event.target)) this.open.set(false);
+  }
+
+  /** Focus that leaves the calendar and its opener closes it, so Tab never reaches the controls behind it. */
+  protected closeOnFocusOut(event: FocusEvent): void {
     if (this.open() && this.outside(event.target)) this.open.set(false);
   }
 
