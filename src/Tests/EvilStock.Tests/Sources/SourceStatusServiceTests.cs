@@ -92,6 +92,25 @@ public class SourceStatusServiceTests
         }
     }
 
+    [Test]
+    public async Task ADownloadThatFailedBeforeItsAccountExistedClearsWithANewerRun()
+    {
+        await using (var context = TestDatabase.CreateContext(this.connectionString))
+        {
+            var invest = new Account { Platform = Platform.Trading212, Name = "Invest" };
+            context.Accounts.Add(invest);
+            context.ImportRuns.AddRange(
+                new ImportRun { Source = DataSource.Trading212, Started = Now.AddDays(-1), Finished = Now.AddDays(-1), Outcome = ImportOutcome.Failed, Error = "Timeout" },
+                new ImportRun { Source = DataSource.Trading212, Account = invest, Started = Now.AddHours(-1), Finished = Now.AddHours(-1), Outcome = ImportOutcome.Succeeded });
+            await context.SaveChangesAsync();
+        }
+
+        var statuses = await this.Service().ListSourceStatuses(CancellationToken.None);
+        var trading212 = statuses.Single(static status => status.Page == ImportPage.Trading212);
+
+        Assert.That(trading212.Failed, Is.False, "a newer download of the source supersedes a failure without an account");
+    }
+
     private SourceStatusService Service()
     {
         return new SourceStatusService(

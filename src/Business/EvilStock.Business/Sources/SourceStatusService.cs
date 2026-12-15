@@ -89,7 +89,8 @@ internal sealed class SourceStatusService(
     }
 
     /// <summary>
-    /// The newest run of each kind of import and account that was not deleted.
+    /// The newest run of each kind of import and account that was not deleted. A run without an account, such as a
+    /// download that failed before its account existed, counts only while no newer run of its kind exists.
     /// </summary>
     private async Task<List<ImportRunItem>> ListLastRuns(CancellationToken token)
     {
@@ -99,10 +100,12 @@ internal sealed class SourceStatusService(
             .Select(static group => group.OrderByDescending(static run => run.Started).ThenByDescending(static run => run.Id).First().Id)
             .ToListAsync(token);
 
-        return await dbContext.ImportRuns
+        var items = await dbContext.ImportRuns
             .Where(run => lastRuns.Contains(run.Id))
             .Select(ImportRunItems.FromRun)
             .ToListAsync(token);
+
+        return [.. items.Where(run => run.AccountId is not null || !items.Exists(other => other.Source == run.Source && other.Started > run.Started))];
     }
 
     /// <summary>
