@@ -42,7 +42,7 @@ function escape(text: string): string {
   template: '',
   styleUrl: './line-chart.css',
   encapsulation: ViewEncapsulation.None,
-  host: { role: 'img', '[attr.aria-label]': 'label()' },
+  host: { role: 'img', '[attr.aria-label]': 'label()', '[class.amounts]': 'amounts()' },
 })
 export class LineChart {
   readonly label = input.required<string>();
@@ -52,6 +52,8 @@ export class LineChart {
   readonly formatAxis = input.required<(value: number) => string>();
   readonly formatDay = input.required<(day: string) => string>();
   readonly tooltip = input.required<(index: number) => readonly ChartTooltipRow[]>();
+  /** The values are amounts: the value axis and the popup's values blur in the private mode. */
+  readonly amounts = input(false);
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly chart = signal<EChartsType | undefined>(undefined);
@@ -59,6 +61,7 @@ export class LineChart {
 
   private destroyed = false;
   private observer?: ResizeObserver;
+  private drawn = false;
 
   constructor() {
     afterNextRender(() => {
@@ -85,10 +88,21 @@ export class LineChart {
       chart.resize();
     });
     this.observer.observe(this.host);
+    // Covers the labels of the value axis, which the canvas draws.
+    const veil = this.host.ownerDocument.createElement('span');
+    veil.className = 'chart-axis-veil';
+    this.host.append(veil);
+    chart.on('finished', () => {
+      // The first frame comes before the first option, with no grid yet; the last can come after disposal.
+      if (!this.drawn || chart.isDisposed()) return;
+      const [left] = chart.convertToPixel({ gridIndex: 0 }, [0, 0]);
+      this.host.style.setProperty('--chart-axis-width', `${String(left)}px`);
+    });
     this.chart.set(chart);
   }
 
   private draw(chart: EChartsType): void {
+    this.drawn = true;
     const style = getComputedStyle(this.host);
     const token = (name: string) => style.getPropertyValue(name).trim();
     const font = token('--font-family');
@@ -98,6 +112,7 @@ export class LineChart {
     const tooltip = this.tooltip();
     const formatDay = this.formatDay();
     const formatAxis = this.formatAxis();
+    const valueClass = this.amounts() ? 'chart-value private-value' : 'chart-value';
 
     chart.setOption(
       {
@@ -120,7 +135,7 @@ export class LineChart {
             const rows = tooltip(index)
               .map((row) => {
                 const tone = row.trend === undefined ? '' : row.trend > 0 ? ' gain' : row.trend < 0 ? ' loss' : '';
-                return `<span class="chart-label">${escape(row.label)}</span><span class="chart-value${tone}">${escape(row.text)}</span>`;
+                return `<span class="chart-label">${escape(row.label)}</span><span class="${valueClass}${tone}">${escape(row.text)}</span>`;
               })
               .join('');
             return `<div class="chart-tooltip"><span class="chart-day">${escape(formatDay(day))}</span>${rows}</div>`;

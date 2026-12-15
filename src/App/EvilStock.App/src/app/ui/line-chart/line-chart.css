@@ -1,6 +1,23 @@
 app-line-chart {
+  position: relative;
   display: block;
   height: var(--chart-height);
+}
+
+app-line-chart .chart-axis-veil {
+  display: none;
+}
+
+.private-mode app-line-chart.amounts .chart-axis-veil {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1;
+  display: block;
+  width: var(--chart-axis-width);
+  pointer-events: none;
+  backdrop-filter: blur(var(--private-blur));
 }
 
 app-line-chart .chart-tooltip {

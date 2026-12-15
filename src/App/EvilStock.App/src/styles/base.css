@@ -107,6 +107,11 @@ app-input-frame input:focus-visible {
   box-shadow: none;
 }
 
+.private-mode .private-value {
+  filter: blur(var(--private-blur));
+  user-select: none;
+}
+
 .spin {
   animation: spin 0.8s linear infinite;
 }

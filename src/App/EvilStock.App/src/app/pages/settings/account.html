@@ -18,6 +18,15 @@
     </button>
   </app-card>
 
+  <app-card main heading="Zobrazení" icon="eye">
+    <app-switch
+      class="private-setting"
+      hint="Rozmaže částky, množství mincí a kusy akcií; procenta zůstanou. Pamatuje si ho toto zařízení."
+      [(checked)]="privateMode.on"
+      ><strong>Soukromý režim</strong></app-switch
+    >
+  </app-card>
+
   <app-card side heading="Změna hesla" icon="key">
     @switch (outcome()) {
       @case ('changed') {

@@ -10,6 +10,17 @@
       EvilStock
     </a>
   }
+  <button
+    appButton
+    class="privacy"
+    type="button"
+    variant="ghost"
+    aria-label="Soukromý režim"
+    [icon]="privateMode.on() ? 'eye-off' : 'eye'"
+    [iconOnly]="true"
+    [attr.aria-pressed]="privateMode.on()"
+    (click)="privateMode.toggle()"
+  ></button>
 </header>
 
 <main class="main">

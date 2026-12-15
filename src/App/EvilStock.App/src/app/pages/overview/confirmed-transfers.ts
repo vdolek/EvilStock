@@ -5,12 +5,13 @@ import { TransactionKind } from '../../api/generated/model';
 import { Button } from '../../ui/button/button';
 import { formatCount, plural } from '../../ui/format';
 import { Icon } from '../../ui/icon/icon';
-import { TransferDecision, describeTransfer } from './transfer-decision';
+import { TransferDecision } from './transfer-decision';
+import { TransferText } from './transfer-text';
 
 /** The transfers the user confirmed or paired as an exchange, each of which can be taken back. */
 @Component({
   selector: 'app-confirmed-transfers',
-  imports: [Button, Icon],
+  imports: [Button, Icon, TransferText],
   templateUrl: './confirmed-transfers.html',
   styleUrl: './transfers.css',
   host: { role: 'region', 'aria-label': 'Potvrzené přesuny' },
@@ -39,9 +40,9 @@ export class ConfirmedTransfers {
     return `${formatCount(count)} ${plural(count, 'potvrzený přesun', 'potvrzené přesuny', 'potvrzených přesunů')}.`;
   }
 
-  protected describe(transfer: ConfirmedTransferItem): string {
-    if (transfer.exchangedFor) return `${describeTransfer(transfer)} · výměna za ${transfer.exchangedFor}`;
-    return `${describeTransfer(transfer)} · ${transfer.kind === TransactionKind.TransferOut ? 'výběr' : 'vklad'}`;
+  protected ending(transfer: ConfirmedTransferItem): string {
+    if (transfer.exchangedFor) return `· výměna za ${transfer.exchangedFor}`;
+    return `· ${transfer.kind === TransactionKind.TransferOut ? 'výběr' : 'vklad'}`;
   }
 
   protected takeBack(transfer: ConfirmedTransferItem): void {

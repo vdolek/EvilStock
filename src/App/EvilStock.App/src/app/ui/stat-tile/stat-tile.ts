@@ -5,7 +5,8 @@ import { Trend } from '../trend/trend';
 
 /**
  * A label, a large number and an optional second line; `compact` is the smaller tile inside a card. With `trend`
- * the number is a gain or a loss; `detailValue` ends the second line, as a gain or a loss with `detailTrend`.
+ * the number is a gain or a loss; `detailValue` ends the second line, as a gain or a loss with `detailTrend`. With
+ * `amount` both numbers blur in the private mode.
  */
 @Component({
   selector: 'app-stat-tile',
@@ -14,9 +15,9 @@ import { Trend } from '../trend/trend';
     <span class="label">{{ label() }}</span>
     @let trendValue = trend();
     @if (trendValue !== undefined) {
-      <app-trend class="value" [value]="trendValue" [text]="value()" />
+      <app-trend class="value" [class.private-value]="amount()" [value]="trendValue" [text]="value()" />
     } @else {
-      <span class="value numeric">{{ value() }}</span>
+      <span class="value numeric" [class.private-value]="amount()">{{ value() }}</span>
     }
     @if (detail(); as detail) {
       <span class="detail">
@@ -27,9 +28,9 @@ import { Trend } from '../trend/trend';
         @if (detailValue(); as detailValue) {
           @let detailTrendValue = detailTrend();
           @if (detailTrendValue !== undefined) {
-            <app-trend [value]="detailTrendValue" [text]="detailValue" />
+            <app-trend [class.private-value]="amount()" [value]="detailTrendValue" [text]="detailValue" />
           } @else {
-            <span class="numeric">{{ detailValue }}</span>
+            <span class="numeric" [class.private-value]="amount()">{{ detailValue }}</span>
           }
         }
       </span>
@@ -40,6 +41,7 @@ import { Trend } from '../trend/trend';
 })
 export class StatTile {
   readonly label = input.required<string>();
+  readonly amount = input(false);
   readonly value = input.required<string>();
   /** The number the value shows, for its direction; leave out for a value that is no gain or loss. */
   readonly trend = input<number>();

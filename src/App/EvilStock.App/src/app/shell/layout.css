@@ -103,6 +103,14 @@
     color: var(--color-text);
   }
 
+  .privacy {
+    margin-left: auto;
+  }
+
+  .privacy[aria-pressed='true'] {
+    color: var(--color-accent-text);
+  }
+
   .top-title {
     font-size: var(--font-size-control);
     font-weight: var(--font-weight-semibold);

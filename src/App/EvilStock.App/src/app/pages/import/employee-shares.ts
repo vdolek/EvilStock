@@ -21,6 +21,7 @@ import { Field } from '../../ui/field/field';
 import { formatCount, formatDay, plural } from '../../ui/format';
 import { Icon } from '../../ui/icon/icon';
 import { InputFrame } from '../../ui/input-frame/input-frame';
+import { Private } from '../../ui/private/private';
 import { Segmented } from '../../ui/segmented/segmented';
 import type { SegmentedOption } from '../../ui/segmented/segmented';
 import { Select } from '../../ui/select/select';
@@ -104,6 +105,7 @@ interface Refusal {
     FormRoot,
     Icon,
     InputFrame,
+    Private,
     Segmented,
     Select,
     StatTile,

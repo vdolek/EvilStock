@@ -186,17 +186,20 @@
               <app-stat-tile
                 class="value-tile"
                 label="Hodnota"
+                [amount]="true"
                 [value]="last ? formatMoney(last.value) : '–'"
                 detailIcon="clock"
                 [detail]="pricesNote(data)"
               />
               <app-stat-tile
                 label="Investováno"
+                [amount]="true"
                 [value]="last ? formatMoney(last.invested) : '–'"
                 detail="Vklady minus výběry, s&nbsp;přesuny"
               />
               <app-stat-tile
                 [label]="'Zisk ' + periodName()"
+                [amount]="true"
                 [value]="formatSignedMoney(data.period.profit)"
                 [trend]="data.period.profit"
                 detail="Od začátku"
@@ -205,11 +208,13 @@
               />
               <app-stat-tile
                 label="Vklady"
+                [amount]="true"
                 [value]="formatMoney(data.total.deposits)"
                 detail="Celkem do dne, bez přesunů"
               />
               <app-stat-tile
                 label="Výběry"
+                [amount]="true"
                 [value]="formatMoney(data.total.withdrawals)"
                 detail="Celkem do dne, bez přesunů"
               />
@@ -242,6 +247,7 @@
                   [days]="chartDays()"
                   [series]="chartSeries()"
                   [formatAxis]="formatCompact"
+                  [amounts]="true"
                   [formatDay]="formatDay"
                   [tooltip]="chartTooltip()"
                 />
@@ -286,10 +292,14 @@
                     @for (tag of tagRows(); track tag.tagId) {
                       <tr>
                         <th scope="row" class="name">{{ tagName(tag) }}</th>
-                        <td class="end numeric value">{{ formatMoney(tag.value) }}</td>
-                        <td class="end numeric invested" data-label="Investováno">{{ formatMoney(tag.invested) }}</td>
+                        <td class="end numeric value">
+                          <span appPrivate>{{ formatMoney(tag.value) }}</span>
+                        </td>
+                        <td class="end numeric invested" data-label="Investováno">
+                          <span appPrivate>{{ formatMoney(tag.invested) }}</span>
+                        </td>
                         <td class="end profit">
-                          <app-trend [value]="tag.profit" [text]="formatSignedMoney(tag.profit)" />
+                          <app-trend appPrivate [value]="tag.profit" [text]="formatSignedMoney(tag.profit)" />
                         </td>
                         <td class="end return" [attr.data-label]="'Výnos ' + periodName()">
                           <app-trend [value]="tag.timeWeightedReturn" [text]="formatPercent(tag.timeWeightedReturn)" />
@@ -331,12 +341,18 @@
                           {{ portfolio.name }}
                           <span class="where">{{ platformName(portfolio.platform) }} · {{ portfolio.account }}</span>
                         </th>
-                        <td class="end numeric value">{{ formatMoney(portfolio.value) }}</td>
+                        <td class="end numeric value">
+                          <span appPrivate>{{ formatMoney(portfolio.value) }}</span>
+                        </td>
                         <td class="end numeric invested" data-label="Investováno">
-                          {{ formatMoney(portfolio.invested) }}
+                          <span appPrivate>{{ formatMoney(portfolio.invested) }}</span>
                         </td>
                         <td class="end profit">
-                          <app-trend [value]="portfolio.profit" [text]="formatSignedMoney(portfolio.profit)" />
+                          <app-trend
+                            appPrivate
+                            [value]="portfolio.profit"
+                            [text]="formatSignedMoney(portfolio.profit)"
+                          />
                         </td>
                         <td class="end return" [attr.data-label]="'Výnos ' + periodName()">
                           <app-trend

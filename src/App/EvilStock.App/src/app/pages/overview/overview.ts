@@ -46,6 +46,7 @@ import { Sheet } from '../../ui/sheet/sheet';
 import { StatTile } from '../../ui/stat-tile/stat-tile';
 import { Trend } from '../../ui/trend/trend';
 import { BusyOverlay } from '../../ui/busy-overlay/busy-overlay';
+import { Private } from '../../ui/private/private';
 import { Spinner } from '../../ui/spinner/spinner';
 import { followPendingDownload } from '../import/pending-download';
 import { ConfirmedTransfers } from './confirmed-transfers';
@@ -105,6 +106,7 @@ const staleDays = 7;
     Icon,
     LineChart,
     PageHeader,
+    Private,
     RouterLink,
     Segmented,
     Sheet,

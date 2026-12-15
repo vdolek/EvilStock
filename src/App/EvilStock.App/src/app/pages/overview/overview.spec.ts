@@ -27,6 +27,7 @@ class ChartStub {
   readonly formatAxis = input<unknown>();
   readonly formatDay = input<unknown>();
   readonly tooltip = input<unknown>();
+  readonly amounts = input<unknown>();
 }
 
 const classic: AccountItem = {
@@ -40,6 +41,12 @@ const classic: AccountItem = {
 };
 
 const today = pragueDay(new Date());
+
+/** Matches a transfer described in words across the spans that the private mode blurs. */
+function transferText(text: string) {
+  return (_: string, element: Element | null) =>
+    element?.localName === 'app-transfer-text' && element.textContent.replace(/\s+/g, ' ').trim() === text;
+}
 
 function transferOut(symbol: string, exchangeCandidates: ExchangeCandidateItem[]): OpenTransferItem {
   return {
@@ -359,7 +366,7 @@ describe('Overview', () => {
 
     await userEvent.setup().click(await screen.findByRole('button', { name: 'Zobrazit' }));
 
-    expect(screen.getByText('14. 3. 2025 · Akciové · odchod 0,00258111 BTC · 1 250 Kč')).toBeTruthy();
+    expect(screen.getByText(transferText('14. 3. 2025 · Akciové · odchod 0,00258111 BTC · 1 250 Kč'))).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Transakce' })).toHaveProperty('href', explorerUrl);
   });
 
@@ -412,7 +419,9 @@ describe('Overview', () => {
 
     const confirmed = await screen.findByRole('region', { name: 'Potvrzené přesuny' });
     await user.click(within(confirmed).getByRole('button', { name: 'Zobrazit' }));
-    expect(within(confirmed).getByText('14. 3. 2025 · Akciové · odchod 2,5 XRP · výměna za BNB')).toBeTruthy();
+    expect(
+      within(confirmed).getByText(transferText('14. 3. 2025 · Akciové · odchod 2,5 XRP · výměna za BNB')),
+    ).toBeTruthy();
     await user.click(within(confirmed).getByRole('button', { name: 'Vrátit' }));
     const http = TestBed.inject(HttpTestingController);
     const request = await waitFor(() =>

@@ -5,12 +5,13 @@ import { TransactionKind } from '../../api/generated/model';
 import { Alert } from '../../ui/alert/alert';
 import { Button } from '../../ui/button/button';
 import { formatCount, formatDay, plural } from '../../ui/format';
-import { TransferDecision, describeTransfer } from './transfer-decision';
+import { TransferDecision } from './transfer-decision';
+import { TransferText } from './transfer-text';
 
 /** The warning on transfers without their other side, with what the user may decide about each. */
 @Component({
   selector: 'app-unpaired-transfers',
-  imports: [Alert, Button],
+  imports: [Alert, Button, TransferText],
   templateUrl: './unpaired-transfers.html',
   styleUrl: './transfers.css',
 })
@@ -34,7 +35,6 @@ export class UnpairedTransfers {
       });
     });
   }
-  protected readonly describeTransfer = describeTransfer;
   protected readonly formatDay = formatDay;
   protected readonly outgoing = TransactionKind.TransferOut;
 

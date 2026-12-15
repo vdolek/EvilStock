@@ -84,11 +84,37 @@
   color: var(--color-accent-text);
 }
 
+.private-toggle {
+  min-height: var(--control-height);
+  margin-top: auto;
+  padding: 0 var(--space-3);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-control);
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-secondary);
+  --icon-size: var(--icon-size-large);
+}
+
+.private-toggle.on {
+  border-color: var(--color-accent-line);
+  background: var(--color-accent-fill);
+  color: var(--color-text);
+}
+
+.private-toggle app-icon {
+  color: var(--color-icon);
+}
+
+.private-toggle.on app-icon {
+  color: var(--color-accent-text);
+}
+
 .account {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  margin-top: auto;
+  margin-top: var(--space-3);
   padding: var(--space-3) 0 0 var(--space-3);
   border-top: var(--border-width) solid var(--color-divider);
   font-size: var(--font-size-label);
