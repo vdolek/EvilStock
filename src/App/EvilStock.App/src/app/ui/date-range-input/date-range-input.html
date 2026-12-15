@@ -1,0 +1,62 @@
+<div class="frame">
+  <label class="day">
+    <span class="name">Od</span>
+    <input
+      #fromField
+      type="text"
+      inputmode="decimal"
+      autocomplete="off"
+      placeholder="d. m. rrrr"
+      [value]="fromText()"
+      [attr.aria-invalid]="!!error() || null"
+      [attr.aria-describedby]="error() ? errorId : null"
+      (change)="typedFrom(fromField.value)"
+    />
+  </label>
+  <span class="dash" aria-hidden="true">–</span>
+  <label class="day">
+    <span class="name">Do</span>
+    <input
+      #toField
+      type="text"
+      inputmode="decimal"
+      autocomplete="off"
+      placeholder="d. m. rrrr"
+      [value]="toText()"
+      [attr.aria-invalid]="!!error() || null"
+      [attr.aria-describedby]="error() ? errorId : null"
+      (change)="typedTo(toField.value)"
+    />
+  </label>
+  <button
+    #opener
+    class="opener"
+    appButton
+    type="button"
+    variant="ghost"
+    icon="calendar"
+    [iconOnly]="true"
+    [small]="true"
+    aria-haspopup="dialog"
+    [attr.aria-expanded]="open()"
+    [attr.aria-controls]="open() ? panelId : null"
+    aria-label="Vybrat období v kalendáři"
+    (click)="draft.set(undefined); layer.toggle()"
+  ></button>
+</div>
+<span class="error" [id]="errorId" aria-live="polite">
+  @if (error(); as error) {
+    <app-icon name="alert-circle" />{{ error }}
+  }
+</span>
+<app-calendar-layer #layer [anchor]="host" [opener]="opener" [label]="label()" [panelId]="panelId" [(open)]="open">
+  @if (open()) {
+    <app-calendar mode="range" [from]="from()" [to]="to()" [min]="min()" [max]="max()" (rangeChange)="chosen($event)" />
+    <div #actions class="actions">
+      <button appButton type="button" icon="x" (click)="apply(undefined)">Zrušit</button>
+      <button appButton type="button" variant="primary" icon="check" [disabled]="!draft()" (click)="apply(draft())">
+        Použít
+      </button>
+    </div>
+  }
+</app-calendar-layer>

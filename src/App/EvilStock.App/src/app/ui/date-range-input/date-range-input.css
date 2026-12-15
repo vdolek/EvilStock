@@ -1,0 +1,182 @@
+:host {
+  position: relative;
+  display: flex;
+}
+
+.frame {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-height-small);
+  padding: 0 var(--space-1) 0 var(--space-3);
+  border: var(--border-width) solid var(--color-border-strong);
+  border-radius: var(--radius-control);
+  background: var(--color-input);
+}
+
+.frame:focus-within,
+:host(.open) .frame {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 var(--ring-width) var(--color-accent-ring);
+}
+
+:host(.invalid) .frame {
+  border-color: var(--color-loss);
+}
+
+.day {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+/* The names stay for a screen reader; a desktop shows the dash between the days in their place. */
+.name {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+input {
+  width: 12ch;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border-radius: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--color-text);
+  font-family: var(--font-family-numeric);
+  font-size: var(--font-size-label);
+}
+
+/* The frame draws the focus ring and the error. */
+input:focus-visible,
+input[aria-invalid='true'] {
+  border: 0;
+  box-shadow: none;
+}
+
+.dash {
+  color: var(--color-text-subtle);
+}
+
+.opener[aria-expanded='true'] {
+  background: var(--color-accent-ring);
+  color: var(--color-accent-text);
+}
+
+/* The bubble lies over the content under the field, so the page does not move. */
+.error {
+  position: absolute;
+  top: calc(100% + var(--space-2));
+  left: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-width) solid var(--color-loss-border);
+  border-radius: var(--radius-control);
+  background: var(--color-loss-background);
+  box-shadow: var(--shadow-card);
+  color: var(--color-loss-text);
+  font-size: var(--font-size-caption);
+  white-space: nowrap;
+  --icon-size: var(--icon-size-small);
+}
+
+.error app-icon {
+  color: var(--color-loss);
+}
+
+.error:empty {
+  display: none;
+}
+
+.actions {
+  display: none;
+}
+
+@media (max-width: 40rem) {
+  .frame,
+  .frame:focus-within,
+  :host(.open) .frame,
+  :host(.invalid) .frame {
+    gap: var(--space-1);
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  .day {
+    flex: 1 1 0;
+    gap: var(--space-1);
+    min-height: var(--control-height-large);
+    padding: 0 var(--space-1) 0 var(--space-2);
+    border: var(--border-width) solid var(--color-border-strong);
+    border-radius: var(--radius-control);
+    background: var(--color-input);
+    color: var(--color-text-muted);
+    font-size: var(--font-size-label);
+  }
+
+  .day:focus-within {
+    border-color: var(--color-accent);
+  }
+
+  :host(.invalid) .day {
+    border-color: var(--color-loss);
+  }
+
+  .name {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+  }
+
+  input {
+    flex: 1 1 auto;
+    width: 0;
+  }
+
+  .dash {
+    display: none;
+  }
+
+  .frame .opener {
+    width: var(--control-height);
+    min-height: var(--control-height);
+    border-color: var(--color-border-strong);
+    background: var(--color-surface-raised);
+    color: var(--color-text);
+  }
+
+  .error {
+    white-space: normal;
+  }
+
+  app-calendar {
+    width: 100%;
+  }
+
+  .actions {
+    display: flex;
+    gap: var(--space-3);
+    align-self: stretch;
+  }
+
+  .actions [appButton] {
+    flex: 1 1 0;
+    min-height: var(--control-height-large);
+  }
+}

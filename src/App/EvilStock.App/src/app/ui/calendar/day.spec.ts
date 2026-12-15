@@ -1,4 +1,4 @@
-import { addMonths, clampDay, pragueDay, realDay } from './day';
+import { addMonths, clampDay, monthsBetween, pageAfterFocus, pragueDay, realDay } from './day';
 
 describe('pragueDay', () => {
   it('is the day in Prague, not in the browser', () => {
@@ -34,5 +34,29 @@ describe('realDay', () => {
     expect(realDay('2026-02-30')).toBeUndefined();
     expect(realDay('2020-13-45')).toBeUndefined();
     expect(realDay('9. 12. 2026')).toBeUndefined();
+  });
+});
+
+describe('monthsBetween', () => {
+  it('counts months across years whatever the days', () => {
+    expect(monthsBetween('2025-11-30', '2026-02-01')).toBe(3);
+    expect(monthsBetween('2026-02-01', '2025-11-30')).toBe(-3);
+  });
+});
+
+describe('pageAfterFocus', () => {
+  it('keeps the page while the day is in either month', () => {
+    expect(pageAfterFocus('2026-11-01', '2026-11-30')).toBe('2026-11-01');
+    expect(pageAfterFocus('2026-11-01', '2026-12-31')).toBe('2026-11-01');
+  });
+
+  it('moves by one month to a day just beyond either month', () => {
+    expect(pageAfterFocus('2026-11-01', '2026-10-31')).toBe('2026-10-01');
+    expect(pageAfterFocus('2026-11-01', '2027-01-01')).toBe('2026-12-01');
+  });
+
+  it('moves by whole pairs of months to a farther day', () => {
+    expect(pageAfterFocus('2026-11-01', '2027-12-05')).toBe('2027-11-01');
+    expect(pageAfterFocus('2026-11-01', '2025-11-05')).toBe('2025-11-01');
   });
 });

@@ -38,6 +38,7 @@
   --color-segment-selected: #2a2f4a;
   --color-focus: #a99bff;
   --color-mark: rgb(106 85 245 / 42%);
+  --color-range-band: #26264c;
   --color-weekday: #6e7890;
   --color-weekend: #5f6a7d;
   --color-day-disabled: #4a5468;
@@ -168,6 +169,7 @@
   --calendar-day-size: 2.25rem;
   --calendar-cell-width-mobile: 3.125rem;
   --calendar-day-size-mobile: 2.75rem;
+  --calendar-months-gap: 1.75rem;
 
   --shadow-card: 0 24px 60px rgb(0 0 0 / 45%);
 }

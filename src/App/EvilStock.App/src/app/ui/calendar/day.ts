@@ -29,3 +29,32 @@ export function clampDay(day: string, min: string | undefined, max: string | und
   if (max && day > max) return max;
   return day;
 }
+
+/** A range of days, from the earlier day to the later one. */
+export interface DayRange {
+  readonly from: string;
+  readonly to: string;
+}
+
+/** The first day of the month of `day`. */
+export function monthOf(day: string): string {
+  return `${day.slice(0, 7)}-01`;
+}
+
+/** The months from the month of `from` to the month of `to`. */
+export function monthsBetween(from: string, to: string): number {
+  const [fromYear = 0, fromMonth = 1] = from.split('-').map(Number);
+  const [toYear = 0, toMonth = 1] = to.split('-').map(Number);
+  return (toYear - fromYear) * 12 + toMonth - fromMonth;
+}
+
+/**
+ * The first of two months shown once the keyboard is on `day`, as cally pages one month at a time: a day beyond either
+ * month moves by one month, a farther day by whole pairs of months.
+ */
+export function pageAfterFocus(page: string, day: string): string {
+  const offset = monthsBetween(page, day);
+  if (offset === 0 || offset === 1) return page;
+  if (offset === -1 || offset === 2) return addMonths(page, Math.sign(offset));
+  return addMonths(page, Math.floor(offset / 2) * 2);
+}

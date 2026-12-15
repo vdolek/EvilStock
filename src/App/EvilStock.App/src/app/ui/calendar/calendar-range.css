@@ -1,0 +1,92 @@
+/* The range mode: two months on a desktop, one on a phone, and the band of the days chosen. */
+
+calendar-range::part(months) {
+  display: flex;
+  gap: var(--calendar-months-gap);
+}
+
+/* Two months side by side, each with its heading; the arrows stand at the outer edges. */
+.months {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--calendar-months-gap);
+}
+
+.month {
+  display: flex;
+  align-items: center;
+  min-height: var(--calendar-arrow-size);
+}
+
+.spacer {
+  flex: none;
+  width: calc(2 * var(--calendar-arrow-size));
+}
+
+/* A day inside the range lies on a band that joins its neighbours across the gaps between the days. */
+calendar-month::part(range-inner),
+calendar-month::part(range-inner):hover:enabled,
+calendar-month::part(range-inner):focus-visible {
+  border-radius: 0;
+  background: var(--color-range-band);
+  color: var(--color-text);
+  font-weight: normal;
+  box-shadow:
+    calc(-1 * var(--band-join)) 0 0 0 var(--color-range-band),
+    var(--band-join) 0 0 0 var(--color-range-band);
+}
+
+calendar-month::part(range-inner today) {
+  box-shadow:
+    inset 0 0 0 var(--mark-spread) var(--color-accent-text),
+    calc(-1 * var(--band-join)) 0 0 0 var(--color-range-band),
+    var(--band-join) 0 0 0 var(--color-range-band);
+}
+
+calendar-month::part(range-inner day-1) {
+  border-radius: var(--radius-pill) 0 0 var(--radius-pill);
+  box-shadow: var(--band-join) 0 0 0 var(--color-range-band);
+}
+
+calendar-month::part(range-inner day-7) {
+  border-radius: 0 var(--radius-pill) var(--radius-pill) 0;
+  box-shadow: calc(-1 * var(--band-join)) 0 0 0 var(--color-range-band);
+}
+
+.hint {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-size-caption);
+  color: var(--color-text-muted);
+  --icon-size: var(--icon-size-small);
+}
+
+:host(.range) footer {
+  min-height: var(--control-height-small);
+}
+
+@media (max-width: 40rem) {
+  /* A phone shows the second month alone, under all four arrows. */
+  .months,
+  .month {
+    display: contents;
+  }
+
+  :host(.range) header {
+    display: flex;
+    align-items: center;
+    min-height: var(--calendar-arrow-size);
+  }
+
+  .first .heading,
+  .spacer,
+  calendar-range calendar-month:first-child,
+  .hint {
+    display: none;
+  }
+
+  :host(.range) footer {
+    justify-content: center;
+  }
+}
