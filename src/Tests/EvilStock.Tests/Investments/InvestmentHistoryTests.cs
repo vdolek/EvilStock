@@ -611,8 +611,10 @@ public class InvestmentHistoryTests
         }
     }
 
-    [Test]
-    public void PartsComputedTogetherEqualEachComputedAlone()
+    [TestCase("2026-01-08")]
+    [TestCase("2026-01-01")]
+    [TestCase(null)]
+    public void PartsComputedTogetherEqualEachComputedAlone(string? from)
     {
         var other = Guid.CreateVersion7();
 
@@ -648,7 +650,9 @@ public class InvestmentHistoryTests
         HashSet<Guid>[] parts = [[Source], [Target], [other], [Source, Target], [Target, other]];
         var to = new DateOnly(2026, 1, 12);
 
-        var together = InvestmentHistory.Calculate(Assets, prices, transactions, selection, parts, new DateOnly(2026, 1, 8), to);
+        var fromDay = from is null ? (DateOnly?)null : DateOnly.Parse(from, CultureInfo.InvariantCulture);
+
+        var together = InvestmentHistory.Calculate(Assets, prices, transactions, selection, parts, fromDay, to);
         var total = InvestmentHistory.Calculate(Assets, prices, transactions, selection, parts: [], from: null, to).Selected;
 
         using (Assert.EnterMultipleScope())

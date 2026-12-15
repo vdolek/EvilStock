@@ -3,8 +3,8 @@ using System.Diagnostics;
 namespace EvilBrains.EvilStock.Domain.Investments;
 
 /// <summary>
-/// Quantities and costs of every portfolio, booked day by day, for every selection at once. Every portfolio is booked,
-/// so a transfer across a selection's boundary carries its cost from the other side.
+/// Quantities and costs of every portfolio, booked day by day; answers each booked transaction and what a portfolio
+/// holds. Every portfolio is booked, so a transfer across a selection's boundary carries its cost from the other side.
 /// </summary>
 internal sealed class InvestmentLedger
 {
@@ -44,8 +44,12 @@ internal sealed class InvestmentLedger
 
     private readonly decimal[][] costs;
 
-    // What each portfolio holds at the end of the last booked day, in asset order.
+    // What each portfolio holds at the end of the day it was last valued, in asset order.
     private readonly List<Holding>[] holdings;
+
+    private readonly int[] valuedDays;
+
+    private int bookedDays;
 
     private int next;
 
@@ -99,6 +103,7 @@ internal sealed class InvestmentLedger
         this.quantities = [.. this.portfolioIndex.Select(_ => new decimal[assets.Count])];
         this.costs = [.. this.portfolioIndex.Select(_ => new decimal[assets.Count])];
         this.holdings = [.. this.portfolioIndex.Select(static _ => new List<Holding>())];
+        this.valuedDays = new int[this.portfolioIndex.Count];
     }
 
     public DateOnly? FirstDay => this.transactions.Count > 0 ? this.transactions[0].Day : null;
@@ -121,9 +126,29 @@ internal sealed class InvestmentLedger
         ];
     }
 
+    /// <summary>
+    /// What the portfolio holds at the end of the last booked day, valued at its prices.
+    /// </summary>
     public IReadOnlyList<Holding> Holdings(int portfolio)
     {
-        return this.holdings[portfolio];
+        var held = this.holdings[portfolio];
+
+        if (this.valuedDays[portfolio] == this.bookedDays)
+            return held;
+
+        held.Clear();
+
+        for (var asset = 0; asset < this.assets.Count; asset++)
+        {
+            var quantity = this.quantities[portfolio][asset];
+
+            if (quantity != 0)
+                held.Add(new Holding(asset, this.czkPrices[asset] is { } czkPrice ? quantity * czkPrice : null));
+        }
+
+        this.valuedDays[portfolio] = this.bookedDays;
+
+        return held;
     }
 
     public Guid AssetId(int asset)
@@ -132,8 +157,7 @@ internal sealed class InvestmentLedger
     }
 
     /// <summary>
-    /// Books the day's transactions after its prices and values the holdings at its end; answers each transaction as
-    /// booked, in booked order.
+    /// Books the day's transactions after its prices; answers each transaction as booked, in booked order.
     /// </summary>
     public List<BookedTransaction> BookDay(DateOnly day)
     {
@@ -171,11 +195,9 @@ internal sealed class InvestmentLedger
 
         ordered.AddRange(dayTransactions.Where(static transaction => transaction.Kind is TransactionKind.Sell or TransactionKind.Withdrawal or TransactionKind.Fee));
 
-        var booked = ordered.ConvertAll(this.Book);
+        this.bookedDays++;
 
-        this.ValueHoldings();
-
-        return booked;
+        return ordered.ConvertAll(this.Book);
     }
 
     private BookedTransaction Book(HistoryTransaction transaction)
@@ -202,7 +224,9 @@ internal sealed class InvestmentLedger
             _ => throw new UnreachableException(),
         };
 
-        return new BookedTransaction(transaction, market, costMoved, dust, otherPortfolioId, this.Priced(transaction));
+        var unpaired = transaction.Kind is TransactionKind.TransferOut or TransactionKind.TransferIn && otherPortfolioId is null;
+
+        return new BookedTransaction(transaction, market, costMoved, dust, otherPortfolioId, !unpaired || this.Priced(transaction));
     }
 
     private Guid? PairedTransferOutId(HistoryTransaction transaction)
@@ -452,27 +476,6 @@ internal sealed class InvestmentLedger
                 czkPrice = ++depth > 2 ? null : czkPrice * this.closes[current];
 
             this.czkPrices[asset] = czkPrice;
-        }
-    }
-
-    /// <summary>
-    /// The value of each asset a portfolio holds; none where the asset has no price.
-    /// </summary>
-    private void ValueHoldings()
-    {
-        for (var portfolio = 0; portfolio < this.holdings.Length; portfolio++)
-        {
-            var held = this.holdings[portfolio];
-
-            held.Clear();
-
-            for (var asset = 0; asset < this.assets.Count; asset++)
-            {
-                var quantity = this.quantities[portfolio][asset];
-
-                if (quantity != 0)
-                    held.Add(new Holding(asset, this.czkPrices[asset] is { } czkPrice ? quantity * czkPrice : null));
-            }
         }
     }
 
