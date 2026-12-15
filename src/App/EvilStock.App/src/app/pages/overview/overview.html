@@ -49,11 +49,7 @@
       <app-overview-period class="period" [start]="data()?.period?.from" />
 
       <div class="side">
-        @if (rangeError()) {
-          <app-card>
-            <app-empty-state icon="calendar" text="Upravte den a přehled se spočítá znovu." />
-          </app-card>
-        } @else if (history.error()) {
+        @if (history.error()) {
           <app-alert tone="error">
             Přehled se nepodařilo načíst.
             <button appButton type="button" icon="refresh" variant="ghost" [small]="true" (click)="history.reload()">
@@ -123,9 +119,10 @@
               <app-value-card
                 class="value"
                 [history]="data"
+                [period]="period()"
                 [periodName]="periodName()"
                 [pricesNote]="pricesNote(data)"
-                [zoom]="selection.zoom()"
+                [back]="selection.zoom()?.back?.period"
                 (zoomTo)="selection.zoomTo($event.from, $event.to)"
                 (zoomOut)="selection.zoomOut()"
               />
@@ -184,13 +181,17 @@
               </section>
             </div>
           </app-busy-overlay>
+        } @else if (selection.rangeError()) {
+          <app-card>
+            <app-empty-state icon="calendar" text="Upravte období a přehled se spočítá." />
+          </app-card>
         } @else {
           <app-card><app-spinner text="Počítám přehled…" [block]="true" /></app-card>
         }
       </div>
     </div>
 
-    @if (!rangeError() && !history.error() && data()) {
+    @if (!history.error() && data()) {
       <app-busy-overlay [busy]="history.isLoading()">
         @if (tableMode() === 'tags') {
           <app-card

@@ -14,6 +14,10 @@ describe('readFilter', () => {
     expect(readFilter(convertToParamMap({ mode: 'x', period: 'week' }))).toEqual({ period: 'start' });
   });
 
+  it('ignores a last day outside a custom period', () => {
+    expect(readFilter(convertToParamMap({ period: 'year', to: '2026-06-30' })).to).toBeUndefined();
+  });
+
   it('reads back what filterParams writes', () => {
     const filter = {
       mode: 'portfolios' as const,
@@ -29,9 +33,11 @@ describe('readFilter', () => {
 });
 
 describe('filterParams', () => {
-  it('leaves every default and a day Od outside a custom period out', () => {
-    expect(Object.values(filterParams({ period: 'start', from: '2026-01-01' })).every((value) => value === null)).toBe(
-      true,
-    );
+  it('leaves every default and the days of a custom period outside one out', () => {
+    expect(
+      Object.values(filterParams({ period: 'start', from: '2026-01-01', to: '2026-06-30' })).every(
+        (value) => value === null,
+      ),
+    ).toBe(true);
   });
 });

@@ -1,15 +1,14 @@
 import { Component, DOCUMENT, inject, input, linkedSignal } from '@angular/core';
 import { Button } from '../../ui/button/button';
-import { DateInput } from '../../ui/date-input/date-input';
-import { Icon } from '../../ui/icon/icon';
+import { DateRangeInput } from '../../ui/date-range-input/date-range-input';
 import { Segmented, SegmentedOption } from '../../ui/segmented/segmented';
 import { Period, firstDay, periodRange } from './period';
 import { Selection } from './selection';
 
-/** The overview's period and day, with the copy of the address. */
+/** The overview's period, with the field of a custom range and the copy of the address. */
 @Component({
   selector: 'app-overview-period',
-  imports: [Button, DateInput, Icon, Segmented],
+  imports: [Button, DateRangeInput, Segmented],
   templateUrl: './overview-period.html',
   styleUrl: './overview-period.css',
   host: { role: 'group', 'aria-label': 'Období' },

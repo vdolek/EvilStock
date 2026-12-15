@@ -76,7 +76,10 @@ test('a tag made in Settings groups its portfolio on the overview', async ({ pag
   await expect(page.getByText(/^1 z \d+ štítk[uů] · 1 portfolio$/).first()).toBeVisible();
 });
 
-test('a drag across the chart zooms into its days and Zpět goes back', async ({ page, isMobile }) => {
+test('a drag across the chart zooms into its days, Escape cancels it and Zpět goes back', async ({
+  page,
+  isMobile,
+}) => {
   test.skip(isMobile, 'A touch does not choose a range.');
   const id = crypto.randomUUID().slice(0, 8);
   await uploadNewAccount(page, `E2E ${id}`, `Portfolio ${id}`);
@@ -87,12 +90,20 @@ test('a drag across the chart zooms into its days and Zpět goes back', async ({
   await expect(chart.locator('canvas').first()).toBeVisible();
   const box = await chart.boundingBox();
   if (!box) throw new Error('The chart has no box.');
-  await page.mouse.move(box.x + box.width * 0.3, box.y + box.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(box.x + box.width * 0.7, box.y + box.height / 2, { steps: 5 });
-  await page.mouse.up();
+  const drag = async (escape: boolean) => {
+    await page.mouse.move(box.x + box.width * 0.3, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * 0.7, box.y + box.height / 2, { steps: 5 });
+    if (escape) await page.keyboard.press('Escape');
+    await page.mouse.up();
+  };
 
+  await drag(true);
+  await expect(chart.locator('.chart-range'), 'Escape drops the dragged range').toHaveCount(0);
+  await expect(page).toHaveURL(/\/\?mode=portfolios$/);
+
+  await drag(false);
   await expect(page).toHaveURL(/period=custom&from=\d{4}-\d{2}-\d{2}/);
-  await page.getByRole('button', { name: 'Zpět' }).click();
+  await page.getByRole('button', { name: 'Zpět na celé období' }).click();
   await expect(page).toHaveURL(/\/\?mode=portfolios$/);
 });

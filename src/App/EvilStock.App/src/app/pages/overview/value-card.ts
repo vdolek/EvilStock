@@ -5,11 +5,33 @@ import { formatCompact, formatDay, formatMoney, formatPercent, formatSignedMoney
 import { Icon } from '../../ui/icon/icon';
 import { Button } from '../../ui/button/button';
 import { ChartSeries, ChartTooltipRow, LineChart } from '../../ui/line-chart/line-chart';
-import { DayRange } from '../../ui/line-chart/range';
+import { DayRange } from '../../ui/calendar/day';
 import { Private } from '../../ui/private/private';
 import { Trend } from '../../ui/trend/trend';
+import { Period } from './period';
 
-/** The selection's value on the end day with its profit and return over the period, above the chart of the period. */
+const periodTitles: Record<Period, string> = {
+  start: 'od začátku',
+  year: 'letos',
+  months12: '12 měsíců',
+  months3: '3 měsíce',
+  month: 'měsíc',
+  custom: 'vlastní období',
+};
+
+const backLabels: Record<Period, string> = {
+  start: 'Zpět na celé období',
+  year: 'Zpět na letošek',
+  months12: 'Zpět na 12 měsíců',
+  months3: 'Zpět na 3 měsíce',
+  month: 'Zpět na měsíc',
+  custom: 'Zpět na předchozí období',
+};
+
+/**
+ * The selection's value on the end day with its profit and return over the period and the period's first and last day,
+ * above the chart of the period.
+ */
 @Component({
   selector: 'app-value-card',
   imports: [Button, EmptyState, Icon, LineChart, Private, Trend],
@@ -19,12 +41,13 @@ import { Trend } from '../../ui/trend/trend';
 })
 export class ValueCard {
   readonly history = input.required<InvestmentHistoryItem>();
+  readonly period = input.required<Period>();
   /** The period in words, such as "od začátku". */
   readonly periodName = input.required<string>();
-  /** When the prices are from, or the end day. */
-  readonly pricesNote = input.required<string>();
-  /** The range zoomed into by a drag in the chart, while it stays chosen. */
-  readonly zoom = input<DayRange>();
+  /** When the prices are from; none for a past day. */
+  readonly pricesNote = input<string>();
+  /** The period chosen before a zoom into the chart, while the zoom stays chosen. */
+  readonly back = input<Period>();
   readonly zoomTo = output<DayRange>();
   readonly zoomOut = output();
 
@@ -50,10 +73,8 @@ export class ValueCard {
     };
   });
 
-  protected readonly zoomText = computed(() => {
-    const zoom = this.zoom();
-    return zoom ? `${formatDay(zoom.from)} – ${formatDay(zoom.to)}` : '';
-  });
+  protected readonly title = computed(() => periodTitles[this.period()]);
+  protected readonly backLabels = backLabels;
 
   protected readonly formatCompact = formatCompact;
   protected readonly formatDay = formatDay;

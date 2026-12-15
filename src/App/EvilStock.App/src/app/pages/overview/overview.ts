@@ -98,21 +98,20 @@ export class Overview {
   protected readonly tree = this.selection.tree;
   protected readonly mode = this.selection.mode;
   protected readonly period = this.selection.period;
-  protected readonly rangeError = this.selection.rangeError;
 
   protected readonly history = getInvestmentHistoryResource(this.selection.params);
-  /** The history with the mode it was asked for; the last one stays while the next one loads. */
+  /** The history with the mode it was asked for; the last one stays while the next one loads or the range is invalid. */
   private readonly shown = linkedSignal<
-    { value?: InvestmentHistoryItem; loading: boolean; mode: Mode },
+    { value?: InvestmentHistoryItem; waiting: boolean; mode: Mode },
     { history: InvestmentHistoryItem; mode: Mode } | undefined
   >({
     source: () => ({
       value: this.history.hasValue() ? this.history.value() : undefined,
-      loading: this.history.isLoading(),
+      waiting: this.history.isLoading() || this.selection.rangeError() !== undefined,
       mode: this.mode(),
     }),
     computation: (source, previous) => {
-      if (source.loading) return previous?.value;
+      if (source.waiting) return previous?.value;
       return source.value && { history: source.value, mode: source.mode };
     },
   });
@@ -202,13 +201,14 @@ export class Overview {
     return value === null ? '–' : formatPercent(value);
   }
 
-  protected pricesNote(history: InvestmentHistoryItem): string {
-    if (this.selection.to() !== this.selection.today()) return `Ke dni ${formatDay(this.selection.to())}`;
-    if (!history.pricesAsOf) return 'Ceny se zatím nestáhly';
+  /** When today's prices are from; a period that ends before today has none. */
+  protected pricesNote(history: InvestmentHistoryItem): string | undefined {
+    if (history.period.to !== this.selection.today()) return undefined;
+    if (!history.pricesAsOf) return 'ceny se zatím nestáhly';
     const pricesAsOf = new Date(history.pricesAsOf);
     return pragueDay(pricesAsOf) === this.selection.today()
-      ? `Dnešní ceny z ${formatTime(history.pricesAsOf)}`
-      : `Ceny z ${formatDateTime(pricesAsOf)}`;
+      ? `ceny z ${formatTime(history.pricesAsOf)}`
+      : `ceny z ${formatDateTime(pricesAsOf)}`;
   }
 
   /** One warning per account whose data is stale, with the way to its source. */

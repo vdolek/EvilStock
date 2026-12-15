@@ -12,7 +12,7 @@ export interface Filter {
   portfolios?: ReadonlySet<string>;
   period: Period;
   from?: string;
-  /** The day "Ke dni"; none means today. */
+  /** The last day of a custom period; none means today. Every other period ends today. */
   to?: string;
 }
 
@@ -29,7 +29,7 @@ export function readFilter(params: ParamMap): Filter {
     portfolios: list('portfolios'),
     period: periods.find((known) => known === period) ?? 'start',
     from: params.get('from') ?? undefined,
-    to: params.get('to') ?? undefined,
+    to: period === 'custom' ? (params.get('to') ?? undefined) : undefined,
   };
 }
 
@@ -41,6 +41,6 @@ export function filterParams(filter: Filter): Params {
     portfolios: filter.portfolios ? [...filter.portfolios].join(',') : null,
     period: filter.period === 'start' ? null : filter.period,
     from: filter.period === 'custom' ? (filter.from ?? null) : null,
-    to: filter.to ?? null,
+    to: filter.period === 'custom' ? (filter.to ?? null) : null,
   };
 }

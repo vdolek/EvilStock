@@ -13,7 +13,8 @@ import {
 } from '@angular/core';
 import type { EChartsType } from 'echarts/core';
 import { axisLabels } from './axis';
-import { DayRange, RangeDrag } from './range';
+import { DayRange } from '../calendar/day';
+import { RangeDrag } from './range';
 
 /** A line of values by day: `area` is solid and filled, `step` dashed and stepped. */
 export interface ChartSeries {

@@ -27,47 +27,67 @@ async function chooseTenthOfLastMonth(page: Page, opener: string, calendar: stri
   return day;
 }
 
-test('a day chosen in the calendar of Ke dni goes into the address', async ({ page }) => {
+/** The first of the month of today in Prague, in the API's form and as the calendar names its day. */
+function firstOfThisMonth(): { day: string; name: string } {
+  const [year = 0, month = 1] = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Prague' })
+    .format(new Date())
+    .split('-')
+    .map(Number);
+  const first = new Date(Date.UTC(year, month - 1, 1));
+  return { day: first.toISOString().slice(0, 10), name: monthNames.format(first) };
+}
+
+async function openCustomPeriod(page: Page): Promise<void> {
   const id = crypto.randomUUID().slice(0, 8);
   await uploadNewAccount(page, `E2E ${id}`, `Portfolio ${id}`);
   await expect(page.getByRole('dialog', { name: 'Import je hotový' })).toBeVisible();
   await page.goto('/?mode=portfolios');
+  await page.getByRole('button', { name: 'Vlastní', exact: true }).click();
+  await expect(page).toHaveURL(/period=custom/);
+}
 
-  const day = await chooseTenthOfLastMonth(page, 'Vybrat den Ke dni', 'Ke dni');
-  await expect(page).toHaveURL(new RegExp(`to=${day}`));
+test('a range chosen by two clicks in the calendar goes into the address', async ({ page, isMobile }) => {
+  await openCustomPeriod(page);
+  const start = tenthOfLastMonth();
+  const end = firstOfThisMonth();
+  const opener = page.getByRole('button', { name: 'Vybrat období v kalendáři' });
 
-  const opener = page.getByRole('button', { name: 'Vybrat den Ke dni' });
+  await opener.click();
+  const panel = page.getByRole('dialog', { name: 'Vlastní období' });
+  await expect(panel).toBeVisible();
+  await expect(panel.getByRole('button', { name: 'Další měsíc' })).toBeDisabled();
+  if (isMobile) await panel.getByRole('button', { name: 'Předchozí měsíc' }).click();
+  await panel.getByRole('button', { name: start.name, exact: true }).click();
+  if (isMobile) await panel.getByRole('button', { name: 'Další měsíc' }).click();
+  await panel.getByRole('button', { name: end.name, exact: true }).click();
+  if (isMobile) await panel.getByRole('button', { name: 'Použít' }).click();
+  await expect(panel).toBeHidden();
+  await expect(opener).toBeFocused();
+  await expect(page).toHaveURL(new RegExp(`from=${start.day}(&to=${end.day})?$`));
+
   await opener.click();
   await page.keyboard.press('Escape');
-  await expect(page.getByRole('dialog', { name: 'Ke dni' })).toBeHidden();
+  await expect(panel).toBeHidden();
   await expect(opener).toBeFocused();
 
   const table = page.getByRole('table', { name: 'Portfolia' });
   const before = await table.boundingBox();
   await opener.click();
-  await expect(page.getByRole('dialog', { name: 'Ke dni' })).toBeVisible();
+  await expect(panel).toBeVisible();
   expect(await table.boundingBox(), 'the open calendar moves nothing on the page').toEqual(before);
   await page.getByRole('heading', { level: 1 }).click({ force: true });
-  await expect(page.getByRole('dialog', { name: 'Ke dni' })).toBeHidden();
-
-  await opener.click();
-  const panel = page.getByRole('dialog', { name: 'Ke dni' });
-  await panel.getByRole('button', { name: 'Dnes' }).focus();
-  await page.keyboard.press('Tab');
-  await expect(panel, 'focus leaving the calendar closes it').toBeHidden();
+  await expect(panel).toBeHidden();
+  await expect(page).toHaveURL(new RegExp(`from=${start.day}(&to=${end.day})?$`));
 });
 
-test('the calendar of Ke dni stays under its field when the page scrolls', async ({ page, isMobile }) => {
+test('the calendar of the range stays under its field when the page scrolls', async ({ page, isMobile }) => {
   test.skip(isMobile, 'A phone shows the calendar as a sheet at the bottom edge.');
-  const id = crypto.randomUUID().slice(0, 8);
-  await uploadNewAccount(page, `E2E ${id}`, `Portfolio ${id}`);
-  await expect(page.getByRole('dialog', { name: 'Import je hotový' })).toBeVisible();
-  await page.goto('/?mode=portfolios');
+  await openCustomPeriod(page);
   await expect(page.getByRole('table', { name: 'Portfolia' })).toBeVisible();
 
-  const opener = page.getByRole('button', { name: 'Vybrat den Ke dni' });
+  const opener = page.getByRole('button', { name: 'Vybrat období v kalendáři' });
   await opener.click();
-  const panel = page.getByRole('dialog', { name: 'Ke dni' });
+  const panel = page.getByRole('dialog', { name: 'Vlastní období' });
   await expect(panel).toBeVisible();
   const gap = async () => {
     const [field, calendar] = await Promise.all([opener.boundingBox(), panel.boundingBox()]);
@@ -97,4 +117,10 @@ test('the calendar works inside the dialog of a share entry and Escape leaves th
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog', { name: 'Den' })).toBeHidden();
   await expect(dialog).toBeVisible();
+
+  await page.getByRole('button', { name: 'Vybrat den Den' }).click();
+  const panel = page.getByRole('dialog', { name: 'Den' });
+  await panel.getByRole('button', { name: 'Dnes' }).focus();
+  await page.keyboard.press('Tab');
+  await expect(panel, 'focus leaving the calendar closes it').toBeHidden();
 });

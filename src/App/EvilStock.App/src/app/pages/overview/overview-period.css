@@ -6,18 +6,16 @@
   min-width: 0;
 }
 
+/* Right-aligned, so the field of a custom period appears left of the switch and moves nothing. */
 .controls {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
   gap: var(--space-3);
 }
 
-.days {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
+.range:empty {
+  display: none;
 }
 
 .copy-status {
@@ -29,26 +27,34 @@
   display: none;
 }
 
-.range-error {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-size: var(--font-size-caption);
-  color: var(--color-loss);
-}
-
+/* A phone puts the switch above a row of its own, as high as the field, for the field and the copy button. */
 @media (max-width: 40rem) {
   :host {
     align-items: stretch;
   }
 
-  .controls,
-  .days,
-  app-segmented {
-    width: 100%;
+  .controls {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'periods periods'
+      'range copy';
+    grid-template-rows: auto minmax(var(--control-height-large), auto);
+    gap: var(--space-3) var(--space-2);
   }
 
-  .day {
-    flex: 1 1 0;
+  .periods {
+    grid-area: periods;
+  }
+
+  .range,
+  .range:empty {
+    display: block;
+    grid-area: range;
+  }
+
+  .copy {
+    grid-area: copy;
+    justify-self: end;
   }
 }

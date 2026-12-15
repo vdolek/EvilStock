@@ -1,41 +1,34 @@
 <div class="controls">
-  <app-segmented label="Období" [options]="periods" [value]="selection.period()" (valueChange)="choosePeriod($event)" />
-  <div class="days">
+  <div class="range">
     @if (selection.period() === 'custom') {
-      <app-date-input
-        class="day"
-        label="Od"
+      <app-date-range-input
+        label="Vlastní období"
+        [from]="selection.customFrom()"
+        [to]="selection.to()"
         [min]="firstDay"
-        [max]="selection.to()"
-        [value]="selection.customFrom()"
-        [invalid]="!!selection.rangeError()"
-        [describedBy]="selection.rangeError() ? 'range-error' : undefined"
-        (valueChange)="selection.chooseFrom($event)"
+        [max]="selection.today()"
+        [error]="selection.rangeError()"
+        (rangeChange)="selection.chooseRange($event)"
       />
     }
-    <app-date-input
-      class="day"
-      [label]="selection.period() === 'custom' ? 'Do' : 'Ke dni'"
-      [min]="firstDay"
-      [max]="selection.today()"
-      [value]="selection.to()"
-      [invalid]="!!selection.rangeError()"
-      [describedBy]="selection.rangeError() ? 'range-error' : undefined"
-      (valueChange)="selection.chooseTo($event)"
-    />
-    <button
-      appButton
-      type="button"
-      [icon]="copied() === 'copied' ? 'check' : 'link'"
-      [iconOnly]="true"
-      aria-label="Zkopírovat odkaz na výběr"
-      (click)="copyLink()"
-    ></button>
   </div>
+  <app-segmented
+    class="periods"
+    label="Období"
+    [options]="periods"
+    [value]="selection.period()"
+    (valueChange)="choosePeriod($event)"
+  />
+  <button
+    class="copy"
+    appButton
+    type="button"
+    [icon]="copied() === 'copied' ? 'check' : 'link'"
+    [iconOnly]="true"
+    aria-label="Zkopírovat odkaz na výběr"
+    (click)="copyLink()"
+  ></button>
 </div>
 <span class="copy-status" role="status">{{
   copied() === 'copied' ? 'Odkaz zkopírován' : copied() === 'failed' ? 'Odkaz se nepodařilo zkopírovat' : ''
 }}</span>
-@if (selection.rangeError(); as error) {
-  <p class="range-error" id="range-error"><app-icon name="alert-circle" />{{ error }}</p>
-}

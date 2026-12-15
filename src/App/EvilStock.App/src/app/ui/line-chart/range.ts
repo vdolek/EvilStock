@@ -1,8 +1,4 @@
-/** A range of days chosen in a chart, from the earlier day to the later one. */
-export interface DayRange {
-  readonly from: string;
-  readonly to: string;
-}
+import { DayRange } from '../calendar/day';
 
 /** The days between two pointed indexes, clamped to the days; none when both point at the same day. */
 export function dayRange(days: readonly string[], start: number, end: number): DayRange | undefined {
