@@ -197,8 +197,9 @@ public class InvestmentHistoryTests
             [],
             [Transaction(Source, "2026-01-05", TransactionKind.TransferIn, (orphan, 10))],
             new HashSet<Guid> { Source },
+            parts: [],
             from: null,
-            new DateOnly(2026, 1, 5));
+            new DateOnly(2026, 1, 5)).Selected;
 
         Assert.That(history.AssetsWithoutPrice, Is.EqualTo([orphan]), "only the koruna has no quote and a price of one");
     }
@@ -610,11 +611,81 @@ public class InvestmentHistoryTests
         }
     }
 
+    [TestCase("2026-01-08")]
+    [TestCase("2026-01-01")]
+    [TestCase(null)]
+    public void PartsComputedTogetherEqualEachComputedAlone(string? from)
+    {
+        var other = Guid.CreateVersion7();
+
+        HistoryPrice[] prices =
+        [
+            Price(Fund, "2026-01-05", 100),
+            Price(Fund, "2026-01-07", 104),
+            Price(Fund, "2026-01-09", 97),
+            Price(Fund, "2026-01-11", 112),
+            Price(Coin, "2026-01-05", 500),
+            Price(Coin, "2026-01-09", 430),
+            Price(Eur, "2026-01-05", 25),
+            Price(Eur, "2026-01-10", 26),
+            Price(EuroFund, "2026-01-05", 50),
+            Price(EuroFund, "2026-01-11", 55),
+        ];
+        HistoryTransaction[] transactions =
+        [
+            .. Bought(Source, "2026-01-05", 10, 100),
+            .. Transfer("2026-01-06", Fund, 4),
+            Transaction(Target, "2026-01-07", TransactionKind.TransferIn, (Coin, 2)),
+            Deposit(other, "2026-01-08", 2500),
+            Transaction(other, "2026-01-08", TransactionKind.CurrencyExchange, (Czk, -2500), (Eur, 100)),
+            Transaction(other, "2026-01-08", TransactionKind.Buy, (Eur, -100), (EuroFund, 2)),
+            Transaction(other, "2026-01-08", TransactionKind.TransferIn, (Token, 5)),
+            Transaction(Source, "2026-01-09", TransactionKind.Sell, (Fund, -3), (Czk, 330)),
+            Transaction(Target, "2026-01-09", TransactionKind.TransferIn, (Coin, 1)),
+            Transaction(other, "2026-01-09", TransactionKind.TransferIn, (Coin, 0.0001m)),
+            .. Transfer("2026-01-10", Fund, 1, Target, other),
+            Withdrawal(Source, "2026-01-11", 100),
+        ];
+        HashSet<Guid> selection = [Source, Target, other];
+        HashSet<Guid>[] parts = [[Source], [Target], [other], [Source, Target], [Target, other]];
+        var to = new DateOnly(2026, 1, 12);
+
+        var fromDay = from is null ? (DateOnly?)null : DateOnly.Parse(from, CultureInfo.InvariantCulture);
+
+        var together = InvestmentHistory.Calculate(Assets, prices, transactions, selection, parts, fromDay, to);
+        var total = InvestmentHistory.Calculate(Assets, prices, transactions, selection, parts: [], from: null, to).Selected;
+
+        using (Assert.EnterMultipleScope())
+        {
+            for (var part = 0; part < parts.Length; part++)
+            {
+                var alone = InvestmentHistory.Calculate(Assets, prices, transactions, parts[part], parts: [], together.Selected.Period.From, to).Selected;
+
+                AssertSameHistory(together.Parts[part], alone, "a part counts from the selection's first day as if computed alone");
+            }
+
+            AssertSameHistory(together.Total, total, "the total is the selection from its first transaction");
+        }
+    }
+
+    private static void AssertSameHistory(History actual, History expected, string rule)
+    {
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(actual.Days, Is.EqualTo(expected.Days), rule);
+            Assert.That(actual.Period, Is.EqualTo(expected.Period), rule);
+            Assert.That(actual.AssetsWithoutPrice, Is.EqualTo(expected.AssetsWithoutPrice), rule);
+            Assert.That(actual.UnpairedTransfers, Is.EqualTo(expected.UnpairedTransfers), rule);
+            Assert.That(actual.TransferValues, Is.EqualTo(expected.TransferValues), rule);
+        }
+    }
+
     private static History Calculate(HistoryPrice[] prices, HistoryTransaction[] transactions, Guid[] portfolioIds, string? from, string to)
     {
         var fromDay = from is null ? (DateOnly?)null : DateOnly.Parse(from, CultureInfo.InvariantCulture);
 
-        return InvestmentHistory.Calculate(Assets, prices, transactions, portfolioIds.ToHashSet(), fromDay, DateOnly.Parse(to, CultureInfo.InvariantCulture));
+        return InvestmentHistory.Calculate(Assets, prices, transactions, portfolioIds.ToHashSet(), parts: [], fromDay, DateOnly.Parse(to, CultureInfo.InvariantCulture))
+            .Selected;
     }
 
     private static HistoryPrice Price(Guid assetId, string day, decimal close)
