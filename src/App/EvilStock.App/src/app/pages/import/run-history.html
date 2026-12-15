@@ -29,7 +29,7 @@
       </button>
     </app-alert>
   } @else if (runs(); as runs) {
-    @if (runs.length === 0 && page() === 1) {
+    @if (runs.length === 0) {
       <app-empty-state
         icon="history"
         [text]="hideUnchanged() && result()?.unchanged ? 'Žádný běh nic nezměnil.' : 'Zatím žádný běh.'"

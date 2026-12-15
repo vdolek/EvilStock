@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { render, screen, within } from '@testing-library/angular';
+import { render, screen, waitFor, within } from '@testing-library/angular';
 import { userEvent } from '@testing-library/user-event';
 import type { DataSource, ImportRunItem, ImportRunPageItem } from '../../api/generated/model';
 import { crypto, respond, run, runsPage, runsUrl, trading212Run, walletRun } from './fixtures';
@@ -48,9 +48,13 @@ describe('RunHistory', () => {
     const hide = await screen.findByRole('switch', { name: 'Skrýt běhy beze změn (3)' });
 
     await userEvent.click(hide);
-    await respond('GET', runsUrl(['Trading212']), runsPage([trading212Run], 3, 4));
+    const unchanged: ImportRunItem = { ...trading212Run, id: 'unchanged', started: '2026-12-09T08:00:00Z', newRows: 0 };
+    await respond('GET', runsUrl(['Trading212']), runsPage([trading212Run, unchanged], 3, 4));
 
-    expect(hide.getAttribute('aria-checked')).toBe('false');
+    const table = screen.getByRole('table', { name: 'Historie běhů' });
+    await waitFor(() => {
+      expect(within(table).getAllByRole('rowheader', { name: 'Trading 212 · Invest' })).toHaveLength(2);
+    });
   });
 
   it('says so when its sources have no run', async () => {

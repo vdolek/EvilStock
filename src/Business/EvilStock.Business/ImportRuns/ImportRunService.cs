@@ -38,8 +38,7 @@ internal sealed class ImportRunService(
         var unchanged = ofSources.Where(static run =>
             Downloads.Contains(run.Source) && run.Outcome == ImportOutcome.Succeeded && run.NewRows == 0 && run.Deleted == null);
         var listed = query.HideUnchanged
-            ? ofSources.Where(static run =>
-                !(Downloads.Contains(run.Source) && run.Outcome == ImportOutcome.Succeeded && run.NewRows == 0 && run.Deleted == null))
+            ? ofSources.Where(run => !unchanged.Select(static hidden => hidden.Id).Contains(run.Id))
             : ofSources;
 
         var runs = await listed

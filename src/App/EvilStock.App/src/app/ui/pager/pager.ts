@@ -23,8 +23,9 @@ export class Pager {
   protected readonly range = computed(() => {
     const total = this.total();
     if (total === 0) return '0 z 0';
-    const first = (this.page() - 1) * this.pageSize() + 1;
-    const last = Math.min(this.page() * this.pageSize(), total);
+    const page = Math.min(this.page(), this.pages());
+    const first = (page - 1) * this.pageSize() + 1;
+    const last = Math.min(page * this.pageSize(), total);
     return `${formatCount(first)}–${formatCount(last)} z ${formatCount(total)}`;
   });
 
