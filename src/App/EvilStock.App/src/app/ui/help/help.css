@@ -1,0 +1,23 @@
+:host {
+  display: inline-flex;
+}
+
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--help-size);
+  height: var(--help-size);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-icon);
+  cursor: help;
+  --icon-size: var(--icon-size-small);
+}
+
+button:hover,
+button:focus-visible {
+  color: var(--color-accent-text);
+}

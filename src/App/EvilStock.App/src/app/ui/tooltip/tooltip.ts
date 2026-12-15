@@ -1,0 +1,68 @@
+import { DOCUMENT, DestroyRef, Directive, ElementRef, afterRenderEffect, inject, input, signal } from '@angular/core';
+import { autoUpdate, computePosition, flip, offset, shift } from '@floating-ui/dom';
+
+let nextTooltipId = 0;
+
+/**
+ * A short explanation of its element: shows on hover, focus and a press, closes on leaving, Esc or a press
+ * elsewhere. The element names it as its description. The styles are in `src/styles/tooltip.css`.
+ */
+@Directive({
+  selector: '[appTooltip]',
+  host: {
+    '[attr.aria-describedby]': 'id',
+    '(mouseenter)': 'open.set(true)',
+    '(mouseleave)': 'open.set(false)',
+    '(focus)': 'open.set(true)',
+    '(blur)': 'open.set(false)',
+    '(click)': 'open.set(true)',
+    '(keydown.escape)': 'open.set(false)',
+    '(document:pointerdown)': 'closeOutside($event)',
+  },
+})
+export class Tooltip {
+  readonly text = input.required<string>({ alias: 'appTooltip' });
+  readonly tooltipHeading = input<string>();
+
+  protected readonly id = `tooltip-${String(nextTooltipId++)}`;
+  protected readonly open = signal(false);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+
+  constructor() {
+    const document = inject(DOCUMENT);
+    const tip = document.createElement('div');
+    tip.id = this.id;
+    tip.className = 'tooltip';
+    tip.setAttribute('role', 'tooltip');
+    tip.hidden = true;
+    document.body.append(tip);
+    inject(DestroyRef).onDestroy(() => {
+      tip.remove();
+    });
+
+    afterRenderEffect((onCleanup) => {
+      const heading = this.tooltipHeading();
+      tip.replaceChildren(
+        ...(heading ? [Object.assign(document.createElement('strong'), { textContent: heading })] : []),
+        Object.assign(document.createElement('span'), { textContent: this.text() }),
+      );
+      tip.hidden = !this.open();
+      if (!this.open()) return;
+      const stop = autoUpdate(this.host, tip, () => {
+        void computePosition(this.host, tip, {
+          strategy: 'fixed',
+          placement: 'top',
+          middleware: [offset(8), flip(), shift({ padding: 8 })],
+        }).then(({ x, y }) => {
+          tip.style.setProperty('--tooltip-x', `${String(x)}px`);
+          tip.style.setProperty('--tooltip-y', `${String(y)}px`);
+        });
+      });
+      onCleanup(stop);
+    });
+  }
+
+  protected closeOutside(event: PointerEvent): void {
+    if (event.target instanceof Node && !this.host.contains(event.target)) this.open.set(false);
+  }
+}

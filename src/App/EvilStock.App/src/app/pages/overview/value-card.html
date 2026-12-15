@@ -1,0 +1,31 @@
+@let period = history().period;
+@let lastDay = last();
+<header>
+  <span class="label"><app-icon name="chart-area-line" />Hodnota</span>
+  <div class="legend" aria-hidden="true">
+    <span class="legend-value">Hodnota</span>
+    <span class="legend-invested">Investováno</span>
+  </div>
+</header>
+<p class="value numeric" appPrivate>{{ lastDay ? formatMoney(lastDay.value) : '–' }}</p>
+<div class="change">
+  <span class="pill">
+    <app-trend appPrivate [value]="period.profit" [text]="formatSignedMoney(period.profit)" />
+    <app-trend [value]="period.timeWeightedReturn" [text]="formatPercent(period.timeWeightedReturn)" />
+  </span>
+  {{ periodName() }}
+  <span class="prices"><app-icon name="clock" />{{ pricesNote() }}</span>
+</div>
+@if (history().days.length > 0) {
+  <app-line-chart
+    [label]="'Graf hodnoty a investované částky ' + periodName()"
+    [days]="days()"
+    [series]="series()"
+    [formatAxis]="formatCompact"
+    [amounts]="true"
+    [formatDay]="formatDay"
+    [tooltip]="tooltip()"
+  />
+} @else {
+  <app-empty-state icon="layout-dashboard" text="V tomto období výběr nic nedržel." />
+}
