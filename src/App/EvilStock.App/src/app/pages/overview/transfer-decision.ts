@@ -23,11 +23,13 @@ export class TransferDecision {
 }
 
 /** A transfer in words; the quantity and the value blur in the private mode. */
-export interface TransferText {
+export interface TransferWords {
   lead: string;
   quantity: string;
   value?: string;
 }
+
+export type DescribedTransfer = Parameters<typeof describeTransfer>[0];
 
 export function describeTransfer(transfer: {
   day: string;
@@ -36,7 +38,7 @@ export function describeTransfer(transfer: {
   symbol: string;
   quantity: number;
   value?: number | null;
-}): TransferText {
+}): TransferWords {
   const direction = transfer.kind === TransactionKind.TransferOut ? 'odchod' : 'příchod';
   return {
     lead: `${formatDay(transfer.day)} · ${transfer.portfolio} · ${direction}`,

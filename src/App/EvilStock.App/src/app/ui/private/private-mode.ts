@@ -6,20 +6,31 @@ const storageKey = 'evilstock.private-mode';
 @Injectable({ providedIn: 'root' })
 export class PrivateMode {
   private readonly document = inject(DOCUMENT);
-  private readonly storage = this.document.defaultView?.localStorage;
+  private readonly storage = blockable(() => this.document.defaultView?.localStorage);
 
-  readonly on = signal(this.storage?.getItem(storageKey) === 'on');
+  readonly on = signal(blockable(() => this.storage?.getItem(storageKey)) === 'on');
 
   constructor() {
     effect(() => {
       const on = this.on();
       this.document.documentElement.classList.toggle('private-mode', on);
-      if (on) this.storage?.setItem(storageKey, 'on');
-      else this.storage?.removeItem(storageKey);
+      blockable(() => {
+        if (on) this.storage?.setItem(storageKey, 'on');
+        else this.storage?.removeItem(storageKey);
+      });
     });
   }
 
   toggle(): void {
     this.on.update((on) => !on);
+  }
+}
+
+/** Runs a storage access the browser may refuse; the mode then lasts only for the page. */
+function blockable<T>(access: () => T): T | undefined {
+  try {
+    return access();
+  } catch {
+    return undefined;
   }
 }

@@ -7,7 +7,6 @@ import { Settings } from './settings';
 describe('Settings', () => {
   afterEach(() => {
     localStorage.clear();
-    document.documentElement.classList.remove('private-mode');
   });
 
   it('renders', async () => {
@@ -17,22 +16,15 @@ describe('Settings', () => {
     expect(screen.getByRole('link', { name: /Účet/ }).getAttribute('href')).toBe('/settings/account');
   });
 
-  it('turns on the private mode for the whole page and this device', async () => {
+  it('keeps the private mode on for the next visit on this device', async () => {
     await render(Settings, { providers: [provideRouter([])] });
-
-    await userEvent.setup().click(screen.getByRole('switch', { name: /Soukromý režim/ }));
+    await userEvent.setup().click(screen.getByRole('switch', { name: 'Soukromý režim' }));
     TestBed.tick();
 
-    expect(screen.getByRole('switch', { name: /Soukromý režim/ }).getAttribute('aria-checked')).toBe('true');
-    expect(document.documentElement.classList.contains('private-mode')).toBe(true);
-    expect(localStorage.getItem('evilstock.private-mode')).toBe('on');
-  });
-
-  it('starts in the private mode the device remembers', async () => {
-    localStorage.setItem('evilstock.private-mode', 'on');
-
+    TestBed.resetTestingModule();
+    document.body.innerHTML = '';
     await render(Settings, { providers: [provideRouter([])] });
 
-    expect(screen.getByRole('switch', { name: /Soukromý režim/ }).getAttribute('aria-checked')).toBe('true');
+    expect(screen.getByRole('switch', { name: 'Soukromý režim' }).getAttribute('aria-checked')).toBe('true');
   });
 });

@@ -20,7 +20,7 @@
       @for (transfer of transfers(); track transfer.transactionId) {
         <li class="transfer">
           <span class="description" [id]="'transfer-' + transfer.transactionId"
-            ><app-transfer-text [text]="describeTransfer(transfer)"
+            ><app-transfer-text [transfer]="transfer"
           /></span>
           <div class="actions">
             @if (transfer.explorerUrl; as explorerUrl) {

@@ -5,7 +5,7 @@ import { TransactionKind } from '../../api/generated/model';
 import { Button } from '../../ui/button/button';
 import { formatCount, plural } from '../../ui/format';
 import { Icon } from '../../ui/icon/icon';
-import { TransferDecision, describeTransfer } from './transfer-decision';
+import { TransferDecision } from './transfer-decision';
 import { TransferText } from './transfer-text';
 
 /** The transfers the user confirmed or paired as an exchange, each of which can be taken back. */
@@ -44,8 +44,6 @@ export class ConfirmedTransfers {
     if (transfer.exchangedFor) return `· výměna za ${transfer.exchangedFor}`;
     return `· ${transfer.kind === TransactionKind.TransferOut ? 'výběr' : 'vklad'}`;
   }
-
-  protected readonly describeTransfer = describeTransfer;
 
   protected takeBack(transfer: ConfirmedTransferItem): void {
     const request = this.transactions.deleteTransactionConfirmation(transfer.transactionId);

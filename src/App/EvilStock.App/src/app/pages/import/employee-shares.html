@@ -284,7 +284,7 @@
                 </td>
                 <td class="price end numeric">
                   @if (entry.kind !== vesting) {
-                    {{ dollars(entry.pricePerShare) }}<span class="unit">/ks</span>
+                    <span appPrivate>{{ dollars(entry.pricePerShare) }}</span><span class="unit">/ks</span>
                   }
                 </td>
                 <td class="fee end numeric">
