@@ -6,14 +6,18 @@ public static class YahooChart
 
     private const decimal MaxRatio = 1_000_000m;
 
+    // The scale of a stored close.
+    private const int MaxPlaces = 18;
+
     // Yahoo quotes some exchanges in the hundredth of the currency.
     private static readonly Dictionary<string, string> MinorUnits = new(StringComparer.Ordinal) { ["GBp"] = "GBP", ["GBX"] = "GBP", ["ZAc"] = "ZAR", ["ILA"] = "ILS" };
 
     /// <summary>
     /// A bar's day is its timestamp in the exchange's time zone, or at its current offset where the zone is unknown;
     /// a day keeps its last bar. The close is unadjusted for dividends and for the splits of the range, and rounded to six
-    /// places; a bar without a close is left out. A hundredth of a currency becomes the currency. Throws a
-    /// <see cref="FormatException"/> on a close that is no price, a split that is no ratio or a currency that is no code.
+    /// places past its leading zeros; a bar without a close is left out. A hundredth of a currency becomes the currency.
+    /// Throws a <see cref="FormatException"/> on a close that is no price, a split that is no ratio or a currency that is
+    /// no code.
     /// </summary>
     public static PriceChart Read(YahooChartResponse response)
     {
@@ -50,7 +54,14 @@ public static class YahooChart
                 .Where(split => split.Day > day)
                 .Aggregate(1m, static (product, split) => product * split.Ratio);
 
-            var value = Math.Round(close * ratio / divisor, 6, MidpointRounding.AwayFromZero);
+            // A close below one keeps six places past its leading zeros.
+            var unrounded = close * ratio / divisor;
+            var places = 6;
+
+            for (var scaled = unrounded; scaled is > 0 and < 0.1m && places < MaxPlaces; scaled *= 10)
+                places++;
+
+            var value = Math.Round(unrounded, places, MidpointRounding.AwayFromZero);
 
             if (value is <= 0 or >= MaxClose)
                 throw new FormatException("A close is not a price.");

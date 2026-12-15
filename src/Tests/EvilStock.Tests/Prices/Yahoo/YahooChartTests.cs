@@ -21,6 +21,14 @@ public class YahooChartTests
         }
     }
 
+    [Test]
+    public void ACloseBelowOneKeepsSixPlacesPastItsLeadingZeros()
+    {
+        var chart = YahooChart.Read(Response(new YahooChartMeta("USD", 0), [1767686400, 1767772800, 1767859200], [0.000007400000185953104m, 0.0000003m, 0.123456789m]));
+
+        Assert.That(chart.Closes.Select(static close => close.Close), Is.EqualTo([0.0000074m, 0.0000003m, 0.123457m]));
+    }
+
     [TestCase(0)]
     [TestCase(-1)]
     public void ACloseThatIsNoPriceThrows(decimal close)
