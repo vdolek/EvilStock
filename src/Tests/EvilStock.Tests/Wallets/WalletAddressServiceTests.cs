@@ -68,7 +68,7 @@ public class WalletAddressServiceTests
         var first = await this.CreateAccount(Platform.Trezor, "První");
         var second = await this.CreateAccount(Platform.Trezor, "Druhý");
 
-        var solana = (WalletAddressItem)(await this.Add(first, WalletNetwork.Solana, "4wBqpZM9xaSheZzJSMawUKKwhdpChKbZ5eu5ky4Vigw")).Value!;
+        var solana = (WalletAddressItem)(await this.Add(first, WalletNetwork.Solana, "3LXpVbGuTT5R7XH6xePeBJb753AgEKKCrbgGgetUc3ZH")).Value!;
         var ethereum = (WalletAddressItem)(await this.Add(first, WalletNetwork.Ethereum, Checksummed)).Value!;
         var other = (WalletAddressItem)(await this.Add(second, WalletNetwork.Ethereum, "0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed")).Value!;
 

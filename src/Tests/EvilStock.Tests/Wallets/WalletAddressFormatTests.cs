@@ -53,19 +53,19 @@ public class WalletAddressFormatTests
         }
     }
 
-    [TestCase("4wBqpZM9xaSheZzJSMawUKKwhdpChKbZ5eu5ky4Vigw", true)]
+    [TestCase("3LXpVbGuTT5R7XH6xePeBJb753AgEKKCrbgGgetUc3ZH", true)]
     [TestCase("thX6LZfHDZZKUs92febYZhYRcXddmzfzF2NvTkPNE", false)]
-    [TestCase("4wBqpZM9xaSheZzJSMawUKKwhdpChKbZ5eu5ky4Vig0", false)]
+    [TestCase("3LXpVbGuTT5R7XH6xePeBJb753AgEKKCrbgGgetUc3Z0", false)]
     [TestCase("0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed", false)]
     public void SolanaTakesAPublicKeyOf32Bytes(string text, bool valid)
     {
         Assert.That(WalletAddressFormat.CanonicalOrDefault(WalletNetwork.Solana, text), Is.EqualTo(valid ? text : null));
     }
 
-    [TestCase("rw9is2ci5BVAnbnTnEragmZNZWbjDP4Sba", true)]
-    [TestCase("rw9is2ci5BVAnbnTnEragmZNZWbjDP4Sbb", false)]
+    [TestCase("rm7L7DWAByc5KCT9zjqWgZFcFeUVHrpLB", true)]
+    [TestCase("rm7L7DWAByc5KCT9zjqWgZFcFeUVHrpLC", false)]
     [TestCase("XVLhHMPHU98es4dbozjVtdWzVrDjtV18pX8yuPT7y4xaEHi", false)]
-    [TestCase("rw9is2ci5BVAnbnTnEragmZNZWbjDP4Sb0", false)]
+    [TestCase("rm7L7DWAByc5KCT9zjqWgZFcFeUVHrpL0", false)]
     public void XrpTakesAClassicAddress(string text, bool valid)
     {
         Assert.That(WalletAddressFormat.CanonicalOrDefault(WalletNetwork.Xrp, text), Is.EqualTo(valid ? text : null));
