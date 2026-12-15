@@ -81,11 +81,12 @@ export class Selection {
     return from > to ? 'Den Od musí být nejpozději v den Do.' : undefined;
   });
 
-  /** The history query, once the selection is known and valid. */
+  /** The history query, once the selection is known and valid; the untagged portfolios need the accounts too. */
   readonly params = computed<GetInvestmentHistoryParams | undefined>(() => {
     const checked = this.checked();
+    const accountsKnown = this.accounts.hasValue() || this.accounts.error() !== undefined;
     const tagsKnown = this.tags.hasValue() || this.tags.error() !== undefined;
-    if (checked.size === 0 || this.rangeError() || !tagsKnown) return undefined;
+    if (checked.size === 0 || this.rangeError() || !accountsKnown || !tagsKnown) return undefined;
     const range = periodRange(this.period(), this.to(), this.customFrom());
     if (this.mode() === 'tags')
       return { ...range, tagIds: [...checked].filter((id) => id !== untaggedId), untagged: checked.has(untaggedId) };

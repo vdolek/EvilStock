@@ -101,7 +101,7 @@ async function respondHistory(body: InvestmentHistoryItem = history()): Promise<
   return request.request;
 }
 
-async function setup(accounts: AccountItem[] = [classic], tags: TagItem[] = [], address = '/') {
+async function renderOverview(address = '/') {
   await render(Overview, {
     providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     configureTestBed: (testBed) => {
@@ -110,6 +110,10 @@ async function setup(accounts: AccountItem[] = [classic], tags: TagItem[] = [], 
   });
   http = TestBed.inject(HttpTestingController);
   await TestBed.inject(Router).navigateByUrl(address);
+}
+
+async function setup(accounts: AccountItem[] = [classic], tags: TagItem[] = [], address = '/') {
+  await renderOverview(address);
   const request = await waitFor(() => http.expectOne('/api/accounts'));
   request.flush(accounts);
   (await waitFor(() => http.expectOne('/api/tags'))).flush(tags);
@@ -236,6 +240,15 @@ describe('Overview', () => {
           .map((cell) => cell.textContent.trim()),
       ).toEqual(['Bez štítku', 'Akcie']);
       expect(screen.getByText('Výběr: vše, 2 štítky, 2 portfolia.')).toBeTruthy();
+    });
+
+    it('asks for the history once, with the untagged portfolios, when the tags come before the accounts', async () => {
+      await renderOverview();
+      (await waitFor(() => http.expectOne('/api/tags'))).flush([shares]);
+      await new Promise((resolve) => setTimeout(resolve));
+      (await waitFor(() => http.expectOne('/api/accounts'))).flush([classic]);
+
+      expect((await historyRequest()).params.get('untagged')).toBe('true');
     });
 
     it('offers no untagged check when every portfolio has a tag', async () => {
