@@ -1,4 +1,6 @@
-export type Period = 'start' | 'year' | 'months12' | 'month' | 'custom';
+export type Period = 'start' | 'year' | 'months12' | 'months3' | 'month' | 'custom';
+
+export const periods: readonly Period[] = ['start', 'year', 'months12', 'months3', 'month', 'custom'];
 
 /** The query range: no `from` starts at the selection's first transaction. */
 export interface Range {
@@ -36,6 +38,10 @@ export function periodRange(period: Period, to: string, customFrom: string): Ran
       return { from: `${to.slice(0, 4)}-01-01`, to };
     case 'months12': {
       const from = yearBefore(to);
+      return { from: from < firstDay ? firstDay : from, to };
+    }
+    case 'months3': {
+      const from = daysBefore(to, 90);
       return { from: from < firstDay ? firstDay : from, to };
     }
     case 'month': {

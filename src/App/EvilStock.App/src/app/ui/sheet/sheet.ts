@@ -6,9 +6,8 @@ import { IconName } from '../icon/icons';
 let nextSheetId = 0;
 
 /**
- * A panel that is part of the page on a desktop and, on a phone, hidden until `open`, then rises from the bottom
- * edge over the content. `[sheetActions]` sit beside the heading on a desktop, `[sheetFooter]` at the bottom on a
- * phone.
+ * Content that lies in the page on a desktop with no frame of its own and, on a phone, is hidden until `open`, then
+ * rises from the bottom edge over the content under a heading, with `[sheetFooter]` at the bottom.
  */
 @Component({
   selector: 'app-sheet',
@@ -27,7 +26,6 @@ let nextSheetId = 0;
       <span class="grip" aria-hidden="true"></span>
       <header>
         <h2 [id]="headingId"><app-icon [name]="icon()" />{{ heading() }}</h2>
-        <div class="actions"><ng-content select="[sheetActions]" /></div>
         <button
           class="close"
           appButton

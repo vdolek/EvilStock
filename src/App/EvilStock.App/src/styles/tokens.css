@@ -26,6 +26,8 @@
   --color-accent-ring: rgb(106 85 245 / 28%);
   --color-accent-line: rgb(106 85 245 / 35%);
   --color-accent-fill: rgb(106 85 245 / 5%);
+  --color-chip-fill: rgb(106 85 245 / 16%);
+  --color-chip-line: rgb(106 85 245 / 55%);
   --color-grid: #141a25;
   --color-chart-line: #8e7bff;
   --color-chart-area: #6a55f552;
@@ -132,6 +134,9 @@
   --tree-toggle-size: 1.25rem;
   --checkbox-size: 1rem;
   --segment-height: 1.75rem;
+  --chip-height: 2rem;
+  --popover-width: 25rem;
+  --popover-height: 32rem;
   --grid-size: 3rem;
   --input-min-width: 16rem;
 

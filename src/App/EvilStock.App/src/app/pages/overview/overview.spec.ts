@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, TestRequest, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Component, input } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { render, screen, waitFor, within } from '@testing-library/angular';
 import { userEvent } from '@testing-library/user-event';
 import type {
@@ -116,7 +116,7 @@ async function respondHistory(body: InvestmentHistoryItem = history()): Promise<
   return request.request;
 }
 
-async function setup(accounts: AccountItem[] = [classic], tags: TagItem[] = []) {
+async function setup(accounts: AccountItem[] = [classic], tags: TagItem[] = [], address = '/') {
   await render(Overview, {
     providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     configureTestBed: (testBed) => {
@@ -124,6 +124,7 @@ async function setup(accounts: AccountItem[] = [classic], tags: TagItem[] = []) 
     },
   });
   http = TestBed.inject(HttpTestingController);
+  await TestBed.inject(Router).navigateByUrl(address);
   const request = await waitFor(() => http.expectOne('/api/accounts'));
   request.flush(accounts);
   (await waitFor(() => http.expectOne('/api/tags'))).flush(tags);
@@ -173,12 +174,17 @@ describe('Overview', () => {
     await setup();
     expect((await respondHistory()).params.has('portfolioIds')).toBe(false);
 
-    const tree = screen.getByRole('region', { name: 'Výběr portfolií' });
-    await userEvent.setup().click(within(tree).getByRole('checkbox', { name: 'Dluhopisové' }));
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Všech 2 portfolií' }));
+    const picker = screen.getByRole('dialog', { name: 'Výběr portfolií' });
+    await user.click(within(picker).getByRole('checkbox', { name: 'Dluhopisové' }));
+    expect(within(picker).getByRole('checkbox', { name: 'Klasický' })).toHaveProperty('indeterminate', true);
+    http.expectNone((request) => request.url === '/api/investment-history');
+    await user.click(within(picker).getByRole('button', { name: 'Použít' }));
 
     const request = await historyRequest();
     expect(request.params.getAll('portfolioIds')).toEqual(['0193a000-0000-7000-8000-000000000101']);
-    expect(within(tree).getByRole('checkbox', { name: 'Klasický' })).toHaveProperty('indeterminate', true);
+    expect(TestBed.inject(Router).url).toBe('/?portfolios=0193a000-0000-7000-8000-000000000101');
   });
 
   describe('by tags', () => {
@@ -248,7 +254,9 @@ describe('Overview', () => {
       const sheet = screen.getByRole('dialog', { name: 'Výběr' });
       await user.click(within(sheet).getByRole('button', { name: 'Portfolia' }));
       http.expectNone((request) => request.url === '/api/investment-history');
-      await user.click(within(sheet).getByRole('button', { name: 'Použít', hidden: true }));
+      const apply = within(sheet).getAllByRole('button', { name: 'Použít', hidden: true }).at(-1);
+      if (!apply) throw new Error('The sheet applies its draft.');
+      await user.click(apply);
 
       expect((await respondHistory()).params.has('tagIds')).toBe(false);
     });
@@ -258,7 +266,7 @@ describe('Overview', () => {
       await setup([classic], [shares, both]);
       await respondHistory();
 
-      await userEvent.setup().click(screen.getByRole('checkbox', { name: 'Akcie' }));
+      await userEvent.setup().click(screen.getByRole('button', { name: 'Akcie', pressed: true }));
 
       const request = await historyRequest();
       expect(request.params.getAll('tagIds')).toEqual([both.id]);
@@ -286,7 +294,11 @@ describe('Overview', () => {
     await setup();
     await respondHistory();
 
-    await userEvent.setup().click(screen.getByRole('checkbox', { name: 'Vše' }));
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Všech 2 portfolií' }));
+    const picker = screen.getByRole('dialog', { name: 'Výběr portfolií' });
+    await user.click(within(picker).getByRole('button', { name: 'Zrušit výběr' }));
+    await user.click(within(picker).getByRole('button', { name: 'Použít' }));
 
     expect(await screen.findByText('Vyberte alespoň jedno portfolio.')).toBeTruthy();
     http.expectNone((request) => request.url === '/api/investment-history');
@@ -301,6 +313,36 @@ describe('Overview', () => {
     const request = await historyRequest();
     expect(request.params.get('from')).toBe(`${today.slice(0, 4)}-01-01`);
     expect(request.params.get('to')).toBe(today);
+  });
+
+  it('opens with the mode, checks, period and day the address names, skipping an unknown portfolio', async () => {
+    await setup(
+      [classic],
+      [{ id: '0193a000-0000-7000-8000-000000000401', name: 'Akcie', portfolioIds: [] }],
+      '/?mode=portfolios&portfolios=0193a000-0000-7000-8000-000000000102,gone&period=months3&to=2026-06-30',
+    );
+
+    const request = await historyRequest();
+    expect(request.params.getAll('portfolioIds')).toEqual(['0193a000-0000-7000-8000-000000000102']);
+    expect(request.params.get('from')).toBe('2026-04-01');
+    expect(request.params.get('to')).toBe('2026-06-30');
+    expect(screen.getByRole('button', { name: '1 z 2 portfolií' })).toBeTruthy();
+  });
+
+  it('writes a chosen period to the address and leaves the default out', async () => {
+    await setup();
+    await respondHistory();
+    const user = userEvent.setup();
+
+    await user.click(screen.getByRole('button', { name: '3 měsíce' }));
+    await waitFor(() => {
+      expect(TestBed.inject(Router).url).toBe('/?period=months3');
+    });
+    await user.click(screen.getByRole('button', { name: 'Od začátku' }));
+
+    await waitFor(() => {
+      expect(TestBed.inject(Router).url).toBe('/');
+    });
   });
 
   it('keeps the last overview under a status while the next one loads', async () => {
