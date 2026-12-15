@@ -1,7 +1,8 @@
 namespace EvilBrains.EvilStock.Api.Contract.Investments;
 
 /// <summary>
-/// The selection at the end of a day, in CZK; deposits, withdrawals and the invested amount count from the first transaction.
+/// The selection at the end of a day, in CZK; deposits, withdrawals and the invested amount count from the first
+/// transaction. <c>Outflows</c> and <c>TimeWeightedReturn</c>, a fraction, count from the period's first day.
 /// </summary>
 public sealed record InvestmentDayItem
 {
@@ -16,4 +17,11 @@ public sealed record InvestmentDayItem
     public required decimal Invested { get; init; }
 
     public required decimal Profit { get; init; }
+
+    /// <summary>
+    /// What left the selection at its value of the day: withdrawals and transfers to portfolios outside it.
+    /// </summary>
+    public required decimal Outflows { get; init; }
+
+    public required double TimeWeightedReturn { get; init; }
 }

@@ -78,12 +78,24 @@ function history(changes: Partial<InvestmentHistoryItem> = {}): InvestmentHistor
     moneyWeightedReturnAnnual: null,
   };
   return {
-    days: [{ day: today, value: 120_000, deposits: 0, withdrawals: 0, invested: 100_000, profit: 20_000 }],
+    days: [
+      {
+        day: today,
+        value: 120_000,
+        deposits: 0,
+        withdrawals: 0,
+        invested: 100_000,
+        profit: 20_000,
+        outflows: 0,
+        timeWeightedReturn: 0,
+      },
+    ],
     period,
     total: period,
     portfolios: [portfolio('Akciové', today)],
     tags: [],
     assetsWithoutPrice: [],
+    outflows: [],
     unpairedTransfers: 0,
     pricesAsOf: null,
     ...changes,

@@ -28,6 +28,10 @@ internal sealed class SelectionTotals(InvestmentLedger ledger, IReadOnlySet<Guid
 
     private readonly List<HistoryDay> days = [];
 
+    private readonly List<HistoryOutflow> outflows = [];
+
+    private decimal periodOutflows;
+
     private decimal deposits;
 
     private decimal withdrawals;
@@ -64,6 +68,9 @@ internal sealed class SelectionTotals(InvestmentLedger ledger, IReadOnlySet<Guid
 
             inflow += transactionInflow;
             outflow += transactionOutflow;
+
+            if (inRange && transactionOutflow > 0)
+                this.outflows.Add(new HistoryOutflow(day, transaction.Transaction.PortfolioId, transaction.OtherPortfolioId, transactionOutflow));
         }
 
         var (previousValue, previousComplete) = (this.value, this.complete);
@@ -88,7 +95,17 @@ internal sealed class SelectionTotals(InvestmentLedger ledger, IReadOnlySet<Guid
         if (inflow != outflow)
             this.flows.Add((day.DayNumber - this.dayBefore.DayNumber, inflow - outflow));
 
-        this.days.Add(new HistoryDay(day, this.value, this.deposits, this.withdrawals, this.invested, this.value - this.invested));
+        this.periodOutflows += outflow;
+
+        this.days.Add(new HistoryDay(
+            day,
+            this.value,
+            this.deposits,
+            this.withdrawals,
+            this.invested,
+            this.value - this.invested,
+            this.periodOutflows,
+            this.timeWeighted - 1));
     }
 
     public History History(DateOnly to)
@@ -108,7 +125,7 @@ internal sealed class SelectionTotals(InvestmentLedger ledger, IReadOnlySet<Guid
             moneyWeighted,
             longerThanYear && moneyWeighted is { } rate ? Math.Pow(1 + rate, 1 / years) - 1 : null);
 
-        return new History(this.days, period, [.. this.withoutPrice.Select(ledger.AssetId)], this.unpairedTransfers, this.transferValues);
+        return new History(this.days, period, [.. this.withoutPrice.Select(ledger.AssetId)], this.unpairedTransfers, this.transferValues, this.outflows);
     }
 
     /// <summary>
