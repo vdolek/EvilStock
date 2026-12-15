@@ -13,6 +13,7 @@ import { Field } from '../../ui/field/field';
 import { formatCount, plural } from '../../ui/format';
 import { Icon } from '../../ui/icon/icon';
 import { InputFrame } from '../../ui/input-frame/input-frame';
+import { Spinner } from '../../ui/spinner/spinner';
 import { selectionTree } from '../overview/selection-tree';
 
 const nameMaxLength = 50;
@@ -41,7 +42,7 @@ const nameRules = schema<NameForm>((path) => {
 
 @Component({
   selector: 'app-tags',
-  imports: [Alert, Button, Card, CheckTree, EmptyState, Field, FormField, FormRoot, Icon, InputFrame],
+  imports: [Alert, Button, Card, CheckTree, EmptyState, Field, FormField, FormRoot, Icon, InputFrame, Spinner],
   templateUrl: './tags.html',
   styleUrl: './tags.css',
 })

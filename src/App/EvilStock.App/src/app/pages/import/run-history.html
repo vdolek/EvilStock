@@ -44,7 +44,9 @@
               <td class="time numeric">{{ formatDateTime(run.started) }}</td>
               <th scope="row" class="source">{{ sourceLabel(run) }}</th>
               <td class="outcome">
-                <app-badge [tone]="outcomeLabel(run).tone">{{ outcomeLabel(run).text }}</app-badge>
+                <app-badge [tone]="outcomeLabel(run).tone" [icon]="outcomeLabel(run).icon">{{
+                  outcomeLabel(run).text
+                }}</app-badge>
               </td>
               <td class="rows end numeric">{{ formatCount(run.newRows) }}</td>
               <td class="note">{{ runNote(run) }}</td>

@@ -296,6 +296,21 @@ describe('Overview', () => {
     expect(request.params.get('to')).toBe(today);
   });
 
+  it('keeps the last overview under a status while the next one loads', async () => {
+    await setup();
+    await respondHistory();
+    await screen.findByRole('table', { name: 'Portfolia' });
+
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Letos' }));
+
+    expect(await screen.findByText('Přepočítávám přehled…')).toBeTruthy();
+    expect(screen.getByRole('table', { name: 'Portfolia' })).toBeTruthy();
+    await respondHistory();
+    await waitFor(() => {
+      expect(screen.queryByText('Přepočítávám přehled…')).toBeNull();
+    });
+  });
+
   it('refuses a custom period that starts after it ends', async () => {
     await setup();
     await respondHistory();

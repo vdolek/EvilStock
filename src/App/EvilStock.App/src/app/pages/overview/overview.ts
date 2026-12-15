@@ -45,6 +45,8 @@ import { Segmented, SegmentedOption } from '../../ui/segmented/segmented';
 import { Sheet } from '../../ui/sheet/sheet';
 import { StatTile } from '../../ui/stat-tile/stat-tile';
 import { Trend } from '../../ui/trend/trend';
+import { BusyOverlay } from '../../ui/busy-overlay/busy-overlay';
+import { Spinner } from '../../ui/spinner/spinner';
 import { followPendingDownload } from '../import/pending-download';
 import { ConfirmedTransfers } from './confirmed-transfers';
 import { Period, daysBetween, firstDay, periodRange, pragueDay } from './period';
@@ -92,6 +94,7 @@ const staleDays = 7;
   selector: 'app-overview',
   imports: [
     Alert,
+    BusyOverlay,
     Button,
     Card,
     CheckTree,
@@ -107,6 +110,7 @@ const staleDays = 7;
     Sheet,
     SortHeader,
     SortSelect,
+    Spinner,
     StatTile,
     Trend,
     UnpairedTransfers,

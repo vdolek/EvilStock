@@ -1,11 +1,13 @@
 import type { ImportRunItem } from '../../api/generated/model';
 import { DataSource, ImportOutcome } from '../../api/generated/model';
 import type { BadgeTone } from '../../ui/badge/badge';
+import type { IconName } from '../../ui/icon/icons';
 import { plural } from '../../ui/format';
 
 export interface OutcomeLabel {
   tone: BadgeTone;
   text: string;
+  icon?: IconName;
 }
 
 /**
@@ -13,14 +15,16 @@ export interface OutcomeLabel {
  * took back Smazáno.
  */
 export function outcomeLabel(run: ImportRunItem): OutcomeLabel {
-  if (run.deleted) return { tone: 'info', text: 'Smazáno' };
+  if (run.deleted) return { tone: 'info', text: 'Smazáno', icon: 'trash-x' };
   switch (run.outcome) {
     case ImportOutcome.Succeeded:
       return { tone: 'success', text: 'V pořádku' };
     case ImportOutcome.SucceededWithWarnings:
       return { tone: 'warning', text: 'S varováním' };
     case ImportOutcome.Failed:
-      return { tone: 'error', text: runKind(run) === 'upload' ? 'Odmítnuto' : 'Selhalo' };
+      return runKind(run) === 'upload'
+        ? { tone: 'error', text: 'Odmítnuto', icon: 'ban' }
+        : { tone: 'error', text: 'Selhalo' };
   }
 }
 

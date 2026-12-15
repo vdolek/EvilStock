@@ -90,7 +90,7 @@
                     appButton
                     type="submit"
                     variant="primary"
-                    icon="check"
+                    icon="device-floppy"
                     [small]="true"
                     [busy]="renameForm().submitting()"
                     [disabled]="renameForm().submitting()"
@@ -190,7 +190,7 @@
               >
                 <p class="panel-heading">Portfolia se štítkem {{ tag.name }}</p>
                 @if (!accounts.hasValue()) {
-                  <app-empty-state icon="loader-2" text="Načítám portfolia…" />
+                  <app-spinner text="Načítám portfolia…" [block]="true" />
                 } @else if (tree().length === 0) {
                   <app-empty-state icon="folder" text="Zatím žádné portfolio. Nahrajte data na stránce Data." />
                 } @else {
@@ -206,7 +206,7 @@
                     appButton
                     type="button"
                     variant="primary"
-                    icon="check"
+                    icon="device-floppy"
                     [small]="true"
                     [busy]="busy()"
                     [disabled]="busy() || !accounts.hasValue()"
@@ -232,6 +232,6 @@
       }
     </ul>
   } @else {
-    <p class="loading" role="status">Načítám štítky…</p>
+    <app-spinner class="loading" text="Načítám štítky…" />
   }
 </app-card>

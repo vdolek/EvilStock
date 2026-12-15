@@ -22,7 +22,9 @@
               <app-icon name="clock" /><span class="numeric">{{ formatDateTime(run.finished) }}</span>
               <span>{{ newTransactions(run.newRows) }}</span>
             </p>
-            <app-badge [tone]="outcomeLabel(run).tone">{{ outcomeLabel(run).text }}</app-badge>
+            <app-badge [tone]="outcomeLabel(run).tone" [icon]="outcomeLabel(run).icon">{{
+              outcomeLabel(run).text
+            }}</app-badge>
           </div>
           @if (run.error) {
             <p class="note problem"><app-icon name="alert-triangle" />{{ run.error }}</p>
@@ -44,7 +46,7 @@
 
       <div class="next">
         @if (running()) {
-          <p class="run" role="status"><app-icon name="refresh" />Stahuji Trezor…</p>
+          <app-spinner text="Stahuji Trezor…" />
         } @else if (state.value().nextDownload; as next) {
           <p class="run">
             @if (due(next)) {
@@ -59,7 +61,7 @@
           class="download"
           type="button"
           variant="primary"
-          icon="download"
+          icon="cloud-download"
           [busy]="requesting() || running()"
           [disabled]="requesting() || running()"
           (click)="download()"
@@ -77,6 +79,6 @@
       </div>
     }
   } @else {
-    <p class="loading" role="status">Načítám stav Trezoru…</p>
+    <app-spinner text="Načítám stav Trezoru…" />
   }
 </app-card>

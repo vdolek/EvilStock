@@ -16,7 +16,9 @@
               <span class="scope">{{ sourceScope(source) }}</span>
             </div>
             @if (source.lastRun; as run) {
-              <app-badge [tone]="outcomeLabel(run).tone">{{ outcomeLabel(run).text }}</app-badge>
+              <app-badge [tone]="outcomeLabel(run).tone" [icon]="outcomeLabel(run).icon">{{
+                outcomeLabel(run).text
+              }}</app-badge>
             }
           </div>
           @if (source.lastRun; as run) {
@@ -38,7 +40,7 @@
 
     <div class="next">
       @if (pending()) {
-        <p class="run" role="status"><app-icon name="clock" />Stahuji ceny nově nahraných transakcí…</p>
+        <app-spinner text="Stahuji ceny nově nahraných transakcí…" />
       } @else if (state.value().nextDownload; as next) {
         <p class="run">
           @if (due(next)) {
@@ -53,7 +55,7 @@
         class="download"
         type="button"
         variant="primary"
-        icon="download"
+        icon="cloud-download"
         [busy]="downloading()"
         [disabled]="downloading()"
         (click)="download()"
@@ -70,6 +72,6 @@
       }
     </div>
   } @else {
-    <p class="loading" role="status">Načítám stav cen…</p>
+    <app-spinner text="Načítám stav cen…" />
   }
 </app-card>
