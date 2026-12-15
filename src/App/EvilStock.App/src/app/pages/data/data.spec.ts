@@ -233,6 +233,23 @@ describe('Data', () => {
     expect(within(row).getByText('Řádek 214: Neznámý typ transakce.')).toBeTruthy();
   });
 
+  it('lists a failed wallet download as Selhalo with its reason', async () => {
+    const failed: ImportRunItem = {
+      ...walletRun,
+      outcome: 'Failed',
+      newRows: 0,
+      error: 'Žádnou síť se nepodařilo přečíst.',
+      warnings: [],
+    };
+    await setup([classic], [failed]);
+
+    const row = within(await screen.findByRole('table', { name: 'Poslední běhy' })).getByRole('row', {
+      name: /Blockchain · Hlavní/,
+    });
+    expect(within(row).getByText('Selhalo')).toBeTruthy();
+    expect(within(row).getByText('Žádnou síť se nepodařilo přečíst.')).toBeTruthy();
+  });
+
   it('deletes the latest upload of an account after a confirmation and shows it as Smazáno', async () => {
     const latest: ImportRunItem = { ...run, outcome: 'Succeeded', newRows: 12, error: null, deletable: true };
     await setup([classic], [latest]);

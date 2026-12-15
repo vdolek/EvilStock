@@ -20,7 +20,7 @@ export function outcomeLabel(run: ImportRunItem): OutcomeLabel {
     case ImportOutcome.SucceededWithWarnings:
       return { tone: 'warning', text: 'S varováním' };
     case ImportOutcome.Failed:
-      return { tone: 'error', text: uploaded(run) ? 'Odmítnuto' : 'Selhalo' };
+      return { tone: 'error', text: runKind(run) === 'upload' ? 'Odmítnuto' : 'Selhalo' };
   }
 }
 
@@ -51,14 +51,29 @@ export function sourceLabel(run: ImportRunItem): string {
  */
 export function runNote(run: ImportRunItem): string {
   if (run.deleted) return '';
-  if (run.error) return uploaded(run) ? run.error : 'Zdroj neodpověděl nebo odpověděl nečekaně.';
+  if (run.error) return runKind(run) === 'download' ? 'Zdroj neodpověděl nebo odpověděl nečekaně.' : run.error;
   const [first = '', ...rest] = run.warnings;
   return rest.length === 0
     ? first
     : `${first} (a ${String(rest.length)} ${plural(rest.length, 'další', 'další', 'dalších')})`;
 }
 
-/** Whether the run is an upload of a file, whose error is the reason the server refused it. */
-function uploaded(run: ImportRunItem): boolean {
-  return run.source !== DataSource.Cnb && run.source !== DataSource.Yahoo && run.source !== DataSource.Trading212;
+/**
+ * What wrote the run: an upload keeps the reason the server refused the file, a download only the type of its error, a
+ * wallet download a sentence.
+ */
+function runKind(run: ImportRunItem): 'upload' | 'download' | 'walletDownload' {
+  switch (run.source) {
+    case DataSource.Portu:
+    case DataSource.Revolut:
+    case DataSource.Trezor:
+    case DataSource.AnyCoin:
+      return 'upload';
+    case DataSource.Cnb:
+    case DataSource.Yahoo:
+    case DataSource.Trading212:
+      return 'download';
+    case DataSource.Blockchain:
+      return 'walletDownload';
+  }
 }
