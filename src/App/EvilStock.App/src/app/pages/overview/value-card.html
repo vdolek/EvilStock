@@ -1,23 +1,57 @@
 @let period = history().period;
 @let lastDay = last();
 <header>
-  <span class="label"
-    ><app-icon name="chart-area-line" />Hodnota
+  <div class="views">
+    <app-segmented label="Graf" [options]="viewOptions" [value]="view()" (valueChange)="viewChange.emit($event)" />
     @if (pricesNote(); as note) {
-      <span class="dot" aria-hidden="true">·</span><span class="prices"><app-icon name="clock" />{{ note }}</span>
+      <span class="prices"><app-icon name="clock" />{{ note }}</span>
     }
-  </span>
+  </div>
   <div class="legend" aria-hidden="true">
-    <span class="legend-value">Hodnota</span>
-    <span class="legend-invested">Investováno</span>
+    @switch (view()) {
+      @case ('value') {
+        <span class="legend-value">Hodnota</span>
+        <span class="legend-invested">Investováno</span>
+      }
+      @case ('profit') {
+        <span class="legend-profit">Zisk</span>
+      }
+      @case ('return') {
+        <span class="legend-return">Časově vážený výnos</span>
+      }
+    }
   </div>
 </header>
-<p class="value numeric" appPrivate>{{ lastDay ? formatMoney(lastDay.value) : '–' }}</p>
+@switch (view()) {
+  @case ('value') {
+    <p class="value numeric" appPrivate>{{ lastDay ? formatMoney(lastDay.value) : '–' }}</p>
+  }
+  @case ('profit') {
+    <p class="value numeric" appPrivate [class.gain]="period.profit > 0" [class.loss]="period.profit < 0">
+      {{ formatSignedMoney(period.profit) }}
+    </p>
+  }
+  @case ('return') {
+    <p class="value numeric" [class.gain]="period.timeWeightedReturn > 0" [class.loss]="period.timeWeightedReturn < 0">
+      {{ formatPercent(period.timeWeightedReturn) }}
+    </p>
+  }
+}
 <div class="change">
-  <span class="pill">
-    <app-trend appPrivate [value]="period.profit" [text]="formatSignedMoney(period.profit)" />
-    <app-trend [value]="period.timeWeightedReturn" [text]="formatPercent(period.timeWeightedReturn)" />
-  </span>
+  @switch (view()) {
+    @case ('value') {
+      <span class="pill">
+        <app-trend appPrivate [value]="period.profit" [text]="formatSignedMoney(period.profit)" />
+        <app-trend [value]="period.timeWeightedReturn" [text]="formatPercent(period.timeWeightedReturn)" />
+      </span>
+    }
+    @case ('profit') {
+      <span>zisk<span class="dot" aria-hidden="true">·</span></span>
+    }
+    @case ('return') {
+      <span>časově vážený výnos<span class="dot" aria-hidden="true">·</span></span>
+    }
+  }
   <span class="range"
     >{{ title() }}<span class="dot" aria-hidden="true">·</span
     ><span class="days numeric">{{ formatDay(period.from) }} – {{ formatDay(period.to) }}</span></span
@@ -30,11 +64,12 @@
 </div>
 @if (history().days.length > 0) {
   <app-line-chart
-    [label]="'Graf hodnoty a investované částky ' + periodName()"
+    [label]="chartLabel()"
     [days]="days()"
     [series]="series()"
-    [formatAxis]="formatCompact"
-    [amounts]="true"
+    [formatAxis]="formatAxis()"
+    [amounts]="view() !== 'return'"
+    [zeroLine]="view() !== 'value'"
     [formatDay]="formatDay"
     [tooltip]="tooltip()"
     [selectable]="history().days.length > 1"

@@ -32,6 +32,13 @@
   --color-chart-line: #8e7bff;
   --color-chart-area: #6a55f552;
   --color-chart-area-end: #6a55f500;
+  --color-chart-profit: #2bc4de;
+  --color-chart-profit-area: #2bc4de4d;
+  --color-chart-profit-area-end: #2bc4de00;
+  --color-chart-return: #f472b6;
+  --color-chart-return-area: #f472b64d;
+  --color-chart-return-area-end: #f472b600;
+  --color-chart-zero: #2e3748;
   --color-backdrop: rgb(0 0 0 / 60%);
   --color-on-accent: #ffffff;
   --color-disabled: #2a2f4a;

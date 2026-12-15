@@ -12,7 +12,7 @@ import type {
   InvestmentHistoryItem,
   InvestmentPortfolioItem,
 } from '../../api/generated/model';
-import { LineChart } from '../../ui/line-chart/line-chart';
+import { ChartSeries, LineChart } from '../../ui/line-chart/line-chart';
 import type { DayRange } from '../../ui/calendar/day';
 import { Overview } from './overview';
 import { periodRange } from './period';
@@ -23,13 +23,19 @@ import { ValueCard } from './value-card';
 @Component({
   selector: 'app-line-chart',
   template: `<button type="button" (click)="selectRange.emit({ from: '2026-03-02', to: '2026-06-30' })">
-    Vybrat úsek
-  </button>`,
+      Vybrat úsek
+    </button>
+    <ul aria-label="Řady grafu">
+      @for (line of series(); track line.name) {
+        <li>{{ line.name }}: {{ line.values.join(' ') }}</li>
+      }
+    </ul>`,
 })
 class ChartStub {
   readonly label = input<string>();
   readonly days = input<unknown>();
-  readonly series = input<unknown>();
+  readonly series = input<readonly ChartSeries[]>([]);
+  readonly zeroLine = input<unknown>();
   readonly formatAxis = input<unknown>();
   readonly formatDay = input<unknown>();
   readonly tooltip = input<unknown>();
@@ -427,6 +433,33 @@ describe('Overview', () => {
     });
   });
 
+  it("switches the chart to the profit and the return from the period's first day without loading again", async () => {
+    await setup();
+    const days = [
+      { ...history().days[0], day: '2026-01-02', profit: 20_000, timeWeightedReturn: 0.05 },
+      { ...history().days[0], profit: 35_000, timeWeightedReturn: 0.12 },
+    ];
+    await respondHistory(history({ days, period: { ...history().period, profit: 25_000, timeWeightedReturn: 0.12 } }));
+    const user = userEvent.setup();
+    const lines = () => within(screen.getByRole('list', { name: 'Řady grafu' })).getAllByRole('listitem');
+
+    await user.click(await screen.findByRole('button', { name: 'Zisk' }));
+
+    await waitFor(() => {
+      expect(TestBed.inject(Router).url).toBe('/?chart=profit');
+    });
+    expect(lines().map((line) => line.textContent.trim())).toEqual(['Zisk: 10000 25000']);
+    expect(within(screen.getByRole('region', { name: 'Vývoj' })).getByText('+25 000 Kč')).toBeTruthy();
+
+    await user.click(screen.getByRole('button', { name: 'Výnos %' }));
+
+    await waitFor(() => {
+      expect(TestBed.inject(Router).url).toBe('/?chart=return');
+    });
+    expect(lines().map((line) => line.textContent.trim())).toEqual(['Výnos: 0.05 0.12']);
+    http.expectNone((request) => request.url === '/api/investment-history');
+  });
+
   it('zooms into a range dragged in the chart and goes back to the period before', async () => {
     await setup([classic], [], '/?period=year');
     await respondHistory(history({ days: [...history().days, { ...history().days[0], day: '2026-06-30' }] }));
@@ -503,7 +536,10 @@ describe('Overview', () => {
     const twelveMonths = await respondHistory();
     await user.click(screen.getByRole('button', { name: 'Vlastní' }));
 
-    expect((await historyRequest()).params.get('from')).toBe(twelveMonths.params.get('from'));
+    await waitFor(() => {
+      expect(TestBed.inject(Router).url).toBe(`/?period=custom&from=${String(twelveMonths.params.get('from'))}`);
+    });
+    http.expectNone((request) => request.url === '/api/investment-history');
   });
 
   it('says so when another download runs', async () => {

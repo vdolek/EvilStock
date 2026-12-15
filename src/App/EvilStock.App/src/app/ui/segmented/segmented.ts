@@ -1,11 +1,14 @@
 import { Component, input, model } from '@angular/core';
 import { Icon } from '../icon/icon';
 import { IconName } from '../icon/icons';
+import type { ChartTone } from '../line-chart/line-chart';
 
 export interface SegmentedOption<T extends string> {
   value: T;
   label: string;
   icon?: IconName;
+  /** The chart colour that marks the option with a dot and tints it when chosen. */
+  tone?: ChartTone;
 }
 
 /** One choice of several side by side; each is a button that is pressed when chosen. */
@@ -18,8 +21,12 @@ export interface SegmentedOption<T extends string> {
         type="button"
         [attr.aria-pressed]="option.value === value()"
         [disabled]="disabled()"
+        [class]="option.tone ? 'colored tone-' + option.tone : ''"
         (click)="value.set(option.value)"
       >
+        @if (option.tone) {
+          <span class="dot" aria-hidden="true"></span>
+        }
         @if (option.icon; as icon) {
           <app-icon [name]="icon" />
         }

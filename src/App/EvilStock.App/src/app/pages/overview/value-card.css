@@ -17,33 +17,36 @@ header {
   gap: var(--space-2) var(--space-4);
 }
 
-.label {
+.views {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2);
-  font-size: var(--font-size-caption);
-  font-weight: var(--font-weight-medium);
-  letter-spacing: var(--letter-spacing-caps);
-  text-transform: uppercase;
-  color: var(--color-text-muted);
-  --icon-size: var(--icon-size-small);
+  gap: var(--space-2) var(--space-4);
 }
 
 .value {
+  margin: 0;
   font-size: var(--font-size-hero);
   font-weight: var(--font-weight-medium);
   line-height: var(--line-height-tight);
   overflow-wrap: anywhere;
 }
 
+.value.gain {
+  color: var(--color-gain);
+}
+
+.value.loss {
+  color: var(--color-loss);
+}
+
 .prices {
   display: flex;
   align-items: center;
   gap: var(--space-1);
-  font-size: var(--font-size-caption);
-  font-weight: var(--font-weight-medium);
-  letter-spacing: normal;
-  text-transform: none;
+  font-size: var(--font-size-label);
+  color: var(--color-text-muted);
+  --icon-size: var(--icon-size-small);
 }
 
 .dot {
@@ -115,6 +118,14 @@ app-line-chart {
   border-top: var(--focus-width) dashed var(--color-text-muted);
 }
 
+.legend .legend-profit::before {
+  border-top-color: var(--color-chart-profit);
+}
+
+.legend .legend-return::before {
+  border-top-color: var(--color-chart-return);
+}
+
 @media (max-width: 40rem) {
   :host {
     padding: var(--space-4);
@@ -126,5 +137,10 @@ app-line-chart {
 
   .legend {
     display: none;
+  }
+
+  .views,
+  app-segmented {
+    width: 100%;
   }
 }

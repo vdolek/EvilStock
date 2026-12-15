@@ -7,7 +7,7 @@ import type { GetInvestmentHistoryParams } from '../../api/generated/model';
 import { Platform } from '../../api/generated/model';
 import { CheckTreeNode, leafIds } from '../../ui/check-tree/check-tree';
 import { formatCount, plural } from '../../ui/format';
-import { Filter, Mode, filterParams, readFilter } from './filter';
+import { ChartView, Filter, Mode, filterParams, readFilter } from './filter';
 import { DayRange, pragueDay } from '../../ui/calendar/day';
 import { Period, firstDay, isDay, periodRange } from './period';
 import { platformNames, selectionTree } from './selection-tree';
@@ -102,19 +102,26 @@ export class Selection {
    * accounts too. Every portfolio checked asks for all of them without listing them; nothing checked asks for every
    * tag, so that the table has a row for each.
    */
-  readonly params = computed<GetInvestmentHistoryParams | undefined>(() => {
-    const accountsKnown = this.accounts.hasValue() || this.accounts.error() !== undefined;
-    const tagsKnown = this.tags.hasValue() || this.tags.error() !== undefined;
-    if (this.rangeError() || !accountsKnown || !tagsKnown || this.allIds().length === 0) return undefined;
-    const range = periodRange(this.period(), this.to(), this.customFrom());
-    const checked = this.checked();
-    if (this.mode() === 'portfolios') {
-      const narrowed = checked.size > 0 && checked.size < this.allIds().length;
-      return { ...range, ...(narrowed ? { portfolioIds: [...checked] } : {}) };
-    }
-    const tags = checked.size > 0 ? checked : new Set(this.allTagIds());
-    return { ...range, tagIds: [...tags].filter((id) => id !== untaggedId), untagged: tags.has(untaggedId) };
-  });
+  readonly params = computed<GetInvestmentHistoryParams | undefined>(
+    () => {
+      const accountsKnown = this.accounts.hasValue() || this.accounts.error() !== undefined;
+      const tagsKnown = this.tags.hasValue() || this.tags.error() !== undefined;
+      if (this.rangeError() || !accountsKnown || !tagsKnown || this.allIds().length === 0) return undefined;
+      const range = periodRange(this.period(), this.to(), this.customFrom());
+      const checked = this.checked();
+      if (this.mode() === 'portfolios') {
+        const narrowed = checked.size > 0 && checked.size < this.allIds().length;
+        return { ...range, ...(narrowed ? { portfolioIds: [...checked] } : {}) };
+      }
+      const tags = checked.size > 0 ? checked : new Set(this.allTagIds());
+      return { ...range, tagIds: [...tags].filter((id) => id !== untaggedId), untagged: tags.has(untaggedId) };
+    },
+    // A change of the address that leaves the query as it was, such as the chart's view, loads nothing.
+    { equal: (a, b) => JSON.stringify(a) === JSON.stringify(b) },
+  );
+
+  /** What the chart shows. */
+  readonly chart = computed<ChartView>(() => this.filter().chart ?? 'value');
 
   /** The selection's summary on the page and in its button. */
   readonly summary = computed(() => this.summaryOf(this.mode(), this.checked()));
@@ -190,6 +197,10 @@ export class Selection {
     if (!zoom) return;
     this.zoomed.set(undefined);
     this.update(zoom.back);
+  }
+
+  chooseChart(chart: ChartView): void {
+    this.update({ chart });
   }
 
   /** A custom period starts at `start`, where the period before it started. */

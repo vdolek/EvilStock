@@ -3,6 +3,11 @@ import { Period, periods } from './period';
 
 export type Mode = 'tags' | 'portfolios';
 
+export const chartViews = ['value', 'profit', 'return'] as const;
+
+/** What the overview's chart shows: the value, the profit or the time-weighted return. */
+export type ChartView = (typeof chartViews)[number];
+
 /** The overview's selection as its address holds it; a missing part is the default. */
 export interface Filter {
   mode?: Mode;
@@ -14,11 +19,14 @@ export interface Filter {
   from?: string;
   /** The last day of a custom period; none means today. Every other period ends today. */
   to?: string;
+  /** The chart's view; none means the value. */
+  chart?: ChartView;
 }
 
 export function readFilter(params: ParamMap): Filter {
   const mode = params.get('mode');
   const period = params.get('period');
+  const chart = params.get('chart');
   const list = (name: string) => {
     const value = params.get(name);
     return value === null ? undefined : new Set(value.split(',').filter((id) => id !== ''));
@@ -30,6 +38,7 @@ export function readFilter(params: ParamMap): Filter {
     period: periods.find((known) => known === period) ?? 'start',
     from: params.get('from') ?? undefined,
     to: period === 'custom' ? (params.get('to') ?? undefined) : undefined,
+    chart: chartViews.find((known) => known !== 'value' && known === chart),
   };
 }
 
@@ -42,5 +51,6 @@ export function filterParams(filter: Filter): Params {
     period: filter.period === 'start' ? null : filter.period,
     from: filter.period === 'custom' ? (filter.from ?? null) : null,
     to: filter.period === 'custom' ? (filter.to ?? null) : null,
+    chart: filter.chart === 'value' ? null : (filter.chart ?? null),
   };
 }

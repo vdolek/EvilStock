@@ -1,13 +1,22 @@
 import { Component, computed, input, output } from '@angular/core';
 import type { InvestmentHistoryItem } from '../../api/generated/model';
 import { EmptyState } from '../../ui/empty-state/empty-state';
-import { formatCompact, formatDay, formatMoney, formatPercent, formatSignedMoney } from '../../ui/format';
+import {
+  formatAxisPercent,
+  formatCompact,
+  formatDay,
+  formatMoney,
+  formatPercent,
+  formatSignedMoney,
+} from '../../ui/format';
 import { Icon } from '../../ui/icon/icon';
 import { Button } from '../../ui/button/button';
 import { ChartSeries, ChartTooltipRow, LineChart } from '../../ui/line-chart/line-chart';
 import { DayRange } from '../../ui/calendar/day';
 import { Private } from '../../ui/private/private';
+import { Segmented, SegmentedOption } from '../../ui/segmented/segmented';
 import { Trend } from '../../ui/trend/trend';
+import { ChartView } from './filter';
 import { Period } from './period';
 
 const periodTitles: Record<Period, string> = {
@@ -28,55 +37,103 @@ const backLabels: Record<Period, string> = {
   custom: 'Zpět na předchozí období',
 };
 
+const viewOptions: readonly SegmentedOption<ChartView>[] = [
+  { value: 'value', label: 'Hodnota', icon: 'chart-area-line', tone: 'value' },
+  { value: 'profit', label: 'Zisk', icon: 'coins', tone: 'profit' },
+  { value: 'return', label: 'Výnos %', icon: 'percentage', tone: 'return' },
+];
+
+const chartLabels: Record<ChartView, string> = {
+  value: 'Graf hodnoty a investované částky',
+  profit: 'Graf zisku',
+  return: 'Graf časově váženého výnosu',
+};
+
 /**
- * The selection's value on the end day with its profit and return over the period and the period's first and last day,
- * above the chart of the period.
+ * The chart of the period in one of its views with the view's number at the end day: the value with its profit and
+ * return, the profit, or the time-weighted return. The profit and the return count from the period's first day.
  */
 @Component({
   selector: 'app-value-card',
-  imports: [Button, EmptyState, Icon, LineChart, Private, Trend],
+  imports: [Button, EmptyState, Icon, LineChart, Private, Segmented, Trend],
   templateUrl: './value-card.html',
   styleUrl: './value-card.css',
-  host: { role: 'region', 'aria-label': 'Hodnota' },
+  host: { role: 'region', 'aria-label': 'Vývoj' },
 })
 export class ValueCard {
   readonly history = input.required<InvestmentHistoryItem>();
   readonly period = input.required<Period>();
   /** The period in words, such as "od začátku". */
   readonly periodName = input.required<string>();
+  readonly view = input<ChartView>('value');
   /** When the prices are from; none for a past day. */
   readonly pricesNote = input<string>();
   /** The period chosen before a zoom into the chart, while the zoom stays chosen. */
   readonly back = input<Period>();
+  readonly viewChange = output<ChartView>();
   readonly zoomTo = output<DayRange>();
   readonly zoomOut = output();
 
   protected readonly last = computed(() => this.history().days.at(-1));
   protected readonly days = computed(() => this.history().days.map((day) => day.day));
+  /** The profit of each day since the period's first day. */
+  private readonly profits = computed(() => {
+    const history = this.history();
+    const start = (history.days.at(-1)?.profit ?? 0) - history.period.profit;
+    return history.days.map((day) => day.profit - start);
+  });
   protected readonly series = computed<ChartSeries[]>(() => {
     const days = this.history().days;
-    return [
-      { name: 'Hodnota', kind: 'area', values: days.map((day) => day.value) },
-      { name: 'Investováno', kind: 'step', values: days.map((day) => day.invested) },
-    ];
+    switch (this.view()) {
+      case 'value':
+        return [
+          { name: 'Hodnota', kind: 'area', values: days.map((day) => day.value) },
+          { name: 'Investováno', kind: 'step', values: days.map((day) => day.invested) },
+        ];
+      case 'profit':
+        return [{ name: 'Zisk', kind: 'area', tone: 'profit', values: this.profits() }];
+      case 'return':
+        return [{ name: 'Výnos', kind: 'area', tone: 'return', values: days.map((day) => day.timeWeightedReturn) }];
+    }
   });
   protected readonly tooltip = computed(() => {
     const days = this.history().days;
+    const profits = this.profits();
+    const view = this.view();
     return (index: number): ChartTooltipRow[] => {
       const day = days.at(index);
       if (!day) return [];
-      return [
-        { label: 'Hodnota', text: formatMoney(day.value) },
-        { label: 'Investováno', text: formatMoney(day.invested) },
-        { label: 'Zisk', text: formatSignedMoney(day.profit), trend: day.profit },
-      ];
+      switch (view) {
+        case 'value':
+          return [
+            { label: 'Hodnota', text: formatMoney(day.value) },
+            { label: 'Investováno', text: formatMoney(day.invested) },
+            { label: 'Zisk', text: formatSignedMoney(day.profit), trend: day.profit },
+          ];
+        case 'profit':
+          return [
+            { label: 'Zisk za období', text: formatSignedMoney(profits[index]), trend: profits[index] },
+            { label: 'Hodnota', text: formatMoney(day.value) },
+            { label: 'Investováno', text: formatMoney(day.invested) },
+          ];
+        case 'return':
+          return [
+            {
+              label: 'Časově vážený výnos',
+              text: formatPercent(day.timeWeightedReturn),
+              trend: day.timeWeightedReturn,
+            },
+          ];
+      }
     };
   });
 
+  protected readonly chartLabel = computed(() => `${chartLabels[this.view()]} ${this.periodName()}`);
+  protected readonly formatAxis = computed(() => (this.view() === 'return' ? formatAxisPercent : formatCompact));
   protected readonly title = computed(() => periodTitles[this.period()]);
+  protected readonly viewOptions = viewOptions;
   protected readonly backLabels = backLabels;
 
-  protected readonly formatCompact = formatCompact;
   protected readonly formatDay = formatDay;
   protected readonly formatMoney = formatMoney;
   protected readonly formatPercent = formatPercent;
