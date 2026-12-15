@@ -103,6 +103,24 @@ public class Trading212DownloadServiceTests
     }
 
     [Test]
+    public async Task APageOfOrdersNeverFilledDoesNotEndTheReading()
+    {
+        this.client.PageSize = 1;
+        this.client.Histories["orders"].Insert(0, new Trading212OrderItem(new Trading212Order(2, "BUY", Stock)));
+
+        await this.Download();
+
+        await using var context = TestDatabase.CreateContext(this.connectionString);
+        var run = await context.ImportRuns.SingleAsync();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(run.NewRows, Is.EqualTo(2), "the fill behind the order never filled is read");
+            Assert.That(await context.Transactions.AnyAsync(static transaction => transaction.Kind == TransactionKind.Buy), Is.True);
+        }
+    }
+
+    [Test]
     public async Task RenamedPieRenamesItsPortfolio()
     {
         await this.Download();
