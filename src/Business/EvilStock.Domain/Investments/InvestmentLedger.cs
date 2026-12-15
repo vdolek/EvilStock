@@ -66,16 +66,7 @@ internal sealed class InvestmentLedger
         this.crypto = [.. assets.Select(static asset => asset.Kind == AssetKind.Crypto)];
         this.quote = [.. assets.Select(asset => asset.QuoteAssetId is { } quoteAssetId ? indexOfAsset[quoteAssetId] : -1)];
 
-        var priceLookup = WithTradePrices(prices, transactions, assets, indexOfAsset)
-            .Where(price => price.Day <= to)
-            .ToLookup(price => indexOfAsset[price.AssetId]);
-
-        this.priceRows =
-        [
-            .. assets.Select((_, asset) => priceLookup[asset]
-                .OrderBy(static price => price.Day)
-                .ToArray()),
-        ];
+        this.priceRows = PriceRows(prices, transactions, assets, indexOfAsset, to);
         this.pricePointers = new int[assets.Count];
         this.closes = new decimal?[assets.Count];
         this.czkPrices = new decimal?[assets.Count];
@@ -396,14 +387,63 @@ internal sealed class InvestmentLedger
     }
 
     /// <summary>
-    /// The source's prices, and on a day the source has none for an asset, the price of its trades that day: the cash
-    /// paid or received in the asset's quote currency per piece, over all of them.
+    /// The prices of each asset up to <paramref name="to"/> by day: the source's, and on a day the source has none for
+    /// an asset, the price of its trades that day.
     /// </summary>
-    private static List<HistoryPrice> WithTradePrices(IReadOnlyList<HistoryPrice> prices, IReadOnlyList<HistoryTransaction> transactions, IReadOnlyList<HistoryAsset> assets, Dictionary<Guid, int> indexOfAsset)
+    private static HistoryPrice[][] PriceRows(IReadOnlyList<HistoryPrice> prices, IReadOnlyList<HistoryTransaction> transactions, IReadOnlyList<HistoryAsset> assets, Dictionary<Guid, int> indexOfAsset, DateOnly to)
     {
-        var sourceDays = prices
-            .Select(static price => (price.AssetId, price.Day))
-            .ToHashSet();
+        var rows = new List<HistoryPrice>[assets.Count];
+
+        for (var asset = 0; asset < rows.Length; asset++)
+            rows[asset] = [];
+
+        foreach (var price in prices)
+            rows[indexOfAsset[price.AssetId]].Add(price);
+
+        for (var asset = 0; asset < rows.Length; asset++)
+            rows[asset] = ByDay(rows[asset]);
+
+        var traded = new HashSet<int>();
+
+        foreach (var trade in TradePrices(rows, transactions, assets, indexOfAsset))
+        {
+            var asset = indexOfAsset[trade.AssetId];
+
+            rows[asset].Add(trade);
+            traded.Add(asset);
+        }
+
+        foreach (var asset in traded)
+            rows[asset] = ByDay(rows[asset]);
+
+        return
+        [
+            .. rows.Select(assetRows => assetRows
+                .Where(price => price.Day <= to)
+                .ToArray()),
+        ];
+    }
+
+    /// <summary>
+    /// The prices by day, in their given order within a day.
+    /// </summary>
+    private static List<HistoryPrice> ByDay(List<HistoryPrice> rows)
+    {
+        for (var row = 1; row < rows.Count; row++)
+        {
+            if (rows[row].Day < rows[row - 1].Day)
+                return [.. rows.OrderBy(static price => price.Day)];
+        }
+
+        return rows;
+    }
+
+    /// <summary>
+    /// On a day the source has no price for an asset, the price of its trades that day: the cash paid or received in
+    /// the asset's quote currency per piece, over all of them.
+    /// </summary>
+    private static List<HistoryPrice> TradePrices(List<HistoryPrice>[] sourceRows, IReadOnlyList<HistoryTransaction> transactions, IReadOnlyList<HistoryAsset> assets, Dictionary<Guid, int> indexOfAsset)
+    {
         var trades = new Dictionary<(Guid AssetId, DateOnly Day), (decimal Cash, decimal Pieces)>();
 
         foreach (var transaction in transactions.Where(static transaction => transaction.Kind is TransactionKind.Buy or TransactionKind.Sell))
@@ -412,18 +452,42 @@ internal sealed class InvestmentLedger
                 continue;
 
             var (piece, cash) = assets[indexOfAsset[first.AssetId]].Kind == AssetKind.Currency ? (second, first) : (first, second);
-            var asset = assets[indexOfAsset[piece.AssetId]];
+            var pieceIndex = indexOfAsset[piece.AssetId];
+            var asset = assets[pieceIndex];
             var priced = asset.Kind != AssetKind.Currency && asset.QuoteAssetId == cash.AssetId && piece.Quantity != 0 && cash.Quantity != 0;
             var key = (piece.AssetId, transaction.Day);
 
-            if (!priced || sourceDays.Contains(key))
+            if (!priced || HasDay(sourceRows[pieceIndex], transaction.Day))
                 continue;
 
             var (paid, pieces) = trades.GetValueOrDefault(key);
             trades[key] = (paid + Math.Abs(cash.Quantity), pieces + Math.Abs(piece.Quantity));
         }
 
-        return [.. prices, .. trades.Select(static trade => new HistoryPrice(trade.Key.AssetId, trade.Key.Day, trade.Value.Cash / trade.Value.Pieces))];
+        return [.. trades.Select(static trade => new HistoryPrice(trade.Key.AssetId, trade.Key.Day, trade.Value.Cash / trade.Value.Pieces))];
+    }
+
+    /// <summary>
+    /// Whether the prices, by day, have one on <paramref name="day"/>.
+    /// </summary>
+    private static bool HasDay(List<HistoryPrice> rows, DateOnly day)
+    {
+        var (low, high) = (0, rows.Count - 1);
+
+        while (low <= high)
+        {
+            var middle = low + ((high - low) / 2);
+
+            if (rows[middle].Day == day)
+                return true;
+
+            if (rows[middle].Day < day)
+                low = middle + 1;
+            else
+                high = middle - 1;
+        }
+
+        return false;
     }
 
     /// <summary>
