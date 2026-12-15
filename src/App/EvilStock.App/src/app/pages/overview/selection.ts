@@ -140,8 +140,9 @@ export class Selection {
 
   /** A custom period starts at `start`, where the period before it started. */
   choosePeriod(period: Period, start: string | undefined): void {
-    const from = this.filter().from;
-    this.update({ period, from: period === 'custom' && this.period() !== 'custom' ? (start ?? from) : from });
+    const filter = this.pending ?? this.filter();
+    const from = filter.from;
+    this.update({ period, from: period === 'custom' && filter.period !== 'custom' ? (start ?? from) : from });
   }
 
   chooseFrom(from: string): void {

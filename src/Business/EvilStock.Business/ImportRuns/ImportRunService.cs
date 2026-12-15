@@ -101,16 +101,29 @@ internal sealed class ImportRunService(
         return new ImportRunDeletionItem { Transactions = transactions, EmptyPortfolios = emptyPortfolios, UnpairedTransfers = unpairedTransfers, Purchases = purchases };
     }
 
+    /// <summary>
+    /// Takes the locks of a delete, always in this order: transfers pair across accounts.
+    /// </summary>
+    private async Task LockForDelete(Guid id, CancellationToken token)
+    {
+        var source = await dbContext.ImportRuns
+            .Where(run => run.Id == id)
+            .Select(static run => (DataSource?)run.Source)
+            .SingleOrDefaultAsync(token);
+
+        // A download that read the known items before the delete would skip the deleted ones for good.
+        if (source == DataSource.Trading212)
+            await locks.AcquireForTransaction(LockName.Trading212Download, token);
+
+        await locks.AcquireForTransaction(LockName.PortuImport, token);
+        await locks.AcquireForTransaction(LockName.CryptoImport, token);
+    }
+
     public async Task<ImportRunDeleteOutcome> DeleteImportRun(Guid id, CancellationToken token)
     {
         await using var transaction = await dbContext.Database.BeginTransactionAsync(token);
 
-        // A download that read the known items before the delete would skip the deleted ones for good.
-        await locks.AcquireForTransaction(LockName.Trading212Download, token);
-
-        // Transfers pair across accounts. The locks are always taken in this order.
-        await locks.AcquireForTransaction(LockName.PortuImport, token);
-        await locks.AcquireForTransaction(LockName.CryptoImport, token);
+        await this.LockForDelete(id, token);
 
         var accountId = await this.DeletableRuns()
             .Where(run => run.Id == id)
