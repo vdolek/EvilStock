@@ -9,7 +9,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { autoUpdate, computePosition, flip, offset, shift } from '@floating-ui/dom';
+import { autoUpdate, computePosition, flip, offset, shift, size } from '@floating-ui/dom';
 import { Button } from '../button/button';
 import { Calendar } from '../calendar/calendar';
 import { formatDay } from '../format';
@@ -84,11 +84,22 @@ export class DateInput {
       const layer = this.layer().nativeElement;
       layer.showPopover();
       panel.focus();
-      const stop = autoUpdate(frame, panel, () => {
-        void computePosition(frame, panel, {
+      // The layer is the element that floats; the panel inside it scrolls when the viewport is too short.
+      const stop = autoUpdate(frame, layer, () => {
+        void computePosition(frame, layer, {
           strategy: 'fixed',
           placement: 'bottom-start',
-          middleware: [offset(6), flip(), shift({ padding: 8 })],
+          middleware: [
+            offset(6),
+            flip(),
+            shift({ padding: 8, crossAxis: true }),
+            size({
+              padding: 8,
+              apply: ({ availableHeight }) => {
+                layer.style.setProperty('--calendar-available-height', `${String(availableHeight)}px`);
+              },
+            }),
+          ],
         }).then(({ x, y }) => {
           layer.style.setProperty('--calendar-x', `${String(x)}px`);
           layer.style.setProperty('--calendar-y', `${String(y)}px`);
@@ -125,13 +136,14 @@ export class DateInput {
   }
 
   protected closeOutside(event: PointerEvent): void {
-    const target = event.target;
-    if (
-      this.open() &&
+    if (this.open() && this.outside(event.target)) this.open.set(false);
+  }
+
+  private outside(target: EventTarget | null): boolean {
+    return (
       target instanceof Node &&
       !this.opener().nativeElement.contains(target) &&
       !this.panel()?.nativeElement.contains(target)
-    )
-      this.open.set(false);
+    );
   }
 }

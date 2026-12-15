@@ -55,6 +55,8 @@ input[type='text'] {
   border-radius: var(--radius-card);
   background: var(--color-surface-raised);
   box-shadow: var(--shadow-card);
+  max-height: var(--calendar-available-height, none);
+  overflow-y: auto;
 }
 
 .panel:focus-visible {

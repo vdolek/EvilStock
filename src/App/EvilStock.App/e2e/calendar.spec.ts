@@ -51,6 +51,29 @@ test('a day chosen in the calendar of Ke dni goes into the address', async ({ pa
   await expect(page.getByRole('dialog', { name: 'Ke dni' })).toBeHidden();
 });
 
+test('the calendar of Ke dni stays under its field when the page scrolls', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'A phone shows the calendar as a sheet at the bottom edge.');
+  const id = crypto.randomUUID().slice(0, 8);
+  await uploadNewAccount(page, `E2E ${id}`, `Portfolio ${id}`);
+  await expect(page.getByRole('dialog', { name: 'Import je hotový' })).toBeVisible();
+  await page.goto('/?mode=portfolios');
+  await expect(page.getByRole('table', { name: 'Portfolia' })).toBeVisible();
+
+  const opener = page.getByRole('button', { name: 'Vybrat den Ke dni' });
+  await opener.click();
+  const panel = page.getByRole('dialog', { name: 'Ke dni' });
+  await expect(panel).toBeVisible();
+  const gap = async () => {
+    const [field, calendar] = await Promise.all([opener.boundingBox(), panel.boundingBox()]);
+    return field && calendar ? Math.round(calendar.y - field.y) : undefined;
+  };
+  const before = await gap();
+  for (const distance of [40, 40, -30]) {
+    await page.mouse.wheel(0, distance);
+    await expect.poll(gap, 'the calendar keeps its place under the field').toBe(before);
+  }
+});
+
 test('the calendar works inside the dialog of a share entry and Escape leaves the dialog open', async ({ page }) => {
   await page.goto('/import/employee-shares');
   await page.getByRole('button', { name: 'Nový účet IBI' }).click();
