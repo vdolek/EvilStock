@@ -22,6 +22,13 @@ export class TransferDecision {
   }
 }
 
+/** A transfer in words; the quantity and the value blur in the private mode. */
+export interface TransferText {
+  lead: string;
+  quantity: string;
+  value?: string;
+}
+
 export function describeTransfer(transfer: {
   day: string;
   portfolio: string;
@@ -29,8 +36,11 @@ export function describeTransfer(transfer: {
   symbol: string;
   quantity: number;
   value?: number | null;
-}): string {
+}): TransferText {
   const direction = transfer.kind === TransactionKind.TransferOut ? 'odchod' : 'příchod';
-  const value = transfer.value == null || transfer.symbol === 'CZK' ? '' : ` · ${formatMoney(transfer.value)}`;
-  return `${formatDay(transfer.day)} · ${transfer.portfolio} · ${direction} ${formatQuantity(transfer.quantity)} ${transfer.symbol}${value}`;
+  return {
+    lead: `${formatDay(transfer.day)} · ${transfer.portfolio} · ${direction}`,
+    quantity: `${formatQuantity(transfer.quantity)} ${transfer.symbol}`,
+    value: transfer.value == null || transfer.symbol === 'CZK' ? undefined : formatMoney(transfer.value),
+  };
 }

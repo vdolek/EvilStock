@@ -1,0 +1,68 @@
+:host {
+  display: flex;
+}
+
+button {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: inherit;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.hint {
+  font-size: var(--font-size-caption);
+  color: var(--color-text-muted);
+}
+
+.track {
+  position: relative;
+  flex: none;
+  width: var(--switch-width);
+  height: var(--switch-height);
+  margin-left: auto;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-muted);
+  border: var(--border-width) solid var(--color-border-strong);
+  transition: background 0.15s;
+}
+
+.thumb {
+  position: absolute;
+  top: 50%;
+  left: var(--space-1);
+  width: var(--switch-thumb);
+  height: var(--switch-thumb);
+  border-radius: 50%;
+  background: var(--color-text);
+  transform: translateY(-50%);
+  transition: left 0.15s;
+}
+
+:host(.on) .track {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+}
+
+:host(.on) .thumb {
+  left: calc(100% - var(--switch-thumb) - var(--space-1));
+}

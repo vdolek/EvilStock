@@ -18,7 +18,9 @@
   <ul class="list">
     @for (transfer of transfers(); track transfer.transactionId) {
       <li class="transfer">
-        <span class="description" [id]="'confirmed-' + transfer.transactionId">{{ describe(transfer) }}</span>
+        <span class="description" [id]="'confirmed-' + transfer.transactionId"
+          ><app-transfer-text [text]="describeTransfer(transfer)" [ending]="ending(transfer)"
+        /></span>
         <div class="actions">
           @if (transfer.explorerUrl; as explorerUrl) {
             <a

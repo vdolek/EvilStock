@@ -112,6 +112,10 @@
   --badge-height: 1.5rem;
   --busy-line-height: 3px;
   --busy-opacity: 0.38;
+  --switch-width: 2.25rem;
+  --switch-height: 1.25rem;
+  --switch-thumb: 0.875rem;
+  --private-blur: 7px;
   --content-width: 97.5rem;
   --content-width-wide: 110rem;
   --panel-width: 15.5rem;

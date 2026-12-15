@@ -7,3 +7,7 @@
     align-self: stretch;
   }
 }
+
+.private-setting {
+  color: var(--color-text);
+}

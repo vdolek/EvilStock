@@ -99,6 +99,7 @@
     <app-stat-tile
       class="held"
       label="V držení"
+      [amount]="true"
       [value]="formatCount(shares.held) + ' ks'"
       detail="Similarweb · SMWB"
       [compact]="true"
@@ -279,7 +280,7 @@
                   }
                 </td>
                 <td class="quantity end numeric" [class.added]="entry.kind === vesting">
-                  {{ quantity(entry) }}<span class="unit"> ks</span>
+                  <span appPrivate>{{ quantity(entry) }}</span><span class="unit"> ks</span>
                 </td>
                 <td class="price end numeric">
                   @if (entry.kind !== vesting) {
@@ -288,7 +289,7 @@
                 </td>
                 <td class="fee end numeric">
                   @if (entry.kind !== vesting) {
-                    <span class="unit">poplatek </span>{{ dollars(entry.fee) }}
+                    <span class="unit">poplatek </span><span appPrivate>{{ dollars(entry.fee) }}</span>
                   }
                 </td>
                 <td class="actions" [class.confirming]="confirming() === entry.id">
