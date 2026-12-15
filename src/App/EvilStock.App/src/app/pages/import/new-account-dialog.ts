@@ -110,7 +110,10 @@ export class NewAccountDialog {
 
   constructor() {
     effect(() => {
-      if (this.open()) untracked(() => this.form().reset({ name: '' }));
+      if (!this.open()) return;
+      untracked(() => {
+        this.form().reset({ name: '' });
+      });
     });
   }
 

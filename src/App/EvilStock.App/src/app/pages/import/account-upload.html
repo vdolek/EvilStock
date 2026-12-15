@@ -92,7 +92,7 @@
 </app-card>
 
 @if (upload(); as upload) {
-  <app-upload-result [upload]="upload" (uploadAnother)="uploadAnother()" />
+  <app-upload-result [upload]="upload" (uploadAnother)="uploadAnother()" (closed)="closeResult()" />
 }
 
 <app-new-account-dialog

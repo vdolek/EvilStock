@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, effect, inject, input, model, output, signal, untracked } from '@angular/core';
-import { form, FormField, FormRoot, required, validate } from '@angular/forms/signals';
+import { form, FormField, FormRoot, validate } from '@angular/forms/signals';
 import { firstValueFrom } from 'rxjs';
 import { ShareEntriesService } from '../../api/generated';
 import { ShareEntryKind } from '../../api/generated/model';

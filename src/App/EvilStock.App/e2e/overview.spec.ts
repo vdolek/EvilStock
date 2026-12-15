@@ -13,7 +13,7 @@ test('the overview shows an uploaded portfolio, its chart and a selection of not
   const id = crypto.randomUUID().slice(0, 8);
   const portfolio = `Portfolio ${id}`;
   await uploadNewAccount(page, `E2E ${id}`, portfolio);
-  await expect(page.getByRole('region', { name: 'Výsledek nahrání' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Import je hotový' })).toBeVisible();
 
   await page.goto('/?mode=portfolios');
   const row = page.getByRole('table', { name: 'Portfolia' }).getByRole('row', { name: new RegExp(portfolio) });
@@ -40,7 +40,7 @@ test('a tag made in Settings groups its portfolio on the overview', async ({ pag
   const portfolio = `Portfolio ${id}`;
   const tag = `Štítek ${id}`;
   await uploadNewAccount(page, `E2E ${id}`, portfolio);
-  await expect(page.getByRole('region', { name: 'Výsledek nahrání' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Import je hotový' })).toBeVisible();
 
   await page.goto('/settings/tags');
   await page.getByRole('button', { name: 'Nový štítek' }).click();
@@ -65,7 +65,7 @@ test('a drag across the chart zooms into its days and Zpět goes back', async ({
   test.skip(isMobile, 'A touch does not choose a range.');
   const id = crypto.randomUUID().slice(0, 8);
   await uploadNewAccount(page, `E2E ${id}`, `Portfolio ${id}`);
-  await expect(page.getByRole('region', { name: 'Výsledek nahrání' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Import je hotový' })).toBeVisible();
 
   await page.goto('/?mode=portfolios');
   const chart = page.getByRole('img', { name: /Graf hodnoty/ });

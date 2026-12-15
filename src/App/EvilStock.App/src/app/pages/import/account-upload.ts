@@ -250,6 +250,10 @@ export class AccountUpload {
     this.form.files().markAsTouched();
   }
 
+  protected closeResult(): void {
+    this.upload.set(undefined);
+  }
+
   /** Clears the result and offers the form for the file of another account. */
   protected uploadAnother(): void {
     this.upload.set(undefined);
