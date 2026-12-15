@@ -61,7 +61,7 @@
             </button>
           </app-alert>
         } @else if (data(); as data) {
-          <app-busy-overlay [busy]="history.isLoading()" text="Přepočítávám přehled…">
+          <app-busy-overlay class="body" [busy]="history.isLoading()" text="Přepočítávám přehled…" [fill]="true">
             @let stale = staleAccounts(data);
             @if (stale.length > 0 || data.assetsWithoutPrice.length > 0 || data.unpairedTransfers > 0) {
               <div class="warnings">

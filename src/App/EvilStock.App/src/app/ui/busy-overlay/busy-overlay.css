@@ -10,6 +10,15 @@
   transition: opacity 0.15s;
 }
 
+:host(.fill) {
+  display: flex;
+  flex-direction: column;
+}
+
+:host(.fill) .content {
+  flex: 1;
+}
+
 .content[aria-busy='true'] {
   opacity: var(--busy-opacity);
   filter: grayscale(1);
