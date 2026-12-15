@@ -159,6 +159,22 @@ public class InvestmentHistoryTests
     }
 
     [Test]
+    public void AnUnpairedTransferInPassedOnTheSameDayKeepsItsCost()
+    {
+        HistoryPrice[] prices = [Price(Coin, "2026-01-05", 1000), Price(Coin, "2026-01-06", 2000)];
+        HistoryTransaction[] transactions = [.. Transfer("2026-01-05", Coin, 1), Transaction(Source, "2026-01-05", TransactionKind.TransferIn, (Coin, 1))];
+
+        var target = Calculate(prices, transactions, [Target], from: null, to: "2026-01-06").Days[^1];
+        var source = Calculate(prices, transactions, [Source], from: null, to: "2026-01-06").Days[^1];
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(target.Invested, Is.EqualTo(1000m), "the transfer brings the cost of the day the coin arrived");
+            Assert.That((source.Deposits, source.Invested), Is.EqualTo((1000m, 0m)));
+        }
+    }
+
+    [Test]
     public void OnlyTheUnpairedTransfersOfTheRangeAreCounted()
     {
         var history = Calculate(

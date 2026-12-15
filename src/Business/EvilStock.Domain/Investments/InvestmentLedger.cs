@@ -136,13 +136,15 @@ internal sealed class InvestmentLedger
             this.next++;
 
         // The state is taken at the end of the day, so the kind sets the order, never the source: what adds or is
-        // neutral first, then the exchanges, then the transfers, each out followed by its in, and what takes away last.
+        // neutral first, a transfer in without its other side among them, then the exchanges, then the transfers, each
+        // out followed by its in, and what takes away last.
         var dayTransactions = this.transactions[start..this.next];
         var transferOuts = dayTransactions.FindAll(static transaction => transaction.Kind == TransactionKind.TransferOut);
         var ordered = new List<HistoryTransaction>(dayTransactions.Count);
 
-        ordered.AddRange(dayTransactions.Where(static transaction => transaction.Kind is not (TransactionKind.Exchange or TransactionKind.TransferOut or TransactionKind.TransferIn
-            or TransactionKind.Sell or TransactionKind.Withdrawal or TransactionKind.Fee)));
+        ordered.AddRange(dayTransactions.Where(transaction => transaction.Kind is not (TransactionKind.Exchange or TransactionKind.TransferOut or TransactionKind.TransferIn
+            or TransactionKind.Sell or TransactionKind.Withdrawal or TransactionKind.Fee)
+            || (transaction.Kind == TransactionKind.TransferIn && this.PairedTransferOutId(transaction) is null)));
         ordered.AddRange(dayTransactions.Where(static transaction => transaction.Kind == TransactionKind.Exchange));
 
         // A portfolio passes on what it receives the same day only after receiving it.
@@ -158,7 +160,6 @@ internal sealed class InvestmentLedger
                 ordered.Add(transferIn);
         }
 
-        ordered.AddRange(dayTransactions.Where(transaction => transaction.Kind == TransactionKind.TransferIn && !ordered.Contains(transaction)));
         ordered.AddRange(dayTransactions.Where(static transaction => transaction.Kind is TransactionKind.Sell or TransactionKind.Withdrawal or TransactionKind.Fee));
 
         decimal inflow = 0;
@@ -218,11 +219,7 @@ internal sealed class InvestmentLedger
         if (transaction.Kind == TransactionKind.StockSplit)
             return this.Split(transaction);
 
-        Guid? pairedTransferOutId = transaction.Kind == TransactionKind.TransferIn
-            && transaction.TransferOutTransactionId is { } transferOutTransactionId
-            && this.transferOutPortfolios.ContainsKey(transferOutTransactionId)
-                ? transferOutTransactionId
-                : null;
+        var pairedTransferOutId = this.PairedTransferOutId(transaction);
 
         var dust = transaction.Kind == TransactionKind.TransferIn && pairedTransferOutId is null && this.Dust(transaction);
         var (market, costMoved) = this.BookEntries(transaction, pairedTransferOutId, dust);
@@ -270,6 +267,15 @@ internal sealed class InvestmentLedger
         this.Invested += invested;
 
         return new Flows(inflow, outflow);
+    }
+
+    private Guid? PairedTransferOutId(HistoryTransaction transaction)
+    {
+        return transaction.Kind == TransactionKind.TransferIn
+            && transaction.TransferOutTransactionId is { } transferOutTransactionId
+            && this.transferOutPortfolios.ContainsKey(transferOutTransactionId)
+                ? transferOutTransactionId
+                : null;
     }
 
     /// <summary>
