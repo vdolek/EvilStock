@@ -9,26 +9,21 @@ import {
   RouterOutlet,
 } from '@angular/router';
 import { filter, map } from 'rxjs';
-import { Session } from '../auth/session';
 import { SignOut } from '../auth/sign-out';
 import { Alert } from '../ui/alert/alert';
-import { Button } from '../ui/button/button';
 import { Icon } from '../ui/icon/icon';
-import { type PageData, importPages, settingsPages } from './navigation';
+import { type PageData } from './navigation';
+import { Panel } from './panel';
 
 @Component({
   selector: 'app-layout',
-  imports: [Alert, Button, Icon, RouterLink, RouterLinkActive, RouterOutlet],
+  imports: [Alert, Icon, Panel, RouterLink, RouterLinkActive, RouterOutlet],
   templateUrl: './layout.html',
   styleUrl: './layout.css',
 })
 export class Layout {
-  protected readonly session = inject(Session);
   protected readonly signOut = inject(SignOut);
   private readonly router = inject(Router);
-
-  protected readonly importPages = importPages;
-  protected readonly settingsPages = settingsPages;
 
   /** The data of the page shown: the back arrow of the top bar and the width of the content. */
   protected readonly page = toSignal(
