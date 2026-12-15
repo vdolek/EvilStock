@@ -35,7 +35,11 @@ app-card {
 }
 
 .scope,
-.run,
+.run {
+  font-size: var(--font-size-caption);
+  color: var(--color-text-muted);
+}
+
 .run,
 .note {
   display: flex;

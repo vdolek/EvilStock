@@ -213,7 +213,6 @@ export class Overview {
   });
 
   protected readonly history = getInvestmentHistoryResource(this.params);
-  /** The last history while the next one loads. */
   /** The last history while the next one of the same mode loads. */
   protected readonly data = linkedSignal<
     { value?: InvestmentHistoryItem; loading: boolean; mode: Mode },

@@ -182,7 +182,7 @@
               <app-confirmed-transfers [transfers]="data.confirmedTransfers" (changed)="history.reload()" />
             }
 
-            <section class="tiles" aria-label="Souhrn" [attr.aria-busy]="history.isLoading() || null">
+            <section class="tiles" aria-label="Souhrn">
               <app-stat-tile
                 class="value-tile"
                 label="Hodnota"

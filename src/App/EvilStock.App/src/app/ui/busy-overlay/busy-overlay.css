@@ -13,6 +13,7 @@
 .content[aria-busy='true'] {
   opacity: var(--busy-opacity);
   filter: grayscale(1);
+  pointer-events: none;
 }
 
 .line {
@@ -37,8 +38,15 @@
   animation: busy-slide 1.1s ease-in-out infinite;
 }
 
+.status:empty {
+  display: none;
+}
+
 .status {
   position: absolute;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
   top: var(--space-4);
   left: 50%;
   z-index: 1;
@@ -52,6 +60,7 @@
   color: var(--color-text);
   white-space: nowrap;
   transform: translateX(-50%);
+  font-size: var(--font-size-label);
   --icon-size: var(--icon-size-large);
 }
 
