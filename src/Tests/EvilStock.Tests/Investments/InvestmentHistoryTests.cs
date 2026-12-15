@@ -257,6 +257,7 @@ public class InvestmentHistoryTests
         {
             Assert.That(padded.Days, Is.EqualTo(trimmed.Days));
             Assert.That(padded.Period, Is.EqualTo(trimmed.Period));
+            Assert.That(padded.Days.Select(static day => day.Value.Scale), Is.EqualTo(trimmed.Days.Select(static day => day.Value.Scale)), "the ledger drops the trailing zeros of the database's scale");
         }
     }
 

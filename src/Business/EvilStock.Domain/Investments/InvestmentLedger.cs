@@ -72,7 +72,6 @@ internal sealed class InvestmentLedger
         this.crypto = [.. assets.Select(static asset => asset.Kind == AssetKind.Crypto)];
         this.quote = [.. assets.Select(asset => asset.QuoteAssetId is { } quoteAssetId ? indexOfAsset[quoteAssetId] : -1)];
 
-        // The database gives every quantity and price trailing zeros to its scale; they slow down every operation.
         var trimmed = Trimmed(transactions);
 
         this.priceRows = PriceRows(prices, trimmed, assets, indexOfAsset, to);
