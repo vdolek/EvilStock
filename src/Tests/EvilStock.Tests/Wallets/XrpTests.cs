@@ -10,7 +10,7 @@ namespace EvilBrains.EvilStock.Tests.Wallets;
 
 public class XrpTests
 {
-    private const string Own = "rw9is2ci5BVAnbnTnEragmZNZWbjDP4Sba";
+    private const string Own = "rm7L7DWAByc5KCT9zjqWgZFcFeUVHrpLB";
 
     private const string Other = "rrrrrrrrrrrrrrrrrrrrrhoLvTp";
 

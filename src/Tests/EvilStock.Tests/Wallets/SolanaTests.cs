@@ -10,7 +10,7 @@ namespace EvilBrains.EvilStock.Tests.Wallets;
 
 public class SolanaTests
 {
-    private const string Own = "4wBqpZM9xaSheZzJSMawUKKwhdpChKbZ5eu5ky4Vigw";
+    private const string Own = "3LXpVbGuTT5R7XH6xePeBJb753AgEKKCrbgGgetUc3ZH";
 
     private const string Other = "11111111111111111111111111111111";
 
