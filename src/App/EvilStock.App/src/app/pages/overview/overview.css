@@ -2,27 +2,29 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
+  container-type: inline-size;
 }
 
-/* The mode switch and the period above the selection panel and the overview beside it. */
+/*
+ * The mode switch and the period above the selection panel and the overview beside it. Where the overview
+ * would get less than the chart's width, the panel stands above it across the whole width.
+ */
 .board {
-  display: grid;
-  grid-template-columns: var(--selection-width) minmax(0, 1fr);
-  grid-template-areas:
-    'mode period'
-    'panel side';
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--space-5);
+  --selection-beside: calc(var(--selection-width) + var(--space-5) + var(--chart-min-width));
 }
 
 /* The period spans the row and keeps the selection's column clear on its first line, so its controls wrap under it. */
 .period {
-  grid-row: 1;
-  grid-column: 1 / -1;
+  flex: 1 1 100%;
   --period-inset: calc(var(--selection-width) + var(--space-5) - var(--space-3));
 }
 
 .side {
-  grid-area: side;
+  flex: 1 1 0;
+  order: 1;
   display: flex;
   flex-direction: column;
   gap: var(--space-4);

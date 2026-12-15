@@ -92,7 +92,7 @@ test('a range chosen by two clicks in the calendar goes into the address', async
   await expect(page).toHaveURL(new RegExp(`from=${start.day}(&to=${end.day})?$`));
 });
 
-test('the field of a custom range and the periods stay over the overview on a narrow desktop', async ({
+test('the field of a custom range and the periods stay over the overview on a narrow desktop and the page does not scroll sideways', async ({
   page,
   isMobile,
 }) => {
@@ -110,6 +110,16 @@ test('the field of a custom range and the periods stay over the overview on a na
       search?.x ?? 0,
     );
   }
+
+  await page.setViewportSize({ width: 800, height: 800 });
+  const chart = page.getByRole('img', { name: /Graf hodnoty/ });
+  await expect
+    .poll(async () => (await chart.boundingBox())?.width ?? 0, 'the chart keeps a usable width')
+    .toBeGreaterThan(400);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth),
+    'the page does not scroll sideways',
+  ).toBeLessThanOrEqual(0);
 });
 
 test('the calendar of the range stays under its field when the page scrolls', async ({ page, isMobile }) => {
