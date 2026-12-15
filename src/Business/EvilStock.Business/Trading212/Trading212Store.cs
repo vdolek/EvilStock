@@ -1,3 +1,4 @@
+using System.Text.Json;
 using EvilBrains.EvilStock.Business.ImportRuns;
 using EvilBrains.EvilStock.Data;
 using EvilBrains.EvilStock.Data.Entities;
@@ -112,8 +113,7 @@ internal sealed class Trading212Store(
     private static int NewRows(Trading212BookingResult booking)
     {
         return booking.Transactions
-            .Where(static transaction => transaction.RawKey is not null || transaction.Kind == TransactionKind.StockSplit)
-            .Select(static transaction => transaction.DedupeKey)
+            .Select(static transaction => transaction.RawKey ?? transaction.DedupeKey)
             .Distinct(StringComparer.Ordinal)
             .Count();
     }
@@ -344,11 +344,14 @@ internal sealed class Trading212Store(
 
         foreach (var transaction in planned)
         {
-            RawRecord? raw = null;
+            // A split comes from the stored splits; its record holds what was booked, so a delete takes it back.
+            var rawKey = transaction.RawKey ?? string.Create(CultureInfo.InvariantCulture, $"{transaction.DedupeKey}:{transaction.PieId}");
 
-            if (transaction.RawKey is { } rawKey && !records.TryGetValue(rawKey, out raw))
+            if (!records.TryGetValue(rawKey, out var raw))
             {
-                raw = new RawRecord { ImportRun = run, Line = records.Count + 1, Content = raws[rawKey] };
+                var content = transaction.RawKey is null ? JsonSerializer.Serialize(transaction) : raws[rawKey];
+
+                raw = new RawRecord { ImportRun = run, Line = records.Count + 1, Content = content };
                 records[rawKey] = raw;
             }
 
@@ -393,11 +396,14 @@ internal sealed class Trading212Store(
     }
 
     /// <summary>
-    /// The items of the account's downloads remembered as not stored.
+    /// The items of the account's downloads that are not deleted, remembered as not stored.
     /// </summary>
     private IQueryable<RawRecord> UnstoredRecords(Guid accountId)
     {
-        return dbContext.RawRecords.Where(record => record.ImportRun!.Source == DataSource.Trading212 && record.ImportRun.AccountId == accountId && record.UnstoredWarning != null);
+        return dbContext.RawRecords.Where(record => record.ImportRun!.Source == DataSource.Trading212
+            && record.ImportRun.AccountId == accountId
+            && record.ImportRun.Deleted == null
+            && record.UnstoredWarning != null);
     }
 
     /// <summary>

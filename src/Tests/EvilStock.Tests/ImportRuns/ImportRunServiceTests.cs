@@ -1,4 +1,5 @@
 using System.Text;
+using EvilBrains.EvilStock.Api.Contract.ImportRuns;
 using EvilBrains.EvilStock.Api.Contract.Portu;
 using EvilBrains.EvilStock.Business.ImportRuns;
 using EvilBrains.EvilStock.Business.Lock;
@@ -207,18 +208,97 @@ public class ImportRunServiceTests
     }
 
     [Test]
-    public async Task ADownloadIsNotDeletable()
+    public async Task TheLatestDownloadThatAddedTransactionsIsDeletableAndAPriceDownloadIsNot()
     {
         var accountId = await this.CreateAccount("Invest");
-        await using var context = TestDatabase.CreateContext(this.connectionString);
-        var run = new ImportRun { Source = DataSource.Trading212, AccountId = accountId, Started = DateTime.UtcNow, Finished = DateTime.UtcNow, Outcome = ImportOutcome.Succeeded, NewRows = 1 };
+        var start = new DateTime(2026, 12, 1, 8, 0, 0, DateTimeKind.Utc);
+        ImportRun Run(DataSource source, Guid? account, int hour, int newRows)
+        {
+            return new ImportRun
+            {
+                Source = source,
+                AccountId = account,
+                Started = start.AddHours(hour),
+                Finished = start.AddHours(hour),
+                Outcome = ImportOutcome.Succeeded,
+                NewRows = newRows,
+            };
+        }
 
-        context.ImportRuns.Add(run);
-        await context.SaveChangesAsync();
+        var older = Run(DataSource.Trading212, accountId, 0, 2);
+        var latest = Run(DataSource.Trading212, accountId, 1, 1);
+        var unchanged = Run(DataSource.Trading212, accountId, 2, 0);
+        var prices = Run(DataSource.Yahoo, account: null, 3, 5);
 
-        var outcome = await this.Service().DeleteImportRun(run.Id, CancellationToken.None);
+        await using (var context = TestDatabase.CreateContext(this.connectionString))
+        {
+            // One by one, so the database numbers them in the order of their start.
+            foreach (var run in new[] { older, latest, unchanged, prices })
+            {
+                context.ImportRuns.Add(run);
+                await context.SaveChangesAsync();
+            }
+        }
 
-        Assert.That(outcome, Is.EqualTo(ImportRunDeleteOutcome.NotDeletable));
+        var runs = (await this.Service().ListImportRuns(new ImportRunQuery([], HideUnchanged: false, Page: 1, PageSize: 100), CancellationToken.None)).Items;
+
+        Assert.That(
+            runs.Where(static run => run.Deletable).Select(static run => run.Id),
+            Is.EqualTo([latest.Id]),
+            "a later download that added nothing does not hide the one before it");
+    }
+
+    [Test]
+    public async Task ALaterDownloadThatRememberedAnItemNotStoredHidesTheOneBefore()
+    {
+        var accountId = await this.CreateAccount("Invest");
+        var started = new DateTime(2026, 12, 1, 8, 0, 0, DateTimeKind.Utc);
+        var older = new ImportRun { Source = DataSource.Trading212, AccountId = accountId, Started = started, Finished = started, Outcome = ImportOutcome.Succeeded, NewRows = 2 };
+        var later = new ImportRun { Source = DataSource.Trading212, AccountId = accountId, Started = started.AddHours(1), Finished = started.AddHours(1), Outcome = ImportOutcome.SucceededWithWarnings };
+
+        await using (var context = TestDatabase.CreateContext(this.connectionString))
+        {
+            context.ImportRuns.Add(older);
+            await context.SaveChangesAsync();
+            context.RawRecords.Add(new RawRecord { ImportRun = later, Line = 1, Content = "{}", SourceKey = "transaction:x1", UnstoredWarning = "Pohyb CASHBACK se neukládá" });
+            await context.SaveChangesAsync();
+        }
+
+        var outcome = await this.Service().DeleteImportRun(older.Id, CancellationToken.None);
+
+        Assert.That(outcome, Is.EqualTo(ImportRunDeleteOutcome.NotDeletable), "the next download would take the remembered item for a stored page and stop");
+    }
+
+    [Test]
+    public async Task APreviewCountsWhatTheDeleteTakesBack()
+    {
+        var classicId = await this.CreateAccount("Classic");
+        var pensionId = await this.CreateAccount("Pension");
+
+        await this.Import(classicId, Deposit);
+
+        var latest = await this.Import(
+            classicId,
+            Buy,
+            "07.01.2026;Other;Vklad z bankovního účtu;;;;;;500,00;CZK;;",
+            "08.01.2026;Main;Převod do Main (DIP);;;;;;-40,00;CZK;;");
+
+        await this.Import(pensionId, "08.01.2026;Main (DIP);Převod z Main;;;;;;40,00;CZK;;");
+
+        var preview = await this.Service().PreviewImportRunDelete(latest.ImportRunId, CancellationToken.None);
+        var before = await this.Snapshot();
+        await this.Service().DeleteImportRun(latest.ImportRunId, CancellationToken.None);
+        var after = await this.Snapshot();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(preview.Value, Is.EqualTo(new ImportRunDeletionItem { Transactions = 3, EmptyPortfolios = 1, UnpairedTransfers = 1, Purchases = 0 }));
+            Assert.That(before.Transactions - after.Transactions, Is.EqualTo(3), "the preview counts the transactions the delete removes");
+            Assert.That(
+                (await this.Service().PreviewImportRunDelete(latest.ImportRunId, CancellationToken.None)).Value,
+                Is.EqualTo(ImportRunDeleteOutcome.NotDeletable),
+                "a deleted run has nothing to preview");
+        }
     }
 
     [Test]

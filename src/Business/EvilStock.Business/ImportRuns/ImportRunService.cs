@@ -28,6 +28,11 @@ internal sealed class ImportRunService(
 
     private static readonly DataSource[] Uploads = [DataSource.Portu, DataSource.Revolut, DataSource.Trezor, DataSource.AnyCoin];
 
+    /// <summary>
+    /// The downloads that bring transactions into an account.
+    /// </summary>
+    private static readonly DataSource[] AccountDownloads = [DataSource.Trading212, DataSource.Blockchain];
+
     public async Task<ImportRunPageItem> ListImportRuns(ImportRunQuery query, CancellationToken token)
     {
         // All reads see one state.
@@ -64,9 +69,44 @@ internal sealed class ImportRunService(
         };
     }
 
+    public async Task<ImportRunDeletionResult> PreviewImportRunDelete(Guid id, CancellationToken token)
+    {
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+
+        var accountId = await this.DeletableRuns()
+            .Where(run => run.Id == id)
+            .Select(static run => run.AccountId)
+            .SingleOrDefaultAsync(token);
+
+        if (accountId is null)
+            return await this.NotDeletable(id, token);
+
+        var imported = dbContext.Transactions.Where(transaction => transaction.RawRecord!.ImportRunId == id);
+        var kept = dbContext.Transactions.Where(transaction => transaction.RawRecordId == null || transaction.RawRecord!.ImportRunId != id);
+        var paired = kept.Where(other => imported.Any(given => given.Id == other.TransferOutTransactionId || given.TransferOutTransactionId == other.Id));
+
+        var transactions = await imported.CountAsync(token);
+
+        var emptyPortfolios = await dbContext.Portfolios
+            .Where(portfolio => portfolio.AccountId == accountId && !kept.Any(other => other.PortfolioId == portfolio.Id))
+            .CountAsync(token);
+
+        // A purchase whose arrival goes is deleted whole.
+        var purchases = await paired
+            .Where(static other => other.RawRecord!.ImportRun!.Source == DataSource.AnyCoin && other.Kind == TransactionKind.TransferOut)
+            .CountAsync(token);
+
+        var unpairedTransfers = await paired.CountAsync(token) - purchases;
+
+        return new ImportRunDeletionItem { Transactions = transactions, EmptyPortfolios = emptyPortfolios, UnpairedTransfers = unpairedTransfers, Purchases = purchases };
+    }
+
     public async Task<ImportRunDeleteOutcome> DeleteImportRun(Guid id, CancellationToken token)
     {
         await using var transaction = await dbContext.Database.BeginTransactionAsync(token);
+
+        // A download that read the known items before the delete would skip the deleted ones for good.
+        await locks.AcquireForTransaction(LockName.Trading212Download, token);
 
         // Transfers pair across accounts. The locks are always taken in this order.
         await locks.AcquireForTransaction(LockName.PortuImport, token);
@@ -78,11 +118,7 @@ internal sealed class ImportRunService(
             .SingleOrDefaultAsync(token);
 
         if (accountId is null)
-        {
-            return await dbContext.ImportRuns.AnyAsync(run => run.Id == id, token)
-                ? ImportRunDeleteOutcome.NotDeletable
-                : ImportRunDeleteOutcome.NotFound;
-        }
+            return await this.NotDeletable(id, token);
 
         var imported = dbContext.Transactions.Where(transaction => transaction.RawRecord!.ImportRunId == id);
 
@@ -124,6 +160,13 @@ internal sealed class ImportRunService(
         return ImportRunDeleteOutcome.Deleted;
     }
 
+    private async Task<ImportRunDeleteOutcome> NotDeletable(Guid id, CancellationToken token)
+    {
+        return await dbContext.ImportRuns.AnyAsync(run => run.Id == id, token)
+            ? ImportRunDeleteOutcome.NotDeletable
+            : ImportRunDeleteOutcome.NotFound;
+    }
+
     /// <summary>
     /// Deletes the account's empty portfolios and answers their number. A download skipped what the upload had booked,
     /// so the next one reads the account's addresses whole again.
@@ -142,16 +185,19 @@ internal sealed class ImportRunService(
     }
 
     /// <summary>
-    /// The latest successful upload of each account that is not deleted.
+    /// The latest upload of each account and source that did not fail, and the latest download that added transactions;
+    /// a deleted run does not count. A later download that remembered items not stored hides the one before it.
     /// </summary>
     private IQueryable<ImportRun> DeletableRuns()
     {
-        return dbContext.ImportRuns
-            .Where(static run => Uploads.Contains(run.Source) && run.AccountId != null && run.Outcome != ImportOutcome.Failed && run.Deleted == null)
-            .Where(run => !dbContext.ImportRuns.Any(later => later.AccountId == run.AccountId
-                && later.Source == run.Source
-                && later.Outcome != ImportOutcome.Failed
-                && later.Deleted == null
-                && later.Sequence > run.Sequence));
+        // A download that remembered items it did not store reads them as known, which ends its reading early.
+        var counted = dbContext.ImportRuns.Where(run => run.AccountId != null
+            && run.Outcome != ImportOutcome.Failed
+            && run.Deleted == null
+            && (Uploads.Contains(run.Source)
+                || (AccountDownloads.Contains(run.Source)
+                    && (run.NewRows > 0 || dbContext.RawRecords.Any(record => record.ImportRunId == run.Id && record.UnstoredWarning != null)))));
+
+        return counted.Where(run => !counted.Any(later => later.AccountId == run.AccountId && later.Source == run.Source && later.Sequence > run.Sequence));
     }
 }

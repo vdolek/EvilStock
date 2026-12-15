@@ -62,6 +62,10 @@ export function runNote(run: ImportRunItem): string {
     : `${first} (a ${String(rest.length)} ${plural(rest.length, 'další', 'další', 'dalších')})`;
 }
 
+export function isUpload(run: ImportRunItem): boolean {
+  return runKind(run) === 'upload';
+}
+
 /**
  * What wrote the run: an upload keeps the reason the server refused the file, a download only the type of its error, a
  * wallet download a sentence.

@@ -219,8 +219,8 @@ public static class Trading212Booking
 
         // A payout shared by Pies moves cash from each of them.
         var cashKey = string.Create(CultureInfo.InvariantCulture, $"{key}:cash:{pieId}");
-        var transferOut = new PlannedTransaction(toPie ? null : pieId, day, TransactionKind.TransferOut, cashKey, note, RawKey: null, [new PlannedEntry(Ticker: null, currency, -amount)]);
-        var transferIn = new PlannedTransaction(toPie ? pieId : null, day, TransactionKind.TransferIn, cashKey, note, RawKey: null, [new PlannedEntry(Ticker: null, currency, amount)]) { TransferOut = transferOut };
+        var transferOut = new PlannedTransaction(toPie ? null : pieId, day, TransactionKind.TransferOut, cashKey, note, key, [new PlannedEntry(Ticker: null, currency, -amount)]);
+        var transferIn = new PlannedTransaction(toPie ? pieId : null, day, TransactionKind.TransferIn, cashKey, note, key, [new PlannedEntry(Ticker: null, currency, amount)]) { TransferOut = transferOut };
 
         return [transferOut, transferIn];
     }

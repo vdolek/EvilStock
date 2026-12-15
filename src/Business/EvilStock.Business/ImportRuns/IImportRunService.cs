@@ -10,8 +10,14 @@ public interface IImportRunService
     public Task<ImportRunPageItem> ListImportRuns(ImportRunQuery query, CancellationToken token);
 
     /// <summary>
-    /// Takes back the latest successful upload of an account: its transactions and the portfolios left without any. The
-    /// run stays, marked deleted; assets and their prices stay.
+    /// What a delete of the run takes back, or why it cannot be deleted.
+    /// </summary>
+    public Task<ImportRunDeletionResult> PreviewImportRunDelete(Guid id, CancellationToken token);
+
+    /// <summary>
+    /// Takes back the latest upload of an account that did not fail, or its latest download that added transactions:
+    /// the run's transactions and the portfolios left without any. The run stays, marked deleted; assets and their
+    /// prices stay. The next download brings a deleted download's transactions again.
     /// </summary>
     public Task<ImportRunDeleteOutcome> DeleteImportRun(Guid id, CancellationToken token);
 }

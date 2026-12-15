@@ -6,6 +6,7 @@ using EvilBrains.EvilStock.Business.Trading212;
 using EvilBrains.EvilStock.Domain.Investments;
 using EvilBrains.EvilStock.Domain.Trading212;
 using EvilBrains.EvilStock.Tests.Data;
+using EvilBrains.EvilStock.Tests.ImportRuns;
 using EvilBrains.EvilStock.Tests.Prices;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -262,6 +263,33 @@ public class Trading212DownloadServiceTests
             Assert.That(warnings, Is.All.EqualTo("Pohyb CASHBACK 2026-03-05 se neukládá"));
             Assert.That(warnings, Has.Count.EqualTo(2));
             Assert.That(this.client.PageRequests, Does.Not.Contain("transactions:1"), "a remembered item counts as stored");
+        }
+    }
+
+    [Test]
+    public async Task ADeletedDownloadComesBackWithTheNextOne()
+    {
+        this.client.PageSize = 1;
+
+        await this.Download();
+
+        await using (var context = TestDatabase.CreateContext(this.connectionString))
+        {
+            var download = await context.ImportRuns.SingleAsync();
+            await ImportRunServices.Create(context).DeleteImportRun(download.Id, CancellationToken.None);
+        }
+
+        await this.Download();
+
+        await using var after = TestDatabase.CreateContext(this.connectionString);
+        var latest = await after.ImportRuns.SingleAsync(static run => run.Deleted == null);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(await after.ImportRuns.CountAsync(static run => run.Deleted != null), Is.EqualTo(1), "the first download is deleted");
+            Assert.That(await after.Transactions.CountAsync(), Is.EqualTo(4), "the delete takes back the cash moves of a Pie with their trade");
+            Assert.That(latest.NewRows, Is.EqualTo(2), "the next download reads past the deleted items");
+            Assert.That(await after.Portfolios.Select(static portfolio => portfolio.Name).Order().ToListAsync(), Is.EqualTo(["Growth", "Mimo Pies"]));
         }
     }
 

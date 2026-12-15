@@ -411,12 +411,64 @@
         }
       }
     },
+    "/api/import-runs/{id}/deletion": {
+      "get": {
+        "tags": [
+          "ImportRuns"
+        ],
+        "summary": "What a delete of the run takes back.",
+        "operationId": "PreviewImportRunDelete",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportRunDeletionItem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/import-runs/{id}": {
       "delete": {
         "tags": [
           "ImportRuns"
         ],
-        "summary": "Takes back the latest successful upload of an account.",
+        "summary": "Takes back the latest upload of an account that did not fail, or its latest download that added transactions.",
         "operationId": "DeleteImportRun",
         "parameters": [
           {
@@ -2183,6 +2235,37 @@
         ],
         "description": "A page of Import with its own source of data."
       },
+      "ImportRunDeletionItem": {
+        "required": [
+          "transactions",
+          "emptyPortfolios",
+          "unpairedTransfers",
+          "purchases"
+        ],
+        "type": "object",
+        "properties": {
+          "transactions": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "emptyPortfolios": {
+            "type": "integer",
+            "description": "The account's portfolios left without transactions, which go too.",
+            "format": "int32"
+          },
+          "unpairedTransfers": {
+            "type": "integer",
+            "description": "The transactions of other runs paired with the run's, which come unpaired.",
+            "format": "int32"
+          },
+          "purchases": {
+            "type": "integer",
+            "description": "The AnyCoin purchases whose arrival the run brought, which go whole.",
+            "format": "int32"
+          }
+        },
+        "description": "What a delete of the run takes back."
+      },
       "ImportRunItem": {
         "required": [
           "id",
@@ -2250,12 +2333,12 @@
               "null",
               "string"
             ],
-            "description": "When the user took the upload back.",
+            "description": "When the user took the run back.",
             "format": "date-time"
           },
           "deletable": {
             "type": "boolean",
-            "description": "The latest successful upload of its account, which a delete takes back."
+            "description": "The latest upload or download of its account and source that a delete takes back."
           }
         },
         "description": "One upload or download."
