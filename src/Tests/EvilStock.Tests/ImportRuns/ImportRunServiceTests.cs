@@ -213,7 +213,13 @@ public class ImportRunServiceTests
     private async Task<PortuImportResult> Upload(Guid accountId, params string[] rows)
     {
         var context = this.CreateContext();
-        var service = new PortuImportService(context, new PostgresDistributedLock(context), new PortuTransferPairing(context), new PriceDownloadSignal(), TimeProvider.System, NullLogger<PortuImportService>.Instance);
+        var service = new PortuImportService(
+            context,
+            new PostgresDistributedLock(context),
+            new PortuTransferPairing(context),
+            new ImportRunRecorder(context, new PriceDownloadSignal(), TimeProvider.System),
+            TimeProvider.System,
+            NullLogger<PortuImportService>.Instance);
 
         return await service.ImportPortu(accountId, Stream(rows), CancellationToken.None);
     }

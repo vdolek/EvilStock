@@ -2,9 +2,9 @@ using System.Text;
 using System.Text.Json;
 using EvilBrains.EvilStock.Api.Contract.Revolut;
 using EvilBrains.EvilStock.Business.Crypto;
+using EvilBrains.EvilStock.Business.ImportRuns;
 using EvilBrains.EvilStock.Business.Investments;
 using EvilBrains.EvilStock.Business.Lock;
-using EvilBrains.EvilStock.Business.Prices;
 using EvilBrains.EvilStock.Data;
 using EvilBrains.EvilStock.Data.Entities;
 using EvilBrains.EvilStock.Domain.Investments;
@@ -20,7 +20,7 @@ internal sealed class RevolutImportService(
     ApplicationDbContext dbContext,
     IDistributedLock locks,
     CryptoTransferPairing pairing,
-    PriceDownloadSignal priceDownloads,
+    ImportRunRecorder runs,
     TimeProvider clock,
     ILogger<RevolutImportService> logger) : IRevolutImportService
 {
@@ -56,7 +56,7 @@ internal sealed class RevolutImportService(
             await transaction.CommitAsync(token);
 
             if (item.NewRows > 0)
-                await this.AnnounceNewRows(item.ImportRunId, token);
+                await runs.AnnounceNewRows(item.ImportRunId, token);
 
             logger.LogInformation(
                 "Revolut import {ImportRunId} into account {AccountId}: {NewRows} new, {KnownRows} known, {WarningCount} warnings",
@@ -76,10 +76,7 @@ internal sealed class RevolutImportService(
 
     private async Task<RevolutImportItem> Import(Guid accountId, IReadOnlyList<RevolutRow> rows, DateTime started, CancellationToken token)
     {
-        var run = new ImportRun { Source = DataSource.Revolut, AccountId = accountId, Started = started, Finished = started, Outcome = ImportOutcome.Failed };
-
-        dbContext.ImportRuns.Add(run);
-
+        var run = runs.Start(DataSource.Revolut, accountId, started);
         var known = await this.ListKnownRowKeys(accountId, token);
         var newRows = rows.Where(row => !known.Contains(row.Key)).ToList();
         var booking = RevolutBooking.Book(newRows);
@@ -92,22 +89,7 @@ internal sealed class RevolutImportService(
         await pairing.Pair(token);
 
         var warnings = await this.FindBalanceWarnings(accountId, token);
-        var outcome = warnings.Count == 0 ? ImportOutcome.Succeeded : ImportOutcome.SucceededWithWarnings;
-        var joined = new StringBuilder();
-
-        // Whole warnings that fit.
-        foreach (var warning in warnings.TakeWhile(warning => joined.Length + warning.Length + 1 <= ImportRun.WarningsMaxLength))
-            joined.Append(warning).Append('\n');
-
-        await dbContext.ImportRuns
-            .Where(importRun => importRun.Id == run.Id)
-            .ExecuteUpdateAsync(
-                setters => setters
-                    .SetProperty(static importRun => importRun.Finished, clock.GetUtcNow().UtcDateTime)
-                    .SetProperty(static importRun => importRun.Outcome, outcome)
-                    .SetProperty(static importRun => importRun.NewRows, newRows.Count)
-                    .SetProperty(static importRun => importRun.Warnings, warnings.Count == 0 ? null : joined.ToString().TrimEnd('\n')),
-                token);
+        var outcome = await runs.Finish(run, newRows.Count, warnings, token);
 
         return new RevolutImportItem
         {
@@ -195,35 +177,11 @@ internal sealed class RevolutImportService(
     }
 
     /// <summary>
-    /// Wakes the price download; the run ends after the commit, so a download that listed its assets before is not
-    /// taken for one that saw them.
-    /// </summary>
-    private async Task AnnounceNewRows(Guid importRunId, CancellationToken token)
-    {
-        await dbContext.ImportRuns
-            .Where(run => run.Id == importRunId)
-            .ExecuteUpdateAsync(setters => setters.SetProperty(static run => run.Finished, clock.GetUtcNow().UtcDateTime), token);
-
-        priceDownloads.Notify();
-    }
-
-    /// <summary>
     /// Records the refused file; the reason names the line and the rule, never the content.
     /// </summary>
     private async Task<RevolutImportRejection> Reject(Guid accountId, DateTime started, RevolutFormatException exception, CancellationToken token)
     {
-        dbContext.ChangeTracker.Clear();
-        dbContext.ImportRuns.Add(new ImportRun
-        {
-            Source = DataSource.Revolut,
-            AccountId = accountId,
-            Started = started,
-            Finished = clock.GetUtcNow().UtcDateTime,
-            Outcome = ImportOutcome.Failed,
-            Error = string.Create(CultureInfo.InvariantCulture, $"Řádek {exception.Line}: {exception.Reason}"),
-        });
-
-        await dbContext.SaveChangesAsync(token);
+        await runs.Fail(DataSource.Revolut, accountId, started, string.Create(CultureInfo.InvariantCulture, $"Řádek {exception.Line}: {exception.Reason}"), token);
 
         logger.LogWarning("Revolut import into account {AccountId} refused at line {Line}", accountId, exception.Line);
 

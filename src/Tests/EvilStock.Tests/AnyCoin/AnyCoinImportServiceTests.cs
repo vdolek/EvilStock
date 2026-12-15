@@ -3,6 +3,7 @@ using EvilBrains.EvilStock.Api.Contract.AnyCoin;
 using EvilBrains.EvilStock.Api.Contract.Trezor;
 using EvilBrains.EvilStock.Business.AnyCoin;
 using EvilBrains.EvilStock.Business.Crypto;
+using EvilBrains.EvilStock.Business.ImportRuns;
 using EvilBrains.EvilStock.Business.Investments;
 using EvilBrains.EvilStock.Business.Lock;
 using EvilBrains.EvilStock.Business.Prices;
@@ -161,7 +162,13 @@ public class AnyCoinImportServiceTests
     private async Task<AnyCoinImportItem> ImportAnyCoin(Guid accountId, params string[] rows)
     {
         await using var context = TestDatabase.CreateContext(this.connectionString);
-        var service = new AnyCoinImportService(context, new PostgresDistributedLock(context), new AnyCoinPurchasePairing(context), TimeProvider.System, NullLogger<AnyCoinImportService>.Instance);
+        var service = new AnyCoinImportService(
+            context,
+            new PostgresDistributedLock(context),
+            new AnyCoinPurchasePairing(context),
+            new ImportRunRecorder(context, new PriceDownloadSignal(), TimeProvider.System),
+            TimeProvider.System,
+            NullLogger<AnyCoinImportService>.Instance);
         var content = new MemoryStream(Encoding.UTF8.GetBytes($"{AnyCoinExport.Header}\n{string.Join('\n', rows)}\n"));
 
         var result = await service.ImportAnyCoin(accountId, content, CancellationToken.None);
@@ -178,7 +185,7 @@ public class AnyCoinImportServiceTests
             new TrezorLedger(context),
             new CryptoTransferPairing(context),
             new AnyCoinPurchasePairing(context),
-            new PriceDownloadSignal(),
+            new ImportRunRecorder(context, new PriceDownloadSignal(), TimeProvider.System),
             TimeProvider.System,
             NullLogger<TrezorImportService>.Instance);
         var content = new MemoryStream(Encoding.UTF8.GetBytes($"{TrezorExport.Header}\n{string.Join('\n', rows)}"));

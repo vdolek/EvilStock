@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Json;
 using EvilBrains.EvilStock.Api.Contract.AnyCoin;
+using EvilBrains.EvilStock.Business.ImportRuns;
 using EvilBrains.EvilStock.Business.Investments;
 using EvilBrains.EvilStock.Business.Lock;
 using EvilBrains.EvilStock.Data;
@@ -16,6 +17,7 @@ internal sealed class AnyCoinImportService(
     ApplicationDbContext dbContext,
     IDistributedLock locks,
     AnyCoinPurchasePairing pairing,
+    ImportRunRecorder runs,
     TimeProvider clock,
     ILogger<AnyCoinImportService> logger) : IAnyCoinImportService
 {
@@ -69,9 +71,7 @@ internal sealed class AnyCoinImportService(
 
     private async Task<AnyCoinImportItem> Import(Guid accountId, IReadOnlyList<AnyCoinRow> rows, DateTime started, CancellationToken token)
     {
-        var run = new ImportRun { Source = DataSource.AnyCoin, AccountId = accountId, Started = started, Finished = started, Outcome = ImportOutcome.Failed };
-
-        dbContext.ImportRuns.Add(run);
+        var run = runs.Start(DataSource.AnyCoin, accountId, started);
 
         // A purchase goes to one wallet, whichever account brought it.
         var known = await dbContext.RawRecords
@@ -92,22 +92,7 @@ internal sealed class AnyCoinImportService(
         var paired = await pairing.Pair(accountId, token);
         var waiting = await pairing.ListWaiting(accountId, token);
         var warnings = AnyCoinWarnings.Ambiguous(paired.Ambiguous);
-        var outcome = warnings.Count == 0 ? ImportOutcome.Succeeded : ImportOutcome.SucceededWithWarnings;
-        var joined = new StringBuilder();
-
-        // Whole warnings that fit.
-        foreach (var warning in warnings.TakeWhile(warning => joined.Length + warning.Length + 1 <= ImportRun.WarningsMaxLength))
-            joined.Append(warning).Append('\n');
-
-        await dbContext.ImportRuns
-            .Where(importRun => importRun.Id == run.Id)
-            .ExecuteUpdateAsync(
-                setters => setters
-                    .SetProperty(static importRun => importRun.Finished, clock.GetUtcNow().UtcDateTime)
-                    .SetProperty(static importRun => importRun.Outcome, outcome)
-                    .SetProperty(static importRun => importRun.NewRows, added.Count)
-                    .SetProperty(static importRun => importRun.Warnings, warnings.Count == 0 ? null : joined.ToString().TrimEnd('\n')),
-                token);
+        var outcome = await runs.Finish(run, added.Count, warnings, token);
 
         return new AnyCoinImportItem
         {
@@ -152,18 +137,7 @@ internal sealed class AnyCoinImportService(
     /// </summary>
     private async Task<AnyCoinImportRejection> Reject(Guid accountId, DateTime started, AnyCoinFormatException exception, CancellationToken token)
     {
-        dbContext.ChangeTracker.Clear();
-        dbContext.ImportRuns.Add(new ImportRun
-        {
-            Source = DataSource.AnyCoin,
-            AccountId = accountId,
-            Started = started,
-            Finished = clock.GetUtcNow().UtcDateTime,
-            Outcome = ImportOutcome.Failed,
-            Error = string.Create(CultureInfo.InvariantCulture, $"Řádek {exception.Line}: {exception.Reason}"),
-        });
-
-        await dbContext.SaveChangesAsync(token);
+        await runs.Fail(DataSource.AnyCoin, accountId, started, string.Create(CultureInfo.InvariantCulture, $"Řádek {exception.Line}: {exception.Reason}"), token);
 
         logger.LogWarning("AnyCoin import into account {AccountId} refused at line {Line}", accountId, exception.Line);
 

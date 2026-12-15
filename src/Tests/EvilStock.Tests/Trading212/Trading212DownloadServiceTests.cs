@@ -1,4 +1,5 @@
 using System.Net;
+using EvilBrains.EvilStock.Business.ImportRuns;
 using EvilBrains.EvilStock.Business.Lock;
 using EvilBrains.EvilStock.Business.Prices;
 using EvilBrains.EvilStock.Business.Trading212;
@@ -269,14 +270,15 @@ public class Trading212DownloadServiceTests
         await using var context = TestDatabase.CreateContext(this.connectionString);
         var options = Options.Create(new Trading212Options { ApiKey = "key", ApiSecret = "secret" });
         var clock = new FixedClock(new DateTimeOffset(2026, 3, 11, 12, 0, 0, TimeSpan.Zero));
+        var runs = new ImportRunRecorder(context, new PriceDownloadSignal(), clock);
 
         var service = new Trading212DownloadService(
             context,
             new PostgresDistributedLock(context),
             this.client,
-            new Trading212Store(context, this.client, options, clock),
+            new Trading212Store(context, this.client, options, runs),
             new Trading212DownloadSignal(),
-            new PriceDownloadSignal(),
+            runs,
             options,
             clock,
             NullLogger<Trading212DownloadService>.Instance);
