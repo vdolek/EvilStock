@@ -8,9 +8,11 @@ using Microsoft.AspNetCore.Mvc;
 namespace EvilBrains.EvilStock.Api.Controllers;
 
 [ApiController]
-[Route("api/source-keys")]
+[Route(Path)]
 public class SourceKeysController : ControllerBase
 {
+    public const string Path = "api/source-keys";
+
     /// <summary>
     /// Whether each source has a key, never the key itself.
     /// </summary>

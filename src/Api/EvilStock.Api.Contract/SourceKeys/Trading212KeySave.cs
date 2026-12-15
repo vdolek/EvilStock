@@ -12,4 +12,12 @@ public sealed record Trading212KeySave
     [Required]
     [StringLength(SourceKeyFormat.MaxLength)]
     public required string ApiSecret { get; init; }
+
+    /// <summary>
+    /// The name alone; the key stays out of a log.
+    /// </summary>
+    public override string ToString()
+    {
+        return nameof(Trading212KeySave);
+    }
 }
