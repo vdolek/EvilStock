@@ -39,6 +39,13 @@ export const icons = {
     'M8 3v4',
     'M4 11h16',
   ],
+  'calendar-check': [
+    'M11.5 21h-5.5a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v6',
+    'M16 3v4',
+    'M8 3v4',
+    'M4 11h16',
+    'M15 19l2 2l4 -4',
+  ],
   'calendar-exclamation': [
     'M15 21h-9a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v5',
     'M16 3v4',
@@ -67,6 +74,8 @@ export const icons = {
   'chevron-left': ['M15 6l-6 6l6 6'],
   'chevron-right': ['M9 6l6 6l-6 6'],
   'chevron-up': ['M6 15l6 -6l6 6'],
+  'chevrons-left': ['M11 7l-5 5l5 5', 'M17 7l-5 5l5 5'],
+  'chevrons-right': ['M7 7l5 5l-5 5', 'M13 7l5 5l-5 5'],
   'circle-check': ['M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0', 'M9 12l2 2l4 -4'],
   'circle-plus': ['M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0', 'M9 12h6', 'M12 9v6'],
   clock: ['M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0', 'M12 7v5l3 3'],

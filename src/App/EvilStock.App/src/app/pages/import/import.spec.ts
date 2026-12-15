@@ -5,7 +5,7 @@ import { provideRouter } from '@angular/router';
 import { render, screen, within } from '@testing-library/angular';
 import { userEvent } from '@testing-library/user-event';
 import type { SourceStatusItem } from '../../api/generated/model';
-import { pragueDay } from '../overview/period';
+import { pragueDay } from '../../ui/calendar/day';
 import { respond, run, trading212Run } from './fixtures';
 import { Import } from './import';
 

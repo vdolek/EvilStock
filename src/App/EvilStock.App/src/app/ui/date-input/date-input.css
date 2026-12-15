@@ -22,21 +22,50 @@ input[type='text'] {
   font-size: var(--font-size-label);
 }
 
-.end {
-  position: relative;
-  display: flex;
+/* The field looks focused while its calendar is open. */
+:host(.open) app-input-frame {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 var(--ring-width) var(--color-accent-ring);
 }
 
-.picker {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  width: 1px;
-  height: 1px;
+[aria-expanded='true'] {
+  background: var(--color-accent-ring);
+  color: var(--color-accent-text);
+}
+
+/* The top layer, by default a centred box, holds the panel at the position computed under the field. */
+.layer {
+  inset: auto;
+  top: var(--calendar-y, 0);
+  left: var(--calendar-x, 0);
+  margin: 0;
   padding: 0;
+  overflow: visible;
   border: 0;
-  opacity: 0;
-  pointer-events: none;
+  background: none;
+  color: inherit;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: var(--border-width) solid var(--color-border-dashed);
+  border-radius: var(--radius-card);
+  background: var(--color-surface-raised);
+  box-shadow: var(--shadow-card);
+  max-height: var(--calendar-available-height, none);
+  overflow-y: auto;
+}
+
+.panel:focus-visible {
+  outline: none;
+}
+
+.grip,
+header {
+  display: none;
 }
 
 :host(.field) app-input-frame {
@@ -47,4 +76,66 @@ input[type='text'] {
 :host(.field) input[type='text'] {
   width: 100%;
   font-size: var(--font-size-body);
+}
+
+@media (max-width: 40rem) {
+  .layer {
+    inset: 0;
+    width: auto;
+    height: auto;
+    max-width: none;
+    max-height: none;
+    background: var(--color-backdrop);
+  }
+
+  .layer:popover-open {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+  }
+
+  .panel {
+    align-items: center;
+    max-height: var(--sheet-height);
+    padding: var(--space-2) max(var(--space-4), env(safe-area-inset-right))
+      max(var(--space-4), env(safe-area-inset-bottom)) max(var(--space-4), env(safe-area-inset-left));
+    overflow-y: auto;
+    border-color: var(--color-border);
+    border-bottom: 0;
+    border-radius: var(--radius-card) var(--radius-card) 0 0;
+    background: var(--color-surface);
+  }
+
+  .grip {
+    display: block;
+    width: var(--space-8);
+    height: var(--space-1);
+    border-radius: var(--radius-pill);
+    background: var(--color-border-strong);
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    align-self: stretch;
+    min-height: var(--control-height-small);
+  }
+
+  h2 {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+    font-size: var(--font-size-card-title);
+  }
+
+  h2 app-icon {
+    color: var(--color-accent-text);
+  }
+
+  app-calendar {
+    width: 100%;
+  }
 }

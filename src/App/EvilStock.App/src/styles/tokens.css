@@ -38,6 +38,9 @@
   --color-segment-selected: #2a2f4a;
   --color-focus: #a99bff;
   --color-mark: rgb(106 85 245 / 42%);
+  --color-weekday: #6e7890;
+  --color-weekend: #5f6a7d;
+  --color-day-disabled: #4a5468;
 
   --color-gain: #2fd08a;
   --color-gain-background: #0f2a20;
@@ -79,6 +82,7 @@
   --line-height-tight: 1.2;
   --letter-spacing-tight: -0.02em;
   --letter-spacing-caps: 0.06em;
+  --letter-spacing-weekday: 0.04em;
 
   --space-1: 0.25rem;
   --space-2: 0.5rem;
@@ -159,6 +163,11 @@
   --grid-size: 3rem;
   --input-min-width: 16rem;
   --dialog-width: 32rem;
+  --calendar-arrow-size: 2rem;
+  --calendar-cell-width: 2.5rem;
+  --calendar-day-size: 2.25rem;
+  --calendar-cell-width-mobile: 3.125rem;
+  --calendar-day-size-mobile: 2.75rem;
 
   --shadow-card: 0 24px 60px rgb(0 0 0 / 45%);
 }

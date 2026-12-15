@@ -15,7 +15,7 @@ import type {
 import { LineChart } from '../../ui/line-chart/line-chart';
 import type { DayRange } from '../../ui/line-chart/range';
 import { Overview } from './overview';
-import { pragueDay } from './period';
+import { pragueDay } from '../../ui/calendar/day';
 import { ValueCard } from './value-card';
 
 /** Stands in for the chart, which needs a canvas. */

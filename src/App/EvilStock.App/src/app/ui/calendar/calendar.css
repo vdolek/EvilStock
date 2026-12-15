@@ -1,0 +1,156 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: min-content;
+  --cell-width: var(--calendar-cell-width);
+  --day-size: var(--calendar-day-size);
+  --day-font-size: var(--font-size-label);
+  --calendar-accent: var(--color-accent);
+  --calendar-on-accent: var(--color-on-accent);
+}
+
+header {
+  display: flex;
+  align-items: center;
+  min-height: var(--calendar-arrow-size);
+}
+
+.arrows {
+  display: flex;
+  flex: none;
+}
+
+.arrows [appButton] {
+  width: var(--calendar-arrow-size);
+  min-height: var(--calendar-arrow-size);
+  border-radius: var(--radius-small);
+}
+
+.heading {
+  flex: 1;
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-semibold);
+  text-align: center;
+  white-space: nowrap;
+}
+
+.year {
+  font-family: var(--font-family-numeric);
+}
+
+calendar-date {
+  display: block;
+}
+
+calendar-date::part(header) {
+  display: none;
+}
+
+/* cally's own accent, which its focus and selection fall back to. */
+calendar-month {
+  --color-accent: var(--calendar-accent);
+  --color-text-on-accent: var(--calendar-on-accent);
+}
+
+/* The heading above stands for the month's own. */
+calendar-month::part(heading) {
+  display: none;
+}
+
+calendar-month::part(table) {
+  border-collapse: separate;
+  border-spacing: 0 calc(2 * var(--border-width));
+}
+
+calendar-month::part(th) {
+  inline-size: var(--cell-width);
+  block-size: auto;
+  padding-block: var(--space-1) 0;
+  font-size: var(--font-size-tiny);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--letter-spacing-weekday);
+  color: var(--color-weekday);
+}
+
+/* The short names of cally's Czech locale start in lower case; capitalize misses them after the hidden long name. */
+calendar-month::part(th)::first-letter {
+  text-transform: uppercase;
+}
+
+calendar-month::part(th day-6),
+calendar-month::part(th day-7) {
+  color: var(--color-weekend);
+}
+
+calendar-month::part(td) {
+  inline-size: var(--cell-width);
+  text-align: center;
+}
+
+calendar-month::part(button) {
+  inline-size: var(--day-size);
+  block-size: var(--day-size);
+  border-radius: var(--radius-control);
+  color: var(--color-text-secondary);
+  font-family: var(--font-family-numeric);
+  font-size: var(--day-font-size);
+  outline: none;
+}
+
+calendar-month::part(button):hover:enabled {
+  background: var(--color-surface-muted);
+}
+
+calendar-month::part(button):focus-visible {
+  outline: var(--focus-width) solid var(--color-focus);
+  outline-offset: var(--focus-width);
+  background: transparent;
+  color: var(--color-text-secondary);
+}
+
+calendar-month::part(today) {
+  box-shadow: inset 0 0 0 var(--mark-spread) var(--color-accent-text);
+}
+
+calendar-month::part(selected),
+calendar-month::part(selected):hover,
+calendar-month::part(selected):focus-visible {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-weight: var(--font-weight-semibold);
+  box-shadow: none;
+}
+
+calendar-month::part(button):disabled {
+  background: transparent;
+  color: var(--color-day-disabled);
+  opacity: 1;
+}
+
+footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-top: var(--space-2);
+  border-top: var(--border-width) solid var(--color-border);
+}
+
+footer [appButton] {
+  margin-left: calc(-1 * var(--space-2));
+}
+
+.chosen {
+  font-family: var(--font-family-numeric);
+  font-size: var(--font-size-caption);
+  color: var(--color-text-secondary);
+}
+
+@media (max-width: 40rem) {
+  :host {
+    --cell-width: var(--calendar-cell-width-mobile);
+    --day-size: var(--calendar-day-size-mobile);
+    --day-font-size: var(--font-size-control);
+  }
+}

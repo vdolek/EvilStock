@@ -1,0 +1,83 @@
+<header>
+  <span class="arrows">
+    <button
+      appButton
+      type="button"
+      variant="ghost"
+      icon="chevrons-left"
+      [iconOnly]="true"
+      [small]="true"
+      aria-label="O rok zpět"
+      [disabled]="!canMove(-12)"
+      (click)="move(-12)"
+    ></button>
+    <button
+      appButton
+      type="button"
+      variant="ghost"
+      icon="chevron-left"
+      [iconOnly]="true"
+      [small]="true"
+      aria-label="Předchozí měsíc"
+      [disabled]="!canMove(-1)"
+      (click)="move(-1)"
+    ></button>
+  </span>
+  <span class="heading" aria-hidden="true"
+    >{{ month() }} <span class="year">{{ year() }}</span></span
+  >
+  <span class="arrows">
+    <button
+      appButton
+      type="button"
+      variant="ghost"
+      icon="chevron-right"
+      [iconOnly]="true"
+      [small]="true"
+      aria-label="Další měsíc"
+      [disabled]="!canMove(1)"
+      (click)="move(1)"
+    ></button>
+    <button
+      appButton
+      type="button"
+      variant="ghost"
+      icon="chevrons-right"
+      [iconOnly]="true"
+      [small]="true"
+      aria-label="O rok dál"
+      [disabled]="!canMove(12)"
+      (click)="move(12)"
+    ></button>
+  </span>
+</header>
+<calendar-date
+  locale="cs-CZ"
+  first-day-of-week="1"
+  format-weekday="short"
+  [value]="day()"
+  [min]="from() ?? ''"
+  [max]="to() ?? ''"
+  [today]="today"
+  [focusedDate]="focused()"
+  (focusday)="focusDay($event)"
+  (change)="choose($event)"
+>
+  <calendar-month></calendar-month>
+</calendar-date>
+<footer>
+  <button
+    appButton
+    type="button"
+    variant="ghost"
+    icon="calendar-check"
+    [small]="true"
+    [disabled]="!todayAllowed()"
+    (click)="valueChange.emit(today)"
+  >
+    Dnes
+  </button>
+  @if (day(); as value) {
+    <span class="chosen">{{ formatDay(value) }}</span>
+  }
+</footer>
