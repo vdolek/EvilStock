@@ -1,0 +1,57 @@
+<app-sort-select [options]="sortOptions()" [(sort)]="sort" />
+<table appDataList [attr.aria-label]="label()" [(sort)]="sort">
+  <thead>
+    <tr>
+      <th scope="col">
+        <button appSortHeader="name" first="ascending">{{ nameHeading() }}</button>
+      </th>
+      <th scope="col" class="end"><button appSortHeader="value">Hodnota</button></th>
+      <th scope="col" class="share">Podíl</th>
+      <th scope="col" class="end"><button appSortHeader="invested">Investováno</button></th>
+      <th scope="col" class="end"><button appSortHeader="profit">Zisk celkem</button></th>
+      <th scope="col" class="end">
+        <button appSortHeader="return">Výnos {{ periodName() }}</button>
+      </th>
+      <th scope="col" class="end">
+        <button appSortHeader="dataAsOf" first="ascending">Data k</button>
+      </th>
+    </tr>
+  </thead>
+  <tbody>
+    @for (holding of rows(); track holding.id) {
+      <tr>
+        <th scope="row" class="name">
+          {{ holding.name }}
+          @if (holding.where; as where) {
+            <span class="where">{{ where }}</span>
+          }
+        </th>
+        <td class="end numeric value">
+          <span appPrivate>{{ formatMoney(holding.value) }}</span>
+        </td>
+        <td class="end numeric share" data-label="Podíl">
+          <app-share [value]="share(holding)" />
+        </td>
+        <td class="end numeric invested" data-label="Investováno">
+          <span appPrivate>{{ formatMoney(holding.invested) }}</span>
+        </td>
+        <td class="end profit">
+          <app-trend appPrivate [value]="holding.profit" [text]="formatSignedMoney(holding.profit)" />
+        </td>
+        <td class="end return" [attr.data-label]="'Výnos ' + periodName()">
+          <app-trend [value]="holding.timeWeightedReturn" [text]="formatPercent(holding.timeWeightedReturn)" />
+        </td>
+        <td class="end numeric as-of" [class.stale-day]="isStale(holding)">
+          @if (holding.dataAsOf; as dataAsOf) {
+            @if (isStale(holding)) {
+              <app-icon name="clock" />
+            }
+            {{ formatDay(dataAsOf) }}
+          } @else {
+            –
+          }
+        </td>
+      </tr>
+    }
+  </tbody>
+</table>

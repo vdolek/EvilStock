@@ -69,76 +69,12 @@
   padding-left: var(--space-5);
 }
 
-.name {
-  display: flex;
-  flex-direction: column;
-}
-
-.where {
-  font-size: var(--font-size-caption);
-  color: var(--color-text-muted);
-}
-
-.as-of {
-  color: var(--color-text-muted);
-  white-space: nowrap;
-}
-
-.as-of.stale-day {
-  color: var(--color-warning);
-}
-
-.as-of app-icon {
-  display: inline-flex;
-  vertical-align: middle;
-  --icon-size: var(--icon-size-small);
-}
-
 @media (max-width: 40rem) {
   .summary {
     grid-template-columns: minmax(0, 1fr);
   }
+}
 
-  .portfolios tr {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-
-  .name {
-    grid-column: 1;
-    grid-row: 1;
-  }
-
-  .value {
-    grid-column: 2;
-    grid-row: 1;
-    font-weight: var(--font-weight-semibold);
-  }
-
-  .as-of {
-    grid-column: 1;
-    grid-row: 2;
-    text-align: left;
-  }
-
-  .profit {
-    grid-column: 2;
-    grid-row: 2;
-  }
-
-  .invested {
-    grid-column: 1;
-    grid-row: 3;
-    text-align: left;
-  }
-
-  .return {
-    grid-column: 2;
-    grid-row: 3;
-  }
-
-  .invested,
-  .return {
-    font-size: var(--font-size-caption);
-  }
+.count {
+  color: var(--color-text-muted);
 }

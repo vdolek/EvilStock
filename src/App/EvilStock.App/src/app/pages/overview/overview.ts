@@ -7,15 +7,12 @@ import {
   getInvestmentHistoryResource,
   getPriceDownloadStateResource,
 } from '../../api/generated';
-import type { InvestmentHistoryItem, InvestmentPortfolioItem, InvestmentTagItem } from '../../api/generated/model';
+import type { InvestmentHistoryItem } from '../../api/generated/model';
 import { Platform } from '../../api/generated/model';
 import { Alert } from '../../ui/alert/alert';
 import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
-import { DataList } from '../../ui/data-list/data-list';
-import { Sort, SortValue, sortRows } from '../../ui/data-list/sort';
-import { SortHeader } from '../../ui/data-list/sort-header';
-import { SortOption, SortSelect } from '../../ui/data-list/sort-select';
+import { Sort } from '../../ui/data-list/sort';
 import { EmptyState } from '../../ui/empty-state/empty-state';
 import {
   formatAnnualPercent,
@@ -31,16 +28,16 @@ import {
 import { Icon } from '../../ui/icon/icon';
 import { PageHeader } from '../../ui/page-header/page-header';
 import { StatTile } from '../../ui/stat-tile/stat-tile';
-import { Trend } from '../../ui/trend/trend';
+import { Switch } from '../../ui/switch/switch';
 import { BusyOverlay } from '../../ui/busy-overlay/busy-overlay';
-import { Private } from '../../ui/private/private';
 import { Spinner } from '../../ui/spinner/spinner';
 import { followPendingDownload } from '../import/pending-download';
 import { ConfirmedTransfers } from './confirmed-transfers';
 import type { Mode } from './filter';
 import { OverviewFilter } from './overview-filter';
-import { Period, daysBetween, pragueDay } from './period';
-import { Selection, untaggedName } from './selection';
+import { Period, pragueDay } from './period';
+import { Holding, HoldingsTable, isStaleDay } from './holdings-table';
+import { Selection, untaggedId, untaggedName } from './selection';
 import { platformNames } from './selection-tree';
 import { UnpairedTransfers } from './unpaired-transfers';
 import { ValueCard } from './value-card';
@@ -54,25 +51,10 @@ const periodNames: Record<Period, string> = {
   custom: 'za období',
 };
 
+/** A portfolio worth nothing in whole crowns. */
+const isEmpty = (holding: Holding) => Math.round(holding.value) === 0;
+
 const defaultSort: Sort = { column: 'value', direction: 'descending' };
-
-const portfolioSortValues: Record<string, (portfolio: InvestmentPortfolioItem) => SortValue> = {
-  name: (portfolio) => portfolio.name,
-  value: (portfolio) => portfolio.value,
-  invested: (portfolio) => portfolio.invested,
-  profit: (portfolio) => portfolio.profit,
-  return: (portfolio) => portfolio.timeWeightedReturn,
-  dataAsOf: (portfolio) => portfolio.dataAsOf,
-};
-
-const tagSortValues: Record<string, (tag: InvestmentTagItem) => SortValue> = {
-  name: (tag) => tag.name ?? untaggedName,
-  value: (tag) => tag.value,
-  invested: (tag) => tag.invested,
-  profit: (tag) => tag.profit,
-  return: (tag) => tag.timeWeightedReturn,
-  dataAsOf: (tag) => tag.dataAsOf,
-};
 
 interface StaleAccount {
   text: string;
@@ -87,9 +69,6 @@ const sourceLinks: Record<Platform, string> = {
   [Platform.Ibi]: '/import/employee-shares',
 };
 
-/** An account's data older than this many days before the end day is stale. */
-const staleDays = 7;
-
 @Component({
   selector: 'app-overview',
   imports: [
@@ -98,18 +77,15 @@ const staleDays = 7;
     Button,
     Card,
     ConfirmedTransfers,
-    DataList,
     EmptyState,
+    HoldingsTable,
     Icon,
     OverviewFilter,
     PageHeader,
-    Private,
     RouterLink,
-    SortHeader,
-    SortSelect,
     Spinner,
     StatTile,
-    Trend,
+    Switch,
     UnpairedTransfers,
     ValueCard,
   ],
@@ -146,24 +122,33 @@ export class Overview {
   });
   /** Sorted by value after each change of the mode. */
   protected readonly sort = linkedSignal({ source: this.mode, computation: () => defaultSort });
-  protected readonly tagRows = computed(() => {
-    const tags = this.data()?.tags ?? [];
-    const sort = this.sort();
-    return sortRows(tags, sort.direction, tagSortValues[sort.column] ?? tagSortValues['value']);
+  protected readonly tagHoldings = computed(() =>
+    (this.data()?.tags ?? []).map((tag): Holding => ({
+      ...tag,
+      id: tag.tagId ?? untaggedId,
+      name: tag.name ?? untaggedName,
+    })),
+  );
+  protected readonly hideEmpty = signal(true);
+  private readonly allPortfolios = computed(() =>
+    (this.data()?.portfolios ?? []).map((portfolio): Holding => ({
+      ...portfolio,
+      id: portfolio.portfolioId,
+      where: `${platformNames[portfolio.platform]} · ${portfolio.account}`,
+    })),
+  );
+  protected readonly emptyCount = computed(() => this.allPortfolios().filter(isEmpty).length);
+  protected readonly portfolioHoldings = computed(() =>
+    this.hideEmpty() ? this.allPortfolios().filter((holding) => !isEmpty(holding)) : this.allPortfolios(),
+  );
+  protected readonly portfolioCount = computed(() => {
+    const all = this.allPortfolios().length;
+    const selected = plural(all, 'vybraného portfolia', 'vybraných portfolií', 'vybraných portfolií');
+    const shown = this.portfolioHoldings().length;
+    return shown === all
+      ? `${formatCount(all)} ${plural(all, 'vybrané portfolio', 'vybraná portfolia', 'vybraných portfolií')}`
+      : `${formatCount(shown)} z ${formatCount(all)} ${selected}`;
   });
-  protected readonly portfolioRows = computed(() => {
-    const portfolios = this.data()?.portfolios ?? [];
-    const sort = this.sort();
-    return sortRows(portfolios, sort.direction, portfolioSortValues[sort.column] ?? portfolioSortValues['value']);
-  });
-  protected readonly sortOptions = computed<SortOption[]>(() => [
-    { column: 'value', label: 'Hodnota', first: 'descending' },
-    { column: 'invested', label: 'Investováno', first: 'descending' },
-    { column: 'profit', label: 'Zisk celkem', first: 'descending' },
-    { column: 'return', label: `Výnos ${this.periodName()}`, first: 'descending' },
-    { column: 'dataAsOf', label: 'Data k', first: 'ascending' },
-    { column: 'name', label: this.mode() === 'tags' ? 'Štítek' : 'Portfolio', first: 'ascending' },
-  ]);
   protected readonly lastDay = computed(() => this.data()?.days.at(-1));
   protected readonly downloading = signal(false);
   private readonly priceState = getPriceDownloadStateResource();
@@ -227,19 +212,11 @@ export class Overview {
       : `Ceny z ${formatDateTime(pricesAsOf)}`;
   }
 
-  protected isStale(row: { dataAsOf?: string | null }): boolean {
-    return !!row.dataAsOf && daysBetween(row.dataAsOf, this.selection.to()) > staleDays;
-  }
-
-  protected tagName(tag: InvestmentTagItem): string {
-    return tag.name ?? untaggedName;
-  }
-
   /** One warning per account whose data is stale, with the way to its source. */
   protected staleAccounts(history: InvestmentHistoryItem): StaleAccount[] {
     const accounts = new Map<string, StaleAccount>();
     for (const portfolio of history.portfolios) {
-      if (portfolio.dataAsOf && this.isStale(portfolio))
+      if (portfolio.dataAsOf && isStaleDay(portfolio.dataAsOf, this.selection.to()))
         accounts.set(`${portfolio.platform}:${portfolio.account}`, {
           text: `${platformNames[portfolio.platform]} · ${portfolio.account} má data jen k ${formatDay(portfolio.dataAsOf)}.`,
           link: sourceLinks[portfolio.platform],

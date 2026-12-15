@@ -180,114 +180,42 @@
             </section>
           </div>
 
-          <app-card
-            [heading]="mode() === 'tags' ? 'Štítky' : 'Portfolia'"
-            [subtitle]="
-              mode() === 'tags' ? 'Portfolio s více štítky je v každém z nich, součet je v dlaždicích' : undefined
-            "
-            [flush]="true"
-          >
-            <app-sort-select [options]="sortOptions()" [(sort)]="sort" />
-            @if (mode() === 'tags') {
-              <table appDataList class="portfolios" aria-label="Štítky" [(sort)]="sort">
-                <thead>
-                  <tr>
-                    <th scope="col"><button appSortHeader="name" first="ascending">Štítek</button></th>
-                    <th scope="col" class="end"><button appSortHeader="value">Hodnota</button></th>
-                    <th scope="col" class="end"><button appSortHeader="invested">Investováno</button></th>
-                    <th scope="col" class="end"><button appSortHeader="profit">Zisk celkem</button></th>
-                    <th scope="col" class="end">
-                      <button appSortHeader="return">Výnos {{ periodName() }}</button>
-                    </th>
-                    <th scope="col" class="end">
-                      <button appSortHeader="dataAsOf" first="ascending">Data k</button>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (tag of tagRows(); track tag.tagId) {
-                    <tr>
-                      <th scope="row" class="name">{{ tagName(tag) }}</th>
-                      <td class="end numeric value">
-                        <span appPrivate>{{ formatMoney(tag.value) }}</span>
-                      </td>
-                      <td class="end numeric invested" data-label="Investováno">
-                        <span appPrivate>{{ formatMoney(tag.invested) }}</span>
-                      </td>
-                      <td class="end profit">
-                        <app-trend appPrivate [value]="tag.profit" [text]="formatSignedMoney(tag.profit)" />
-                      </td>
-                      <td class="end return" [attr.data-label]="'Výnos ' + periodName()">
-                        <app-trend [value]="tag.timeWeightedReturn" [text]="formatPercent(tag.timeWeightedReturn)" />
-                      </td>
-                      <td class="end numeric as-of" [class.stale-day]="isStale(tag)">
-                        @if (tag.dataAsOf; as dataAsOf) {
-                          @if (isStale(tag)) {
-                            <app-icon name="clock" />
-                          }
-                          {{ formatDay(dataAsOf) }}
-                        } @else {
-                          –
-                        }
-                      </td>
-                    </tr>
-                  }
-                </tbody>
-              </table>
-            } @else {
-              <table appDataList class="portfolios" aria-label="Portfolia" [(sort)]="sort">
-                <thead>
-                  <tr>
-                    <th scope="col"><button appSortHeader="name" first="ascending">Portfolio</button></th>
-                    <th scope="col" class="end"><button appSortHeader="value">Hodnota</button></th>
-                    <th scope="col" class="end"><button appSortHeader="invested">Investováno</button></th>
-                    <th scope="col" class="end"><button appSortHeader="profit">Zisk celkem</button></th>
-                    <th scope="col" class="end">
-                      <button appSortHeader="return">Výnos {{ periodName() }}</button>
-                    </th>
-                    <th scope="col" class="end">
-                      <button appSortHeader="dataAsOf" first="ascending">Data k</button>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (portfolio of portfolioRows(); track portfolio.portfolioId) {
-                    <tr>
-                      <th scope="row" class="name">
-                        {{ portfolio.name }}
-                        <span class="where">{{ platformName(portfolio.platform) }} · {{ portfolio.account }}</span>
-                      </th>
-                      <td class="end numeric value">
-                        <span appPrivate>{{ formatMoney(portfolio.value) }}</span>
-                      </td>
-                      <td class="end numeric invested" data-label="Investováno">
-                        <span appPrivate>{{ formatMoney(portfolio.invested) }}</span>
-                      </td>
-                      <td class="end profit">
-                        <app-trend appPrivate [value]="portfolio.profit" [text]="formatSignedMoney(portfolio.profit)" />
-                      </td>
-                      <td class="end return" [attr.data-label]="'Výnos ' + periodName()">
-                        <app-trend
-                          [value]="portfolio.timeWeightedReturn"
-                          [text]="formatPercent(portfolio.timeWeightedReturn)"
-                        />
-                      </td>
-                      <td class="end numeric as-of" [class.stale-day]="isStale(portfolio)">
-                        @if (portfolio.dataAsOf; as dataAsOf) {
-                          @if (isStale(portfolio)) {
-                            <app-icon name="clock" />
-                          }
-                          {{ formatDay(dataAsOf) }}
-                        } @else {
-                          –
-                        }
-                      </td>
-                    </tr>
-                  }
-                </tbody>
-              </table>
-            }
-          </app-card>
+          @if (mode() === 'tags') {
+            <app-card
+              heading="Štítky"
+              icon="tags"
+              subtitle="Portfolio s více štítky je v každém z nich, součet je v dlaždicích"
+              [flush]="true"
+            >
+              <a cardActions appButton variant="ghost" icon="pencil" [small]="true" routerLink="/settings/tags">
+                Upravit štítky
+              </a>
+              <app-holdings-table
+                label="Štítky"
+                nameHeading="Štítek"
+                [holdings]="tagHoldings()"
+                [periodName]="periodName()"
+                [total]="lastDay()?.value ?? 0"
+                [to]="selection.to()"
+                [(sort)]="sort"
+              />
+            </app-card>
+          } @else {
+            <app-card heading="Portfolia" icon="folders" [subtitle]="portfolioCount()" [flush]="true">
+              <app-switch cardActions [(checked)]="hideEmpty">
+                Skrýt prázdná <span class="count">({{ emptyCount() }})</span>
+              </app-switch>
+              <app-holdings-table
+                label="Portfolia"
+                nameHeading="Portfolio"
+                [holdings]="portfolioHoldings()"
+                [periodName]="periodName()"
+                [total]="lastDay()?.value ?? 0"
+                [to]="selection.to()"
+                [(sort)]="sort"
+              />
+            </app-card>
+          }
         </app-busy-overlay>
       } @else {
         <app-card><app-spinner text="Počítám přehled…" [block]="true" /></app-card>

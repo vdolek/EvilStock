@@ -1,0 +1,31 @@
+:host {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  white-space: nowrap;
+  color: var(--color-text-muted);
+}
+
+.bar {
+  flex: none;
+  width: var(--share-bar-width);
+  height: var(--share-bar-height);
+  border-radius: var(--radius-pill);
+  background: var(--color-border);
+  overflow: hidden;
+}
+
+.fill {
+  display: block;
+  width: calc(var(--share) * 100%);
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color-accent);
+}
+
+@media (max-width: 40rem) {
+  .bar {
+    display: none;
+  }
+}
