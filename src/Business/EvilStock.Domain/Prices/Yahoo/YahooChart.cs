@@ -54,7 +54,7 @@ public static class YahooChart
                 .Where(split => split.Day > day)
                 .Aggregate(1m, static (product, split) => product * split.Ratio);
 
-            // A close below one keeps six places past its leading zeros, so a coin worth millionths keeps its digits.
+            // A close below one keeps six places past its leading zeros.
             var unrounded = close * ratio / divisor;
             var places = 6;
 
