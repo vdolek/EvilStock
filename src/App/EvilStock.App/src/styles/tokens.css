@@ -70,6 +70,7 @@
   --font-size-brand-large: 1.625rem;
   --font-size-title-mobile: 1.375rem;
   --font-size-title: 1.75rem;
+  --font-size-hero: 2.375rem;
   --font-weight-medium: 500;
   --font-weight-semibold: 600;
   --font-weight-bold: 700;
@@ -136,6 +137,9 @@
   --segment-height: 1.75rem;
   --chip-height: 2rem;
   --popover-width: 25rem;
+  --tooltip-width: 19rem;
+  --warning-min-width: 20rem;
+  --help-size: 1.25rem;
   --popover-height: 32rem;
   --grid-size: 3rem;
   --input-min-width: 16rem;

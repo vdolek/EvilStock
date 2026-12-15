@@ -19,7 +19,6 @@ import { SortOption, SortSelect } from '../../ui/data-list/sort-select';
 import { EmptyState } from '../../ui/empty-state/empty-state';
 import {
   formatAnnualPercent,
-  formatCompact,
   formatCount,
   formatDateTime,
   formatDay,
@@ -30,7 +29,6 @@ import {
   plural,
 } from '../../ui/format';
 import { Icon } from '../../ui/icon/icon';
-import { ChartSeries, ChartTooltipRow, LineChart } from '../../ui/line-chart/line-chart';
 import { PageHeader } from '../../ui/page-header/page-header';
 import { StatTile } from '../../ui/stat-tile/stat-tile';
 import { Trend } from '../../ui/trend/trend';
@@ -45,6 +43,7 @@ import { Period, daysBetween, pragueDay } from './period';
 import { Selection, untaggedName } from './selection';
 import { platformNames } from './selection-tree';
 import { UnpairedTransfers } from './unpaired-transfers';
+import { ValueCard } from './value-card';
 
 const periodNames: Record<Period, string> = {
   start: 'od začátku',
@@ -75,6 +74,19 @@ const tagSortValues: Record<string, (tag: InvestmentTagItem) => SortValue> = {
   dataAsOf: (tag) => tag.dataAsOf,
 };
 
+interface StaleAccount {
+  text: string;
+  link: string;
+}
+
+const sourceLinks: Record<Platform, string> = {
+  [Platform.Portu]: '/import/portu',
+  [Platform.Trading212]: '/import/trading-212',
+  [Platform.Revolut]: '/import/revolut',
+  [Platform.Trezor]: '/import/trezor',
+  [Platform.Ibi]: '/import/employee-shares',
+};
+
 /** An account's data older than this many days before the end day is stale. */
 const staleDays = 7;
 
@@ -89,7 +101,6 @@ const staleDays = 7;
     DataList,
     EmptyState,
     Icon,
-    LineChart,
     OverviewFilter,
     PageHeader,
     Private,
@@ -100,6 +111,7 @@ const staleDays = 7;
     StatTile,
     Trend,
     UnpairedTransfers,
+    ValueCard,
   ],
   templateUrl: './overview.html',
   styleUrl: './overview.css',
@@ -153,26 +165,6 @@ export class Overview {
     { column: 'name', label: this.mode() === 'tags' ? 'Štítek' : 'Portfolio', first: 'ascending' },
   ]);
   protected readonly lastDay = computed(() => this.data()?.days.at(-1));
-  protected readonly chartDays = computed(() => this.data()?.days.map((day) => day.day) ?? []);
-  protected readonly chartSeries = computed<ChartSeries[]>(() => {
-    const days = this.data()?.days ?? [];
-    return [
-      { name: 'Hodnota', kind: 'area', values: days.map((day) => day.value) },
-      { name: 'Investováno', kind: 'step', values: days.map((day) => day.invested) },
-    ];
-  });
-  protected readonly chartTooltip = computed(() => {
-    const days = this.data()?.days ?? [];
-    return (index: number): ChartTooltipRow[] => {
-      const day = days.at(index);
-      if (!day) return [];
-      return [
-        { label: 'Hodnota', text: formatMoney(day.value) },
-        { label: 'Investováno', text: formatMoney(day.invested) },
-        { label: 'Zisk', text: formatSignedMoney(day.profit), trend: day.profit },
-      ];
-    };
-  });
   protected readonly downloading = signal(false);
   private readonly priceState = getPriceDownloadStateResource();
   /** A download of newly imported data; the history reloads once it ends. */
@@ -192,7 +184,6 @@ export class Overview {
   protected readonly formatSignedMoney = formatSignedMoney;
   protected readonly formatPercent = formatPercent;
   protected readonly formatDay = formatDay;
-  protected readonly formatCompact = formatCompact;
   protected readonly platformName = (platform: Platform) => platformNames[platform];
 
   constructor() {
@@ -244,15 +235,15 @@ export class Overview {
     return tag.name ?? untaggedName;
   }
 
-  /** One line per account whose data is stale. */
-  protected staleAccounts(history: InvestmentHistoryItem): string[] {
-    const accounts = new Map<string, string>();
+  /** One warning per account whose data is stale, with the way to its source. */
+  protected staleAccounts(history: InvestmentHistoryItem): StaleAccount[] {
+    const accounts = new Map<string, StaleAccount>();
     for (const portfolio of history.portfolios) {
       if (portfolio.dataAsOf && this.isStale(portfolio))
-        accounts.set(
-          `${portfolio.platform}:${portfolio.account}`,
-          `${platformNames[portfolio.platform]} · ${portfolio.account} má data jen k ${formatDay(portfolio.dataAsOf)}.`,
-        );
+        accounts.set(`${portfolio.platform}:${portfolio.account}`, {
+          text: `${platformNames[portfolio.platform]} · ${portfolio.account} má data jen k ${formatDay(portfolio.dataAsOf)}.`,
+          link: sourceLinks[portfolio.platform],
+        });
     }
     return [...accounts.values()];
   }

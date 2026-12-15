@@ -17,6 +17,7 @@ import type {
 import { LineChart } from '../../ui/line-chart/line-chart';
 import { Overview } from './overview';
 import { pragueDay } from './period';
+import { ValueCard } from './value-card';
 
 /** Stands in for the chart, which needs a canvas. */
 @Component({ selector: 'app-line-chart', template: '' })
@@ -120,7 +121,7 @@ async function setup(accounts: AccountItem[] = [classic], tags: TagItem[] = [], 
   await render(Overview, {
     providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     configureTestBed: (testBed) => {
-      testBed.overrideComponent(Overview, { remove: { imports: [LineChart] }, add: { imports: [ChartStub] } });
+      testBed.overrideComponent(ValueCard, { remove: { imports: [LineChart] }, add: { imports: [ChartStub] } });
     },
   });
   http = TestBed.inject(HttpTestingController);
@@ -345,6 +346,23 @@ describe('Overview', () => {
     });
   });
 
+  it('explains a weighted return in a tooltip that shows on focus and closes on Esc', async () => {
+    await setup();
+    await respondHistory();
+    const help = await screen.findByRole('button', { name: 'Co je časově vážený výnos' });
+    const tooltip = document.getElementById(help.getAttribute('aria-describedby') ?? '');
+
+    help.focus();
+    await waitFor(() => {
+      expect(tooltip?.hidden).toBe(false);
+    });
+    await userEvent.setup().keyboard('{Escape}');
+
+    await waitFor(() => {
+      expect(tooltip?.hidden).toBe(true);
+    });
+  });
+
   it('keeps the last overview under a status while the next one loads', async () => {
     await setup();
     await respondHistory();
@@ -514,6 +532,7 @@ describe('Overview', () => {
     );
 
     expect(await screen.findAllByText('Portu · Klasický má data jen k 3. 1. 2000.')).toHaveLength(1);
+    expect(screen.getByRole('link', { name: 'Do Importu' }).getAttribute('href')).toBe('/import/portu');
   });
 
   it('lists the assets without a price on showing them', async () => {

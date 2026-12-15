@@ -1,18 +1,27 @@
 import { Component, input } from '@angular/core';
 import { Icon } from '../icon/icon';
 import { IconName } from '../icon/icons';
+import { Help } from '../help/help';
 import { Trend } from '../trend/trend';
 
 /**
  * A label, a large number and an optional second line; `compact` is the smaller tile inside a card. With `trend`
  * the number is a gain or a loss; `detailValue` ends the second line, as a gain or a loss with `detailTrend`. With
- * `amount` both numbers blur in the private mode.
+ * `amount` both numbers blur in the private mode. `help` explains the label.
  */
 @Component({
   selector: 'app-stat-tile',
-  imports: [Icon, Trend],
+  imports: [Help, Icon, Trend],
   template: `
-    <span class="label">{{ label() }}</span>
+    <span class="label">
+      @if (icon(); as icon) {
+        <app-icon [name]="icon" />
+      }
+      <span class="label-text">{{ label() }}</span>
+      @if (help(); as help) {
+        <app-help [heading]="label()" [text]="help" />
+      }
+    </span>
     @let trendValue = trend();
     @if (trendValue !== undefined) {
       <app-trend class="value" [class.private-value]="amount()" [value]="trendValue" [text]="value()" />
@@ -41,6 +50,9 @@ import { Trend } from '../trend/trend';
 })
 export class StatTile {
   readonly label = input.required<string>();
+  readonly icon = input<IconName>();
+  /** A short definition of the label, in a tooltip. */
+  readonly help = input<string>();
   readonly amount = input(false);
   readonly value = input.required<string>();
   /** The number the value shows, for its direction; leave out for a value that is no gain or loss. */

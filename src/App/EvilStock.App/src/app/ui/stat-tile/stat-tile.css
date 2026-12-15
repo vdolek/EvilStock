@@ -10,11 +10,23 @@
 }
 
 .label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  --icon-size: var(--icon-size-small);
   font-size: var(--font-size-caption);
   font-weight: var(--font-weight-medium);
   letter-spacing: var(--letter-spacing-caps);
   text-transform: uppercase;
   color: var(--color-text-muted);
+}
+
+.label-text {
+  flex: 1;
+}
+
+.label > app-icon {
+  color: var(--color-icon);
 }
 
 .value {
