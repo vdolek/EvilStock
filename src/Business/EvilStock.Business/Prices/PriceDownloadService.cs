@@ -231,19 +231,24 @@ internal sealed class PriceDownloadService(
             }
         }
 
+        var currencyIds = currencies.ConvertAll(static currency => currency.AssetId);
+        var storedRanges = await dbContext.Prices
+            .Where(price => currencyIds.Contains(price.AssetId))
+            .GroupBy(static price => price.AssetId)
+            .Select(static group => new StoredPriceRange(group.Key, group.Min(static price => price.Day), group.Max(static price => price.Day)))
+            .ToListAsync(token);
+        var stored = storedRanges.ToDictionary(static range => range.AssetId);
         var newRows = 0;
 
         foreach (var currency in currencies)
         {
             var code = currency.PriceSymbol ?? currency.Symbol;
-
-            // A rate after a year that failed waits: the next download continues from the last stored day.
-            var until = failedYears
-                .Where(year => year >= currency.From.Year)
-                .DefaultIfEmpty(int.MaxValue)
-                .Min();
+            var range = stored.GetValueOrDefault(currency.AssetId);
             var closes = rates
-                .Where(rate => string.Equals(rate.CurrencyCode, code, StringComparison.Ordinal) && rate.Day >= currency.From && rate.Day <= today && rate.Day.Year < until)
+                .Where(rate => string.Equals(rate.CurrencyCode, code, StringComparison.Ordinal)
+                    && rate.Day >= currency.From
+                    && rate.Day <= today
+                    && CnbRates.IsStored(rate.Day, failedYears, currency.From, range))
                 .Select(static rate => new DayClose(rate.Day, rate.Rate))
                 .ToList();
 
