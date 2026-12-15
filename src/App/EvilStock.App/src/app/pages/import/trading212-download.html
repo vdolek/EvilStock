@@ -19,7 +19,9 @@
               <app-icon name="clock" /><span class="numeric">{{ formatDateTime(run.finished) }}</span>
               <span>{{ newTransactions(run.newRows) }}</span>
             </p>
-            <app-badge [tone]="outcomeLabel(run).tone">{{ outcomeLabel(run).text }}</app-badge>
+            <app-badge [tone]="outcomeLabel(run).tone" [icon]="outcomeLabel(run).icon">{{
+              outcomeLabel(run).text
+            }}</app-badge>
           </div>
           @if (runNote(run); as note) {
             <p class="note" [class.problem]="run.outcome !== 'Succeeded'">
@@ -33,7 +35,7 @@
 
       <div class="next">
         @if (running()) {
-          <p class="run" role="status"><app-icon name="refresh" />Stahuji účet Trading 212…</p>
+          <app-spinner text="Stahuji účet Trading 212…" />
         } @else if (state.value().nextDownload; as next) {
           <p class="run">
             @if (due(next)) {
@@ -48,7 +50,7 @@
           class="download"
           type="button"
           variant="primary"
-          icon="download"
+          icon="cloud-download"
           [busy]="requesting() || running()"
           [disabled]="requesting() || running()"
           (click)="download()"
@@ -66,6 +68,6 @@
       </div>
     }
   } @else {
-    <p class="loading" role="status">Načítám stav Trading 212…</p>
+    <app-spinner text="Načítám stav Trading 212…" />
   }
 </app-card>

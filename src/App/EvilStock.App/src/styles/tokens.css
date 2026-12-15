@@ -110,6 +110,8 @@
   --empty-mark-size: 2.75rem;
   --card-mark-size: 2.25rem;
   --badge-height: 1.5rem;
+  --busy-line-height: 3px;
+  --busy-opacity: 0.38;
   --content-width: 97.5rem;
   --content-width-wide: 110rem;
   --panel-width: 15.5rem;

@@ -9,6 +9,7 @@ import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
 import { Icon } from '../../ui/icon/icon';
 import { formatCount, formatDateTime, formatTime, plural } from '../../ui/format';
+import { Spinner } from '../../ui/spinner/spinner';
 import { followPendingDownload } from './pending-download';
 import { outcomeLabel } from './run-labels';
 
@@ -24,7 +25,7 @@ const awaitMilliseconds = 3 * 60_000;
 
 @Component({
   selector: 'app-wallet-download',
-  imports: [Alert, Badge, Button, Card, Icon, RouterLink],
+  imports: [Alert, Badge, Button, Card, Icon, RouterLink, Spinner],
   templateUrl: './wallet-download.html',
   styleUrl: './wallet-download.css',
 })

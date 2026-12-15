@@ -89,7 +89,7 @@
 .list-header ~ app-empty-state,
 .list-header ~ .entries,
 .list-header ~ .loading {
-  display: block;
+  display: flex;
   margin-top: var(--space-4);
 }
 
@@ -146,11 +146,6 @@
 .question {
   font-size: var(--font-size-label);
   color: var(--color-text-secondary);
-}
-
-.loading {
-  margin: 0;
-  color: var(--color-text-muted);
 }
 
 @media (max-width: 40rem) {

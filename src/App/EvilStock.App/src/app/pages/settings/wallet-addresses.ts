@@ -20,6 +20,7 @@ import { formatCount, plural } from '../../ui/format';
 import { Icon } from '../../ui/icon/icon';
 import { InputFrame } from '../../ui/input-frame/input-frame';
 import { Select } from '../../ui/select/select';
+import { Spinner } from '../../ui/spinner/spinner';
 import { networkTexts, shortAddress } from './wallet-networks';
 
 const addressMaxLength = 200;
@@ -52,6 +53,7 @@ type Outcome = 'added' | 'failed';
     InputFrame,
     RouterLink,
     Select,
+    Spinner,
   ],
   templateUrl: './wallet-addresses.html',
   styleUrl: './wallet-addresses.css',
