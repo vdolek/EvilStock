@@ -424,6 +424,23 @@ describe('Overview', () => {
     expect(await screen.findByText('Ke dni 5. 1. 2001')).toBeTruthy();
   });
 
+  it('moves Ke dni to the new day when the page is shown after midnight', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      vi.setSystemTime(new Date('2026-12-15T10:00:00Z'));
+      await setup();
+      await respondHistory();
+
+      vi.setSystemTime(new Date('2026-12-16T07:00:00Z'));
+      document.dispatchEvent(new Event('visibilitychange'));
+
+      expect((await historyRequest()).params.get('to')).toBe('2026-12-16');
+      expect(screen.getByLabelText<HTMLInputElement>('Ke dni').value).toBe('16. 12. 2026');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('warns about an account whose data are more than seven days older than the day', async () => {
     await setup();
     await respondHistory(
