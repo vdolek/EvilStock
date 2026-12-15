@@ -162,6 +162,35 @@ public class WalletDownloadServiceTests
         }
     }
 
+    [Test]
+    public async Task ADownloadKeepsTheCursorsAnUploadDeleteResetMeanwhile()
+    {
+        var accountId = await this.CreateAccount();
+        await this.AddAddress(accountId, WalletNetwork.Bitcoin, "btc-account");
+        await this.Upload(accountId, "1767614400,,,RECV,aa01,,,own1,,0.5,BTC,,");
+
+        var bitcoin = new FakeReader(WalletNetwork.Bitcoin, "BTC");
+
+        bitcoin.Moves.Add(new ChainMove("aa01", Day, "BTC", TransactionKind.TransferIn, 0.5m, "own1"));
+        await this.Download(bitcoin);
+
+        bitcoin.WhileReading = async () =>
+        {
+            bitcoin.WhileReading = null;
+
+            await using var context = TestDatabase.CreateContext(this.connectionString);
+            var upload = await context.ImportRuns.SingleAsync(static run => run.Source == DataSource.Trezor);
+
+            await ImportRunServices.Create(context).DeleteImportRun(upload.Id, CancellationToken.None);
+        };
+        this.clock.Now += TimeSpan.FromHours(2);
+        await this.Download(bitcoin);
+        this.clock.Now += TimeSpan.FromHours(2);
+        await this.Download(bitcoin);
+
+        Assert.That(bitcoin.Cursors[^1], Is.Null, "the download after the delete reads the address whole");
+    }
+
     private async Task Download(params FakeReader[] readers)
     {
         await using var context = TestDatabase.CreateContext(this.connectionString);
@@ -245,7 +274,8 @@ public class WalletDownloadServiceTests
     }
 
     /// <summary>
-    /// Answers its moves and balance, records the cursor of each read, fails while asked to and lacks the setting it is given.
+    /// Answers its moves and balance, records the cursor of each read, runs <c>WhileReading</c> inside a read, fails while
+    /// asked to and lacks the setting it is given.
     /// </summary>
     private sealed class FakeReader(WalletNetwork network, string coin) : IWalletReader
     {
@@ -255,22 +285,27 @@ public class WalletDownloadServiceTests
 
         public bool Failing { get; set; }
 
+        public Func<Task>? WhileReading { get; set; }
+
         public decimal? Balance { get; init; }
 
         public string? MissingSetting { get; init; }
 
         public WalletNetwork Network => network;
 
-        public Task<WalletRead> Read(string address, string? cursor, CancellationToken token)
+        public async Task<WalletRead> Read(string address, string? cursor, CancellationToken token)
         {
             this.Cursors.Add(cursor);
+
+            if (this.WhileReading is not null)
+                await this.WhileReading();
 
             if (this.Failing)
                 throw new HttpRequestException("The source is down.");
 
             var balance = this.Balance ?? this.Moves.Sum(static move => move.Quantity);
 
-            return Task.FromResult(new WalletRead([.. this.Moves], [new CoinBalance(coin, balance)], string.Create(CultureInfo.InvariantCulture, $"[\"{coin}\", {this.Moves.Count}]")));
+            return new WalletRead([.. this.Moves], [new CoinBalance(coin, balance)], string.Create(CultureInfo.InvariantCulture, $"[\"{coin}\", {this.Moves.Count}]"));
         }
     }
 }

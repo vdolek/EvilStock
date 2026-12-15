@@ -208,7 +208,7 @@ internal sealed class WalletDownloadService(
             try
             {
                 foreach (var address in network)
-                    networkReads.Add(new AddressRead(address.Id, await reader.Read(address.Address, address.Cursor, deadline.Token)));
+                    networkReads.Add(new AddressRead(address.Id, address.Cursor, await reader.Read(address.Address, address.Cursor, deadline.Token)));
 
                 reads.AddRange(networkReads);
             }
@@ -249,10 +249,11 @@ internal sealed class WalletDownloadService(
         await dbContext.SaveChangesAsync(token);
         dbContext.ChangeTracker.Clear();
 
+        // A cursor an upload delete reset during the read stays, so the next download reads the address whole.
         foreach (var read in reads)
         {
             await dbContext.WalletAddresses
-                .Where(address => address.Id == read.AddressId)
+                .Where(address => address.Id == read.AddressId && address.Cursor == read.StartedCursor)
                 .ExecuteUpdateAsync(setters => setters.SetProperty(static address => address.Cursor, read.Read.Cursor), token);
         }
 
@@ -347,7 +348,7 @@ internal sealed class WalletDownloadService(
 
     private sealed record StoredAddress(Guid Id, WalletNetwork Network, string Address, string? Cursor);
 
-    private sealed record AddressRead(Guid AddressId, WalletRead Read);
+    private sealed record AddressRead(Guid AddressId, string? StartedCursor, WalletRead Read);
 
     private sealed record NetworkReads(List<AddressRead> Reads, Unread Unread);
 
