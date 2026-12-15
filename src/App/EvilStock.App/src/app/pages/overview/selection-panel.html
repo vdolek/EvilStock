@@ -29,37 +29,39 @@
   </app-input-frame>
 </div>
 
-<div class="list">
-  @if (!found()) {
-    <app-empty-state icon="search-off" [text]="'Hledání „' + query().trim() + '“ nic nenašlo.'">
-      <button appButton type="button" variant="ghost" icon="x" [small]="true" (click)="query.set('')">
-        Smazat hledání
-      </button>
-    </app-empty-state>
-  } @else if (mode() === 'tags') {
-    <app-check-tree [nodes]="nodes()" [query]="query()" [(checked)]="checked" />
-  } @else {
-    <app-check-tree [nodes]="nodes()" [query]="query()" [folded]="true" [(checked)]="checked" />
+<div class="body">
+  <div class="list">
+    @if (!found()) {
+      <app-empty-state icon="search-off" [text]="'Hledání „' + query().trim() + '“ nic nenašlo.'">
+        <button appButton type="button" variant="ghost" icon="x" [small]="true" (click)="query.set('')">
+          Smazat hledání
+        </button>
+      </app-empty-state>
+    } @else if (mode() === 'tags') {
+      <app-check-tree [nodes]="nodes()" [query]="query()" [(checked)]="checked" />
+    } @else {
+      <app-check-tree [nodes]="nodes()" [query]="query()" [folded]="true" [(checked)]="checked" />
+    }
+  </div>
+
+  @if (mode() === 'tags') {
+    <section class="in-selection" aria-labelledby="in-selection-heading">
+      <h3 class="caps-heading">
+        <span id="in-selection-heading">Ve výběru</span>
+        <span class="total">{{ selectedCount() }}</span>
+      </h3>
+      <ul>
+        @for (row of platforms(); track row.platform) {
+          <li [class.muted]="row.count === 0">
+            <app-icon [name]="row.icon" />
+            <span class="name">{{ row.name }}</span>
+            <span class="numeric">{{ formatCount(row.count) }}</span>
+          </li>
+        }
+      </ul>
+    </section>
   }
 </div>
-
-@if (mode() === 'tags') {
-  <section class="in-selection" aria-labelledby="in-selection-heading">
-    <h3 class="caps-heading">
-      <span id="in-selection-heading">Ve výběru</span>
-      <span class="total">{{ selectedCount() }}</span>
-    </h3>
-    <ul>
-      @for (row of platforms(); track row.platform) {
-        <li [class.muted]="row.count === 0">
-          <app-icon [name]="row.icon" />
-          <span class="name">{{ row.name }}</span>
-          <span class="numeric">{{ formatCount(row.count) }}</span>
-        </li>
-      }
-    </ul>
-  </section>
-}
 
 <p class="description">{{ description() }}</p>
 

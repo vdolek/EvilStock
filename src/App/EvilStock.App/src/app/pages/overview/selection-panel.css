@@ -34,11 +34,23 @@ input::-webkit-search-cancel-button {
   appearance: none;
 }
 
+/* The list and the selection's summary stand side by side where both fit, otherwise the list over the summary. */
+.body {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(var(--selection-column-min-width), 100%), 1fr));
+  grid-template-rows: minmax(0, 1fr) auto;
+  column-gap: var(--border-width);
+  min-height: 0;
+  background: var(--color-divider);
+}
+
 .list {
   flex: 1;
   min-height: 0;
   padding: var(--space-2);
   border-top: var(--border-width) solid var(--color-divider);
+  background: var(--color-surface);
   overflow-y: auto;
   font-size: var(--font-size-label);
   font-weight: var(--font-weight-medium);
@@ -47,6 +59,7 @@ input::-webkit-search-cancel-button {
 .in-selection {
   padding: var(--space-3) var(--space-4);
   border-top: var(--border-width) solid var(--color-divider);
+  background: var(--color-surface);
   font-size: var(--font-size-caption);
 }
 
@@ -135,6 +148,10 @@ footer {
     display: none;
   }
 
+  .body {
+    display: contents;
+  }
+
   .search {
     padding: 0 0 var(--space-3);
   }
@@ -142,6 +159,7 @@ footer {
   .list {
     min-height: var(--sheet-list-min-height);
     padding: var(--space-2) 0;
+    background: none;
     font-size: var(--font-size-control);
   }
 

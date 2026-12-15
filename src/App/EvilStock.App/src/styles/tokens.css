@@ -138,7 +138,8 @@
   --column-tree: 16rem;
   --selection-width: 18rem;
   --selection-min-height: 36rem;
-  --selection-stacked-height: 30rem;
+  --selection-stacked-height: 21rem;
+  --selection-column-min-width: 10rem;
   --in-selection-row-height: 1.625rem;
   --sheet-list-min-height: 15.5rem;
   --chart-height: 17rem;
