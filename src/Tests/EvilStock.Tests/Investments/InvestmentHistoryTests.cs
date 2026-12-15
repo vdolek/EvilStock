@@ -77,6 +77,14 @@ public class InvestmentHistoryTests
     }
 
     [Test]
+    public void PricesOutOfDayOrderValueTheirDays()
+    {
+        var history = Calculate([Price(Fund, "2026-01-06", 110), Price(Fund, "2026-01-05", 100)], Bought(Source, "2026-01-05", 10, 100), [Source], from: null, to: "2026-01-06");
+
+        Assert.That(history.Days.Select(static day => day.Value), Is.EqualTo([1000m, 1100m]));
+    }
+
+    [Test]
     public void TheFirstPriceOfAHoldingIsNoReturn()
     {
         var history = Calculate(
