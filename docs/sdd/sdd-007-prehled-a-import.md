@@ -23,41 +23,50 @@ Nastavení má podstránky Štítky, Připojení, Adresy peněženky a Účet.
 Zdroj v navigaci nese tečku svého stavu: zelenou v pořádku, žlutou při varování nebo starých
 datech, červenou po selhání posledního běhu. Přesuny nesou počet nespárovaných přesunů.
 
-### Přehled: výběr, období a den
+### Přehled: výběr a období
 
-Výběr, období a den jsou v liště nad obsahem. Výběr má dva režimy, Štítky a Portfolia. Platí vždy
-právě jeden a přepíná se v liště. Stránka se otevře v režimu Štítky se vším zaškrtnutým; když
-žádný štítek není, v režimu Portfolia a přepínač se neukáže.
+Výběr je v panelu vlevo vedle grafu, období v řádku nad nimi. Výběr má dva režimy, Štítky
+a Portfolia. Platí vždy právě jeden a přepíná se nad panelem. Stránka se otevře v režimu Štítky;
+když žádný štítek není, v režimu Portfolia a přepínač se neukáže.
 
-V režimu Štítky jsou v liště štítky jako zaškrtávací položky s položkou Vše; změna platí hned.
-Položka Bez štítku vybírá portfolia bez štítku a ukáže se, jen když nějaké je. Vybraná jsou
-portfolia všech zaškrtnutých štítků; portfolio s více štítky se počítá jednou.
+Bez zaškrtnutí platí výběr celý: všechna portfolia. Zaškrtnutí výběr zúží na zaškrtnuté. Stránka
+se otevře bez zaškrtnutí. Záhlaví panelu říká Vše, nebo kolik je zaškrtnuto z kolika. Zrušit
+filtr odškrtne vše; bez zaškrtnutí je neaktivní.
 
-V režimu Portfolia je v liště tlačítko s počtem vybraných portfolií. Otevře panel se stromem
-platforma, účet, portfolio se zaškrtávátky, hledáním a volbami Vybrat vše a Zrušit výběr; změna
-platí po potvrzení. Zaškrtnutí platformy nebo účtu zaškrtne vše pod ním; platforma a účet
-ukazují, že je pod nimi zaškrtnuta jen část.
+V režimu Štítky má panel řádek za každý štítek se zaškrtávátkem a počtem jeho portfolií. Řádek
+Bez štítku vybírá portfolia bez štítku a ukáže se, jen když nějaké je. Vybraná jsou portfolia
+všech zaškrtnutých štítků; portfolio s více štítky se počítá jednou. Pod seznamem je blok Ve
+výběru s počtem vybraných portfolií po platformách.
 
-Podnadpis stránky shrnuje výběr, například 2 z 5 štítků, 7 portfolií. Na mobilu výběr
-i přepínač otevírá tlačítko se shrnutím výběru; změna platí po potvrzení. Bez zaškrtnutého
-štítku nebo portfolia Přehled nic nepočítá a vyzve k výběru.
+V režimu Portfolia má panel strom platforma, účet, portfolio se zaškrtávátky. Zaškrtnutí
+platformy nebo účtu zaškrtne vše pod ním; platforma a účet ukazují, že je pod nimi zaškrtnuta
+jen část, a platforma počet zaškrtnutých portfolií z celku.
 
-Den „Ke dni“ je výchozí dnešek. Období je Od začátku, Letos, 12 měsíců, 3 měsíce, Měsíc nebo
-Vlastní; výchozí je Od začátku. Od začátku začíná první transakcí výběru, Letos prvním dnem
-roku, 12 měsíců rok před dnem „Ke dni“, 3 měsíce 90 dní a Měsíc 30 dní před ním; všech pět končí
-dnem „Ke dni“. Vlastní má pole Od a Do pro libovolný rozsah dní; den Do je zároveň dnem
-„Ke dni“. Den se píše i ukazuje ve tvaru 9. 12. 2026.
+Hledání v panelu zúží seznam na řádky, které hledaný text obsahují, a text v nich zvýrazní;
+u portfolií zůstávají vidět nadřazené řádky. Nerozlišuje velká a malá písmena ani háčky a čárky
+a zaškrtnutí nemění. Hledání bez výsledku to řekne a nabídne hledání smazat.
 
-Režim, zaškrtnutí, období a den jsou součástí adresy stránky. Adresa otevře Přehled se stejným
+Změna zaškrtnutí platí hned. Na mobilu panel otevírá tlačítko se shrnutím výběru a změna platí
+po potvrzení. Podnadpis stránky shrnuje výběr, například Vše, 49 portfolií nebo 2 z 5 štítků,
+34 portfolií.
+
+Období je Od začátku, Letos, 12 měsíců, 3 měsíce, Měsíc nebo Vlastní; výchozí je Od začátku. Od
+začátku začíná první transakcí výběru, Letos prvním dnem roku, 12 měsíců rok, 3 měsíce 90 dní
+a Měsíc 30 dní před dneškem; všech pět končí dneškem. Vlastní má vlevo od přepínače pole se dny
+Od a Do pro libovolný rozsah dní do dneška; jiné období pole nemá. Den jde napsat i vybrat
+v kalendáři. Poslední den období je den, ke kterému Přehled počítá. Den se píše i ukazuje ve
+tvaru 9. 12. 2026.
+
+Režim, zaškrtnutí a období jsou součástí adresy stránky. Adresa otevře Přehled se stejným
 výběrem; výchozí stav adresu nemění a štítek nebo portfolio, které už není, adresa přeskočí.
-Tlačítko v liště adresu zkopíruje. Jinak si stránka režim ani zaškrtnutí nepamatuje.
+Tlačítko u období adresu zkopíruje. Jinak si stránka režim ani zaškrtnutí nepamatuje.
 
-Po změně výběru, období nebo dne zůstává předchozí obsah vidět zešedlý a neaktivní, dokud
-nedorazí nový.
+Po změně výběru nebo období zůstává předchozí obsah vidět zešedlý a neaktivní, dokud nedorazí
+nový.
 
 ### Přehled: ukazatele
 
-Vedle grafu jsou dlaždice s ukazateli výběru ke dni „Ke dni“:
+Vedle grafu jsou dlaždice s ukazateli výběru k poslednímu dni období:
 
 | Dlaždice | Obsah |
 | --- | --- |
@@ -72,19 +81,21 @@ Vedle grafu jsou dlaždice s ukazateli výběru ke dni „Ke dni“:
 Výnos od začátku za dobu delší než rok je roční. Ukazatel, který nejde spočítat, ukáže pomlčku.
 Dlaždice obou výnosů nesou nápovědu s krátkou definicí.
 
-Graf ukazuje hodnotu a investovanou částku po dnech zvoleného období. Den pod ukazatelem nebo
-prstem ukáže své datum, hodnotu, investovanou částku a zisk. Tažením myší v grafu se vybere úsek
-dní; po puštění se období přepne na Vlastní s vybraným Od a Do. Zpět u grafu vrátí období a den
-před přiblížením. Dotykem se úsek nevybírá.
+Graf ukazuje hodnotu a investovanou částku po dnech zvoleného období. Nad grafem je vždy název
+období s jeho prvním a posledním dnem. Den pod ukazatelem nebo prstem ukáže své datum, hodnotu,
+investovanou částku a zisk. Tažením myší v grafu se vybere úsek dní; po puštění se období přepne
+na Vlastní s vybraným Od a Do. Klávesa Esc tažení zruší. Po přiblížení stojí u rozsahu dní
+tlačítko Zpět s názvem období, které bylo zvoleno před přiblížením, a vrátí ho. Dotykem se úsek
+nevybírá.
 
 Dlaždice, graf a varování jsou v obou režimech výběru stejné; liší se jen tabulka. V režimu
 Portfolia má tabulka řádek za každé portfolio výběru: portfolio s platformou a účtem, hodnota,
 podíl, investováno, zisk od začátku, časově vážený výnos za období a den dat. Vypínač Skrýt
 prázdná skryje portfolia s nulovou hodnotou a ukáže jejich počet; je zapnutý. V režimu Štítky má
-tabulka řádek za každý zaškrtnutý štítek včetně Bez štítku: název a tytéž ukazatele za všechna
-portfolia štítku dohromady. Den dat štítku je nejstarší den dat jeho portfolií. Štítek bez
-portfolií má nulové částky a den dat pomlčku. Podíl je hodnota řádku dělená hodnotou výběru.
-Tabulka nemá řádek součtu.
+tabulka řádek za každý štítek výběru včetně Bez štítku, bez zaškrtnutí za všechny: název a tytéž
+ukazatele za všechna portfolia štítku dohromady. Den dat štítku je nejstarší den dat jeho
+portfolií. Štítek bez portfolií má nulové částky a den dat pomlčku. Podíl je hodnota řádku dělená
+hodnotou výběru. Tabulka nemá řádek součtu.
 
 Tabulka se řadí kliknutím na záhlaví sloupce; druhé kliknutí pořadí obrátí. Na mobilu se sloupec
 a směr volí nad seznamem. Výchozí je hodnota sestupně, i po přepnutí režimu.
@@ -97,7 +108,7 @@ desetinné místo, roční výnos dvě. Datum má tvar 8. 12. 2026.
 Varování je krátká hláška s odkazem tam, kde se řeší:
 
 - Nespárované přesuny: počet a odkaz na Přesuny.
-- Stará data: účet, jehož den dat je o víc než 7 dní starší než den „Ke dni“, se dnem dat
+- Stará data: účet, jehož den dat je o víc než 7 dní starší než poslední den období, se dnem dat
   a odkazem na stránku svého zdroje. Den dat portfolia i štítku, který je takto starý, je
   v tabulce zvýrazněný.
 - Aktiva bez ceny: počet a odkaz na Ceny a kurzy. Počítají se s hodnotou nula.
@@ -140,10 +151,11 @@ Stažení cen a kurzů smazat nejde.
 
 ### Import: nahrání souboru
 
-Portu a Revolut se nahrávají na své stránce, export z Trezor Suite a export AnyCoinu na stránce
-Trezor. Uživatel vybere účet zdroje, nebo založí nový v modalu zadáním názvu, a přiloží soubor
-CSV do 5 MB přetažením nebo výběrem. Větší soubor stránka odmítne před odesláním. U Trezoru jde
-přiložit až 20 souborů najednou; uloží se všechny, nebo žádný. AnyCoin se nahrává k účtu Trezor.
+Portu a Revolut se nahrávají na své stránce, export AnyCoinu a export z Trezor Suite na stránce
+Trezor; předvolen je AnyCoin. Uživatel vybere účet zdroje, nebo založí nový v modalu zadáním
+názvu, a přiloží soubor CSV do 5 MB přetažením nebo výběrem. Větší soubor stránka odmítne před
+odesláním. U Trezoru jde přiložit až 20 souborů najednou; uloží se všechny, nebo žádný. AnyCoin
+se nahrává k účtu Trezor.
 
 Výsledek nahrání se ukáže v modalu: počet nových a už známých transakcí, nová portfolia, nová
 aktiva, spárované přesuny, přesuny čekající na druhou stranu a varování. Čekající přesun je
@@ -232,8 +244,12 @@ Stránka ukazuje přihlášeného uživatele, vypínač soukromého režimu a zm
 
 ## Rozhodnutí
 
-- Konec období: vlastní den / den „Ke dni“. Platí den „Ke dni“, u vlastního období zadaný polem
-  Do; stránka má jeden den, ke kterému se vše vztahuje.
+- Konec období: volitelný den „Ke dni“ / dnešek. Platí dnešek; jiný poslední den má jen období
+  Vlastní.
+- Umístění výběru: lišta nad obsahem / sloupec přes celou výšku / panel vedle grafu. Platí panel
+  vedle grafu; tabulka má celou šířku.
+- Prázdný výběr: nic neukázat / ukázat vše. Platí vše; zaškrtnutí výběr zužuje.
+- Použití výběru portfolií: po potvrzení / hned. Platí hned; na mobilu po potvrzení.
 - Dlaždice zisku a výnosů: jen období / období a celá historie. Platí obojí, období velkým číslem.
 - Den dat portfolia: den poslední transakce / den posledního úspěšného nahrání nebo stažení.
   Platí nahrání nebo stažení; portfolio bez pohybu není zastaralé.

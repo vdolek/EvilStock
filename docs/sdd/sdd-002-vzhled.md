@@ -63,7 +63,12 @@ Prvek, který se na stránkách opakuje, je komponenta, ne kopie stylu.
   chyba s ikonou. Povinné pole značí hvězdička.
 - `app-input-frame` — rámeček pole s volitelnou ikonou na začátku a volitelným tlačítkem na konci.
 - `app-date-input` — pole dne ve tvaru 9. 12. 2026 bez ohledu na jazyk prohlížeče; tlačítko
-  s kalendářem otevře výběr dne prohlížeče.
+  s kalendářem otevře `app-calendar`.
+- `app-date-range-input` — jedno pole se dny Od a Do a tlačítkem, které otevře `app-calendar`
+  pro výběr období. Chybu ukáže bublina pod polem.
+- `app-calendar` — kalendář po měsících s týdnem od pondělí. Vybírá den, nebo období dvěma
+  kliky ve dvou měsících vedle sebe; zvýrazní dnešek a den mimo povolený rozsah vybrat nejde.
+  Na desktopu se otevírá v plovoucím panelu u pole, na mobilu vyjede od spodního okraje.
 - `app-password-toggle` — tlačítko na konci pole s heslem, které heslo ukáže a znovu skryje.
 - `app-alert` — hláška v tónu chyba, varování, úspěch nebo informace, s ikonou a nejvýš jednou
   akcí. Chybu čtečka oznámí hned, ostatní tóny zdvořile.
@@ -72,7 +77,6 @@ Prvek, který se na stránkách opakuje, je komponenta, ne kopie stylu.
   probíhající stav nese ikonu načítání.
 - `app-select` — nativní `select` v rámečku pole.
 - `app-switch` — vypínač na nativním zaškrtávátku s popiskem.
-- `app-chip` — zaškrtávací štítek ve výběru; zaškrtnutý má barvu akcentu a ikonu zaškrtnutí.
 - `app-file-drop` — plocha pro přetažení souboru s tlačítkem pro výběr; ukáže název a velikost
   vybraného souboru.
 - `app-data-list` — tabulka se záhlavím sloupců; na mobilu se řádek zalomí do více řádků
@@ -83,7 +87,10 @@ Prvek, který se na stránkách opakuje, je komponenta, ne kopie stylu.
 - `app-stat-tile` — dlaždice s ikonou, popiskem, velkým číslem a druhým řádkem; popisek může
   nést nápovědu.
 - `app-segmented` — přepínač jedné volby z několika vedle sebe.
-- `app-check-tree` — strom zaškrtávátek; rodič je zaškrtnutý, částečně zaškrtnutý nebo prázdný.
+- `app-check-tree` — strom nebo seznam řádků se zaškrtávátkem, ikonou a volitelným počtem; rodič
+  je zaškrtnutý, částečně zaškrtnutý nebo prázdný. Hledání ho zúží a nalezený text zvýrazní.
+- `app-highlight` — text se zvýrazněnou částí, která odpovídá hledání; nerozlišuje velká a malá
+  písmena ani háčky a čárky.
 - `app-dialog` — modal nad stránkou s ikonou, nadpisem, obsahem a akcemi v patě. Zavře ho
   tlačítko, klávesa Esc i klepnutí mimo; běžící akce zavření blokuje. Na mobilu vyjede od
   spodního okraje přes celou šířku.
@@ -96,7 +103,15 @@ Prvek, který se na stránkách opakuje, je komponenta, ne kopie stylu.
   a neaktivní, nad ním běží linka a stav s ikonou načítání.
 - `appPrivate` — značka hodnoty, kterou soukromý režim rozmaže.
 - `app-line-chart` — čárový graf řad v čase s popiskem dne pod ukazatelem i prstem a s výběrem
-  úseku tažením. Barvy a písma bere z tokenů. Nadpis a legenda stojí mimo graf.
+  úseku tažením, který klávesa Esc zruší. Barvy a písma bere z tokenů. Nadpis a legenda stojí
+  mimo graf.
+
+### Stálost rozvržení
+
+Stránka při změně stavu neposkakuje: prvek, který na ní zůstává, nemění místo ani velikost.
+Ovládací prvek, který právě nejde použít, zůstává na místě neaktivní. Řádek, do kterého přibývá
+stav nebo tlačítko, má svou výšku předem. Zaškrtávátko je v řádku vždy. Obsah, který se načítá
+znovu, drží své rozměry.
 
 ### Modaly
 
@@ -108,8 +123,8 @@ zůstává, jak byla.
 
 Vše, co trvá, ukazuje `app-spinner`: v tlačítku místo jeho ikony a s textem, který říká, co se
 děje, ve stavu, v řádku a na stránce při prvním načtení. Obsah, který se načítá znovu po změně
-výběru, zůstává vidět pod `app-busy-overlay`; ovládání výběru zůstává aktivní a další změna
-předchozí načítání nahradí.
+výběru nebo po přechodu na jinou stránku seznamu, zůstává vidět pod `app-busy-overlay`; ovládání
+výběru i stránkování zůstává aktivní a další změna předchozí načítání nahradí.
 
 ### Soukromý režim
 
@@ -155,6 +170,9 @@ a bez lišty prohlížeče. Offline režim nemá; bez spojení se serverem nefun
 - Umístění tooltipu a plovoucího panelu: vlastní výpočet / knihovna. Platí `@floating-ui/dom`
   uvnitř komponent aplikace; vzhled zůstává vlastní.
 - Soukromý režim: skrýt hodnoty / rozmazat. Platí rozmazat; rozvržení stránky se nemění.
+- Kalendář: prohlížeče / vlastní / knihovna. Platí knihovna cally uvnitř komponenty aplikace;
+  vzhled zůstává vlastní.
+- Zvýraznění hledaného textu: knihovna / vlastní. Platí vlastní.
 
 ## Dopady
 
