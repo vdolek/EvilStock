@@ -158,7 +158,7 @@ internal sealed class WalletDownloadService(
         await transaction.CommitAsync(token);
 
         if (saved.NewRows > 0)
-            await runs.AnnounceNewRows(saved.ImportRunId, token);
+            await runs.AnnounceNewRows(saved.ImportRunId);
 
         logger.LogInformation("Wallet download {ImportRunId} of account {AccountId}: {NewRows} new, {WarningCount} warnings", saved.ImportRunId, accountId, saved.NewRows, saved.WarningCount);
     }

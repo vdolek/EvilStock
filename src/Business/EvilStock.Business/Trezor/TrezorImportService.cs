@@ -76,7 +76,7 @@ internal sealed class TrezorImportService(
         await transaction.CommitAsync(token);
 
         if (item.NewTransactions > 0)
-            await runs.AnnounceNewRows(item.ImportRunId, token);
+            await runs.AnnounceNewRows(item.ImportRunId);
 
         logger.LogInformation(
             "Trezor import {ImportRunId} into account {AccountId} from {Files} files: {NewTransactions} new, {KnownTransactions} known, {PairedTransfers} paired, {WarningCount} warnings",

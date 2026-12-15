@@ -56,7 +56,7 @@ internal sealed class RevolutImportService(
             await transaction.CommitAsync(token);
 
             if (item.NewRows > 0)
-                await runs.AnnounceNewRows(item.ImportRunId, token);
+                await runs.AnnounceNewRows(item.ImportRunId);
 
             logger.LogInformation(
                 "Revolut import {ImportRunId} into account {AccountId}: {NewRows} new, {KnownRows} known, {WarningCount} warnings",

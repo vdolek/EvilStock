@@ -55,13 +55,13 @@ internal sealed class ImportRunRecorder(ApplicationDbContext dbContext, PriceDow
 
     /// <summary>
     /// Wakes the price download; the run ends after the commit, so a download that listed its assets before is not
-    /// taken for one that saw them.
+    /// taken for one that saw them. Runs whatever the request does, since the rows are committed.
     /// </summary>
-    public async Task AnnounceNewRows(Guid importRunId, CancellationToken token)
+    public async Task AnnounceNewRows(Guid importRunId)
     {
         await dbContext.ImportRuns
             .Where(run => run.Id == importRunId)
-            .ExecuteUpdateAsync(setters => setters.SetProperty(static run => run.Finished, clock.GetUtcNow().UtcDateTime), token);
+            .ExecuteUpdateAsync(setters => setters.SetProperty(static run => run.Finished, clock.GetUtcNow().UtcDateTime), CancellationToken.None);
 
         priceDownloads.Notify();
     }

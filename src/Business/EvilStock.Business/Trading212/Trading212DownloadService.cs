@@ -145,7 +145,7 @@ internal sealed class Trading212DownloadService(
         }
 
         if (saved.NewRows > 0)
-            await runs.AnnounceNewRows(saved.ImportRunId, token);
+            await runs.AnnounceNewRows(saved.ImportRunId);
 
         logger.LogInformation("Trading 212 download {ImportRunId}: {NewRows} new, {WarningCount} warnings", saved.ImportRunId, saved.NewRows, saved.WarningCount);
     }

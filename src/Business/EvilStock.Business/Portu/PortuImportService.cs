@@ -55,7 +55,7 @@ internal sealed class PortuImportService(
             await transaction.CommitAsync(token);
 
             if (item.NewTransactions > 0)
-                await runs.AnnounceNewRows(item.ImportRunId, token);
+                await runs.AnnounceNewRows(item.ImportRunId);
 
             logger.LogInformation(
                 "Portu import {ImportRunId} into account {AccountId}: {NewTransactions} new, {KnownTransactions} known, {WarningCount} warnings",
