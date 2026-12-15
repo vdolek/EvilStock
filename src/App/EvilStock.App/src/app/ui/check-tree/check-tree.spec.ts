@@ -1,4 +1,4 @@
-import { CheckTreeNode, checkState, toggle } from './check-tree';
+import { CheckTreeNode, checkState, filterNodes, leafIds, toggle } from './check-tree';
 
 const tree: CheckTreeNode[] = [
   {
@@ -34,5 +34,21 @@ describe('toggle', () => {
 
   it('unchecks every leaf of a branch that is all checked', () => {
     expect(toggle(tree.slice(0, 1), new Set(['a', 'b', 'c']))).toEqual(new Set(['c']));
+  });
+});
+
+describe('filterNodes', () => {
+  it('keeps a matching leaf with its ancestors, ignoring case and accents', () => {
+    expect(leafIds(filterNodes(tree, 'akciove'))).toEqual(['a']);
+    expect(filterNodes(tree, 'akciove')[0]?.label).toBe('Portu');
+  });
+
+  it('keeps every leaf below a matching branch', () => {
+    expect(leafIds(filterNodes(tree, 'PORTU'))).toEqual(['a', 'b']);
+  });
+
+  it('keeps nothing without a match and everything without a query', () => {
+    expect(filterNodes(tree, 'xyz')).toEqual([]);
+    expect(filterNodes(tree, '  ')).toBe(tree);
   });
 });

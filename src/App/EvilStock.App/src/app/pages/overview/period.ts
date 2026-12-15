@@ -1,4 +1,6 @@
-export type Period = 'start' | 'year' | 'months12' | 'month' | 'custom';
+export type Period = 'start' | 'year' | 'months12' | 'months3' | 'month' | 'custom';
+
+export const periods: readonly Period[] = ['start', 'year', 'months12', 'months3', 'month', 'custom'];
 
 /** The query range: no `from` starts at the selection's first transaction. */
 export interface Range {
@@ -38,6 +40,10 @@ export function periodRange(period: Period, to: string, customFrom: string): Ran
       const from = yearBefore(to);
       return { from: from < firstDay ? firstDay : from, to };
     }
+    case 'months3': {
+      const from = daysBefore(to, 90);
+      return { from: from < firstDay ? firstDay : from, to };
+    }
     case 'month': {
       const from = daysBefore(to, 30);
       return { from: from < firstDay ? firstDay : from, to };
@@ -45,6 +51,12 @@ export function periodRange(period: Period, to: string, customFrom: string): Ran
     case 'custom':
       return { from: customFrom, to };
   }
+}
+
+/** Whether `day` is a real day written as the API writes it: `2026-12-08`. */
+export function isDay(day: string): boolean {
+  const time = Date.parse(day);
+  return /^\d{4}-\d{2}-\d{2}$/.test(day) && !Number.isNaN(time) && new Date(time).toISOString().startsWith(day);
 }
 
 /** The whole days from `from` to `to`. */

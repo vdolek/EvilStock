@@ -1,0 +1,72 @@
+:host {
+  display: inline-flex;
+}
+
+.trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--chip-height);
+  padding: 0 var(--space-3);
+  border: var(--border-width) solid var(--color-chip-line);
+  border-radius: var(--radius-pill);
+  background: var(--color-chip-fill);
+  color: var(--color-text);
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-semibold);
+  white-space: nowrap;
+  cursor: pointer;
+  --icon-size: var(--icon-size-small);
+}
+
+.trigger app-icon {
+  color: var(--color-accent-text);
+}
+
+.panel {
+  position: absolute;
+  top: var(--popover-y, 0);
+  left: var(--popover-x, 0);
+  z-index: 2;
+  display: none;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: min(var(--popover-width), calc(100vw - var(--space-4)));
+  max-height: min(var(--popover-height), var(--popover-available-height, var(--popover-height)));
+  padding: var(--space-3);
+  overflow-y: auto;
+  border: var(--border-width) solid var(--color-border-strong);
+  border-radius: var(--radius-card);
+  background: var(--color-surface-raised);
+  box-shadow: var(--shadow-card);
+}
+
+.panel:focus-visible {
+  outline: none;
+}
+
+:host(.open) .panel {
+  display: flex;
+}
+
+@media (max-width: 40rem) {
+  :host(.inline-on-mobile) {
+    display: block;
+  }
+
+  :host(.inline-on-mobile) .trigger {
+    display: none;
+  }
+
+  :host(.inline-on-mobile) .panel {
+    position: static;
+    display: flex;
+    width: auto;
+    max-height: none;
+    padding: 0;
+    overflow: visible;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+}

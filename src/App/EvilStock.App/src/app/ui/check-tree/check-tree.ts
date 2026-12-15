@@ -36,6 +36,24 @@ export function toggle(nodes: readonly CheckTreeNode[], checked: ReadonlySet<str
   return next;
 }
 
+/** The nodes whose label, or an ancestor's label, holds `query`, ignoring case and accents, with their ancestors. */
+export function filterNodes(nodes: readonly CheckTreeNode[], query: string): readonly CheckTreeNode[] {
+  const wanted = fold(query.trim());
+  if (!wanted) return nodes;
+  return nodes.flatMap((node) => {
+    if (fold(node.label).includes(wanted)) return [node];
+    const children = node.children ? filterNodes(node.children, query) : [];
+    return children.length > 0 ? [{ ...node, children }] : [];
+  });
+}
+
+function fold(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLocaleLowerCase('cs');
+}
+
 interface Row {
   node: CheckTreeNode;
   depth: number;
