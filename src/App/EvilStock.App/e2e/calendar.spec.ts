@@ -124,7 +124,7 @@ test('the field of a custom range and the periods stay over the overview on a na
           const [panel, graph] = await Promise.all([searchbox.boundingBox(), chart.boundingBox()]);
           return (graph?.x ?? 0) > (panel?.x ?? 0) + (panel?.width ?? 0);
         },
-        `the selection stands ${beside ? 'beside' : 'above'} the overview at ${width} px`,
+        `the selection stands ${beside ? 'beside' : 'above'} the overview at ${String(width)} px`,
       )
       .toBe(beside);
     expect((await chart.boundingBox())?.width ?? 0, 'the chart keeps a usable width').toBeGreaterThan(300);
