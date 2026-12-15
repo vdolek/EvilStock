@@ -58,6 +58,11 @@ const percent = new Intl.NumberFormat('cs-CZ', {
   maximumFractionDigits: 1,
   signDisplay: 'exceptZero',
 });
+const share = new Intl.NumberFormat('cs-CZ', {
+  style: 'percent',
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+});
 const annualPercent = new Intl.NumberFormat('cs-CZ', {
   style: 'percent',
   minimumFractionDigits: 2,
@@ -86,6 +91,11 @@ export function formatSignedMoney(value: number): string {
 /** A fraction as a percentage with a sign and one decimal: `+11,2 %`. */
 export function formatPercent(value: number): string {
   return percent.format(value);
+}
+
+/** A part of a whole as a percentage with one decimal and no sign: `46,1 %`. */
+export function formatShare(value: number): string {
+  return share.format(value);
 }
 
 /** An annual return with a sign and two decimals: `+9,41 % ročně`. */

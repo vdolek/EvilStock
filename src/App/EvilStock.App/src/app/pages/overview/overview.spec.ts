@@ -164,6 +164,31 @@ describe('Overview', () => {
     expect(within(table).getByRole('columnheader', { name: 'Portfolio' }).getAttribute('aria-sort')).toBe('descending');
   });
 
+  it('hides the empty portfolios until switched off and shows each share of the value', async () => {
+    await setup();
+    await respondHistory(
+      history({
+        portfolios: [
+          { ...portfolio('Akciové', today), value: 90_000 },
+          { ...portfolio('Dluhopisové', today), value: 30_000 },
+          { ...portfolio('Prázdné', today), value: 0.2 },
+        ],
+      }),
+    );
+    const table = await screen.findByRole('table', { name: 'Portfolia' });
+    const shares = () =>
+      within(table)
+        .getAllByRole('row')
+        .slice(1)
+        .map((row) => within(row).getAllByRole('cell')[1].textContent.replace(/\s+/g, ' ').trim());
+
+    expect(shares()).toEqual(['75,0 %', '25,0 %']);
+    expect(screen.getByText('2 z 3 vybraných portfolií')).toBeTruthy();
+    await userEvent.click(screen.getByRole('switch', { name: 'Skrýt prázdná (1)' }));
+    expect(shares()).toEqual(['75,0 %', '25,0 %', '0,0 %']);
+    expect(screen.getByText('3 vybraná portfolia')).toBeTruthy();
+  });
+
   it('offers an upload without a single portfolio', async () => {
     await setup([]);
 

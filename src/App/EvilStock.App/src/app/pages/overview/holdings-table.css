@@ -1,0 +1,81 @@
+:host {
+  display: block;
+}
+
+.where {
+  display: block;
+  font-size: var(--font-size-caption);
+  color: var(--color-text-muted);
+}
+
+th.share {
+  width: 1%;
+}
+
+.as-of {
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+.as-of.stale-day {
+  color: var(--color-warning);
+}
+
+.as-of app-icon {
+  display: inline-flex;
+  vertical-align: middle;
+  --icon-size: var(--icon-size-small);
+}
+
+@media (max-width: 40rem) {
+  tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .name {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .value {
+    grid-column: 2;
+    grid-row: 1;
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .share {
+    grid-column: 1;
+    grid-row: 2;
+    text-align: left;
+  }
+
+  .profit {
+    grid-column: 2;
+    grid-row: 2;
+  }
+
+  .invested {
+    grid-column: 1;
+    grid-row: 3;
+    text-align: left;
+  }
+
+  .return {
+    grid-column: 2;
+    grid-row: 3;
+  }
+
+  .as-of {
+    grid-column: 1;
+    grid-row: 4;
+    text-align: left;
+  }
+
+  .share,
+  .invested,
+  .return,
+  .as-of {
+    font-size: var(--font-size-caption);
+  }
+}
