@@ -8,8 +8,8 @@ import { DataList } from '../../../ui/data-list/data-list';
 import { EmptyState } from '../../../ui/empty-state/empty-state';
 import { formatCount, formatDay, formatMoney, plural } from '../../../ui/format';
 import { Icon } from '../../../ui/icon/icon';
-import { Pager } from '../../../ui/pager/pager';
 import { keptPage } from '../../../ui/pager/kept-page';
+import { PagedList } from '../../../ui/pager/paged-list';
 import { Private } from '../../../ui/private/private';
 import { Spinner } from '../../../ui/spinner/spinner';
 import { formatAmount, formatValue, placeOf } from './transfer-words';
@@ -17,7 +17,7 @@ import { formatAmount, formatValue, placeOf } from './transfer-words';
 /** The transfers the application paired by itself and the arrivals of AnyCoin purchases, by pages; read only. */
 @Component({
   selector: 'app-paired-transfers',
-  imports: [Alert, Button, Card, DataList, EmptyState, Icon, Pager, Private, Spinner],
+  imports: [Alert, Button, Card, DataList, EmptyState, Icon, PagedList, Private, Spinner],
   templateUrl: './paired-transfers.html',
   styleUrl: './transfer-lists.css',
 })
@@ -29,6 +29,7 @@ export class PairedTransfers {
   );
   protected readonly result = keptPage(this.resource);
   readonly total = computed(() => this.result()?.total);
+  protected readonly loading = this.resource.isLoading;
   protected readonly loadFailed = computed(() => this.resource.error() !== undefined);
 
   protected readonly placeOf = placeOf;

@@ -20,8 +20,11 @@ import { Spinner } from '../spinner/spinner';
     <div class="content" [attr.aria-busy]="busy()"><ng-content /></div>
   `,
   styleUrl: './busy-overlay.css',
+  host: { '[class.flush]': 'flush()' },
 })
 export class BusyOverlay {
   readonly busy = input.required<boolean>();
   readonly text = input.required<string>();
+  /** The content is a table reaching the edges of a flush card: the line lies on its top edge, the status below its header row. */
+  readonly flush = input(false);
 }
