@@ -20,7 +20,13 @@ interface AccountForm {
   selector: 'app-new-account-dialog',
   imports: [Button, Dialog, Field, FormField, FormRoot, InputFrame],
   template: `
-    <app-dialog icon="wallet" [heading]="'Nový účet ' + platformName()" [open]="open()" (openChange)="close($event)">
+    <app-dialog
+      icon="wallet"
+      [heading]="'Nový účet ' + platformName()"
+      [open]="open()"
+      (openChange)="close($event)"
+      [busy]="form().submitting()"
+    >
       @if (open()) {
         <form id="new-account-form" [formRoot]="form">
           <app-field

@@ -88,6 +88,7 @@
   [danger]="true"
   [open]="confirming() !== undefined"
   (openChange)="closeDialog($event)"
+  [busy]="deleting()"
 >
   <span dialogSubtitle>
     @if (confirming(); as run) {

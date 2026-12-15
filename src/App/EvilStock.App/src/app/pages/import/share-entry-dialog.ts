@@ -152,10 +152,11 @@ export class ShareEntryDialog {
   );
 
   constructor() {
-    // Every opening starts with an empty entry of today.
+    // Every opening starts with an empty vesting of today.
     effect(() => {
       if (!this.open()) return;
       untracked(() => {
+        this.kind.set(ShareEntryKind.Vesting);
         this.form().reset({ accountId: this.accountId(), day: today(), quantity: '', price: '', fee: '' });
         this.refused.set(undefined);
       });

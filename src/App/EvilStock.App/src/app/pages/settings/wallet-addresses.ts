@@ -121,6 +121,7 @@ export class WalletAddresses {
       await firstValueFrom(this.walletAddresses.deleteWalletAddress(accountId, address.id));
     } catch {
       this.deleteFailed.set(true);
+      this.addresses.reload();
       return;
     } finally {
       this.deleting.set(false);

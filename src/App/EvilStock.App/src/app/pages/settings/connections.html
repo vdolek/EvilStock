@@ -149,6 +149,7 @@
   [heading]="'Smazat klíč ' + texts[confirming() ?? trading212].name + '?'"
   [open]="confirming() !== undefined"
   (openChange)="closeDelete($event)"
+  [busy]="deleting()"
 >
   <p class="lead">{{ texts[confirming() ?? trading212].afterDelete }}</p>
   @if (deleteFailed()) {

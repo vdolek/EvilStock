@@ -28,7 +28,7 @@
       variant="primary"
       icon="plus"
       aria-haspopup="dialog"
-      [disabled]="account() === undefined"
+      [disabled]="account() === undefined || accounts.isLoading()"
       (click)="add()"
     >
       Přidat adresu
@@ -144,6 +144,7 @@
     [danger]="true"
     [open]="confirming() !== undefined"
     (openChange)="closeDelete($event)"
+    [busy]="deleting()"
   >
     @if (confirming(); as item) {
       <span dialogSubtitle>{{ networkTexts[item.network].name }} · {{ shortAddress(item.address) }}</span>

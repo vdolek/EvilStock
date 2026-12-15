@@ -108,6 +108,7 @@
   [danger]="true"
   [open]="confirming() !== undefined"
   (openChange)="closeDelete($event)"
+  [busy]="deleting()"
 >
   <span dialogSubtitle>{{ confirming()?.name }}</span>
   <p class="lead">Štítek zmizí z filtru a tabulky Přehledu. Portfolia zůstanou.</p>

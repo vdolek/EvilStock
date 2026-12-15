@@ -3,6 +3,7 @@
   [heading]="existing() ? 'Upravit štítek' : 'Nový štítek'"
   [open]="edit() !== undefined"
   (openChange)="close($event)"
+  [busy]="form().submitting()"
 >
   @if (edit() !== undefined) {
     <form id="tag-form" class="fields" [formRoot]="form">

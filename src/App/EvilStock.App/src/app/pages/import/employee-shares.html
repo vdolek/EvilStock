@@ -27,7 +27,7 @@
       variant="primary"
       icon="plus"
       aria-haspopup="dialog"
-      [disabled]="account() === undefined"
+      [disabled]="account() === undefined || accounts.isLoading()"
       (click)="entering.set(true)"
     >
       Nový zápis
@@ -152,6 +152,7 @@
     [danger]="true"
     [open]="confirming() !== undefined"
     (openChange)="closeDelete($event)"
+    [busy]="deleting()"
   >
     @if (confirming(); as entry) {
       <p class="lead">

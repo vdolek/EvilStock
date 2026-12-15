@@ -3,6 +3,7 @@
   [heading]="(replacing() ? 'Změnit klíč ' : 'Nastavit klíč ') + texts().name"
   [open]="source() !== undefined"
   (openChange)="close($event)"
+  [busy]="form().submitting()"
 >
   @if (source() !== undefined) {
     <form id="source-key-form" class="fields" [formRoot]="form">

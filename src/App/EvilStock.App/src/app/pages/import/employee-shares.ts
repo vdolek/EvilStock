@@ -99,6 +99,7 @@ export class EmployeeShares {
       await firstValueFrom(this.shares.deleteShareEntry(accountId, entry.id));
     } catch (error) {
       this.deleteRefused.set(detailOf(error) ?? 'Zápis se nepodařilo smazat. Zkuste to znovu.');
+      this.entries.reload();
       return;
     } finally {
       this.deleting.set(false);

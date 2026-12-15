@@ -7,13 +7,19 @@ let nextDialogId = 0;
 
 /**
  * A modal native `dialog` shown while `open`: an icon, a heading and `[dialogSubtitle]`, the content, and
- * `[dialogActions]` at the bottom. Escape and the close button close it.
+ * `[dialogActions]` at the bottom. Escape and the close button close it, except while `busy`.
  */
 @Component({
   selector: 'app-dialog',
   imports: [Button, Icon],
   template: `
-    <dialog #dialog [attr.aria-labelledby]="headingId" (close)="open.set(false)">
+    <dialog
+      #dialog
+      [attr.aria-labelledby]="headingId"
+      [attr.aria-busy]="busy() || null"
+      (cancel)="cancelled($event)"
+      (close)="closed()"
+    >
       <header>
         <span class="mark" [class.danger]="danger()"><app-icon [name]="icon()" /></span>
         <div class="titles">
@@ -27,6 +33,7 @@ let nextDialogId = 0;
           icon="x"
           [iconOnly]="true"
           [small]="true"
+          [disabled]="busy()"
           aria-label="Zavřít"
           (click)="open.set(false)"
         ></button>
@@ -43,6 +50,8 @@ export class Dialog {
   /** The icon in the tone of a step that removes something. */
   readonly danger = input(false);
   readonly open = model(false);
+  /** A request of the dialog is running: the dialog stays open. */
+  readonly busy = input(false);
 
   protected readonly headingId = `dialog-heading-${String(nextDialogId++)}`;
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
@@ -53,5 +62,15 @@ export class Dialog {
       if (this.open() && !dialog.open) dialog.showModal();
       if (!this.open() && dialog.open) dialog.close();
     });
+  }
+
+  protected cancelled(event: Event): void {
+    if (this.busy()) event.preventDefault();
+  }
+
+  protected closed(): void {
+    // The browser closes the dialog on a repeated Escape even when the cancel is prevented.
+    if (this.busy() && this.open()) this.dialog().nativeElement.showModal();
+    else this.open.set(false);
   }
 }

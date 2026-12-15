@@ -1,4 +1,10 @@
-<app-dialog icon="wallet" heading="Přidat adresu" [open]="open()" (openChange)="close($event)">
+<app-dialog
+  icon="wallet"
+  heading="Přidat adresu"
+  [open]="open()"
+  (openChange)="close($event)"
+  [busy]="form().submitting()"
+>
   <span dialogSubtitle>{{ accountName() }}</span>
   @if (open()) {
     <form id="address-form" class="fields" [formRoot]="form">

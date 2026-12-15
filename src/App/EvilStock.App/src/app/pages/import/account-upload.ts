@@ -2,6 +2,8 @@ import { HttpErrorResponse } from '@angular/common/http';
 import {
   Component,
   ElementRef,
+  Injector,
+  afterNextRender,
   computed,
   effect,
   inject,
@@ -131,6 +133,7 @@ const platformNames: Partial<Record<Platform, string>> = {
   styleUrl: './account-upload.css',
 })
 export class AccountUpload {
+  private readonly injector = inject(Injector);
   private readonly accountsService = inject(AccountsService);
   private readonly portuImports = inject(PortuImportsService);
   private readonly revolutImports = inject(RevolutImportsService);
@@ -257,7 +260,13 @@ export class AccountUpload {
   /** Clears the result and offers the form for the file of another account. */
   protected uploadAnother(): void {
     this.upload.set(undefined);
-    this.accountSelect().nativeElement.focus();
+    // The open dialog makes the page inert until it is gone.
+    afterNextRender(
+      () => {
+        this.accountSelect().nativeElement.focus();
+      },
+      { injector: this.injector },
+    );
   }
 
   protected accountLabel(account: AccountItem): string {

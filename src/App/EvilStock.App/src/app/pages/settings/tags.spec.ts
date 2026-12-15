@@ -87,6 +87,36 @@ describe('Tags', () => {
     });
   });
 
+  it('retries only the portfolios of a created tag after they failed to save', async () => {
+    const controller = await setup([]);
+    const user = userEvent.setup();
+
+    await user.click(screen.getByRole('button', { name: 'Nový štítek' }));
+    const dialog = screen.getByRole('dialog', { name: 'Nový štítek' });
+    await user.type(within(dialog).getByLabelText(/^Název/), 'Akcie');
+    await user.click(within(dialog).getByRole('checkbox', { name: 'Akciové' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Uložit' }));
+    (await waitFor(() => controller.expectOne({ method: 'POST', url: '/api/tags' }))).flush({
+      ...shares,
+      portfolioIds: [],
+    });
+    (await waitFor(() => controller.expectOne({ method: 'PUT', url: `/api/tags/${shares.id}/portfolios` }))).flush(
+      {},
+      { status: 500, statusText: 'Server Error' },
+    );
+    await reloadTags(controller, [{ ...shares, portfolioIds: [] }]);
+
+    await user.click(within(dialog).getByRole('button', { name: 'Uložit' }));
+    controller.expectNone({ method: 'POST', url: '/api/tags' }, 'a retry does not create the tag again');
+    (await waitFor(() => controller.expectOne({ method: 'PUT', url: `/api/tags/${shares.id}/portfolios` }))).flush(
+      shares,
+    );
+    await reloadTags(controller, [shares]);
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+  });
+
   it('renames a tag and leaves its unchanged portfolios alone', async () => {
     const controller = await setup();
     const user = userEvent.setup();

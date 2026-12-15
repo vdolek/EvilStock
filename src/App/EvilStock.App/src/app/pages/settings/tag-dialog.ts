@@ -59,6 +59,8 @@ export class TagDialog {
   protected readonly failed = signal(false);
 
   private readonly model = signal<NameForm>({ name: '' });
+  /** The tag as this opening saved it, so that a retry after a failed portfolio step does not create it again. */
+  private readonly stored = signal<{ id: string; name: string } | undefined>(undefined);
 
   protected readonly form = form(
     this.model,
@@ -85,13 +87,16 @@ export class TagDialog {
           // Only portfolios the tree offers; the tree holds account and platform ids besides.
           const portfolioIds = this.portfolioIds().filter((id) => this.checked().has(id));
 
+          const stored = this.stored() ?? (edit === 'new' ? undefined : { id: edit.id, name: edit.name });
+          const nameChanged = stored?.name !== name;
           let tagId: string;
           try {
-            if (edit === 'new') ({ id: tagId } = await firstValueFrom(this.tagsService.createTag({ name })));
+            if (stored === undefined) ({ id: tagId } = await firstValueFrom(this.tagsService.createTag({ name })));
             else {
-              tagId = edit.id;
-              if (name !== edit.name) await firstValueFrom(this.tagsService.renameTag(tagId, { name }));
+              tagId = stored.id;
+              if (name !== stored.name) await firstValueFrom(this.tagsService.renameTag(tagId, { name }));
             }
+            this.stored.set({ id: tagId, name });
           } catch (error) {
             const status = error instanceof HttpErrorResponse ? error.status : 0;
             if (status === 404) {
@@ -103,17 +108,22 @@ export class TagDialog {
             return { fieldTree: field.name, kind: 'server', message };
           }
 
+          const portfoliosChanged =
+            edit === 'new' ? portfolioIds.length > 0 : !sameIds(portfolioIds, edit.portfolioIds);
           try {
-            if (edit === 'new' ? portfolioIds.length > 0 : !sameIds(portfolioIds, edit.portfolioIds))
-              await firstValueFrom(this.tagsService.setTagPortfolios(tagId, { portfolioIds }));
+            if (portfoliosChanged) await firstValueFrom(this.tagsService.setTagPortfolios(tagId, { portfolioIds }));
           } catch (error) {
             if (error instanceof HttpErrorResponse && error.status === 404) this.closeGone();
-            else this.failed.set(true);
+            else {
+              this.failed.set(true);
+              // The list shows the tag created or renamed before the failure.
+              if (nameChanged) this.saved.emit();
+            }
             return undefined;
           }
 
           this.edit.set(undefined);
-          this.saved.emit();
+          if (nameChanged || portfoliosChanged) this.saved.emit();
           return undefined;
         },
       },
@@ -129,6 +139,7 @@ export class TagDialog {
         this.checked.set(new Set(edit === 'new' || edit === undefined ? [] : edit.portfolioIds));
         this.query.set('');
         this.failed.set(false);
+        this.stored.set(undefined);
       });
     });
   }

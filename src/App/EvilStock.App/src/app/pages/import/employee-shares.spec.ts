@@ -166,6 +166,8 @@ describe('EmployeeShares', () => {
       },
       409,
     );
+    // A refused delete reads the list anew: the entry may have changed or gone.
+    await respond('GET', entriesUrl, entries);
 
     expect(await within(dialog).findByText('Zápis nejde smazat.')).toBeTruthy();
     expect(changed).not.toHaveBeenCalled();
