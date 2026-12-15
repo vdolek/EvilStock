@@ -11,3 +11,33 @@ export function dayRange(days: readonly string[], start: number, end: number): D
   const [first, last] = [clamp(start), clamp(end)].sort((a, b) => a - b);
   return first === last ? undefined : { from: days[first], to: days[last] };
 }
+
+/** A mouse drag across a chart's days: it starts at a pointed index, follows the pointer and ends in a range. */
+export class RangeDrag {
+  private indexes?: { start: number; end: number };
+
+  /** The indexes pointed at first and last, while the drag lasts. */
+  get span(): { readonly start: number; readonly end: number } | undefined {
+    return this.indexes;
+  }
+
+  begin(index: number): void {
+    this.indexes = { start: index, end: index };
+  }
+
+  follow(index: number): void {
+    if (this.indexes) this.indexes.end = index;
+  }
+
+  /** Drops the drag; its end then chooses nothing. */
+  cancel(): void {
+    this.indexes = undefined;
+  }
+
+  /** The range dragged across `days`, ending at `index` or where the pointer was last. */
+  finish(days: readonly string[], index: number | undefined): DayRange | undefined {
+    const indexes = this.indexes;
+    this.indexes = undefined;
+    return indexes && dayRange(days, indexes.start, index ?? indexes.end);
+  }
+}
