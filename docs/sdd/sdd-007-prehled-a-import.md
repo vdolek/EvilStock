@@ -81,9 +81,17 @@ Vedle grafu jsou dlaždice s ukazateli výběru k poslednímu dni období:
 Výnos od začátku za dobu delší než rok je roční. Ukazatel, který nejde spočítat, ukáže pomlčku.
 Dlaždice obou výnosů nesou nápovědu s krátkou definicí.
 
-Graf ukazuje hodnotu a investovanou částku po dnech zvoleného období. Nad grafem je vždy název
-období s jeho prvním a posledním dnem. Den pod ukazatelem nebo prstem ukáže své datum, hodnotu,
-investovanou částku a zisk. Tažením myší v grafu se vybere úsek dní; po puštění se období přepne
+Graf má tři pohledy, každý ve své barvě: Hodnota (hodnota a investovaná částka), Zisk (zisk za
+období) a Výnos (časově vážený výnos za období). Velké číslo nad grafem ukazuje hodnotu pohledu
+k poslednímu dni. Nad grafem je vždy název období s jeho prvním a posledním dnem. Den pod
+ukazatelem nebo prstem ukáže své datum a hodnoty pohledu. Pohled je součástí adresy.
+
+V pohledu Hodnota přepínač Přičíst výběry přičte k hodnotě odchozí toky za období a k investované
+částce investovanou částku, která s nimi odešla; skutečná hodnota zůstává slabou čarou. Velké
+číslo a dlaždice ukazují dál skutečné hodnoty. Přepínač je vypnutý a je součástí adresy. Pod
+grafem Hodnota leží pruh se značkami odchozích toků; blízké značky se slijí do jedné s počtem.
+Značka pod ukazatelem, s fokusem klávesnice nebo po dotyku ukáže den, portfolio a částku, u spárovaného
+přesunu cílové portfolio; kliknutí myší na značku více dní přiblíží jejich úsek. Tažením myší v grafu se vybere úsek dní; po puštění se období přepne
 na Vlastní s vybraným Od a Do. Klávesa Esc tažení zruší. Po přiblížení stojí u rozsahu dní
 tlačítko Zpět s názvem období, které bylo zvoleno před přiblížením, a vrátí ho. Dotykem se úsek
 nevybírá.
@@ -272,6 +280,11 @@ Stránka ukazuje přihlášeného uživatele, vypínač soukromého režimu a zm
 - Přiřazení štítků: u portfolia / u štítku. Platí u štítku.
 - Pamatování režimu a výběru: v zařízení / v adrese / nikde. Platí v adrese; odkaz jde zkopírovat
   a bez něj stránka začíná štítky a vším.
+- Propad grafu při výběru: zaškrtávátko / pohledy grafu. Platí pohledy Hodnota, Zisk a Výnos;
+  výběry jde v pohledu Hodnota přičíst zpět.
+- Začátek zisku a výnosu v grafu: od začátku historie / od začátku období. Platí od začátku
+  období; konec grafu odpovídá dlaždici.
+- Přesun do portfolia mimo výběr v grafu: přesun / výběr. Platí výběr; má značku a přičte se.
 - Výběr úseku v grafu: na všech zařízeních / jen myší. Platí jen myší; dotyk v grafu ukazuje
   hodnoty dne.
 - Klíče zdrojů: v nasazení / v Nastavení. Platí Nastavení.
