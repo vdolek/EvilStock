@@ -122,9 +122,11 @@
                 [period]="period()"
                 [periodName]="periodName()"
                 [view]="selection.chart()"
+                [addOutflows]="selection.addOutflows()"
                 [pricesNote]="pricesNote(data)"
                 [back]="selection.zoom()?.back?.period"
                 (viewChange)="selection.chooseChart($event)"
+                (addOutflowsChange)="selection.chooseAddOutflows($event)"
                 (zoomTo)="selection.zoomTo($event.from, $event.to)"
                 (zoomOut)="selection.zoomOut()"
               />

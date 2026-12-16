@@ -122,6 +122,7 @@ export class Selection {
 
   /** What the chart shows. */
   readonly chart = computed<ChartView>(() => this.filter().chart ?? 'value');
+  readonly addOutflows = computed(() => this.filter().addOutflows ?? false);
 
   /** The selection's summary on the page and in its button. */
   readonly summary = computed(() => this.summaryOf(this.mode(), this.checked()));
@@ -201,6 +202,10 @@ export class Selection {
 
   chooseChart(chart: ChartView): void {
     this.update({ chart });
+  }
+
+  chooseAddOutflows(added: boolean): void {
+    this.update({ addOutflows: added || undefined });
   }
 
   /** A custom period starts at `start`, where the period before it started. */

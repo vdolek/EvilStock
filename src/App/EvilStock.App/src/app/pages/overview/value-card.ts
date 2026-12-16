@@ -14,7 +14,9 @@ import { Button } from '../../ui/button/button';
 import { ChartSeries, ChartTooltipRow, LineChart } from '../../ui/line-chart/line-chart';
 import { DayRange } from '../../ui/calendar/day';
 import { Private } from '../../ui/private/private';
+import { Help } from '../../ui/help/help';
 import { Segmented, SegmentedOption } from '../../ui/segmented/segmented';
+import { Switch } from '../../ui/switch/switch';
 import { Trend } from '../../ui/trend/trend';
 import { ChartView } from './filter';
 import { Period } from './period';
@@ -61,7 +63,7 @@ const chartLabels: Record<ChartView, string> = {
  */
 @Component({
   selector: 'app-value-card',
-  imports: [Button, EmptyState, Icon, LineChart, Private, Segmented, Trend],
+  imports: [Button, EmptyState, Help, Icon, LineChart, Private, Segmented, Switch, Trend],
   templateUrl: './value-card.html',
   styleUrl: './value-card.css',
   host: { role: 'region', 'aria-label': 'Vývoj' },
@@ -72,11 +74,14 @@ export class ValueCard {
   /** The period in words, such as "od začátku". */
   readonly periodName = input.required<string>();
   readonly view = input<ChartView>('value');
+  /** The value chart adds back what left the selection in the period. */
+  readonly addOutflows = input(false);
   /** When the prices are from; none for a past day. */
   readonly pricesNote = input<string>();
   /** The period chosen before a zoom into the chart, while the zoom stays chosen. */
   readonly back = input<Period>();
   readonly viewChange = output<ChartView>();
+  readonly addOutflowsChange = output<boolean>();
   readonly zoomTo = output<DayRange>();
   readonly zoomOut = output();
 
@@ -92,10 +97,20 @@ export class ValueCard {
     const days = this.history().days;
     switch (this.view()) {
       case 'value':
-        return [
-          { name: 'Hodnota', kind: 'area', values: days.map((day) => day.value) },
-          { name: 'Investováno', kind: 'step', values: days.map((day) => day.invested) },
-        ];
+        return this.addOutflows()
+          ? [
+              { name: 'Hodnota + výběry', kind: 'area', values: days.map((day) => day.value + day.outflows) },
+              { name: 'Skutečná hodnota', kind: 'faint', values: days.map((day) => day.value) },
+              {
+                name: 'Investováno + výběry',
+                kind: 'step',
+                values: days.map((day) => day.invested + day.investedOutflows),
+              },
+            ]
+          : [
+              { name: 'Hodnota', kind: 'area', values: days.map((day) => day.value) },
+              { name: 'Investováno', kind: 'step', values: days.map((day) => day.invested) },
+            ];
       case 'profit':
         return [{ name: 'Zisk', kind: 'area', tone: 'profit', values: this.profits() }];
       case 'return':
@@ -106,11 +121,20 @@ export class ValueCard {
     const days = this.history().days;
     const profits = this.profits();
     const view = this.view();
+    const added = this.addOutflows();
     return (index: number): ChartTooltipRow[] => {
       const day = days.at(index);
       if (!day) return [];
       switch (view) {
         case 'value':
+          if (added)
+            return [
+              { label: 'Hodnota + výběry', text: formatMoney(day.value + day.outflows) },
+              { label: 'Skutečná hodnota', text: formatMoney(day.value) },
+              { label: 'Vybráno za období', text: formatMoney(day.outflows) },
+              { label: 'Investováno + výběry', text: formatMoney(day.invested + day.investedOutflows) },
+              { label: 'Zisk', text: formatSignedMoney(day.profit), trend: day.profit },
+            ];
           return [
             { label: 'Hodnota', text: formatMoney(day.value) },
             { label: 'Investováno', text: formatMoney(day.invested) },
@@ -140,6 +164,8 @@ export class ValueCard {
   /** What the number above the chart is, where the view is not the value. */
   protected readonly viewName = computed(() => viewNames[this.view()]);
   protected readonly viewOptions = viewOptions;
+  protected readonly outflowsHelp =
+    'Čára hodnoty se zvedne o vše, co od začátku období odešlo z výběru (výběry a převody do portfolií mimo výběr), čára investované částky o investovanou částku, která s tím odešla. Výběr pak v grafu neudělá propad a zisk zůstane stejný. Velké číslo a dlaždice ukazují dál skutečnou hodnotu.';
   protected readonly backLabels = backLabels;
 
   protected readonly formatDay = formatDay;

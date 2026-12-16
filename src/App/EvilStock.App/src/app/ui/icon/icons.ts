@@ -8,6 +8,8 @@ export const icons = {
     'M12 16h.01',
   ],
   'arrow-back-up': ['M9 14l-4 -4l4 -4', 'M5 10h11a4 4 0 1 1 0 8h-1'],
+  'arrow-bar-to-up': ['M12 10l0 10', 'M12 10l4 4', 'M12 10l-4 4', 'M4 4l16 0'],
+  'arrow-bar-up': ['M12 4l0 10', 'M12 4l4 4', 'M12 4l-4 4', 'M4 20l16 0'],
   'arrow-down': ['M12 5l0 14', 'M18 13l-6 6', 'M6 13l6 6'],
   'arrow-down-right': ['M7 7l10 10', 'M17 8l0 9l-9 0'],
   'arrow-left': ['M5 12l14 0', 'M5 12l6 6', 'M5 12l6 -6'],

@@ -95,6 +95,7 @@ app-line-chart {
 
 .legend {
   display: flex;
+  align-self: flex-end;
   flex-wrap: wrap;
   gap: var(--space-4);
   font-size: var(--font-size-caption);
@@ -116,6 +117,25 @@ app-line-chart {
 
 .legend .legend-invested::before {
   border-top: var(--focus-width) dashed var(--color-text-muted);
+}
+
+.legend .legend-actual::before {
+  opacity: 0.35;
+}
+
+.outflows {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  --icon-size: var(--icon-size-small);
+}
+
+.outflows.unused {
+  visibility: hidden;
+}
+
+.added {
+  color: var(--color-warning-text);
 }
 
 .legend .legend-profit::before {

@@ -25,11 +25,12 @@ const toneTokens: Record<ChartTone, readonly [line: string, area: string, areaEn
   return: ['--color-chart-return', '--color-chart-return-area', '--color-chart-return-area-end'],
 };
 
-/** A line of values by day: `area` is solid and filled in its tone, `step` dashed and stepped. */
+/** A line of values by day: `area` is solid and filled in its tone, `faint` a thin pale line in its tone, `step` dashed
+ * and stepped. */
 export interface ChartSeries {
   name: string;
   values: readonly number[];
-  kind: 'area' | 'step';
+  kind: 'area' | 'faint' | 'step';
   tone?: ChartTone;
 }
 
@@ -282,6 +283,17 @@ export class LineChart {
                   },
                 }
               : {};
+          if (series.kind === 'faint')
+            return {
+              type: 'line',
+              name: series.name,
+              data: [...series.values],
+              showSymbol: false,
+              symbolSize: 7,
+              lineStyle: { color: token(line), width: 1.4, opacity: 0.35 },
+              itemStyle: { color: token(line), borderColor: token('--color-background') },
+              ...zero,
+            };
           return series.kind === 'area'
             ? {
                 type: 'line',

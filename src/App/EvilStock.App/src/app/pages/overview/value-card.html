@@ -7,19 +7,12 @@
       <span class="prices"><app-icon name="clock" />{{ note }}</span>
     }
   </div>
-  <div class="legend" aria-hidden="true">
-    @switch (view()) {
-      @case ('value') {
-        <span class="legend-value">Hodnota</span>
-        <span class="legend-invested">Investováno</span>
-      }
-      @case ('profit') {
-        <span class="legend-profit">Zisk</span>
-      }
-      @case ('return') {
-        <span class="legend-return">Časově vážený výnos</span>
-      }
-    }
+  <!-- The switch keeps its place in the other views, so that switching the view moves nothing. -->
+  <div class="outflows" [class.unused]="view() !== 'value'" [attr.inert]="view() !== 'value' ? '' : null">
+    <app-switch [checked]="addOutflows()" (checkedChange)="addOutflowsChange.emit($event)">
+      <app-icon name="arrow-bar-to-up" />Přičíst výběry
+    </app-switch>
+    <app-help heading="Přičíst výběry" [text]="outflowsHelp" />
   </div>
 </header>
 @switch (view()) {
@@ -51,12 +44,36 @@
       {{ name }}<span class="dot" aria-hidden="true">·</span>
     }
     {{ title() }}<span class="dot" aria-hidden="true">·</span
-    ><span class="days numeric">{{ formatDay(period.from) }} – {{ formatDay(period.to) }}</span></span
-  >
+    ><span class="days numeric">{{ formatDay(period.from) }} – {{ formatDay(period.to) }}</span>
+    @if (view() === 'value' && addOutflows() && lastDay) {
+      <span class="dot" aria-hidden="true">·</span>v grafu přičteno vybraných
+      <span class="added numeric" appPrivate>{{ formatMoney(lastDay.outflows) }}</span>
+    }
+  </span>
   @if (back(); as back) {
     <button appButton type="button" variant="ghost" icon="zoom-reset" [small]="true" (click)="zoomOut.emit()">
       {{ backLabels[back] }}
     </button>
+  }
+</div>
+<div class="legend" aria-hidden="true">
+  @switch (view()) {
+    @case ('value') {
+      @if (addOutflows()) {
+        <span class="legend-value">Hodnota + výběry</span>
+        <span class="legend-actual">Skutečná hodnota</span>
+        <span class="legend-invested">Investováno + výběry</span>
+      } @else {
+        <span class="legend-value">Hodnota</span>
+        <span class="legend-invested">Investováno</span>
+      }
+    }
+    @case ('profit') {
+      <span class="legend-profit">Zisk</span>
+    }
+    @case ('return') {
+      <span class="legend-return">Časově vážený výnos</span>
+    }
   }
 </div>
 @if (history().days.length > 0) {
