@@ -1,3 +1,4 @@
+import { CopyLink } from './copy-link';
 import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
@@ -72,6 +73,7 @@ const sourceLinks: Record<Platform, string> = {
   selector: 'app-overview',
   imports: [
     Alert,
+    CopyLink,
     BusyOverlay,
     Button,
     Card,

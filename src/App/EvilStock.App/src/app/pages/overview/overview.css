@@ -96,7 +96,15 @@
   padding-left: var(--space-5);
 }
 
+.header-copy {
+  display: none;
+}
+
 @media (max-width: 40rem) {
+  .header-copy {
+    display: flex;
+  }
+
   /* No container on a phone: layout containment would hold the selection sheet's fixed layers in the page. */
   .page {
     container-type: normal;

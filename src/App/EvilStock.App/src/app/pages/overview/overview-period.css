@@ -38,20 +38,7 @@
   min-width: 0;
 }
 
-.copy {
-  flex: none;
-}
-
-.copy-status {
-  font-size: var(--font-size-caption);
-  color: var(--color-text-muted);
-}
-
-.copy-status:empty {
-  display: none;
-}
-
-/* A phone puts the switch above a row of its own, as high as the field, for the field and the copy button. */
+/* A phone has the copy button in the page's header and the field under the switch, only in the custom period. */
 @media (max-width: 40rem) {
   :host {
     align-items: stretch;
@@ -59,12 +46,10 @@
 
   .controls {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
-      'periods periods'
-      'range copy';
-    grid-template-rows: auto minmax(var(--control-height-large), auto);
-    gap: var(--space-3) var(--space-2);
+      'periods'
+      'range';
+    gap: var(--space-3);
   }
 
   .actions {
@@ -86,8 +71,8 @@
     grid-area: range;
   }
 
+  .range:empty,
   .copy {
-    grid-area: copy;
-    justify-self: end;
+    display: none;
   }
 }
