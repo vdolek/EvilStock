@@ -100,6 +100,7 @@ function history(changes: Partial<InvestmentHistoryItem> = {}): InvestmentHistor
         invested: 100_000,
         profit: 20_000,
         outflows: 0,
+        investedOutflows: 0,
         timeWeightedReturn: 0,
       },
     ],
@@ -471,7 +472,7 @@ describe('Overview', () => {
     await setup();
     const days = [
       { ...history().days[0], day: '2026-01-02', value: 100_000, invested: 90_000, outflows: 0 },
-      { ...history().days[0], value: 80_000, invested: 70_000, outflows: 30_000 },
+      { ...history().days[0], value: 80_000, invested: 70_000, outflows: 30_000, investedOutflows: 25_000 },
     ];
     await respondHistory(history({ days }));
     const user = userEvent.setup();
@@ -488,7 +489,7 @@ describe('Overview', () => {
     expect(lines()).toEqual([
       'Hodnota + výběry: 100000 110000',
       'Skutečná hodnota: 100000 80000',
-      'Investováno + výběry: 90000 100000',
+      'Investováno + výběry: 90000 95000',
     ]);
     await user.click(screen.getByRole('button', { name: 'Zisk' }));
     await waitFor(() => {

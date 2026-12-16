@@ -107,7 +107,11 @@ export class ValueCard {
           ? [
               { name: 'Hodnota + výběry', kind: 'area', values: days.map((day) => day.value + day.outflows) },
               { name: 'Skutečná hodnota', kind: 'faint', values: days.map((day) => day.value) },
-              { name: 'Investováno + výběry', kind: 'step', values: days.map((day) => day.invested + day.outflows) },
+              {
+                name: 'Investováno + výběry',
+                kind: 'step',
+                values: days.map((day) => day.invested + day.investedOutflows),
+              },
             ]
           : [
               { name: 'Hodnota', kind: 'area', values: days.map((day) => day.value) },
@@ -134,7 +138,7 @@ export class ValueCard {
               { label: 'Hodnota + výběry', text: formatMoney(day.value + day.outflows) },
               { label: 'Skutečná hodnota', text: formatMoney(day.value) },
               { label: 'Vybráno za období', text: formatMoney(day.outflows) },
-              { label: 'Investováno + výběry', text: formatMoney(day.invested + day.outflows) },
+              { label: 'Investováno + výběry', text: formatMoney(day.invested + day.investedOutflows) },
               { label: 'Zisk', text: formatSignedMoney(day.profit), trend: day.profit },
             ];
           return [
@@ -183,7 +187,7 @@ export class ValueCard {
   protected readonly viewName = computed(() => viewNames[this.view()]);
   protected readonly viewOptions = viewOptions;
   protected readonly outflowsHelp =
-    'Čára hodnoty i investované částky se zvedne o vše, co od začátku období odešlo z výběru: výběry a převody do portfolií mimo výběr. Výběr pak v grafu neudělá propad a zisk zůstane stejný. Velké číslo a dlaždice ukazují dál skutečnou hodnotu.';
+    'Čára hodnoty se zvedne o vše, co od začátku období odešlo z výběru (výběry a převody do portfolií mimo výběr), čára investované částky o investovanou částku, která s tím odešla. Výběr pak v grafu neudělá propad a zisk zůstane stejný. Velké číslo a dlaždice ukazují dál skutečnou hodnotu.';
   protected readonly backLabels = backLabels;
 
   protected readonly formatDay = formatDay;
