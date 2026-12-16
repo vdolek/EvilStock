@@ -12,7 +12,7 @@ import {
 } from '../../ui/format';
 import { Icon } from '../../ui/icon/icon';
 import { Button } from '../../ui/button/button';
-import { ChartSeries, ChartTooltipRow, LineChart } from '../../ui/line-chart/line-chart';
+import { ChartColumn, ChartSeries, ChartTooltipRow, LineChart } from '../../ui/line-chart/line-chart';
 import { DayRange } from '../../ui/calendar/day';
 import { ChartMarkers } from '../../ui/line-chart/markers';
 import { Private } from '../../ui/private/private';
@@ -20,6 +20,7 @@ import { Help } from '../../ui/help/help';
 import { Segmented, SegmentedOption } from '../../ui/segmented/segmented';
 import { Switch } from '../../ui/switch/switch';
 import { Trend } from '../../ui/trend/trend';
+import { monthlyDeposits } from './deposits';
 import { ChartView } from './filter';
 import { Period } from './period';
 
@@ -49,23 +50,50 @@ const viewOptions: readonly SegmentedOption<ChartView>[] = [
   { value: 'value', label: 'Hodnota', icon: 'chart-area-line', tone: 'value' },
   { value: 'profit', label: 'Zisk', icon: 'coins', tone: 'profit' },
   { value: 'return', label: 'Výnos', icon: 'percentage', tone: 'return' },
+  { value: 'deposits', label: 'Vklady', icon: 'pig-money', tone: 'deposits' },
 ];
+
+const monthNames = [
+  'leden',
+  'únor',
+  'březen',
+  'duben',
+  'květen',
+  'červen',
+  'červenec',
+  'srpen',
+  'září',
+  'říjen',
+  'listopad',
+  'prosinec',
+];
+
+/** A month as `červen 2025`, a part of it as `15. – 30. 6. 2025`. */
+function formatColumn(column: ChartColumn): string {
+  const [year = 0, month = 1, date = 1] = column.from.split('-').map(Number);
+  if (!column.partial) return `${monthNames[month - 1] ?? ''} ${String(year)}`;
+  const last = Number(column.to.slice(8));
+  return `${String(date)}. – ${String(last)}. ${String(month)}. ${String(year)}`;
+}
 
 const viewNames: Record<ChartView, string | undefined> = {
   value: undefined,
   profit: 'zisk',
   return: 'časově vážený výnos',
+  deposits: 'vklady',
 };
 
 const chartLabels: Record<ChartView, string> = {
   value: 'Graf hodnoty a investované částky',
   profit: 'Graf zisku',
   return: 'Graf časově váženého výnosu',
+  deposits: 'Graf vkladů a výběrů po měsících',
 };
 
 /**
  * The chart of the period in one of its views with the view's number at the end day: the value with its profit and
- * return, the profit, or the time-weighted return. The profit and the return count from the period's first day.
+ * return, the profit, the time-weighted return, or the deposits and withdrawals by month with the average deposit per
+ * month. The profit and the return count from the period's first day.
  */
 @Component({
   selector: 'app-value-card',
@@ -92,7 +120,27 @@ export class ValueCard {
   readonly zoomOut = output();
 
   protected readonly last = computed(() => this.history().days.at(-1));
-  protected readonly days = computed(() => this.history().days.map((day) => day.day));
+  protected readonly deposits = computed(() => {
+    const history = this.history();
+    return monthlyDeposits(history.period.from, history.period.to, history.inflows, history.outflows);
+  });
+  /** The months of the deposits' chart; none in the other views. */
+  protected readonly columns = computed<ChartColumn[] | undefined>(() =>
+    this.view() === 'deposits' ? this.deposits().months : undefined,
+  );
+  protected readonly days = computed(() => {
+    const columns = this.columns();
+    return columns ? columns.map((column) => column.from) : this.history().days.map((day) => day.day);
+  });
+  /** The chart's days as words: a day, or the month of a column. */
+  protected readonly formatChartDay = computed(() => {
+    const columns = this.columns();
+    if (!columns) return formatDay;
+    return (day: string) => {
+      const column = columns.find((candidate) => candidate.from === day);
+      return column ? formatColumn(column) : formatDay(day);
+    };
+  });
   /** The profit of each day since the period's first day. */
   private readonly profits = computed(() => {
     const history = this.history();
@@ -121,6 +169,14 @@ export class ValueCard {
         return [{ name: 'Zisk', kind: 'area', tone: 'profit', values: this.profits() }];
       case 'return':
         return [{ name: 'Výnos', kind: 'area', tone: 'return', values: days.map((day) => day.timeWeightedReturn) }];
+      case 'deposits': {
+        const deposits = this.deposits();
+        return [
+          { name: 'Vklady', kind: 'bar', tone: 'deposits', values: deposits.months.map((month) => month.deposits) },
+          { name: 'Výběry', kind: 'bar', tone: 'outflows', values: deposits.months.map((month) => -month.withdrawals) },
+          { name: 'Průměrný vklad za měsíc', kind: 'level', values: [deposits.average] },
+        ];
+      }
     }
   });
   protected readonly tooltip = computed(() => {
@@ -128,7 +184,25 @@ export class ValueCard {
     const profits = this.profits();
     const view = this.view();
     const added = this.addOutflows();
+    const months = this.deposits().months;
     return (index: number): ChartTooltipRow[] => {
+      if (view === 'deposits') {
+        const month = months.at(index);
+        if (!month) return [];
+        const net = month.deposits - month.withdrawals;
+        const transfers = month.transfers.reduce((sum, transfer) => sum + transfer.amount, 0);
+        return [
+          { label: 'Vklady', text: formatMoney(month.deposits) },
+          ...(transfers > 0
+            ? [
+                { label: 'Přímé vklady', text: formatMoney(month.deposits - transfers) },
+                ...month.transfers.map((transfer) => ({ label: transfer.label, text: formatMoney(transfer.amount) })),
+              ]
+            : []),
+          { label: 'Výběry', text: formatMoney(month.withdrawals > 0 ? -month.withdrawals : 0) },
+          { label: 'Čistě', text: formatSignedMoney(net), trend: net },
+        ];
+      }
       const day = days.at(index);
       if (!day) return [];
       switch (view) {

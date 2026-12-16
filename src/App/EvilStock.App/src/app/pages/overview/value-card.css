@@ -87,6 +87,24 @@ header {
   background: var(--color-input);
 }
 
+.flows {
+  color: var(--color-text-muted);
+}
+
+.flows > span + span {
+  padding-left: var(--space-3);
+  border-left: var(--border-width) solid var(--color-divider);
+}
+
+.flows .numeric {
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text);
+}
+
+.flows .outflow {
+  color: var(--color-chart-marker);
+}
+
 /* The chart takes the height the card is stretched to. */
 app-line-chart {
   flex: 1 0 auto;
@@ -151,6 +169,23 @@ app-line-chart {
 
 .legend .legend-return::before {
   border-top-color: var(--color-chart-return);
+}
+
+.legend .legend-deposits::before,
+.legend .legend-withdrawals::before {
+  width: 0.625rem;
+  height: 0.75rem;
+  border: none;
+  border-radius: var(--radius-mark);
+  background: var(--color-chart-deposits);
+}
+
+.legend .legend-withdrawals::before {
+  background: var(--color-chart-marker);
+}
+
+.legend .legend-average::before {
+  border-top: var(--focus-width) dashed var(--color-text-secondary);
 }
 
 @media (max-width: 40rem) {

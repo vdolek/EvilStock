@@ -20,3 +20,13 @@ export function axisLabels(days: readonly string[]): string[] {
     return '';
   });
 }
+
+/** The label of each column of months: every month for up to fourteen, the year at its first month after. */
+export function columnLabels(columns: readonly { from: string }[]): string[] {
+  return columns.map(({ from }) => {
+    const [year = '', month = ''] = from.split('-');
+    const monthIndex = Number(month) - 1;
+    if (columns.length <= 14) return months[monthIndex] ?? '';
+    return monthIndex === 0 ? year : '';
+  });
+}

@@ -1,4 +1,4 @@
-import { axisLabels } from './axis';
+import { axisLabels, columnLabels } from './axis';
 
 function days(from: string, count: number): string[] {
   const start = Date.parse(from);
@@ -62,5 +62,22 @@ describe('axisLabels', () => {
       '2025',
       '2026',
     ]);
+  });
+});
+
+describe('columnLabels', () => {
+  const columns = (from: string, count: number) =>
+    Array.from({ length: count }, (_, index) => {
+      const [year = 0, month = 1] = from.split('-').map(Number);
+      const moment = new Date(Date.UTC(year, month - 1 + index, 1));
+      return { from: moment.toISOString().slice(0, 10) };
+    });
+
+  it('labels every month of up to fourteen', () => {
+    expect(columnLabels(columns('2026-11-01', 3))).toEqual(['lis', 'pro', 'led']);
+  });
+
+  it('labels the years of more months', () => {
+    expect(shown(columnLabels(columns('2025-06-01', 20)))).toEqual(['2026', '2027']);
   });
 });

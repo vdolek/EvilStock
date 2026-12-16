@@ -3,9 +3,9 @@ import { Period, periods } from './period';
 
 export type Mode = 'tags' | 'portfolios';
 
-export const chartViews = ['value', 'profit', 'return'] as const;
+export const chartViews = ['value', 'profit', 'return', 'deposits'] as const;
 
-/** What the overview's chart shows: the value, the profit or the time-weighted return. */
+/** What the overview's chart shows: the value, the profit, the time-weighted return or the deposits by month. */
 export type ChartView = (typeof chartViews)[number];
 
 /** The overview's selection as its address holds it; a missing part is the default. */

@@ -27,8 +27,11 @@ Předlohy jsou statické a data v nich jsou smyšlená. Otevři je v prohlíže�
 | [`graf-shluk.html`](graf-shluk.html) | Shluk značek výběrů s počtem a jeho popiskem |
 | [`graf-zisk.html`](graf-zisk.html) | Graf v pohledu Zisk od nuly na začátku období |
 | [`graf-vynos.html`](graf-vynos.html) | Graf v pohledu Výnos |
+| [`graf-vklady.html`](graf-vklady.html) | Graf v pohledu Vklady: sloupce po měsících, průměr a popisek měsíce |
+| [`graf-vklady-filtr.html`](graf-vklady-filtr.html) | Vklady za vlastní období s částečnými měsíci a převodem z portfolia mimo výběr |
 | [`graf-mobil-hodnota.html`](graf-mobil-hodnota.html) | Graf Hodnota na mobilu |
 | [`graf-mobil-vynos.html`](graf-mobil-vynos.html) | Graf Výnos na mobilu |
+| [`graf-mobil-vklady.html`](graf-mobil-vklady.html) | Graf Vklady na mobilu |
 | [`prehled-mobil.html`](prehled-mobil.html) | Přehled na mobilu s horní lištou a spodní navigací |
 | [`prehled-mobil-obdobi.html`](prehled-mobil-obdobi.html) | Přehled na mobilu s obdobím Vlastní |
 | [`prehled-mobil-vyber.html`](prehled-mobil-vyber.html) | Výběr na mobilu s hledáním |

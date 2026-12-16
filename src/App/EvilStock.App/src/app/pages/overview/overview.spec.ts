@@ -48,6 +48,7 @@ class ChartStub {
   readonly amounts = input<unknown>();
   readonly selectable = input<unknown>();
   readonly markers = input<ChartMarkers>();
+  readonly columns = input<unknown>();
   readonly selectRange = output<DayRange>();
 }
 
@@ -467,6 +468,38 @@ describe('Overview', () => {
     });
     expect(lines().map((line) => line.textContent.trim())).toEqual(['Výnos: 0.05 0.12']);
     http.expectNone((request) => request.url === '/api/investment-history');
+  });
+
+  it('switches the chart to the deposits and withdrawals by month with the average deposit', async () => {
+    await setup();
+    const period = { ...history().period, from: '2026-01-01', to: '2026-03-31' };
+    const inflows = [
+      { day: '2026-01-20', account: 'Klasický', portfolio: 'Akciové', amount: 1_500 },
+      {
+        day: '2026-02-03',
+        account: 'Klasický',
+        portfolio: 'Akciové',
+        sourceAccount: 'Revolut',
+        sourcePortfolio: 'Krypto',
+        amount: 1_500,
+      },
+    ];
+    const outflows = [{ day: '2026-03-05', account: 'Klasický', portfolio: 'Akciové', amount: 400 }];
+    await respondHistory(history({ period, inflows, outflows }));
+    const user = userEvent.setup();
+    const lines = () => within(screen.getByRole('list', { name: 'Řady grafu' })).getAllByRole('listitem');
+
+    await user.click(await screen.findByRole('button', { name: 'Vklady' }));
+
+    await waitFor(() => {
+      expect(TestBed.inject(Router).url).toBe('/?chart=deposits');
+    });
+    expect(lines().map((line) => line.textContent.trim())).toEqual([
+      'Vklady: 1500 1500 0',
+      'Výběry: 0 0 -400',
+      'Průměrný vklad za měsíc: 1000',
+    ]);
+    expect(within(screen.getByRole('region', { name: 'Vývoj' })).getByText('3 000 Kč')).toBeTruthy();
   });
 
   it('adds back what left the selection in the period to the value chart when switched on', async () => {
