@@ -67,6 +67,9 @@
         <span class="legend-value">Hodnota</span>
         <span class="legend-invested">Investováno</span>
       }
+      @if (history().outflows.length > 0) {
+        <span class="legend-outflow">Výběry</span>
+      }
     }
     @case ('profit') {
       <span class="legend-profit">Zisk</span>
@@ -86,6 +89,7 @@
     [zeroLine]="view() !== 'value'"
     [formatDay]="formatDay"
     [tooltip]="tooltip()"
+    [markers]="markers()"
     [selectable]="history().days.length > 1"
     (selectRange)="zoomTo.emit($event)"
   />

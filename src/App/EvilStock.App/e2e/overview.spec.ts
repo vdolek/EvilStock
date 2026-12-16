@@ -99,7 +99,7 @@ test('a drag across the chart zooms into its days, Escape cancels it and Zpět g
   };
 
   await drag(true);
-  await expect(chart.locator('.chart-range'), 'Escape drops the dragged range').toHaveCount(0);
+  await expect(page.locator('app-line-chart .chart-range'), 'Escape drops the dragged range').toHaveCount(0);
   await expect(page).toHaveURL(/\/\?mode=portfolios$/);
 
   await drag(false);

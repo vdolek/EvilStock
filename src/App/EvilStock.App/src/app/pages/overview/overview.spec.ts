@@ -14,6 +14,7 @@ import type {
 } from '../../api/generated/model';
 import { ChartSeries, LineChart } from '../../ui/line-chart/line-chart';
 import type { DayRange } from '../../ui/calendar/day';
+import type { ChartMarkers } from '../../ui/line-chart/markers';
 import { Overview } from './overview';
 import { periodRange } from './period';
 import { pragueDay } from '../../ui/calendar/day';
@@ -29,6 +30,11 @@ import { ValueCard } from './value-card';
       @for (line of series(); track line.name) {
         <li>{{ line.name }}: {{ line.values.join(' ') }}</li>
       }
+    </ul>
+    <ul [attr.aria-label]="markers()?.title(markers()?.items?.length ?? 0)">
+      @for (marker of markers()?.items; track $index) {
+        <li>{{ marker.index }} {{ marker.label }} {{ markers()?.formatAmount(marker.amount) }}</li>
+      }
     </ul>`,
 })
 class ChartStub {
@@ -41,6 +47,7 @@ class ChartStub {
   readonly tooltip = input<unknown>();
   readonly amounts = input<unknown>();
   readonly selectable = input<unknown>();
+  readonly markers = input<ChartMarkers>();
   readonly selectRange = output<DayRange>();
 }
 
@@ -487,6 +494,39 @@ describe('Overview', () => {
     await user.click(screen.getByRole('button', { name: 'Zisk' }));
     await waitFor(() => {
       expect(screen.queryByRole('switch', { name: 'Přičíst výběry' })).toBeNull();
+    });
+  });
+
+  it('marks what left the selection under the value chart only', async () => {
+    await setup();
+    const days = [
+      { ...history().days[0], day: '2026-01-02' },
+      { ...history().days[0], day: '2026-01-05' },
+    ];
+    const outflows = [
+      { day: '2026-01-02', account: 'Klasický', portfolio: 'Akciové', amount: 1_000 },
+      {
+        day: '2026-01-05',
+        account: 'Klasický',
+        portfolio: 'Dluhopisové',
+        targetAccount: 'Revolut',
+        targetPortfolio: 'Krypto',
+        amount: 2_500,
+      },
+    ];
+    await respondHistory(history({ days, outflows }));
+    const marks = () =>
+      within(screen.getByRole('list', { name: /výběr/ }))
+        .queryAllByRole('listitem')
+        .map((mark) => mark.textContent.trim().replace(/\s+/g, ' '));
+
+    await waitFor(() => {
+      expect(marks()).toEqual(['0 Klasický · Akciové 1 000 Kč', '1 Převod na Revolut · Krypto 2 500 Kč']);
+    });
+    expect(screen.getByRole('list', { name: '2 výběry' })).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Zisk' }));
+    await waitFor(() => {
+      expect(marks()).toEqual([]);
     });
   });
 
