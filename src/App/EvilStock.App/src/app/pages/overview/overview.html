@@ -21,7 +21,7 @@
     <div class="top">
       <app-page-header heading="Přehled investic" [subtitle]="selection.description()" />
       <div class="toolbar">
-        <app-overview-period class="period" [start]="data()?.total?.from" />
+        <app-overview-period class="period" [start]="firstTransaction()" />
         <app-copy-link class="copy" />
         <button
           appButton

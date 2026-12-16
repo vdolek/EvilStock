@@ -667,6 +667,19 @@ describe('Overview', () => {
     expect(screen.getByRole('button', { name: 'Měsíce', hidden: true }).getAttribute('aria-pressed')).toBe('true');
   });
 
+  it('keeps the months before today in the calendar of a selection without transactions', async () => {
+    await setup();
+    const empty = history().period;
+    await respondHistory(history({ total: { ...empty, from: today, to: today } }));
+    const user = userEvent.setup();
+
+    await user.click(screen.getByRole('button', { name: 'Vlastní' }));
+    await user.click(await screen.findByRole('button', { name: 'Vybrat období v kalendáři' }));
+
+    const january = `leden ${String(Number(today.slice(0, 4)) - 1)}`;
+    expect(screen.getByRole('button', { name: january, hidden: true })).toHaveProperty('disabled', false);
+  });
+
   it('says so when another download runs', async () => {
     await setup();
     await respondHistory();
