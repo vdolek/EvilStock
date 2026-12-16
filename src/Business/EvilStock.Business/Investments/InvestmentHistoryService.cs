@@ -47,6 +47,7 @@ internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, T
         var history = calculated.Selected;
         var rows = await this.ListPortfolioRows(inputs, portfolios, calculated.Parts, token);
         var pricesAsOf = await this.PricesAsOf(token);
+        var outflows = await this.ListOutflows(history.Outflows, token);
 
         return new InvestmentHistoryItem
         {
@@ -61,6 +62,7 @@ internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, T
                     .OrderBy(static asset => asset.Symbol, StringComparer.Ordinal)
                     .ThenBy(static asset => asset.Portfolio, StringComparer.Ordinal),
             ],
+            Outflows = outflows,
             UnpairedTransfers = history.UnpairedTransfers.Count,
             PricesAsOf = pricesAsOf,
         };
@@ -86,6 +88,39 @@ internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, T
             .MaxAsync(static run => (DateTime?)run.Finished, token);
     }
 
+
+    /// <summary>
+    /// The outflows by day with the names of their portfolios and accounts.
+    /// </summary>
+    private async Task<List<InvestmentOutflowItem>> ListOutflows(IReadOnlyList<HistoryOutflow> outflows, CancellationToken token)
+    {
+        if (outflows.Count == 0)
+            return [];
+
+        var ids = outflows
+            .SelectMany(static outflow => outflow.TargetPortfolioId is { } target ? [outflow.PortfolioId, target] : new[] { outflow.PortfolioId })
+            .ToHashSet();
+
+        var names = await dbContext.Portfolios
+            .Where(portfolio => ids.Contains(portfolio.Id))
+            .Select(static portfolio => new PortfolioName(portfolio.Id, portfolio.Name, portfolio.Account!.Name))
+            .ToDictionaryAsync(static portfolio => portfolio.Id, token);
+
+        return
+        [
+            .. outflows
+                .OrderBy(static outflow => outflow.Day)
+                .Select(outflow => new InvestmentOutflowItem
+                {
+                    Day = outflow.Day,
+                    Portfolio = names[outflow.PortfolioId].Name,
+                    Account = names[outflow.PortfolioId].Account,
+                    TargetPortfolio = outflow.TargetPortfolioId is { } target ? names[target].Name : null,
+                    TargetAccount = outflow.TargetPortfolioId is { } targetAccount ? names[targetAccount].Account : null,
+                    Amount = Koruna(outflow.Amount),
+                }),
+        ];
+    }
 
     private async Task<HashSet<Guid>> SelectPortfolios(IReadOnlyList<Guid>? portfolioIds, CancellationToken token)
     {
@@ -234,6 +269,9 @@ internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, T
             Withdrawals = Koruna(day.Withdrawals),
             Invested = Koruna(day.Invested),
             Profit = Koruna(day.Profit),
+            Outflows = Koruna(day.Outflows),
+            InvestedOutflows = Koruna(day.InvestedOutflows),
+            TimeWeightedReturn = day.TimeWeightedReturn,
         };
     }
 
@@ -265,6 +303,8 @@ internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, T
     private sealed record TagGroup(Guid? TagId, string? Name, List<Guid> PortfolioIds);
 
     private sealed record PortfolioRows(List<InvestmentPortfolioItem> Portfolios, List<AssetWithoutPriceItem> AssetsWithoutPrice);
+
+    private sealed record PortfolioName(Guid Id, string Name, string Account);
 
     private sealed record SelectedPortfolio(Guid Id, string Name, Guid AccountId, string Account, Platform Platform);
 }

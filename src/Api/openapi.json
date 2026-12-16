@@ -2614,7 +2614,10 @@
           "deposits",
           "withdrawals",
           "invested",
-          "profit"
+          "profit",
+          "outflows",
+          "investedOutflows",
+          "timeWeightedReturn"
         ],
         "type": "object",
         "properties": {
@@ -2641,9 +2644,23 @@
           "profit": {
             "type": "number",
             "format": "double"
+          },
+          "outflows": {
+            "type": "number",
+            "description": "What left the selection at its value of the day: withdrawals and transfers to portfolios outside it.",
+            "format": "double"
+          },
+          "investedOutflows": {
+            "type": "number",
+            "description": "The invested amount that left the selection with decimal InvestmentDayItem.Outflows.",
+            "format": "double"
+          },
+          "timeWeightedReturn": {
+            "type": "number",
+            "format": "double"
           }
         },
-        "description": "The selection at the end of a day, in CZK; deposits, withdrawals and the invested amount count from the first transaction."
+        "description": "The selection at the end of a day, in CZK; deposits, withdrawals and the invested amount count from the first\ntransaction. `Outflows`, `InvestedOutflows` and `TimeWeightedReturn`, a fraction, count from the\nperiod's first day."
       },
       "InvestmentHistoryItem": {
         "required": [
@@ -2653,6 +2670,7 @@
           "portfolios",
           "tags",
           "assetsWithoutPrice",
+          "outflows",
           "unpairedTransfers"
         ],
         "type": "object",
@@ -2691,6 +2709,13 @@
             },
             "description": "What the selection held in the range with no price to value it, by symbol and portfolio."
           },
+          "outflows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InvestmentOutflowItem"
+            },
+            "description": "What left the selection within the range, by day."
+          },
           "unpairedTransfers": {
             "type": "integer",
             "description": "The transfers of the range counted as a deposit or a withdrawal for want of their other side.",
@@ -2705,6 +2730,44 @@
             "format": "date-time"
           }
         }
+      },
+      "InvestmentOutflowItem": {
+        "required": [
+          "day",
+          "portfolio",
+          "account",
+          "amount"
+        ],
+        "type": "object",
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date"
+          },
+          "portfolio": {
+            "type": "string"
+          },
+          "account": {
+            "type": "string"
+          },
+          "targetPortfolio": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "targetAccount": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "description": "A withdrawal, or a transfer to a portfolio outside the selection, at its value of the day in CZK. The target exists\nonly for a transfer paired with its other side."
       },
       "InvestmentPeriodItem": {
         "required": [
