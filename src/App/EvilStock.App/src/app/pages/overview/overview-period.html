@@ -1,5 +1,5 @@
 <div class="controls">
-  <div class="range">
+  <div class="range" [class.unused]="selection.period() !== 'custom'">
     @if (selection.period() === 'custom') {
       <app-date-range-input
         label="Vlastní období"
@@ -20,17 +20,6 @@
       [value]="selection.period()"
       (valueChange)="choosePeriod($event)"
     />
-    <button
-      class="copy"
-      appButton
-      type="button"
-      [icon]="copied() === 'copied' ? 'check' : 'link'"
-      [iconOnly]="true"
-      aria-label="Zkopírovat odkaz na výběr"
-      (click)="copyLink()"
-    ></button>
+    <app-copy-link class="copy" />
   </div>
 </div>
-<span class="copy-status" role="status">{{
-  copied() === 'copied' ? 'Odkaz zkopírován' : copied() === 'failed' ? 'Odkaz se nepodařilo zkopírovat' : ''
-}}</span>
