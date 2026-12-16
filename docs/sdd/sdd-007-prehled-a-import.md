@@ -91,7 +91,7 @@ V pohledu Hodnota přepínač Přičíst výběry přičte k hodnotě odchozí t
 číslo a dlaždice ukazují dál skutečné hodnoty. Přepínač je vypnutý a je součástí adresy. Pod
 grafem Hodnota leží pruh se značkami odchozích toků; blízké značky se slijí do jedné s počtem.
 Značka pod ukazatelem, s fokusem klávesnice nebo po dotyku ukáže den, portfolio a částku, u spárovaného
-přesunu cílové portfolio; kliknutí myší na značku více dní přiblíží jejich úsek. Tažením myší v grafu se vybere úsek dní, ve Vkladech úsek měsíců; po puštění se období přepne
+přesunu cílové portfolio; kliknutí myší na značku více dní přiblíží jejich úsek. Tažením myší v grafu se vybere úsek dní, ve Vkladech úsek aspoň dvou měsíců; po puštění se období přepne
 na Vlastní s vybraným Od a Do. Klávesa Esc tažení zruší. Po přiblížení stojí u rozsahu dní
 tlačítko Zpět s názvem období, které bylo zvoleno před přiblížením, a vrátí ho. Dotykem se úsek
 nevybírá.

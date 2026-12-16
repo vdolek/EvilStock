@@ -51,7 +51,7 @@ describe('columnRange', () => {
     expect(columnRange(columns, 2.4, 0.4)).toEqual({ from: '2026-01-15', to: '2026-03-10' });
   });
 
-  it('takes one column', () => {
-    expect(columnRange(columns, 1.2, 0.8)).toEqual({ from: '2026-02-01', to: '2026-02-28' });
+  it('chooses nothing within one column', () => {
+    expect(columnRange(columns, 1.2, 0.8)).toBeUndefined();
   });
 });
