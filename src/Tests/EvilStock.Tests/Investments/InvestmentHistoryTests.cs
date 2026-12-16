@@ -627,6 +627,36 @@ public class InvestmentHistoryTests
     }
 
     [Test]
+    public void DepositsAndTransfersIntoTheSelectionAreInflowsOfThePeriod()
+    {
+        var third = Guid.CreateVersion7();
+        var history = Calculate(
+            [Price(Fund, "2026-01-05", 100), Price(Fund, "2026-01-07", 120)],
+            [
+                Deposit(third, "2026-01-05", 3000),
+                Buy(third, "2026-01-05", Fund, 10, 1000),
+                Deposit(Source, "2026-01-05", 500),
+                Deposit(Source, "2026-01-06", 200),
+                .. Transfer("2026-01-07", Fund, 4, fromPortfolioId: third, toPortfolioId: Source),
+                .. Transfer("2026-01-08", Czk, 300),
+                Transaction(Source, "2026-01-08", TransactionKind.TransferIn, (Czk, 100)),
+            ],
+            [Source, Target],
+            from: "2026-01-06",
+            to: "2026-01-08");
+
+        Assert.That(
+            history.Inflows,
+            Is.EqualTo(
+            [
+                new HistoryInflow(new DateOnly(2026, 1, 6), Source, SourcePortfolioId: null, 200m),
+                new HistoryInflow(new DateOnly(2026, 1, 7), Source, third, 480m),
+                new HistoryInflow(new DateOnly(2026, 1, 8), Source, SourcePortfolioId: null, 100m),
+            ]),
+            "the period counts from its first day, a paired transfer names its source at the day's value, a transfer within the selection is no inflow and an unpaired one is a deposit");
+    }
+
+    [Test]
     public void AShortPeriodWithALargeMoveHasAMoneyWeightedReturn()
     {
         var history = Calculate(
@@ -761,6 +791,7 @@ public class InvestmentHistoryTests
             Assert.That(actual.AssetsWithoutPrice, Is.EqualTo(expected.AssetsWithoutPrice), rule);
             Assert.That(actual.UnpairedTransfers, Is.EqualTo(expected.UnpairedTransfers), rule);
             Assert.That(actual.TransferValues, Is.EqualTo(expected.TransferValues), rule);
+            Assert.That(actual.Inflows, Is.EqualTo(expected.Inflows), rule);
             Assert.That(actual.Outflows, Is.EqualTo(expected.Outflows), rule);
         }
     }

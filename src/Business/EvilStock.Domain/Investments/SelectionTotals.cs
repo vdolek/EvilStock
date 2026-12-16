@@ -28,6 +28,8 @@ internal sealed class SelectionTotals(InvestmentLedger ledger, IReadOnlySet<Guid
 
     private readonly List<HistoryDay> days = [];
 
+    private readonly List<HistoryInflow> inflows = [];
+
     private readonly List<HistoryOutflow> outflows = [];
 
     private decimal periodOutflows;
@@ -72,6 +74,9 @@ internal sealed class SelectionTotals(InvestmentLedger ledger, IReadOnlySet<Guid
             inflow += transactionInflow;
             outflow += transactionOutflow;
             investedOutflow += transactionInvestedOutflow;
+
+            if (inRange && transactionInflow > 0)
+                this.inflows.Add(new HistoryInflow(day, transaction.Transaction.PortfolioId, transaction.OtherPortfolioId, transactionInflow));
 
             if (inRange && transactionOutflow > 0)
                 this.outflows.Add(new HistoryOutflow(day, transaction.Transaction.PortfolioId, transaction.OtherPortfolioId, transactionOutflow));
@@ -131,7 +136,7 @@ internal sealed class SelectionTotals(InvestmentLedger ledger, IReadOnlySet<Guid
             moneyWeighted,
             longerThanYear && moneyWeighted is { } rate ? Math.Pow(1 + rate, 1 / years) - 1 : null);
 
-        return new History(this.days, period, [.. this.withoutPrice.Select(ledger.AssetId)], this.unpairedTransfers, this.transferValues, this.outflows);
+        return new History(this.days, period, [.. this.withoutPrice.Select(ledger.AssetId)], this.unpairedTransfers, this.transferValues, this.inflows, this.outflows);
     }
 
     /// <summary>

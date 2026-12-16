@@ -61,6 +61,8 @@ Denní řady zisku za období a časově váženého výnosu začínají před p
 Odchozí toky za období jsou výběry a přesuny z výběru od prvního dne období v hodnotě dne.
 Investovaná částka, která s nimi odešla, je u výběru jeho hodnota a u přesunu pořizovací cena.
 Každý odchozí tok nese den, portfolio, částku a u spárovaného přesunu cílové portfolio.
+Příchozí toky za období jsou vklady a přesuny do výběru od prvního dne období v hodnotě dne. Každý
+příchozí tok nese den, portfolio, částku a u spárovaného přesunu zdrojové portfolio.
 
 ### Pořizovací cena
 

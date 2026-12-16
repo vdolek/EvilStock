@@ -27,6 +27,11 @@ public sealed record InvestmentHistoryItem
     public required IReadOnlyList<AssetWithoutPriceItem> AssetsWithoutPrice { get; init; }
 
     /// <summary>
+    /// What came into the selection within the range, by day.
+    /// </summary>
+    public required IReadOnlyList<InvestmentInflowItem> Inflows { get; init; }
+
+    /// <summary>
     /// What left the selection within the range, by day.
     /// </summary>
     public required IReadOnlyList<InvestmentOutflowItem> Outflows { get; init; }
