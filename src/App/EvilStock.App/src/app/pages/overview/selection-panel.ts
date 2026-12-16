@@ -1,4 +1,5 @@
-import { Component, computed, inject, input, linkedSignal, model } from '@angular/core';
+import { Component, computed, inject, input, linkedSignal, model, output } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { Platform } from '../../api/generated/model';
 import { Badge } from '../../ui/badge/badge';
 import { Button } from '../../ui/button/button';
@@ -7,6 +8,7 @@ import { EmptyState } from '../../ui/empty-state/empty-state';
 import { formatCount } from '../../ui/format';
 import { Icon } from '../../ui/icon/icon';
 import { InputFrame } from '../../ui/input-frame/input-frame';
+import { Segmented, SegmentedOption } from '../../ui/segmented/segmented';
 import { Mode } from './filter';
 import { Selection, portfolioCount } from './selection';
 import { platformIcons, platformNames } from './selection-tree';
@@ -17,7 +19,7 @@ import { platformIcons, platformNames } from './selection-tree';
  */
 @Component({
   selector: 'app-selection-panel',
-  imports: [Badge, Button, CheckTree, EmptyState, Icon, InputFrame],
+  imports: [NgTemplateOutlet, Badge, Button, CheckTree, EmptyState, Icon, InputFrame, Segmented],
   templateUrl: './selection-panel.html',
   styleUrl: './selection-panel.css',
 })
@@ -26,6 +28,16 @@ export class SelectionPanel {
 
   readonly mode = input.required<Mode>();
   readonly checked = model.required<ReadonlySet<string>>();
+  readonly modeChange = output<Mode>();
+
+  protected readonly modes: readonly SegmentedOption<Mode>[] = [
+    { value: 'tags', label: 'Štítky', icon: 'tags' },
+    { value: 'portfolios', label: 'Portfolia', icon: 'folders' },
+  ];
+  /** Every tag, "Bez štítku" included, or every portfolio. */
+  protected readonly all = computed<ReadonlySet<string>>(
+    () => new Set(this.mode() === 'tags' ? this.selection.allTagIds() : this.selection.allIds()),
+  );
 
   /** The search, emptied by a change of the mode. */
   protected readonly query = linkedSignal({ source: this.mode, computation: () => '' });

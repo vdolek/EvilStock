@@ -4,6 +4,12 @@
   <app-badge class="numeric" [tone]="checked().size === 0 ? 'neutral' : 'accent'">{{ badge() }}</app-badge>
 </header>
 
+@if (selection.hasTags()) {
+  <div class="mode">
+    <app-segmented label="Vybírat podle" [options]="modes" [value]="mode()" (valueChange)="modeChange.emit($event)" />
+  </div>
+}
+
 <div class="search">
   <app-input-frame icon="search">
     <input
@@ -46,6 +52,7 @@
 
   @if (mode() === 'tags') {
     <section class="in-selection" aria-labelledby="in-selection-heading">
+      <ng-container [ngTemplateOutlet]="actions" />
       <h3 class="caps-heading">
         <span id="in-selection-heading">Ve výběru</span>
         <span class="total">{{ selectedCount() }}</span>
@@ -63,21 +70,27 @@
   }
 </div>
 
+@if (mode() === 'portfolios') {
+  <div class="footer">
+    <ng-container [ngTemplateOutlet]="actions" />
+  </div>
+}
+
 <p class="description">{{ description() }}</p>
 
-<footer>
-  <button
-    appButton
-    type="button"
-    variant="ghost"
-    icon="filter-off"
-    [small]="true"
-    [disabled]="checked().size === 0"
-    (click)="checked.set(nothing)"
-  >
-    Zrušit filtr
-  </button>
-  @if (mode() === 'portfolios') {
-    <span class="platforms">{{ checkedPlatforms() }}</span>
-  }
-</footer>
+<ng-template #actions>
+  <div class="toolbar">
+    @if (checked().size === 0) {
+      <button appButton type="button" variant="ghost" icon="checks" [small]="true" (click)="checked.set(all())">
+        Vybrat vše
+      </button>
+    } @else {
+      <button appButton type="button" variant="ghost" icon="filter-off" [small]="true" (click)="checked.set(nothing)">
+        Zrušit filtr
+      </button>
+    }
+    @if (mode() === 'portfolios') {
+      <span class="platforms">{{ checkedPlatforms() }}</span>
+    }
+  </div>
+</ng-template>

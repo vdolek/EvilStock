@@ -1,7 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { Button } from '../../ui/button/button';
 import { Icon } from '../../ui/icon/icon';
-import { Segmented, SegmentedOption } from '../../ui/segmented/segmented';
 import { Sheet } from '../../ui/sheet/sheet';
 import { Mode } from './filter';
 import { Selection } from './selection';
@@ -13,18 +12,12 @@ import { SelectionPanel } from './selection-panel';
  */
 @Component({
   selector: 'app-overview-selection',
-  imports: [Button, Icon, Segmented, SelectionPanel, Sheet],
+  imports: [Button, Icon, SelectionPanel, Sheet],
   templateUrl: './overview-selection.html',
   styleUrl: './overview-selection.css',
 })
 export class OverviewSelection {
   protected readonly selection = inject(Selection);
-
-  protected readonly modes: readonly SegmentedOption<Mode>[] = [
-    { value: 'tags', label: 'Štítky', icon: 'tags' },
-    { value: 'portfolios', label: 'Portfolia', icon: 'folders' },
-  ];
-  protected readonly nothing: ReadonlySet<string> = new Set();
 
   protected readonly sheetOpen = signal(false);
   protected readonly draft = signal<ReadonlySet<string>>(new Set());
