@@ -12,14 +12,11 @@
       />
     }
   </div>
-  <div class="actions">
-    <app-segmented
-      class="periods"
-      label="Období"
-      [options]="periods"
-      [value]="selection.period()"
-      (valueChange)="choosePeriod($event)"
-    />
-    <app-copy-link class="copy" />
-  </div>
+  <app-segmented
+    class="periods"
+    label="Období"
+    [options]="periods"
+    [value]="selection.period()"
+    (valueChange)="choosePeriod($event)"
+  />
 </div>
