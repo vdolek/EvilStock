@@ -15,87 +15,98 @@
     <app-help heading="Přičíst výběry" [text]="outflowsHelp" />
   </div>
 </header>
-@switch (view()) {
-  @case ('value') {
-    <p class="value numeric" appPrivate>{{ lastDay ? formatMoney(lastDay.value) : '–' }}</p>
-  }
-  @case ('profit') {
-    <p class="value numeric" appPrivate [class.gain]="period.profit > 0" [class.loss]="period.profit < 0">
-      {{ formatSignedMoney(period.profit) }}
-    </p>
-  }
-  @case ('return') {
-    <p class="value numeric" [class.gain]="period.timeWeightedReturn > 0" [class.loss]="period.timeWeightedReturn < 0">
-      {{ formatPercent(period.timeWeightedReturn) }}
-    </p>
-  }
-  @case ('deposits') {
-    <p class="value numeric" appPrivate>{{ formatMoney(deposits().deposits) }}</p>
-  }
-}
-<div class="change">
-  @switch (view()) {
-    @case ('value') {
-      <span class="pill">
-        <app-trend appPrivate [value]="period.profit" [text]="formatSignedMoney(period.profit)" />
-        <app-trend [value]="period.timeWeightedReturn" [text]="formatPercent(period.timeWeightedReturn)" />
-      </span>
-    }
-    @case ('deposits') {
-      <span class="pill flows">
-        <span
-          >výběry <span class="numeric outflow" appPrivate>{{ formatMoney(-deposits().withdrawals || 0) }}</span></span
+<div class="caption">
+  <div class="figure">
+    @switch (view()) {
+      @case ('value') {
+        <p class="value numeric" appPrivate>{{ lastDay ? formatMoney(lastDay.value) : '–' }}</p>
+        <span class="pill">
+          <app-trend
+            appPrivate
+            appTooltip="Zisk za období"
+            [value]="period.profit"
+            [text]="formatSignedMoney(period.profit)"
+          />
+          <app-trend
+            appTooltip="Časově vážený výnos za období"
+            [value]="period.timeWeightedReturn"
+            [text]="formatPercent(period.timeWeightedReturn)"
+          />
+          @if (addOutflows() && lastDay) {
+            <span class="added-part" appTooltip="Výběry za období přičtené do grafu"
+              >přičteno <span class="added numeric" appPrivate>{{ formatMoney(lastDay.outflows) }}</span></span
+            >
+          }
+        </span>
+      }
+      @case ('profit') {
+        <p class="value numeric" appPrivate [class.gain]="period.profit > 0" [class.loss]="period.profit < 0">
+          {{ formatSignedMoney(period.profit) }}
+        </p>
+      }
+      @case ('return') {
+        <p
+          class="value numeric"
+          [class.gain]="period.timeWeightedReturn > 0"
+          [class.loss]="period.timeWeightedReturn < 0"
         >
-        <span
-          >Ø měsíčně <span class="numeric" appPrivate>{{ formatMoney(deposits().average) }}</span></span
-        >
-      </span>
+          {{ formatPercent(period.timeWeightedReturn) }}
+        </p>
+      }
+      @case ('deposits') {
+        <p class="value numeric" appPrivate>{{ formatMoney(deposits().deposits) }}</p>
+        <span class="pill">
+          <span appTooltip="Výběry za období"
+            >výběry
+            <span class="numeric outflow" appPrivate>{{ formatMoney(-deposits().withdrawals || 0) }}</span></span
+          >
+          <span appTooltip="Průměrný vklad za měsíc období"
+            >Ø měsíčně <span class="numeric strong" appPrivate>{{ formatMoney(deposits().average) }}</span></span
+          >
+        </span>
+      }
     }
-  }
+  </div>
   <span class="range">
     @if (viewName(); as name) {
       {{ name }}<span class="dot" aria-hidden="true">·</span>
     }
     {{ title() }}<span class="dot" aria-hidden="true">·</span
     ><span class="days numeric">{{ formatDay(period.from) }} – {{ formatDay(period.to) }}</span>
-    @if (view() === 'value' && addOutflows() && lastDay) {
-      <span class="dot" aria-hidden="true">·</span>v grafu přičteno vybraných
-      <span class="added numeric" appPrivate>{{ formatMoney(lastDay.outflows) }}</span>
+    @if (back(); as back) {
+      <button appButton type="button" variant="ghost" icon="zoom-reset" [small]="true" (click)="zoomOut.emit()">
+        {{ backLabels[back] }}
+      </button>
     }
   </span>
-  @if (back(); as back) {
-    <button appButton type="button" variant="ghost" icon="zoom-reset" [small]="true" (click)="zoomOut.emit()">
-      {{ backLabels[back] }}
-    </button>
-  }
-</div>
-<div class="legend" aria-hidden="true">
-  @switch (view()) {
-    @case ('value') {
-      @if (addOutflows()) {
-        <span class="legend-value">Hodnota + výběry</span>
-        <span class="legend-actual">Skutečná hodnota</span>
-        <span class="legend-invested">Investováno + výběry</span>
-      } @else {
-        <span class="legend-value">Hodnota</span>
-        <span class="legend-invested">Investováno</span>
+  <div class="legend" aria-hidden="true">
+    @switch (view()) {
+      @case ('value') {
+        @if (addOutflows()) {
+          <span class="legend-value">Hodnota + výběry</span>
+          <span class="legend-actual">Skutečná</span>
+          <span class="legend-invested">Investováno + výběry</span>
+        } @else {
+          <span class="legend-value">Hodnota</span>
+          <span class="legend-invested">Investováno</span>
+        }
+        @if (history().outflows.length > 0) {
+          <span class="legend-outflow">Výběry</span>
+        }
       }
-      @if (history().outflows.length > 0) {
-        <span class="legend-outflow">Výběry</span>
+      @case ('profit') {
+        <span class="legend-profit">Zisk</span>
+      }
+      @case ('return') {
+        <span class="legend-return">Časově vážený výnos</span>
+      }
+      @case ('deposits') {
+        <span class="legend-deposits">Vklady</span>
+        <span class="legend-withdrawals">Výběry</span>
+        <span class="legend-average">Průměrný vklad za měsíc</span>
       }
     }
-    @case ('profit') {
-      <span class="legend-profit">Zisk</span>
-    }
-    @case ('return') {
-      <span class="legend-return">Časově vážený výnos</span>
-    }
-    @case ('deposits') {
-      <span class="legend-deposits">Vklady</span>
-      <span class="legend-withdrawals">Výběry</span>
-      <span class="legend-average">Průměrný vklad za měsíc</span>
-    }
-  }
+  </div>
 </div>
 @if (history().days.length > 0) {
   <app-line-chart

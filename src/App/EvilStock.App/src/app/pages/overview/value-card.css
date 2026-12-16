@@ -9,6 +9,7 @@
   background: var(--color-surface);
 }
 
+/* The figure and the views share a line where both fit; the views stand right. */
 header {
   display: flex;
   flex-wrap: wrap;
@@ -17,15 +18,18 @@ header {
   gap: var(--space-2) var(--space-4);
 }
 
-.views {
+.figure {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2) var(--space-4);
+  min-width: 0;
+  min-height: var(--control-height-large);
 }
 
 .value {
   margin: 0;
+  color: var(--color-text);
   font-size: var(--font-size-hero);
   font-weight: var(--font-weight-medium);
   line-height: var(--line-height-tight);
@@ -40,12 +44,33 @@ header {
   color: var(--color-loss);
 }
 
-.prices {
+.views {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-1);
+  gap: var(--space-2) var(--space-4);
+}
+
+.prices {
   font-size: var(--font-size-label);
   color: var(--color-text-muted);
+}
+
+/* The figure, the period and the legend on one line under the views. */
+.caption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-5);
+  min-height: var(--control-height-small);
+  font-size: var(--font-size-label);
+  color: var(--color-text-muted);
+}
+
+.prices {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
   --icon-size: var(--icon-size-small);
 }
 
@@ -53,19 +78,9 @@ header {
   color: var(--color-text-subtle);
 }
 
-/* The row keeps the height of the button that returns from a zoom, so that the button moves nothing. */
-.change {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-3);
-  min-height: var(--control-height-small);
-  font-size: var(--font-size-label);
-  color: var(--color-text-muted);
-}
-
 /* The period's name and its days wrap onto two lines in a narrow card. */
 .range {
+  flex: 0 1 auto;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -80,41 +95,40 @@ header {
 .pill {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-3);
   padding: var(--space-1) var(--space-3);
   border: var(--border-width) solid var(--color-divider);
   border-radius: var(--radius-pill);
   background: var(--color-input);
-}
-
-.flows {
+  font-size: var(--font-size-label);
   color: var(--color-text-muted);
 }
 
-.flows > span + span {
+.pill > * + * {
+  margin-left: var(--space-3);
   padding-left: var(--space-3);
   border-left: var(--border-width) solid var(--color-divider);
 }
 
-.flows .numeric {
+.pill .strong {
   font-weight: var(--font-weight-semibold);
   color: var(--color-text);
 }
 
-.flows .outflow {
+.pill .outflow {
+  font-weight: var(--font-weight-semibold);
   color: var(--color-chart-marker);
 }
 
 /* The chart takes the height the card is stretched to. */
 app-line-chart {
   flex: 1 0 auto;
-  margin-top: var(--space-3);
+  margin-top: var(--space-2);
 }
 
 .legend {
   display: flex;
-  align-self: flex-end;
   flex-wrap: wrap;
+  margin-left: auto;
   gap: var(--space-4);
   font-size: var(--font-size-caption);
   color: var(--color-text-secondary);
