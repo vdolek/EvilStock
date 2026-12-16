@@ -132,7 +132,7 @@ export class MonthCalendar {
   }
 
   private clampYear(year: number): number {
-    return Math.max(Math.min(year, this.lastYearAllowed()), this.firstYear() + this.years() - 1);
+    return Math.min(Math.max(year, this.firstYear() + this.years() - 1), this.lastYearAllowed());
   }
 }
 

@@ -34,4 +34,11 @@ describe('MonthCalendar', () => {
     expect(screen.getByRole('button', { name: 'duben 2024' })).toHaveProperty('disabled', true);
     expect(screen.getByRole('button', { name: 'květen 2024' })).toHaveProperty('disabled', false);
   });
+
+  it('ends with the year of max when the data starts in that year', async () => {
+    await setup({ from: '2026-03-01', to: '2026-12-15', min: '2026-03-01', max: '2026-12-15' });
+
+    expect(screen.getByRole('button', { name: 'prosinec 2026' })).toHaveProperty('disabled', false);
+    expect(screen.queryByRole('button', { name: 'leden 2027' })).toBeNull();
+  });
 });
