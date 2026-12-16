@@ -25,7 +25,7 @@ datech, červenou po selhání posledního běhu. Přesuny nesou počet nespáro
 
 ### Přehled: výběr a období
 
-Výběr je v panelu vlevo vedle grafu, období v řádku nad nimi. Výběr má dva režimy, Štítky
+Výběr je v panelu vlevo vedle grafu, období v hlavičce stránky. Na mobilu je období pod nadpisem stránky. Výběr má dva režimy, Štítky
 a Portfolia. Platí vždy právě jeden a přepíná se v panelu pod jeho nadpisem. Stránka se otevře v režimu Štítky;
 když žádný štítek není, v režimu Portfolia a přepínač se neukáže.
 
@@ -52,7 +52,7 @@ Změna zaškrtnutí platí hned. Na mobilu panel otevírá tlačítko se shrnut�
 po potvrzení. Podnadpis stránky shrnuje výběr, například Vše, 49 portfolií nebo 2 z 5 štítků,
 34 portfolií.
 
-Období je Od začátku, Letos, 12 měsíců, 3 měsíce, Měsíc nebo Vlastní; výchozí je Od začátku. Od
+Období je Vlastní, Od začátku, Letos, 12 měsíců, 3 měsíce nebo Měsíc; výchozí je Od začátku. Od
 začátku začíná první transakcí výběru, Letos prvním dnem roku, 12 měsíců rok, 3 měsíce 90 dní
 a Měsíc 30 dní před dneškem; všech pět končí dneškem. Vlastní má vlevo od přepínače pole se dny
 Od a Do pro libovolný rozsah dní do dneška; jiné období pole nemá. Den jde napsat i vybrat
@@ -61,7 +61,7 @@ tvaru 9. 12. 2026.
 
 Režim, zaškrtnutí a období jsou součástí adresy stránky. Adresa otevře Přehled se stejným
 výběrem; výchozí stav adresu nemění a štítek nebo portfolio, které už není, adresa přeskočí.
-Tlačítko u období adresu zkopíruje. Jinak si stránka režim ani zaškrtnutí nepamatuje.
+Tlačítko vpravo od období adresu zkopíruje. Jinak si stránka režim ani zaškrtnutí nepamatuje.
 
 Po změně výběru nebo období zůstává předchozí obsah vidět zešedlý a neaktivní, dokud nedorazí
 nový.
@@ -135,7 +135,8 @@ Nahrání AnyCoinu den dat nemění. Účet s ručním zápisem má dnem dat dne
 
 ### Přehled: akce a stavy
 
-Stáhnout ceny spustí stažení a po něm Přehled obnoví. Bez jediné transakce ukáže Přehled prázdný
+Tlačítko odkazu a Stáhnout ceny jsou ikony s tooltipem a mají s polem Od–Do a přepínačem období
+stejnou výšku. Stáhnout ceny spustí stažení a po něm Přehled obnoví. Bez jediné transakce ukáže Přehled prázdný
 stav s odkazem do Importu. První načtení a chyba načtení mají vlastní stav; chyba nabídne nový
 pokus.
 

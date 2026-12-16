@@ -1,14 +1,13 @@
 import { Component, inject, input } from '@angular/core';
-import { CopyLink } from './copy-link';
 import { DateRangeInput } from '../../ui/date-range-input/date-range-input';
 import { Segmented, SegmentedOption } from '../../ui/segmented/segmented';
 import { Period, firstDay, periodRange } from './period';
 import { Selection } from './selection';
 
-/** The overview's period, with the field of a custom range and, on a desktop, the copy of the address. */
+/** The overview's period, with the field of a custom range. */
 @Component({
   selector: 'app-overview-period',
-  imports: [CopyLink, DateRangeInput, Segmented],
+  imports: [DateRangeInput, Segmented],
   templateUrl: './overview-period.html',
   styleUrl: './overview-period.css',
   host: { role: 'group', 'aria-label': 'Období' },
@@ -21,12 +20,12 @@ export class OverviewPeriod {
 
   protected readonly firstDay = firstDay;
   protected readonly periods: readonly SegmentedOption<Period>[] = [
+    { value: 'custom', label: 'Vlastní' },
     { value: 'start', label: 'Od začátku' },
     { value: 'year', label: 'Letos' },
     { value: 'months12', label: '12 měsíců' },
     { value: 'months3', label: '3 měsíce' },
     { value: 'month', label: 'Měsíc' },
-    { value: 'custom', label: 'Vlastní' },
   ];
 
   protected choosePeriod(period: Period): void {

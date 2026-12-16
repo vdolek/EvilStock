@@ -18,20 +18,25 @@
       </app-empty-state>
     </app-card>
   } @else {
-    <app-page-header heading="Přehled investic" [subtitle]="selection.description()">
-      <app-copy-link class="header-copy" />
-      <button
-        appButton
-        type="button"
-        icon="refresh"
-        [collapseOnMobile]="true"
-        [busy]="downloading()"
-        aria-label="Stáhnout ceny"
-        (click)="downloadPrices()"
-      >
-        <span class="collapsible">Stáhnout ceny</span>
-      </button>
-    </app-page-header>
+    <div class="top">
+      <app-page-header heading="Přehled investic" [subtitle]="selection.description()" />
+      <div class="toolbar">
+        <app-overview-period class="period" [start]="data()?.period?.from" />
+        <app-copy-link class="copy" />
+        <button
+          appButton
+          class="download"
+          type="button"
+          icon="refresh"
+          [iconOnly]="true"
+          [small]="true"
+          [busy]="downloading()"
+          aria-label="Stáhnout ceny"
+          appTooltip="Stáhnout ceny"
+          (click)="downloadPrices()"
+        ></button>
+      </div>
+    </div>
 
     @if (pricesPending()) {
       <app-alert tone="info">Stahuji ceny nově nahraných transakcí. Přehled se pak sám obnoví.</app-alert>
@@ -47,7 +52,6 @@
 
     <div class="board">
       <app-overview-selection />
-      <app-overview-period class="period" [start]="data()?.period?.from" />
 
       <div class="side">
         @if (history.error()) {

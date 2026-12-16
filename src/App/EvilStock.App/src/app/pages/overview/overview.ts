@@ -34,6 +34,7 @@ import { Spinner } from '../../ui/spinner/spinner';
 import { followPendingDownload } from '../import/pending-download';
 import type { Mode } from './filter';
 import { OverviewPeriod } from './overview-period';
+import { Tooltip } from '../../ui/tooltip/tooltip';
 import { OverviewSelection } from './overview-selection';
 import { pragueDay } from '../../ui/calendar/day';
 import { Period } from './period';
@@ -80,6 +81,7 @@ const sourceLinks: Record<Platform, string> = {
     EmptyState,
     HoldingsTable,
     OverviewPeriod,
+    Tooltip,
     OverviewSelection,
     PageHeader,
     RouterLink,

@@ -1,17 +1,20 @@
 import { Component, DOCUMENT, inject, linkedSignal } from '@angular/core';
 import { Button } from '../../ui/button/button';
+import { Tooltip } from '../../ui/tooltip/tooltip';
 import { Selection } from './selection';
 
 /** A button that copies the address of the overview's selection; its icon turns to a check once copied. */
 @Component({
   selector: 'app-copy-link',
-  imports: [Button],
+  imports: [Button, Tooltip],
   template: `<button
       appButton
       type="button"
       [icon]="copied() === 'copied' ? 'check' : 'link'"
       [iconOnly]="true"
+      [small]="true"
       aria-label="Zkopírovat odkaz na výběr"
+      appTooltip="Zkopírovat odkaz na výběr"
       (click)="copyLink()"
     ></button>
     <span class="status" role="status">{{

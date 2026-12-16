@@ -6,8 +6,8 @@
 }
 
 /*
- * The mode switch and the period above the selection panel and the overview beside it. Where the overview
- * would get less than its least usable width, the panel stands above it across the whole width.
+ * The selection panel and the overview beside it. Where the overview would get less than its least usable width,
+ * the panel stands above it across the whole width.
  */
 .board {
   display: flex;
@@ -16,10 +16,20 @@
   --selection-beside: calc(var(--selection-width) + var(--space-5) + var(--overview-min-width));
 }
 
-/* The period spans the row and keeps the selection's column clear on its first line, so its controls wrap under it. */
-.period {
-  flex: 1 1 100%;
-  --period-inset: calc(var(--selection-width) + var(--space-5) - var(--space-3));
+/* The title and the page's controls share a line where both fit; the controls stand right. */
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
 }
 
 .side {
@@ -96,13 +106,24 @@
   padding-left: var(--space-5);
 }
 
-.header-copy {
-  display: none;
-}
-
 @media (max-width: 40rem) {
-  .header-copy {
-    display: flex;
+  /* The buttons stay beside the title, the period goes under it across the whole width. */
+  .toolbar {
+    display: contents;
+  }
+
+  .top app-page-header {
+    flex: 1 1 0;
+  }
+
+  .copy,
+  .download {
+    order: 1;
+  }
+
+  .period {
+    flex: 1 1 100%;
+    order: 2;
   }
 
   /* No container on a phone: layout containment would hold the selection sheet's fixed layers in the page. */

@@ -12,14 +12,7 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
-  gap: var(--space-3);
-}
-
-/* The start of the first line stays clear for what lies beside the period. */
-.controls::before {
-  content: '';
-  flex: 0 0 var(--period-inset, 0);
-  min-height: var(--control-height);
+  gap: var(--space-2);
 }
 
 .range {
@@ -27,18 +20,10 @@
   display: grid;
   align-items: center;
   width: var(--range-field-width);
-  min-height: var(--control-height);
+  min-height: var(--control-height-small);
 }
 
-/* The switch and the copy button wrap together, under the field's place. */
-.actions {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-width: 0;
-}
-
-/* A phone has the copy button in the page's header and the field under the switch, only in the custom period. */
+/* A phone has the field under the switch, only in the custom period. */
 @media (max-width: 40rem) {
   :host {
     align-items: stretch;
@@ -51,14 +36,6 @@
     gap: var(--space-3);
   }
 
-  .actions {
-    display: contents;
-  }
-
-  .controls::before {
-    display: none;
-  }
-
   .range {
     display: block;
     width: auto;
@@ -66,8 +43,7 @@
     order: 1;
   }
 
-  .range.unused,
-  .copy {
+  .range.unused {
     display: none;
   }
 }
