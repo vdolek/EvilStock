@@ -134,29 +134,13 @@ li .numeric {
 }
 
 .footer {
-  display: flex;
-  flex-direction: column;
   border-top: var(--border-width) solid var(--color-divider);
-}
-
-.footer .platforms {
-  padding: 0 var(--space-4) var(--space-2);
-  text-align: center;
 }
 
 .in-selection .row {
   margin: calc(-1 * var(--space-3)) calc(-1 * var(--space-4)) var(--space-3);
   width: calc(100% + 2 * var(--space-4));
   border-bottom: var(--border-width) solid var(--color-divider);
-}
-
-.platforms {
-  min-width: 0;
-  overflow: hidden;
-  font-size: var(--font-size-caption);
-  color: var(--color-text-muted);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 /* On a phone the sheet holding the panel carries its heading and its actions. */
@@ -187,10 +171,6 @@ li .numeric {
 
   .mode {
     padding: 0 0 var(--space-3);
-  }
-
-  .footer .platforms {
-    padding: 0 0 var(--space-2);
   }
 
   .body {
