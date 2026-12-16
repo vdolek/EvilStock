@@ -5,7 +5,7 @@
         label="Vlastní období"
         [from]="selection.customFrom()"
         [to]="selection.to()"
-        [min]="firstDay"
+        [min]="start() ?? firstDay"
         [max]="selection.today()"
         [error]="selection.rangeError()"
         (rangeChange)="selection.chooseRange($event)"

@@ -120,6 +120,11 @@ export class Overview {
     },
   });
   protected readonly data = computed(() => this.shown()?.history);
+  /** The selection's first transaction; a selection with none up to its last day starts on that day instead. */
+  protected readonly firstTransaction = computed(() => {
+    const total = this.data()?.total;
+    return total && total.from < total.to ? total.from : undefined;
+  });
   /** The mode of the table, which shows the last history while the next one loads. */
   protected readonly tableMode = computed(() => this.shown()?.mode ?? this.mode());
   /** Sorted by value after each change of the mode. */

@@ -15,7 +15,7 @@ import { Selection } from './selection';
 export class OverviewPeriod {
   protected readonly selection = inject(Selection);
 
-  /** The first day of the data shown, where a custom period after "Od začátku" starts. */
+  /** The first transaction of the selection, where a custom period after "Od začátku" and its calendar start. */
   readonly start = input<string>();
 
   protected readonly firstDay = firstDay;
