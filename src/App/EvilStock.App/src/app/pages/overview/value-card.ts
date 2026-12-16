@@ -19,6 +19,7 @@ import { Private } from '../../ui/private/private';
 import { Help } from '../../ui/help/help';
 import { Segmented, SegmentedOption } from '../../ui/segmented/segmented';
 import { Switch } from '../../ui/switch/switch';
+import { Tooltip } from '../../ui/tooltip/tooltip';
 import { Trend } from '../../ui/trend/trend';
 import { monthlyDeposits } from './deposits';
 import { ChartView } from './filter';
@@ -97,7 +98,7 @@ const chartLabels: Record<ChartView, string> = {
  */
 @Component({
   selector: 'app-value-card',
-  imports: [Button, EmptyState, Help, Icon, LineChart, Private, Segmented, Switch, Trend],
+  imports: [Button, EmptyState, Help, Icon, LineChart, Private, Segmented, Switch, Tooltip, Trend],
   templateUrl: './value-card.html',
   styleUrl: './value-card.css',
   host: { role: 'region', 'aria-label': 'Vývoj' },

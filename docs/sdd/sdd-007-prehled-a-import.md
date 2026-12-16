@@ -25,15 +25,16 @@ datech, červenou po selhání posledního běhu. Přesuny nesou počet nespáro
 
 ### Přehled: výběr a období
 
-Výběr je v panelu vlevo vedle grafu, období v hlavičce stránky. Na mobilu je období pod nadpisem stránky. Výběr má dva režimy, Štítky
-a Portfolia. Platí vždy právě jeden a přepíná se v panelu pod jeho nadpisem. Stránka se otevře v režimu Štítky;
-když žádný štítek není, v režimu Portfolia a přepínač se neukáže.
+Výběr je v panelu vlevo vedle grafu, období v hlavičce stránky. Na mobilu je období pod nadpisem
+stránky. Výběr má dva režimy, Štítky a Portfolia. Platí vždy právě jeden a přepíná se v panelu pod
+jeho nadpisem. Stránka se otevře v režimu Štítky; když žádný štítek není, v režimu Portfolia a
+přepínač se neukáže.
 
-Bez zaškrtnutí platí výběr celý: všechna portfolia. Zaškrtnutí výběr zúží na zaškrtnuté. Stránka
-se otevře bez zaškrtnutí. Záhlaví panelu říká Vše, nebo kolik je zaškrtnuto z kolika. Bez
-zaškrtnutí nabízí panel Vybrat vše, které zaškrtne všechny řádky včetně Bez štítku; se
-zaškrtnutím Zrušit filtr, které odškrtne vše. V režimu Štítky stojí tlačítko pod seznamem nad
-blokem Ve výběru, v režimu Portfolia v patě panelu.
+Bez zaškrtnutí platí výběr celý: všechna portfolia. Zaškrtnutí výběr zúží na zaškrtnuté. Stránka se
+otevře bez zaškrtnutí. Záhlaví panelu říká Vše, nebo kolik je zaškrtnuto z kolika. Bez zaškrtnutí
+nabízí panel Vybrat vše, které zaškrtne všechny řádky včetně Bez štítku; se zaškrtnutím Zrušit
+filtr, které odškrtne vše. V režimu Štítky stojí tlačítko pod seznamem nad blokem Ve výběru, v
+režimu Portfolia v patě panelu.
 
 V režimu Štítky má panel řádek za každý štítek se zaškrtávátkem a počtem jeho portfolií. Řádek
 Bez štítku vybírá portfolia bez štítku a ukáže se, jen když nějaké je. Vybraná jsou portfolia
@@ -53,15 +54,14 @@ po potvrzení. Podnadpis stránky shrnuje výběr, například Vše, 49 portfoli
 34 portfolií.
 
 Období je Vlastní, Od začátku, Letos, 12 měsíců, 3 měsíce nebo Měsíc; výchozí je Od začátku. Od
-začátku začíná první transakcí výběru, Letos prvním dnem roku, 12 měsíců rok, 3 měsíce 90 dní
-a Měsíc 30 dní před dneškem; všech pět končí dneškem. Vlastní má vlevo od přepínače pole se dny
-Od a Do pro libovolný rozsah dní do dneška; jiné období pole nemá. Den jde napsat i vybrat
-v kalendáři. Poslední den období je den, ke kterému Přehled počítá. Den se píše i ukazuje ve
-tvaru 9. 12. 2026.
+začátku začíná první transakcí výběru, Letos prvním dnem roku, 12 měsíců rok, 3 měsíce 90 dní a
+Měsíc 30 dní před dneškem; všech pět končí dneškem. Vlastní má vlevo od přepínače pole se dny Od a
+Do pro libovolný rozsah dní do dneška; jiné období pole nemá. Den jde napsat i vybrat v kalendáři.
+Poslední den období je den, ke kterému Přehled počítá. Den se píše i ukazuje ve tvaru 9. 12. 2026.
 
-Režim, zaškrtnutí a období jsou součástí adresy stránky. Adresa otevře Přehled se stejným
-výběrem; výchozí stav adresu nemění a štítek nebo portfolio, které už není, adresa přeskočí.
-Tlačítko vpravo od období adresu zkopíruje. Jinak si stránka režim ani zaškrtnutí nepamatuje.
+Režim, zaškrtnutí a období jsou součástí adresy stránky. Adresa otevře Přehled se stejným výběrem;
+výchozí stav adresu nemění a štítek nebo portfolio, které už není, adresa přeskočí. Tlačítko vpravo
+od období adresu zkopíruje. Jinak si stránka režim ani zaškrtnutí nepamatuje.
 
 Po změně výběru nebo období zůstává předchozí obsah vidět zešedlý a neaktivní, dokud nedorazí
 nový.
@@ -85,18 +85,22 @@ Dlaždice obou výnosů nesou nápovědu s krátkou definicí.
 
 Graf má čtyři pohledy, každý ve své barvě: Hodnota (hodnota a investovaná částka), Zisk (zisk za
 období), Výnos (časově vážený výnos za období) a Vklady (sloupce po kalendářních měsících). Velké
-číslo nad grafem ukazuje hodnotu pohledu k poslednímu dni, u Vkladů součet za období. Nad grafem je vždy název období s jeho prvním a posledním dnem. Den pod
-ukazatelem nebo prstem ukáže své datum a hodnoty pohledu. Pohled je součástí adresy.
+číslo nad grafem ukazuje hodnotu pohledu k poslednímu dni, u Vkladů součet za období. Nad grafem
+jsou dva řádky: záložky pohledů, čas cen a Přičíst výběry; pod nimi velké číslo s pilulkou
+doplňkových čísel, název období s jeho prvním a posledním dnem a vpravo legenda. Části pilulky
+odděluje svislá čára a každá nese tooltip s názvem hodnoty. Den pod ukazatelem nebo prstem ukáže své
+datum a hodnoty pohledu. Pohled je součástí adresy.
 
 V pohledu Hodnota přepínač Přičíst výběry přičte k hodnotě odchozí toky za období a k investované
-částce investovanou částku, která s nimi odešla; skutečná hodnota zůstává slabou čarou. Velké
-číslo a dlaždice ukazují dál skutečné hodnoty. Přepínač je vypnutý a je součástí adresy. Pod
-grafem Hodnota leží pruh se značkami odchozích toků; blízké značky se slijí do jedné s počtem.
-Značka pod ukazatelem, s fokusem klávesnice nebo po dotyku ukáže den, portfolio a částku, u spárovaného
-přesunu cílové portfolio; kliknutí myší na značku více dní přiblíží jejich úsek. Tažením myší v grafu se vybere úsek dní, ve Vkladech úsek aspoň dvou měsíců; po puštění se období přepne
-na Vlastní s vybraným Od a Do. Klávesa Esc tažení zruší. Po přiblížení stojí u rozsahu dní
-tlačítko Zpět s názvem období, které bylo zvoleno před přiblížením, a vrátí ho. Dotykem se úsek
-nevybírá.
+částce investovanou částku, která s nimi odešla; skutečná hodnota zůstává slabou čarou. Velké číslo
+a dlaždice ukazují dál skutečné hodnoty, přičtená částka je třetí částí pilulky. Přepínač je vypnutý
+a je součástí adresy. Pod grafem Hodnota leží pruh se značkami odchozích toků; blízké značky se
+slijí do jedné s počtem. Značka pod ukazatelem, s fokusem klávesnice nebo po dotyku ukáže den,
+portfolio a částku, u spárovaného přesunu cílové portfolio; kliknutí myší na značku více dní
+přiblíží jejich úsek. Tažením myší v grafu se vybere úsek dní, ve Vkladech úsek aspoň dvou měsíců;
+po puštění se období přepne na Vlastní s vybraným Od a Do. Klávesa Esc tažení zruší. Po přiblížení
+stojí u rozsahu dní tlačítko Zpět s názvem období, které bylo zvoleno před přiblížením, a vrátí ho.
+Dotykem se úsek nevybírá.
 
 V pohledu Vklady má každý měsíc období sloupec příchozích toků nahoru a odchozích toků dolů;
 měsíc, který období zabírá jen zčásti, je šrafovaný. Čárkovaná čára ukazuje průměrný vklad za
@@ -136,9 +140,9 @@ Nahrání AnyCoinu den dat nemění. Účet s ručním zápisem má dnem dat dne
 ### Přehled: akce a stavy
 
 Tlačítko odkazu a Stáhnout ceny jsou ikony s tooltipem a mají s polem Od–Do a přepínačem období
-stejnou výšku. Stáhnout ceny spustí stažení a po něm Přehled obnoví. Bez jediné transakce ukáže Přehled prázdný
-stav s odkazem do Importu. První načtení a chyba načtení mají vlastní stav; chyba nabídne nový
-pokus.
+stejnou výšku. Stáhnout ceny spustí stažení a po něm Přehled obnoví. Bez jediné transakce ukáže
+Přehled prázdný stav s odkazem do Importu. První načtení a chyba načtení mají vlastní stav; chyba
+nabídne nový pokus.
 
 ### Import: stav zdrojů
 
