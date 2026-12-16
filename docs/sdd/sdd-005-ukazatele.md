@@ -57,6 +57,11 @@ tento či předchozí den nemá některé držené aktivum cenu.
 
 Oba výnosy se uvádějí za období a u období delšího než rok také ročně.
 
+Denní řady zisku za období a časově váženého výnosu začínají před prvním dnem období na nule.
+Odchozí toky za období jsou výběry a přesuny z výběru od prvního dne období v hodnotě dne.
+Investovaná částka, která s nimi odešla, je u výběru jeho hodnota a u přesunu pořizovací cena.
+Každý odchozí tok nese den, portfolio, částku a u spárovaného přesunu cílové portfolio.
+
 ### Pořizovací cena
 
 Pořizovací cena aktiva v portfoliu je průměrná a vede se v korunách. Nákup ji zvýší o zaplacenou
