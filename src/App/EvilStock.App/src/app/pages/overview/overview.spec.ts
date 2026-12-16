@@ -93,6 +93,7 @@ function history(changes: Partial<InvestmentHistoryItem> = {}): InvestmentHistor
         invested: 100_000,
         profit: 20_000,
         outflows: 0,
+        investedOutflows: 0,
         timeWeightedReturn: 0,
       },
     ],
