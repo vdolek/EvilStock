@@ -75,6 +75,7 @@ function escape(text: string): string {
     '(pointercancel)': 'clearRange()',
     '(lostpointercapture)': 'clearRange()',
     '(document:keydown.escape)': 'cancelRange($event)',
+    '(document:pointerdown)': 'leaveMarker($event)',
   },
 })
 export class LineChart {
@@ -268,7 +269,8 @@ export class LineChart {
     });
     button.addEventListener('click', (event) => {
       if (event instanceof PointerEvent && event.pointerType === 'touch') {
-        show();
+        if (this.shownGroup === button) this.hideMarker();
+        else show();
         return;
       }
       if (first !== last && this.selectable()) this.selectRange.emit({ from: days[first], to: days[last] });
@@ -322,6 +324,12 @@ export class LineChart {
     this.tip = tip;
     this.shownGroup = button;
     button.classList.add('shown');
+  }
+
+  /** A touch elsewhere closes the marker's popup, which a tapped button does not always lose by a blur. */
+  protected leaveMarker(event: PointerEvent): void {
+    if (!this.shownGroup || (event.target instanceof Node && this.shownGroup.contains(event.target))) return;
+    this.hideMarker();
   }
 
   private hideMarker(): void {
