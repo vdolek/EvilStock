@@ -185,6 +185,7 @@
   --calendar-cell-width-mobile: 3.125rem;
   --calendar-day-size-mobile: 2.75rem;
   --calendar-months-gap: 1.75rem;
+  --calendar-weekday-height: 3rem;
   --range-field-width: 17rem;
 
   --shadow-card: 0 24px 60px rgb(0 0 0 / 45%);

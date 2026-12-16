@@ -51,16 +51,35 @@
 </span>
 <app-calendar-layer #layer [anchor]="host" [opener]="opener" [label]="label()" [panelId]="panelId" [(open)]="open">
   @if (open()) {
-    <app-calendar
-      mode="range"
-      [months]="months()"
-      [from]="from()"
-      [to]="to()"
-      [min]="min()"
-      [max]="max()"
-      (rangeChange)="chosen($event)"
-      (rangeStart)="draft.set(undefined)"
+    <app-segmented
+      class="units"
+      label="Vybírat po"
+      [options]="units"
+      [value]="unit()"
+      (valueChange)="switchUnit($event)"
     />
+    @if (unit() === 'months') {
+      <app-month-calendar
+        [years]="months()"
+        [from]="from()"
+        [to]="to()"
+        [min]="min()"
+        [max]="max()"
+        (rangeChange)="chosen($event)"
+        (rangeStart)="draft.set(undefined)"
+      />
+    } @else {
+      <app-calendar
+        mode="range"
+        [months]="months()"
+        [from]="from()"
+        [to]="to()"
+        [min]="min()"
+        [max]="max()"
+        (rangeChange)="chosen($event)"
+        (rangeStart)="draft.set(undefined)"
+      />
+    }
     <div class="actions">
       <button appButton type="button" icon="x" (click)="apply(undefined)">Zrušit</button>
       <button appButton type="button" variant="primary" icon="check" [disabled]="!draft()" (click)="apply(draft())">
