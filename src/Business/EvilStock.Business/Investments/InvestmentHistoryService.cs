@@ -270,6 +270,7 @@ internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, T
             Invested = Koruna(day.Invested),
             Profit = Koruna(day.Profit),
             Outflows = Koruna(day.Outflows),
+            InvestedOutflows = Koruna(day.InvestedOutflows),
             TimeWeightedReturn = day.TimeWeightedReturn,
         };
     }

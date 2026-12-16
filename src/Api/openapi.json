@@ -2616,6 +2616,7 @@
           "invested",
           "profit",
           "outflows",
+          "investedOutflows",
           "timeWeightedReturn"
         ],
         "type": "object",
@@ -2649,12 +2650,17 @@
             "description": "What left the selection at its value of the day: withdrawals and transfers to portfolios outside it.",
             "format": "double"
           },
+          "investedOutflows": {
+            "type": "number",
+            "description": "The invested amount that left the selection with decimal InvestmentDayItem.Outflows.",
+            "format": "double"
+          },
           "timeWeightedReturn": {
             "type": "number",
             "format": "double"
           }
         },
-        "description": "The selection at the end of a day, in CZK; deposits, withdrawals and the invested amount count from the first\ntransaction. `Outflows` and `TimeWeightedReturn`, a fraction, count from the period's first day."
+        "description": "The selection at the end of a day, in CZK; deposits, withdrawals and the invested amount count from the first\ntransaction. `Outflows`, `InvestedOutflows` and `TimeWeightedReturn`, a fraction, count from the\nperiod's first day."
       },
       "InvestmentHistoryItem": {
         "required": [
