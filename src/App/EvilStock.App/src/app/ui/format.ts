@@ -71,7 +71,7 @@ const annualPercent = new Intl.NumberFormat('cs-CZ', {
 });
 const axisPercent = new Intl.NumberFormat('cs-CZ', {
   style: 'percent',
-  maximumFractionDigits: 0,
+  maximumFractionDigits: 2,
   signDisplay: 'exceptZero',
 });
 const compact = new Intl.NumberFormat('cs-CZ', { notation: 'compact', maximumFractionDigits: 1 });
@@ -108,7 +108,7 @@ export function formatAnnualPercent(value: number): string {
   return `${annualPercent.format(value)} ročně`;
 }
 
-/** A whole percentage with a sign for a chart axis: `+50 %`. */
+/** A percentage with a sign and at most two decimals for a chart axis: `+50 %`, `+0,4 %`. */
 export function formatAxisPercent(value: number): string {
   return axisPercent.format(value);
 }
