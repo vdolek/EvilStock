@@ -2,8 +2,7 @@
 
 Statické HTML předlohy, ze kterých se implementuje vzhled podle
 [SDD-002](../sdd/sdd-002-vzhled.md). Soubor bez přípony je v šířce 1440 px, předloha s `-mobil` v
-názvu v šířce 390 px, `modaly.html` v šířce 2240 px, `prehled-vyber.html` v šířce 2000 px a karta grafu `graf-*.html`
-v šířce 1200 px.
+názvu v šířce 390 px a `modaly.html` v šířce 2240 px.
 Soubory jsou závazné na stavbu stránky a na hodnoty: barvu, rozestup, rádius, velikost písma a
 ikonu čti odsud. Stavy, které předloha neukazuje, řídí SDD-002 a SDD dané agendy.
 
@@ -13,9 +12,10 @@ Předlohy jsou statické a data v nich jsou smyšlená. Otevři je v prohlíže�
 | --- | --- |
 | [`komponenty.html`](komponenty.html) | Tlačítka, stavy, hlášky, načítání a ukládání, výběr a stránkování, nápověda, soukromý režim a ikony s jejich významem |
 | [`modaly.html`](modaly.html) | Modaly: smazání importu, zápisu a klíče, nový účet, výsledek importu, odmítnutý soubor, výměna, štítek, nový zápis akcií, klíč API, adresa peněženky |
-| [`prehled.html`](prehled.html) | Přehled: levý panel, přepínač režimu a období, panel Výběr vedle grafu, varování, graf, dlaždice a tabulka štítků |
-| [`prehled-portfolia.html`](prehled-portfolia.html) | Přehled v režimu Portfolia: strom v panelu Výběr s hledáním a tabulka portfolií |
-| [`prehled-vyber.html`](prehled-vyber.html) | Stavy panelu Výběr: bez filtru, se zaškrtnutím, hledání se zvýrazněním, strom portfolií a hledání bez výsledku |
+| [`prehled.html`](prehled.html) | Přehled: hlavička s obdobím a tlačítky, panel Výběr vedle grafu, graf, dlaždice a tabulka štítků |
+| [`prehled-portfolia.html`](prehled-portfolia.html) | Přehled v režimu Portfolia: strom v panelu Výběr a tabulka portfolií |
+| [`prehled-vyber.html`](prehled-vyber.html) | Panel Výběr se zaškrtnutým štítkem: Zrušit filtr nad blokem Ve výběru |
+| [`prehled-vyber-hledani.html`](prehled-vyber-hledani.html) | Hledání v panelu Výběr se zvýrazněním |
 | [`prehled-soukromy.html`](prehled-soukromy.html) | Přehled v soukromém režimu |
 | [`prehled-nacitani.html`](prehled-nacitani.html) | Přehled při načítání po změně výběru |
 | [`prehled-zoom-tazeni.html`](prehled-zoom-tazeni.html) | Graf při výběru úseku tažením |
@@ -57,5 +57,7 @@ Předlohy jsou statické a data v nich jsou smyšlená. Otevři je v prohlíže�
 | [`prihlaseni-mobil.html`](prihlaseni-mobil.html) | Přihlašovací stránka na mobilu s chybou přihlášení |
 
 Zdrojem předloh je návrhové plátno v Claude; tyhle soubory jsou jeho vyexportovaná podoba.
+Předlohy `prehled*.html` a `graf-*.html` jsou statické snímky aplikace se smyšlenými daty; graf je
+v nich obrázek.
 Změna vzhledu vymění předlohu celou a upraví SDD-002 ve stejném pull requestu. Obsah stránek
 upřesňuje SDD dané agendy, přihlášení [SDD-003](../sdd/sdd-003-prihlaseni.md).
