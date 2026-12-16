@@ -40,6 +40,9 @@
   --color-chart-return-area-end: #f472b600;
   --color-chart-zero: #2e3748;
   --color-chart-marker: #f59e42;
+  --color-chart-deposits: #4c8dff;
+  --color-chart-column: rgb(255 255 255 / 5%);
+  --color-chart-hatch: rgb(0 0 0 / 40%);
   --color-backdrop: rgb(0 0 0 / 60%);
   --color-on-accent: #ffffff;
   --color-disabled: #2a2f4a;

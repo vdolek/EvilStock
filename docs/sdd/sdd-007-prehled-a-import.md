@@ -81,9 +81,9 @@ Vedle grafu jsou dlaždice s ukazateli výběru k poslednímu dni období:
 Výnos od začátku za dobu delší než rok je roční. Ukazatel, který nejde spočítat, ukáže pomlčku.
 Dlaždice obou výnosů nesou nápovědu s krátkou definicí.
 
-Graf má tři pohledy, každý ve své barvě: Hodnota (hodnota a investovaná částka), Zisk (zisk za
-období) a Výnos (časově vážený výnos za období). Velké číslo nad grafem ukazuje hodnotu pohledu
-k poslednímu dni. Nad grafem je vždy název období s jeho prvním a posledním dnem. Den pod
+Graf má čtyři pohledy, každý ve své barvě: Hodnota (hodnota a investovaná částka), Zisk (zisk za
+období), Výnos (časově vážený výnos za období) a Vklady (sloupce po kalendářních měsících). Velké
+číslo nad grafem ukazuje hodnotu pohledu k poslednímu dni, u Vkladů součet za období. Nad grafem je vždy název období s jeho prvním a posledním dnem. Den pod
 ukazatelem nebo prstem ukáže své datum a hodnoty pohledu. Pohled je součástí adresy.
 
 V pohledu Hodnota přepínač Přičíst výběry přičte k hodnotě odchozí toky za období a k investované
@@ -91,10 +91,17 @@ V pohledu Hodnota přepínač Přičíst výběry přičte k hodnotě odchozí t
 číslo a dlaždice ukazují dál skutečné hodnoty. Přepínač je vypnutý a je součástí adresy. Pod
 grafem Hodnota leží pruh se značkami odchozích toků; blízké značky se slijí do jedné s počtem.
 Značka pod ukazatelem, s fokusem klávesnice nebo po dotyku ukáže den, portfolio a částku, u spárovaného
-přesunu cílové portfolio; kliknutí myší na značku více dní přiblíží jejich úsek. Tažením myší v grafu se vybere úsek dní; po puštění se období přepne
+přesunu cílové portfolio; kliknutí myší na značku více dní přiblíží jejich úsek. Tažením myší v grafu se vybere úsek dní, ve Vkladech úsek aspoň dvou měsíců; po puštění se období přepne
 na Vlastní s vybraným Od a Do. Klávesa Esc tažení zruší. Po přiblížení stojí u rozsahu dní
 tlačítko Zpět s názvem období, které bylo zvoleno před přiblížením, a vrátí ho. Dotykem se úsek
 nevybírá.
+
+V pohledu Vklady má každý měsíc období sloupec příchozích toků nahoru a odchozích toků dolů;
+měsíc, který období zabírá jen zčásti, je šrafovaný. Čárkovaná čára ukazuje průměrný vklad za
+měsíc: příchozí toky za období dělené délkou období v měsících, část měsíce poměrně podle dní. Pod
+velkým číslem jsou výběry za období a průměrný vklad za měsíc. Měsíc pod ukazatelem nebo prstem
+ukáže vklady, u přesunů přímé vklady a přesuny podle zdrojového portfolia, výběry a jejich rozdíl.
+Přepínač Přičíst výběry je v pohledech Zisk, Výnos a Vklady skrytý a drží své místo.
 
 Dlaždice, graf a varování jsou v obou režimech výběru stejné; liší se jen tabulka. V režimu
 Portfolia má tabulka řádek za každé portfolio výběru: portfolio s platformou a účtem, hodnota,
@@ -285,6 +292,8 @@ Stránka ukazuje přihlášeného uživatele, vypínač soukromého režimu a zm
 - Začátek zisku a výnosu v grafu: od začátku historie / od začátku období. Platí od začátku
   období; konec grafu odpovídá dlaždici.
 - Přesun do portfolia mimo výběr v grafu: přesun / výběr. Platí výběr; má značku a přičte se.
+- Přesun z portfolia mimo výběr ve Vkladech: přesun / vklad. Platí vklad.
+- Průměrný vklad za měsíc: za celé měsíce / poměrně podle dní. Platí poměrně podle dní.
 - Výběr úseku v grafu: na všech zařízeních / jen myší. Platí jen myší; dotyk v grafu ukazuje
   hodnoty dne.
 - Klíče zdrojů: v nasazení / v Nastavení. Platí Nastavení.

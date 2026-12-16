@@ -8,6 +8,14 @@ export function dayRange(days: readonly string[], start: number, end: number): D
   return first === last ? undefined : { from: days[first], to: days[last] };
 }
 
+/** The days of the columns between two pointed indexes, clamped to the columns; none when both point at the same column. */
+export function columnRange(columns: readonly DayRange[], start: number, end: number): DayRange | undefined {
+  if (columns.length === 0) return undefined;
+  const clamp = (index: number) => Math.min(Math.max(Math.round(index), 0), columns.length - 1);
+  const [first, last] = [clamp(start), clamp(end)].sort((a, b) => a - b);
+  return first === last ? undefined : { from: columns[first].from, to: columns[last].to };
+}
+
 /** A mouse drag across a chart's days: it starts at a pointed index, follows the pointer and ends in a range. */
 export class RangeDrag {
   private indexes?: { start: number; end: number };

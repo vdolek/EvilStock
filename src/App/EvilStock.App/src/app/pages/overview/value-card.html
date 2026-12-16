@@ -29,6 +29,9 @@
       {{ formatPercent(period.timeWeightedReturn) }}
     </p>
   }
+  @case ('deposits') {
+    <p class="value numeric" appPrivate>{{ formatMoney(deposits().deposits) }}</p>
+  }
 }
 <div class="change">
   @switch (view()) {
@@ -36,6 +39,16 @@
       <span class="pill">
         <app-trend appPrivate [value]="period.profit" [text]="formatSignedMoney(period.profit)" />
         <app-trend [value]="period.timeWeightedReturn" [text]="formatPercent(period.timeWeightedReturn)" />
+      </span>
+    }
+    @case ('deposits') {
+      <span class="pill flows">
+        <span
+          >výběry <span class="numeric outflow" appPrivate>{{ formatMoney(-deposits().withdrawals || 0) }}</span></span
+        >
+        <span
+          >Ø měsíčně <span class="numeric" appPrivate>{{ formatMoney(deposits().average) }}</span></span
+        >
       </span>
     }
   }
@@ -77,6 +90,11 @@
     @case ('return') {
       <span class="legend-return">Časově vážený výnos</span>
     }
+    @case ('deposits') {
+      <span class="legend-deposits">Vklady</span>
+      <span class="legend-withdrawals">Výběry</span>
+      <span class="legend-average">Průměrný vklad za měsíc</span>
+    }
   }
 </div>
 @if (history().days.length > 0) {
@@ -87,7 +105,8 @@
     [formatAxis]="formatAxis()"
     [amounts]="view() !== 'return'"
     [zeroLine]="view() !== 'value'"
-    [formatDay]="formatDay"
+    [formatDay]="formatChartDay()"
+    [columns]="columns()"
     [tooltip]="tooltip()"
     [markers]="markers()"
     [selectable]="history().days.length > 1"

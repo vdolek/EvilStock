@@ -12,30 +12,38 @@ import {
   signal,
 } from '@angular/core';
 import type { EChartsType } from 'echarts/core';
-import { axisLabels } from './axis';
+import { axisLabels, columnLabels } from './axis';
 import { DayRange } from '../calendar/day';
-import { RangeDrag } from './range';
+import { RangeDrag, columnRange } from './range';
 import { ChartMarkers, MarkerGroup, groupMarkers } from './markers';
 
 /** Markers closer than this, in pixels, are drawn as one. */
 const markerGap = 22;
 
-/** The colour of an area: the value, the profit or the return. */
-export type ChartTone = 'value' | 'profit' | 'return';
+/** The colour of an area: the value, the profit or the return; of a bar: the deposits or the outflows. */
+export type ChartTone = 'value' | 'profit' | 'return' | 'deposits' | 'outflows';
 
 const toneTokens: Record<ChartTone, readonly [line: string, area: string, areaEnd: string]> = {
   value: ['--color-chart-line', '--color-chart-area', '--color-chart-area-end'],
   profit: ['--color-chart-profit', '--color-chart-profit-area', '--color-chart-profit-area-end'],
   return: ['--color-chart-return', '--color-chart-return-area', '--color-chart-return-area-end'],
+  deposits: ['--color-chart-deposits', '--color-chart-deposits', '--color-chart-deposits'],
+  outflows: ['--color-chart-marker', '--color-chart-marker', '--color-chart-marker'],
 };
 
 /** A line of values by day: `area` is solid and filled in its tone, `faint` a thin pale line in its tone, `step` dashed
- * and stepped. */
+ * and stepped; `bar` draws a column of each value in its tone, the bars stacked, and `level` a dashed line across the
+ * chart at its first value. */
 export interface ChartSeries {
   name: string;
   values: readonly number[];
-  kind: 'area' | 'faint' | 'step';
+  kind: 'area' | 'faint' | 'step' | 'bar' | 'level';
   tone?: ChartTone;
+}
+
+/** The days a column of a bar chart stands for; a part of its month is drawn hatched. */
+export interface ChartColumn extends DayRange {
+  partial: boolean;
 }
 
 /** A row of the day's popup; `trend` colours the text as a gain or a loss. */
@@ -95,10 +103,15 @@ export class LineChart {
   readonly selectRange = output<DayRange>();
   /** Events under the chart; the rail keeps its place while it is given, even with no markers. */
   readonly markers = input<ChartMarkers>();
+  /** Each value stands for these days instead of one: the chart draws columns, `days` holds their first days. */
+  readonly columns = input<readonly ChartColumn[]>();
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly chart = signal<EChartsType | undefined>(undefined);
-  private readonly labels = computed(() => axisLabels(this.days()));
+  private readonly labels = computed(() => {
+    const columns = this.columns();
+    return columns ? columnLabels(columns) : axisLabels(this.days());
+  });
 
   private destroyed = false;
   private observer?: ResizeObserver;
@@ -179,8 +192,11 @@ export class LineChart {
   }
 
   protected endRange(event: PointerEvent): void {
-    if (!this.drag.span) return;
-    const chosen = this.drag.finish(this.days(), this.indexAt(event));
+    const span = this.drag.span;
+    if (!span) return;
+    const columns = this.columns();
+    const end = this.indexAt(event);
+    const chosen = columns ? columnRange(columns, span.start, end ?? span.end) : this.drag.finish(this.days(), end);
     this.clearRange();
     if (chosen) this.selectRange.emit(chosen);
   }
@@ -217,13 +233,22 @@ export class LineChart {
     const [first, last] = [range.start, range.end]
       .map((index) => Math.min(Math.max(Math.round(index), 0), days.length - 1))
       .sort((a, b) => a - b);
+    // A column's band reaches halfway to its neighbours.
+    const half = this.columns() ? this.columnWidth(chart) / 2 : 0;
     const [left] = chart.convertToPixel({ gridIndex: 0 }, [first, 0]);
     const [right] = chart.convertToPixel({ gridIndex: 0 }, [last, 0]);
-    band.style.setProperty('--range-left', `${String(left)}px`);
-    band.style.setProperty('--range-width', `${String(right - left)}px`);
+    band.style.setProperty('--range-left', `${String(left - half)}px`);
+    band.style.setProperty('--range-width', `${String(right - left + 2 * half)}px`);
     const [from, to] = band.children;
     from.textContent = formatDay(days[first]);
     to.textContent = formatDay(days[last]);
+  }
+
+  private columnWidth(chart: EChartsType): number {
+    if (this.days().length < 2) return this.host.clientWidth;
+    const [first] = chart.convertToPixel({ gridIndex: 0 }, [0, 0]);
+    const [second] = chart.convertToPixel({ gridIndex: 0 }, [1, 0]);
+    return second - first;
   }
 
   /** Draws the rail's marks where the chart puts their days, unless they are already there. */
@@ -354,6 +379,7 @@ export class LineChart {
     const tooltip = this.tooltip();
     const formatDay = this.formatDay();
     const formatAxis = this.formatAxis();
+    const columns = this.columns();
     const valueClass = this.amounts() ? 'chart-value private-value' : 'chart-value';
 
     chart.setOption(
@@ -367,7 +393,9 @@ export class LineChart {
           backgroundColor: token('--color-surface-raised'),
           borderColor: token('--color-border-strong'),
           padding: 0,
-          axisPointer: { type: 'line', lineStyle: { color: token('--color-border-dashed'), type: 'solid' } },
+          axisPointer: columns
+            ? { type: 'shadow', shadowStyle: { color: token('--color-chart-column') } }
+            : { type: 'line', lineStyle: { color: token('--color-border-dashed'), type: 'solid' } },
           formatter: (params: unknown) => {
             const index = Array.isArray(params)
               ? (params[0] as { dataIndex?: number } | undefined)?.dataIndex
@@ -386,7 +414,7 @@ export class LineChart {
         xAxis: {
           type: 'category',
           data: [...days],
-          boundaryGap: false,
+          boundaryGap: columns !== undefined,
           axisLine: { show: false },
           axisTick: { show: false },
           axisLabel: {
@@ -399,13 +427,48 @@ export class LineChart {
         },
         yAxis: {
           type: 'value',
-          scale: true,
+          scale: !columns,
           splitNumber: 4,
           splitLine: { lineStyle: { color: token('--color-divider') } },
           axisLabel: { formatter: formatAxis, color: token('--color-text-muted'), fontFamily: numeric },
         },
         series: this.series().map((series, index) => {
           const [line, area, areaEnd] = toneTokens[series.tone ?? 'value'];
+          if (series.kind === 'bar')
+            return {
+              type: 'bar',
+              name: series.name,
+              stack: 'columns',
+              barWidth: '64%',
+              data: series.values.map((value, column) => ({
+                value,
+                itemStyle: {
+                  color: token(line),
+                  borderRadius: value < 0 ? [0, 0, 3, 3] : [3, 3, 0, 0],
+                  decal: columns?.[column]?.partial
+                    ? {
+                        color: token('--color-chart-hatch'),
+                        dashArrayX: [1, 0],
+                        dashArrayY: [3, 4],
+                        rotation: -Math.PI / 4,
+                      }
+                    : undefined,
+                },
+              })),
+            };
+          if (series.kind === 'level')
+            return {
+              type: 'line',
+              name: series.name,
+              data: [],
+              markLine: {
+                silent: true,
+                symbol: 'none',
+                label: { show: false },
+                lineStyle: { color: token('--color-text-secondary'), type: [5, 4], width: 1.5 },
+                data: [{ yAxis: series.values[0] ?? 0 }],
+              },
+            };
           const zero =
             index === 0 && this.zeroLine()
               ? {

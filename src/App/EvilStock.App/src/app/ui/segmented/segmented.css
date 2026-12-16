@@ -55,6 +55,10 @@ button.tone-return {
   --segment-color: var(--color-chart-return);
 }
 
+button.tone-deposits {
+  --segment-color: var(--color-chart-deposits);
+}
+
 button .dot {
   width: var(--space-2);
   height: var(--space-2);
@@ -88,5 +92,9 @@ button.colored[aria-pressed='true'] .dot {
     padding: var(--space-1);
     white-space: normal;
     line-height: var(--line-height-tight);
+  }
+
+  button .dot {
+    display: none;
   }
 }
