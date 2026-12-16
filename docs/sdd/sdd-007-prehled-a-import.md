@@ -26,12 +26,14 @@ datech, červenou po selhání posledního běhu. Přesuny nesou počet nespáro
 ### Přehled: výběr a období
 
 Výběr je v panelu vlevo vedle grafu, období v řádku nad nimi. Výběr má dva režimy, Štítky
-a Portfolia. Platí vždy právě jeden a přepíná se nad panelem. Stránka se otevře v režimu Štítky;
+a Portfolia. Platí vždy právě jeden a přepíná se v panelu pod jeho nadpisem. Stránka se otevře v režimu Štítky;
 když žádný štítek není, v režimu Portfolia a přepínač se neukáže.
 
 Bez zaškrtnutí platí výběr celý: všechna portfolia. Zaškrtnutí výběr zúží na zaškrtnuté. Stránka
-se otevře bez zaškrtnutí. Záhlaví panelu říká Vše, nebo kolik je zaškrtnuto z kolika. Zrušit
-filtr odškrtne vše; bez zaškrtnutí je neaktivní.
+se otevře bez zaškrtnutí. Záhlaví panelu říká Vše, nebo kolik je zaškrtnuto z kolika. Bez
+zaškrtnutí nabízí panel Vybrat vše, které zaškrtne všechny řádky včetně Bez štítku; se
+zaškrtnutím Zrušit filtr, které odškrtne vše. V režimu Štítky stojí tlačítko pod seznamem nad
+blokem Ve výběru, v režimu Portfolia v patě panelu.
 
 V režimu Štítky má panel řádek za každý štítek se zaškrtávátkem a počtem jeho portfolií. Řádek
 Bez štítku vybírá portfolia bez štítku a ukáže se, jen když nějaké je. Vybraná jsou portfolia

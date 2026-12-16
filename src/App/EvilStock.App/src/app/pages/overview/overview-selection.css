@@ -7,13 +7,6 @@
   display: none;
 }
 
-.mode {
-  position: absolute;
-  z-index: 1;
-  align-self: start;
-  width: var(--selection-width);
-}
-
 /* Beside the overview the panel is as tall as it; above it, lower and across the whole width. */
 .panel {
   flex: 0 0 clamp(var(--selection-width), (var(--selection-beside) - 100cqi) * 99999, 100%);
@@ -53,11 +46,6 @@
   .selection-count {
     font-size: var(--font-size-label);
     color: var(--color-text-muted);
-  }
-
-  .mode {
-    position: static;
-    width: auto;
   }
 
   .panel {

@@ -229,16 +229,15 @@ describe('Overview', () => {
     expect(TestBed.inject(Router).url).toBe('/?mode=portfolios&portfolios=0193a000-0000-7000-8000-000000000102');
   });
 
-  it('clears the checks with Zrušit filtr, which is disabled with nothing checked', async () => {
+  it('clears the checks with Zrušit filtr, which turns into Vybrat vše', async () => {
     await setup([classic], [], '/?portfolios=0193a000-0000-7000-8000-000000000101');
     expect((await respondHistory()).params.getAll('portfolioIds')).toEqual(['0193a000-0000-7000-8000-000000000101']);
     expect(screen.getAllByText('1 z 2 portfolií · Portu')[0]).toBeTruthy();
-    const clear = screen.getAllByRole('button', { name: 'Zrušit filtr' })[0];
 
-    await userEvent.setup().click(clear);
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Zrušit filtr' }));
 
     expect((await respondHistory()).params.has('portfolioIds')).toBe(false);
-    expect(clear).toHaveProperty('disabled', true);
+    expect(screen.getByRole('button', { name: 'Vybrat vše' })).toBeTruthy();
     expect(screen.getByRole('checkbox', { name: 'Akciové' })).toHaveProperty('checked', false);
   });
 
@@ -317,6 +316,17 @@ describe('Overview', () => {
 
       const selection = screen.getByRole('region', { name: 'Výběr' });
       expect(within(selection).queryByRole('checkbox', { name: 'Bez štítku' })).toBeNull();
+    });
+
+    it('checks every tag and the portfolios without one with Vybrat vše', async () => {
+      await setup([classic], [shares]);
+      await respondHistory();
+
+      await userEvent.setup().click(screen.getByRole('button', { name: 'Vybrat vše' }));
+
+      expect(screen.getByRole('checkbox', { name: 'Akcie' })).toHaveProperty('checked', true);
+      expect(screen.getByRole('checkbox', { name: 'Bez štítku' })).toHaveProperty('checked', true);
+      expect(screen.getByRole('button', { name: 'Zrušit filtr' })).toBeTruthy();
     });
 
     it('offers no switch without a tag', async () => {

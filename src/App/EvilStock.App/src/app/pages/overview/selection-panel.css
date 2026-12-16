@@ -119,13 +119,31 @@ li .numeric {
   display: none;
 }
 
-footer {
+.mode {
+  padding: 0 var(--space-3) var(--space-3);
+}
+
+.mode app-segmented {
+  width: 100%;
+}
+
+/* Checking or clearing everything lies under the list: over "Ve výběru" with tags, at the panel's foot otherwise. */
+.toolbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
+}
+
+.footer {
   padding: var(--space-1) var(--space-4) var(--space-1) var(--space-2);
   border-top: var(--border-width) solid var(--color-divider);
+}
+
+.in-selection .toolbar {
+  margin: calc(-1 * var(--space-3)) calc(-1 * var(--space-4)) var(--space-3);
+  padding: var(--space-1) var(--space-4) var(--space-1) var(--space-2);
+  border-bottom: var(--border-width) solid var(--color-divider);
 }
 
 .platforms {
@@ -145,9 +163,30 @@ footer {
   }
 
   header,
-  .in-selection,
-  footer {
+  .in-selection .caps-heading,
+  .in-selection ul {
     display: none;
+  }
+
+  /* Only the actions of "Ve výběru" stay, under the list. */
+  .in-selection {
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+
+  .in-selection .toolbar {
+    margin: 0;
+    padding: var(--space-1) 0;
+    border-bottom: 0;
+  }
+
+  .mode {
+    padding: 0 0 var(--space-3);
+  }
+
+  .footer {
+    padding: var(--space-1) 0;
   }
 
   .body {
