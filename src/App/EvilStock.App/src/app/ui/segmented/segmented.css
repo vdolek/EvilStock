@@ -43,6 +43,40 @@ button[aria-pressed='true'] {
   font-weight: var(--font-weight-semibold);
 }
 
+button.tone-value {
+  --segment-color: var(--color-chart-line);
+}
+
+button.tone-profit {
+  --segment-color: var(--color-chart-profit);
+}
+
+button.tone-return {
+  --segment-color: var(--color-chart-return);
+}
+
+button .dot {
+  width: var(--space-2);
+  height: var(--space-2);
+  flex: none;
+  border-radius: var(--radius-pill);
+  background: var(--segment-color);
+  opacity: 0.55;
+}
+
+button.colored[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--segment-color) 15%, transparent);
+  box-shadow: inset 0 0 0 var(--border-width) color-mix(in srgb, var(--segment-color) 55%, transparent);
+}
+
+button.colored[aria-pressed='true'] app-icon {
+  color: var(--segment-color);
+}
+
+button.colored[aria-pressed='true'] .dot {
+  opacity: 1;
+}
+
 @media (max-width: 40rem) {
   :host {
     padding: var(--space-1);

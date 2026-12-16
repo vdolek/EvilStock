@@ -16,11 +16,21 @@ import { axisLabels } from './axis';
 import { DayRange } from '../calendar/day';
 import { RangeDrag } from './range';
 
-/** A line of values by day: `area` is solid and filled, `step` dashed and stepped. */
+/** The colour of an area: the value, the profit or the return. */
+export type ChartTone = 'value' | 'profit' | 'return';
+
+const toneTokens: Record<ChartTone, readonly [line: string, area: string, areaEnd: string]> = {
+  value: ['--color-chart-line', '--color-chart-area', '--color-chart-area-end'],
+  profit: ['--color-chart-profit', '--color-chart-profit-area', '--color-chart-profit-area-end'],
+  return: ['--color-chart-return', '--color-chart-return-area', '--color-chart-return-area-end'],
+};
+
+/** A line of values by day: `area` is solid and filled in its tone, `step` dashed and stepped. */
 export interface ChartSeries {
   name: string;
   values: readonly number[];
   kind: 'area' | 'step';
+  tone?: ChartTone;
 }
 
 /** A row of the day's popup; `trend` colours the text as a gain or a loss. */
@@ -69,6 +79,8 @@ export class LineChart {
   readonly tooltip = input.required<(index: number) => readonly ChartTooltipRow[]>();
   /** The values are amounts: the value axis and the popup's values blur in the private mode. */
   readonly amounts = input(false);
+  /** A solid line marks zero on the value axis. */
+  readonly zeroLine = input(false);
   /** A mouse drag across the chart chooses a range of days. */
   readonly selectable = input(false);
   readonly selectRange = output<DayRange>();
@@ -256,16 +268,29 @@ export class LineChart {
           splitLine: { lineStyle: { color: token('--color-divider') } },
           axisLabel: { formatter: formatAxis, color: token('--color-text-muted'), fontFamily: numeric },
         },
-        series: this.series().map((series) =>
-          series.kind === 'area'
+        series: this.series().map((series, index) => {
+          const [line, area, areaEnd] = toneTokens[series.tone ?? 'value'];
+          const zero =
+            index === 0 && this.zeroLine()
+              ? {
+                  markLine: {
+                    silent: true,
+                    symbol: 'none',
+                    label: { show: false },
+                    lineStyle: { color: token('--color-chart-zero'), type: 'solid', width: 1 },
+                    data: [{ yAxis: 0 }],
+                  },
+                }
+              : {};
+          return series.kind === 'area'
             ? {
                 type: 'line',
                 name: series.name,
                 data: [...series.values],
                 showSymbol: false,
                 symbolSize: 9,
-                lineStyle: { color: token('--color-chart-line'), width: 2 },
-                itemStyle: { color: token('--color-chart-line'), borderColor: token('--color-background') },
+                lineStyle: { color: token(line), width: 2 },
+                itemStyle: { color: token(line), borderColor: token('--color-background') },
                 areaStyle: {
                   color: {
                     type: 'linear',
@@ -274,11 +299,12 @@ export class LineChart {
                     x2: 0,
                     y2: 1,
                     colorStops: [
-                      { offset: 0, color: token('--color-chart-area') },
-                      { offset: 1, color: token('--color-chart-area-end') },
+                      { offset: 0, color: token(area) },
+                      { offset: 1, color: token(areaEnd) },
                     ],
                   },
                 },
+                ...zero,
               }
             : {
                 type: 'line',
@@ -289,8 +315,9 @@ export class LineChart {
                 symbolSize: 7,
                 lineStyle: { color: token('--color-text-muted'), width: 1.6, type: [4, 4] },
                 itemStyle: { color: token('--color-text-muted'), borderColor: token('--color-background') },
-              },
-        ),
+                ...zero,
+              };
+        }),
       },
       { notMerge: true },
     );

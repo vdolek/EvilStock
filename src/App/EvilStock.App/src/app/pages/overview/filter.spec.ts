@@ -25,6 +25,7 @@ describe('readFilter', () => {
       period: 'custom' as const,
       from: '2026-01-01',
       to: '2026-06-30',
+      chart: 'return' as const,
     };
     const params = Object.fromEntries(Object.entries(filterParams(filter)).filter(([, value]) => value !== null));
 
@@ -35,7 +36,7 @@ describe('readFilter', () => {
 describe('filterParams', () => {
   it('leaves every default and the days of a custom period outside one out', () => {
     expect(
-      Object.values(filterParams({ period: 'start', from: '2026-01-01', to: '2026-06-30' })).every(
+      Object.values(filterParams({ period: 'start', from: '2026-01-01', to: '2026-06-30', chart: 'value' })).every(
         (value) => value === null,
       ),
     ).toBe(true);

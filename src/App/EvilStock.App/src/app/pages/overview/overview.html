@@ -121,8 +121,10 @@
                 [history]="data"
                 [period]="period()"
                 [periodName]="periodName()"
+                [view]="selection.chart()"
                 [pricesNote]="pricesNote(data)"
                 [back]="selection.zoom()?.back?.period"
+                (viewChange)="selection.chooseChart($event)"
                 (zoomTo)="selection.zoomTo($event.from, $event.to)"
                 (zoomOut)="selection.zoomOut()"
               />
