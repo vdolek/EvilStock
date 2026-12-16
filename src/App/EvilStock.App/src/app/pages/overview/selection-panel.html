@@ -79,18 +79,29 @@
 <p class="description">{{ description() }}</p>
 
 <ng-template #actions>
-  <div class="toolbar">
-    @if (checked().size === 0) {
-      <button appButton type="button" variant="ghost" icon="checks" [small]="true" (click)="checked.set(all())">
-        Vybrat vše
-      </button>
-    } @else {
-      <button appButton type="button" variant="ghost" icon="filter-off" [small]="true" (click)="checked.set(nothing)">
-        Zrušit filtr
-      </button>
-    }
-    @if (mode() === 'portfolios') {
-      <span class="platforms">{{ checkedPlatforms() }}</span>
-    }
-  </div>
+  @if (checked().size === 0) {
+    <button
+      appButton
+      class="row"
+      type="button"
+      variant="ghost"
+      icon="checks"
+      [small]="true"
+      (click)="checked.set(all())"
+    >
+      Vybrat vše
+    </button>
+  } @else {
+    <button
+      appButton
+      class="row"
+      type="button"
+      variant="ghost"
+      icon="filter-off"
+      [small]="true"
+      (click)="checked.set(nothing)"
+    >
+      Zrušit filtr
+    </button>
+  }
 </ng-template>

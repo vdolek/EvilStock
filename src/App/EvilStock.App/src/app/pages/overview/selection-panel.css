@@ -127,32 +127,20 @@ li .numeric {
   width: 100%;
 }
 
-/* Checking or clearing everything lies under the list: over "Ve výběru" with tags, at the panel's foot otherwise. */
-.toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
+/* Checking or clearing everything is a full-width row under the list: over "Ve výběru" with tags, at the panel's foot otherwise. */
+.row {
+  width: 100%;
+  border-radius: 0;
 }
 
 .footer {
-  padding: var(--space-1) var(--space-4) var(--space-1) var(--space-2);
   border-top: var(--border-width) solid var(--color-divider);
 }
 
-.in-selection .toolbar {
+.in-selection .row {
   margin: calc(-1 * var(--space-3)) calc(-1 * var(--space-4)) var(--space-3);
-  padding: var(--space-1) var(--space-4) var(--space-1) var(--space-2);
+  width: calc(100% + 2 * var(--space-4));
   border-bottom: var(--border-width) solid var(--color-divider);
-}
-
-.platforms {
-  min-width: 0;
-  overflow: hidden;
-  font-size: var(--font-size-caption);
-  color: var(--color-text-muted);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 /* On a phone the sheet holding the panel carries its heading and its actions. */
@@ -175,18 +163,14 @@ li .numeric {
     background: none;
   }
 
-  .in-selection .toolbar {
-    margin: 0;
-    padding: var(--space-1) 0;
+  .in-selection .row {
+    width: 100%;
+    margin: 0 0 var(--space-2);
     border-bottom: 0;
   }
 
   .mode {
     padding: 0 0 var(--space-3);
-  }
-
-  .footer {
-    padding: var(--space-1) 0;
   }
 
   .body {

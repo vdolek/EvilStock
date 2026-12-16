@@ -75,7 +75,6 @@ export class SelectionPanel {
       count: selected.filter((id) => platformOf.get(id) === platform).length,
     }));
   });
-  protected readonly checkedPlatforms = computed(() => this.selection.platformNames(this.checked()));
   protected readonly description = computed(() => this.selection.describe(this.mode(), this.checked()));
 
   protected readonly formatCount = formatCount;
