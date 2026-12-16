@@ -613,6 +613,7 @@ public class InvestmentHistoryTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(history.Days.Select(static day => day.Outflows), Is.EqualTo([200m, 680m, 780m]), "the period counts from zero, a transfer within the selection is no outflow");
+            Assert.That(history.Days.Select(static day => day.InvestedOutflows), Is.EqualTo([200m, 600m, 700m]), "a paired transfer takes its cost out of the invested amount, a withdrawal its value");
             Assert.That(
                 history.Outflows,
                 Is.EqualTo(
