@@ -8,10 +8,6 @@
 Vizuální jazyk aplikace a jeho stavební kameny: tokeny, písma, ikony, komponenty, stavba
 stránky a chování na desktopu a mobilu. Obsah jednotlivých stránek patří SDD dané agendy.
 
-Vizuální předloha žije v [`docs/design/`](../design/README.md) a je závazná na stavbu stránek
-a na hodnoty. Co předloha neukazuje, řídí tenhle dokument. Rozměr předlohy, který nemá token,
-se bere nejbližším tokenem.
-
 ## Popis
 
 ### Tokeny
@@ -44,8 +40,8 @@ horní lišta 56 px a spodní navigace 60 px.
 Jediný zdroj je registr `icons.ts` s cestami z Tabler Icons a komponenta `app-icon`. Kresba je
 jednotná: tah 1,8 px, zakulacené konce, velikost 16 px v tlačítku a 18 px v poli. Každé
 tlačítko, položka navigace, hláška, stav a nadpis karty nese ikonu vlevo od textu. Jedna ikona
-má v celé aplikaci jeden význam; význam říká předloha komponent. Tlačítko jen s ikonou má
-`aria-label`. Ikona je dekorace; význam nese text vedle ní. Emoji se nepoužívají.
+má v celé aplikaci jeden význam. Tlačítko jen s ikonou má `aria-label`. Ikona je dekorace;
+význam nese text vedle ní. Emoji se nepoužívají.
 
 ### Komponenty
 

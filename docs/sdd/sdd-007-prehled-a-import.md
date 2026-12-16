@@ -9,8 +9,7 @@
 Co ukazují stránky Přehled, Import a Nastavení, v jakých stavech a jak se ovládají. Výpočet
 ukazatelů patří [SDD-005](sdd-005-ukazatele.md), nahrávání a stahování
 [SDD-006](sdd-006-zdroje-dat.md), přihlášení a změna hesla [SDD-003](sdd-003-prihlaseni.md),
-vzhled, komponenty a soukromý režim [SDD-002](sdd-002-vzhled.md). Předlohy stránek jsou
-v [`docs/design/`](../design/README.md).
+vzhled, komponenty a soukromý režim [SDD-002](sdd-002-vzhled.md).
 
 ## Popis
 
