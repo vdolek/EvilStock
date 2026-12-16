@@ -3,6 +3,9 @@ import { Button } from '../button/button';
 import { Calendar } from '../calendar/calendar';
 import { DayRange } from '../calendar/day';
 import { CalendarLayer } from '../calendar-layer/calendar-layer';
+import { MonthCalendar } from '../month-calendar/month-calendar';
+import { wholeMonths } from '../month-calendar/months';
+import { Segmented, SegmentedOption } from '../segmented/segmented';
 import { parseDay } from '../date-input/date-input';
 import { formatDay } from '../format';
 import { Icon } from '../icon/icon';
@@ -17,15 +20,23 @@ function dayText(value: () => string) {
   });
 }
 
+type Unit = 'months' | 'days';
+
+const units: readonly SegmentedOption<Unit>[] = [
+  { value: 'months', label: 'Měsíce', icon: 'calendar-month' },
+  { value: 'days', label: 'Dny', icon: 'calendar-event' },
+];
+
 /**
- * One field with the days Od and Do, written and shown as `9. 12. 2026`, whose button opens `app-calendar` for a range
- * between `min` and `max`. On a desktop the second click in the calendar applies the range; on a phone the calendar
+ * One field with the days Od and Do, written and shown as `9. 12. 2026`, whose button opens a calendar for a range
+ * between `min` and `max`: `app-month-calendar`, or `app-calendar` when the range is not whole months or the user
+ * switches to days. On a desktop the second click in the calendar applies the range; on a phone the calendar
  * rises from the bottom edge and applies it on Použít. A typed day that is not one emits an empty string. `error`
  * shows in a bubble under the field.
  */
 @Component({
   selector: 'app-date-range-input',
-  imports: [Button, Calendar, CalendarLayer, Icon],
+  imports: [Button, Calendar, CalendarLayer, Icon, MonthCalendar, Segmented],
   templateUrl: './date-range-input.html',
   styleUrl: './date-range-input.css',
   host: {
@@ -57,6 +68,8 @@ export class DateRangeInput {
   protected readonly months = signal<1 | 2>(2);
   /** The range chosen on a phone, until Použít applies it; a new first click drops it. */
   protected readonly draft = signal<DayRange | undefined>(undefined);
+  protected readonly units = units;
+  protected readonly unit = signal<Unit>('months');
 
   protected typedFrom(text: string): void {
     const day = parseDay(text);
@@ -72,8 +85,15 @@ export class DateRangeInput {
 
   protected toggle(layer: CalendarLayer): void {
     this.draft.set(undefined);
+    const range = { from: this.from(), to: this.to() };
+    this.unit.set(!range.from || !range.to || wholeMonths(range, this.min(), this.max()) ? 'months' : 'days');
     this.readMonths();
     layer.toggle();
+  }
+
+  protected switchUnit(unit: Unit): void {
+    this.unit.set(unit);
+    this.draft.set(undefined);
   }
 
   protected readMonths(): void {

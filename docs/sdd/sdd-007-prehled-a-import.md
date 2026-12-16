@@ -55,7 +55,9 @@ po potvrzení. Podnadpis stránky shrnuje výběr, například Vše, 49 portfoli
 Období je Vlastní, Od začátku, Letos, 12 měsíců, 3 měsíce nebo Měsíc; výchozí je Od začátku. Od
 začátku začíná první transakcí výběru, Letos prvním dnem roku, 12 měsíců rok, 3 měsíce 90 dní a
 Měsíc 30 dní před dneškem; všech pět končí dneškem. Vlastní má vlevo od přepínače pole se dny Od a
-Do pro libovolný rozsah dní do dneška; jiné období pole nemá. Den jde napsat i vybrat v kalendáři.
+Do pro libovolný rozsah dní do dneška; jiné období pole nemá. Den jde napsat i vybrat v kalendáři,
+který vybírá celé měsíce a přepnout jde na dny. Období z celých měsíců začíná prvním dnem prvního
+měsíce a končí posledním dnem posledního, v aktuálním měsíci dneškem.
 Poslední den období je den, ke kterému Přehled počítá. Den se píše i ukazuje ve tvaru 9. 12. 2026.
 
 Režim, zaškrtnutí a období jsou součástí adresy stránky. Adresa otevře Přehled se stejným výběrem;

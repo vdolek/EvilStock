@@ -55,6 +55,7 @@ test('a range chosen by two clicks in the calendar goes into the address', async
   await opener.click();
   const panel = page.getByRole('dialog', { name: 'Vlastní období' });
   await expect(panel).toBeVisible();
+  await panel.getByRole('button', { name: 'Dny', exact: true }).click();
   await expect(panel.getByRole('button', { name: 'Další měsíc' })).toBeDisabled();
   if (isMobile) {
     await panel.getByRole('button', { name: 'Předchozí měsíc' }).click();

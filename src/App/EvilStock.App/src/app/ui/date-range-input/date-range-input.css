@@ -105,6 +105,10 @@ input[aria-invalid='true'] {
   display: none;
 }
 
+.units {
+  align-self: flex-start;
+}
+
 @media (max-width: 40rem) {
   :host {
     --date-range-months: 1;
@@ -170,7 +174,9 @@ input[aria-invalid='true'] {
     white-space: normal;
   }
 
-  app-calendar {
+  app-calendar,
+  app-month-calendar,
+  .units {
     width: 100%;
   }
 

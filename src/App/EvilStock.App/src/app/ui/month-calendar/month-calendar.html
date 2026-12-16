@@ -1,0 +1,65 @@
+<header class="years">
+  @for (shown of shown(); track shown.year; let first = $first; let last = $last) {
+    <span class="year">
+      @if (first) {
+        <button
+          appButton
+          type="button"
+          variant="ghost"
+          icon="chevrons-left"
+          [iconOnly]="true"
+          [small]="true"
+          aria-label="O rok zpět"
+          [disabled]="!canMove(-1)"
+          (click)="move(-1)"
+        ></button>
+      } @else {
+        <span class="spacer"></span>
+      }
+      <span class="heading">{{ shown.year }}</span>
+      @if (last) {
+        <button
+          appButton
+          type="button"
+          variant="ghost"
+          icon="chevrons-right"
+          [iconOnly]="true"
+          [small]="true"
+          aria-label="O rok dál"
+          [disabled]="!canMove(1)"
+          (click)="move(1)"
+        ></button>
+      } @else {
+        <span class="spacer"></span>
+      }
+    </span>
+  }
+</header>
+<div class="grids" (mouseleave)="hovered.set(undefined)">
+  @for (shown of shown(); track shown.year) {
+    <div class="grid" role="group" [attr.aria-label]="shown.year">
+      @for (month of shown.months; track month.day) {
+        <span class="cell" [class.inside]="month.inside" [class.from]="month.from" [class.to]="month.to">
+          <button
+            type="button"
+            [class.current]="month.current"
+            [attr.aria-label]="month.name"
+            [attr.aria-pressed]="month.edge"
+            [disabled]="month.disabled"
+            (mouseenter)="hovered.set(month.day)"
+            (focus)="hovered.set(month.day)"
+            (click)="choose(month.day)"
+          >
+            {{ month.short }}
+          </button>
+        </span>
+      }
+    </div>
+  }
+</div>
+<footer>
+  <span class="hint"><app-icon name="click" />Klikněte na první a poslední měsíc</span>
+  @if (text(); as text) {
+    <span class="chosen">{{ text }}</span>
+  }
+</footer>
