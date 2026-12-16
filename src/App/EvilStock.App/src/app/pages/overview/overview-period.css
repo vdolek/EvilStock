@@ -71,7 +71,7 @@
     grid-area: range;
   }
 
-  .range:empty,
+  .range.unused,
   .copy {
     display: none;
   }
