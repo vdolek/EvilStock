@@ -2,7 +2,8 @@
 
 Statické HTML předlohy, ze kterých se implementuje vzhled podle
 [SDD-002](../sdd/sdd-002-vzhled.md). Soubor bez přípony je v šířce 1440 px, předloha s `-mobil` v
-názvu v šířce 390 px, `modaly.html` v šířce 2240 px a `prehled-vyber.html` v šířce 2000 px.
+názvu v šířce 390 px, `modaly.html` v šířce 2240 px, `prehled-vyber.html` v šířce 2000 px a karta grafu `graf-*.html`
+v šířce 1200 px.
 Soubory jsou závazné na stavbu stránky a na hodnoty: barvu, rozestup, rádius, velikost písma a
 ikonu čti odsud. Stavy, které předloha neukazuje, řídí SDD-002 a SDD dané agendy.
 
@@ -21,6 +22,13 @@ Předlohy jsou statické a data v nich jsou smyšlená. Otevři je v prohlíže�
 | [`prehled-zoom-vysledek.html`](prehled-zoom-vysledek.html) | Přehled po přiblížení grafu: období Vlastní s polem Od–Do a tlačítko Zpět u rozsahu dní |
 | [`prehled-kalendar.html`](prehled-kalendar.html) | Období Vlastní s otevřeným kalendářem |
 | [`prehled-napoveda.html`](prehled-napoveda.html) | Dlaždice výnosu s otevřenou nápovědou |
+| [`graf-hodnota.html`](graf-hodnota.html) | Graf v pohledu Hodnota s pruhem značek výběrů a otevřenou značkou |
+| [`graf-pricist.html`](graf-pricist.html) | Graf Hodnota se zapnutým Přičíst výběry |
+| [`graf-shluk.html`](graf-shluk.html) | Shluk značek výběrů s počtem a jeho popiskem |
+| [`graf-zisk.html`](graf-zisk.html) | Graf v pohledu Zisk od nuly na začátku období |
+| [`graf-vynos.html`](graf-vynos.html) | Graf v pohledu Výnos |
+| [`graf-mobil-hodnota.html`](graf-mobil-hodnota.html) | Graf Hodnota na mobilu |
+| [`graf-mobil-vynos.html`](graf-mobil-vynos.html) | Graf Výnos na mobilu |
 | [`prehled-mobil.html`](prehled-mobil.html) | Přehled na mobilu s horní lištou a spodní navigací |
 | [`prehled-mobil-obdobi.html`](prehled-mobil-obdobi.html) | Přehled na mobilu s obdobím Vlastní |
 | [`prehled-mobil-vyber.html`](prehled-mobil-vyber.html) | Výběr na mobilu s hledáním |
