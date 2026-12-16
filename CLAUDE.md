@@ -21,7 +21,7 @@ the business services, `Business/EvilStock.Domain` the dependency-free shared ke
 `EvilStock.Host/wwwroot`.
 
 The rules are in `.claude/rules/` and load themselves — always, or when a file in their area is
-read. Detail sits next to what it describes: `docs/product/vision.md`, `docs/sdd/`, `docs/design/`,
+read. Detail sits next to what it describes: `docs/product/vision.md`, `docs/sdd/`,
 `deploy/README.md` and the `run-app` skill.
 
 ## Commands
