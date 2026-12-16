@@ -2670,6 +2670,7 @@
           "portfolios",
           "tags",
           "assetsWithoutPrice",
+          "inflows",
           "outflows",
           "unpairedTransfers"
         ],
@@ -2709,6 +2710,13 @@
             },
             "description": "What the selection held in the range with no price to value it, by symbol and portfolio."
           },
+          "inflows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InvestmentInflowItem"
+            },
+            "description": "What came into the selection within the range, by day."
+          },
           "outflows": {
             "type": "array",
             "items": {
@@ -2730,6 +2738,44 @@
             "format": "date-time"
           }
         }
+      },
+      "InvestmentInflowItem": {
+        "required": [
+          "day",
+          "portfolio",
+          "account",
+          "amount"
+        ],
+        "type": "object",
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date"
+          },
+          "portfolio": {
+            "type": "string"
+          },
+          "account": {
+            "type": "string"
+          },
+          "sourcePortfolio": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sourceAccount": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "description": "A deposit, or a transfer from a portfolio outside the selection, at its value of the day in CZK. The source exists\nonly for a transfer paired with its other side."
       },
       "InvestmentOutflowItem": {
         "required": [

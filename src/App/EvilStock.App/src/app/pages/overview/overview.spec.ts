@@ -109,6 +109,7 @@ function history(changes: Partial<InvestmentHistoryItem> = {}): InvestmentHistor
     portfolios: [portfolio('Akciové', today)],
     tags: [],
     assetsWithoutPrice: [],
+    inflows: [],
     outflows: [],
     unpairedTransfers: 0,
     pricesAsOf: null,
