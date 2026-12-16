@@ -45,19 +45,14 @@
   }
 
   .controls {
-    display: grid;
-    grid-template-areas:
-      'periods'
-      'range';
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
     gap: var(--space-3);
   }
 
   .actions {
     display: contents;
-  }
-
-  .periods {
-    grid-area: periods;
   }
 
   .controls::before {
@@ -68,7 +63,7 @@
     display: block;
     width: auto;
     min-height: 0;
-    grid-area: range;
+    order: 1;
   }
 
   .range.unused,
