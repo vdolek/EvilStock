@@ -59,10 +59,13 @@
   color: var(--color-text-muted);
 }
 
-.list-header ~ app-empty-state,
 .list-header ~ .entries,
 .list-header ~ app-alert {
   display: block;
+  margin-top: var(--space-4);
+}
+
+.list-header ~ app-empty-state {
   margin-top: var(--space-4);
 }
 

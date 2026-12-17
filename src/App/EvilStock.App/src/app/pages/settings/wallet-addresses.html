@@ -70,7 +70,7 @@
       </button>
     </app-alert>
   } @else if (noAccount() || (addresses.hasValue() && (addresses.value()?.length ?? 0) === 0)) {
-    <app-empty-state text="Zatím žádná adresa." />
+    <app-empty-state icon="wallet" text="Zatím žádná adresa." />
   } @else if (addresses.hasValue()) {
     <div class="entries">
       <table appDataList aria-label="Zadané adresy">
