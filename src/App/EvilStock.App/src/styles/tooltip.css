@@ -28,52 +28,56 @@
   color: var(--color-tooltip-heading);
 }
 
-/* The arrow towards the element: its centre at --arrow-x or --arrow-y, on the side facing the element. Only its outer
-   half shows, with a pixel more that covers the popup's border under it. */
+/* The arrow towards the element: a triangle whose base sits on the popup's border at --arrow-x or --arrow-y. It is
+   drawn pointing down and turned to the side facing the element. Its fill, moved up by --tooltip-arrow-edge, leaves an
+   edge as thick as the border along both slopes and covers the border under the base. */
 .tooltip-arrow {
   position: absolute;
-  box-sizing: border-box;
-  width: var(--tooltip-arrow);
-  height: var(--tooltip-arrow);
-  border: 0 solid var(--color-tooltip-border);
+  width: calc(2 * var(--tooltip-arrow));
+  height: calc(var(--tooltip-arrow) + var(--border-width));
+  margin-left: calc(-1 * var(--tooltip-arrow));
+  transform-origin: 50% 0;
+}
+
+.tooltip-arrow::before,
+.tooltip-arrow::after {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  content: '';
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+
+.tooltip-arrow::before {
+  background: var(--color-tooltip-border);
+}
+
+.tooltip-arrow::after {
+  top: calc(-1 * var(--tooltip-arrow-edge));
   background: var(--color-tooltip);
-  transform: rotate(45deg);
-}
-
-[data-tooltip-side='top'] .tooltip-arrow,
-[data-tooltip-side='bottom'] .tooltip-arrow {
-  left: calc(var(--arrow-x, 50%) - var(--tooltip-arrow) / 2);
-}
-
-[data-tooltip-side='left'] .tooltip-arrow,
-[data-tooltip-side='right'] .tooltip-arrow {
-  top: calc(var(--arrow-y, 50%) - var(--tooltip-arrow) / 2);
 }
 
 [data-tooltip-side='top'] .tooltip-arrow {
-  clip-path: polygon(100% -1px, 100% 100%, -1px 100%);
-  bottom: calc(var(--tooltip-arrow) / -2 - var(--border-width) / 2);
-  border-right-width: var(--border-width);
-  border-bottom-width: var(--border-width);
+  top: 100%;
+  left: var(--arrow-x, 50%);
 }
 
 [data-tooltip-side='bottom'] .tooltip-arrow {
-  clip-path: polygon(calc(100% + 1px) 0, 0 0, 0 calc(100% + 1px));
-  top: calc(var(--tooltip-arrow) / -2 - var(--border-width) / 2);
-  border-top-width: var(--border-width);
-  border-left-width: var(--border-width);
+  top: 0;
+  left: var(--arrow-x, 50%);
+  transform: rotate(180deg);
 }
 
 [data-tooltip-side='right'] .tooltip-arrow {
-  clip-path: polygon(0 -1px, 0 100%, calc(100% + 1px) 100%);
-  left: calc(var(--tooltip-arrow) / -2 - var(--border-width) / 2);
-  border-bottom-width: var(--border-width);
-  border-left-width: var(--border-width);
+  top: var(--arrow-y, 50%);
+  left: 0;
+  transform: rotate(90deg);
 }
 
 [data-tooltip-side='left'] .tooltip-arrow {
-  clip-path: polygon(-1px 0, 100% 0, 100% calc(100% + 1px));
-  right: calc(var(--tooltip-arrow) / -2 - var(--border-width) / 2);
-  border-top-width: var(--border-width);
-  border-right-width: var(--border-width);
+  top: var(--arrow-y, 50%);
+  left: 100%;
+  transform: rotate(-90deg);
 }

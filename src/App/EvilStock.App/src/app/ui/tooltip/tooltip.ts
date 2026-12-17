@@ -56,10 +56,12 @@ export class Tooltip {
         void computePosition(this.host, tip, {
           strategy: 'fixed',
           placement: 'top',
-          middleware: [offset(12), flip(), shift({ padding: 8 }), arrow({ element: pointer, padding: 8 })],
+          middleware: [offset(10), flip(), shift({ padding: 8 }), arrow({ element: pointer, padding: 8 })],
         }).then(({ x, y, placement, middlewareData }) => {
-          tip.style.setProperty('--tooltip-x', `${String(x)}px`);
-          tip.style.setProperty('--tooltip-y', `${String(y)}px`);
+          // Whole device pixels keep the border sharp where the arrow meets it.
+          const ratio = document.defaultView?.devicePixelRatio ?? 1;
+          tip.style.setProperty('--tooltip-x', `${String(Math.round(x * ratio) / ratio)}px`);
+          tip.style.setProperty('--tooltip-y', `${String(Math.round(y * ratio) / ratio)}px`);
           tip.dataset['tooltipSide'] = placement.split('-')[0];
           // The middleware gives the arrow's start; the styles place its centre.
           const half = pointer.offsetWidth / 2;

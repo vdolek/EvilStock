@@ -620,7 +620,9 @@ export class LineChart {
       const border = vertical ? dom.clientTop : dom.clientLeft;
       dom.style.setProperty(vertical ? '--arrow-y' : '--arrow-x', `${String(place.arrow - border)}px`);
     }
-    return [place.x, place.y];
+    // Whole device pixels keep the border sharp where the arrow meets it.
+    const ratio = this.host.ownerDocument.defaultView?.devicePixelRatio ?? 1;
+    return [Math.round(place.x * ratio) / ratio, Math.round(place.y * ratio) / ratio];
   }
 
   /** The trades and the strip. */
