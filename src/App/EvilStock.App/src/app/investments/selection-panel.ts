@@ -1,20 +1,20 @@
 import { Component, computed, inject, input, linkedSignal, model, output } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
-import { Platform } from '../../api/generated/model';
-import { Badge } from '../../ui/badge/badge';
-import { Button } from '../../ui/button/button';
-import { CheckTree, CheckTreeNode, filterNodes, leafIds } from '../../ui/check-tree/check-tree';
-import { EmptyState } from '../../ui/empty-state/empty-state';
-import { formatCount } from '../../ui/format';
-import { Icon } from '../../ui/icon/icon';
-import { InputFrame } from '../../ui/input-frame/input-frame';
-import { Segmented, SegmentedOption } from '../../ui/segmented/segmented';
+import { Platform } from '../api/generated/model';
+import { Badge } from '../ui/badge/badge';
+import { Button } from '../ui/button/button';
+import { CheckTree, CheckTreeNode, filterNodes, leafIds } from '../ui/check-tree/check-tree';
+import { EmptyState } from '../ui/empty-state/empty-state';
+import { formatCount } from '../ui/format';
+import { Icon } from '../ui/icon/icon';
+import { InputFrame } from '../ui/input-frame/input-frame';
+import { Segmented, SegmentedOption } from '../ui/segmented/segmented';
 import { Mode } from './filter';
 import { Selection, portfolioCount } from './selection';
 import { platformIcons, platformNames } from './selection-tree';
 
 /**
- * The panel of the overview's selection: a search, the tags or the tree of portfolios to check, the selected
+ * The panel of the selection: a search, the tags or the tree of portfolios to check, the selected
  * portfolios by platform and a way to clear the checks. Nothing checked selects everything.
  */
 @Component({

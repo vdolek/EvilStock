@@ -16,7 +16,7 @@ import { ChartSeries, LineChart } from '../../ui/line-chart/line-chart';
 import type { DayRange } from '../../ui/calendar/day';
 import type { ChartMarkers } from '../../ui/line-chart/markers';
 import { Overview } from './overview';
-import { periodRange } from './period';
+import { periodRange } from '../../investments/period';
 import { pragueDay } from '../../ui/calendar/day';
 import { ValueCard } from './value-card';
 

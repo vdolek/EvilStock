@@ -13,7 +13,7 @@ import { formatCount, plural } from '../../ui/format';
 import { Icon } from '../../ui/icon/icon';
 import { PageHeader } from '../../ui/page-header/page-header';
 import { Spinner } from '../../ui/spinner/spinner';
-import { selectionTree } from '../overview/selection-tree';
+import { selectionTree } from '../../investments/selection-tree';
 import { settingsCrumbs } from './crumbs';
 import { TagDialog, type TagEdit } from './tag-dialog';
 

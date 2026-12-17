@@ -1,22 +1,22 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { Button } from '../../ui/button/button';
-import { Icon } from '../../ui/icon/icon';
-import { Sheet } from '../../ui/sheet/sheet';
+import { Button } from '../ui/button/button';
+import { Icon } from '../ui/icon/icon';
+import { Sheet } from '../ui/sheet/sheet';
 import { Mode } from './filter';
 import { Selection } from './selection';
 import { SelectionPanel } from './selection-panel';
 
 /**
- * The overview's mode switch and selection panel. On a desktop they lie in the page and a change applies at once; on
+ * The mode switch and selection panel. On a desktop they lie in the page and a change applies at once; on
  * a phone a button opens them in a sheet, where a draft applies on confirming.
  */
 @Component({
-  selector: 'app-overview-selection',
+  selector: 'app-selection-picker',
   imports: [Button, Icon, SelectionPanel, Sheet],
-  templateUrl: './overview-selection.html',
-  styleUrl: './overview-selection.css',
+  templateUrl: './selection-picker.html',
+  styleUrl: './selection-picker.css',
 })
-export class OverviewSelection {
+export class SelectionPicker {
   protected readonly selection = inject(Selection);
 
   protected readonly sheetOpen = signal(false);

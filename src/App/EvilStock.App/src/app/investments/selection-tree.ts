@@ -1,7 +1,7 @@
-import type { AccountItem } from '../../api/generated/model';
-import { Platform } from '../../api/generated/model';
-import { CheckTreeNode } from '../../ui/check-tree/check-tree';
-import { IconName } from '../../ui/icon/icons';
+import type { AccountItem } from '../api/generated/model';
+import { Platform } from '../api/generated/model';
+import { CheckTreeNode } from '../ui/check-tree/check-tree';
+import { IconName } from '../ui/icon/icons';
 
 export const platformNames: Record<Platform, string> = {
   [Platform.Portu]: 'Portu',

@@ -1,4 +1,4 @@
-import { CopyLink } from './copy-link';
+import { CopyLink } from '../../investments/copy-link';
 import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
@@ -32,15 +32,15 @@ import { Switch } from '../../ui/switch/switch';
 import { BusyOverlay } from '../../ui/busy-overlay/busy-overlay';
 import { Spinner } from '../../ui/spinner/spinner';
 import { followPendingDownload } from '../import/pending-download';
-import type { Mode } from './filter';
-import { OverviewPeriod } from './overview-period';
+import type { Mode } from '../../investments/filter';
+import { PeriodPicker } from '../../investments/period-picker';
 import { Tooltip } from '../../ui/tooltip/tooltip';
-import { OverviewSelection } from './overview-selection';
+import { SelectionPicker } from '../../investments/selection-picker';
 import { pragueDay } from '../../ui/calendar/day';
-import { Period } from './period';
+import { Period } from '../../investments/period';
 import { Holding, HoldingsTable, isStaleDay } from './holdings-table';
-import { Selection, untaggedId, untaggedName } from './selection';
-import { platformNames } from './selection-tree';
+import { Selection, untaggedId, untaggedName } from '../../investments/selection';
+import { platformNames } from '../../investments/selection-tree';
 import { ValueCard } from './value-card';
 
 const periodNames: Record<Period, string> = {
@@ -80,9 +80,9 @@ const sourceLinks: Record<Platform, string> = {
     Card,
     EmptyState,
     HoldingsTable,
-    OverviewPeriod,
+    PeriodPicker,
     Tooltip,
-    OverviewSelection,
+    SelectionPicker,
     PageHeader,
     RouterLink,
     Spinner,

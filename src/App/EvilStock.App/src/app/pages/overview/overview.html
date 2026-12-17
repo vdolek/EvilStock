@@ -21,7 +21,7 @@
     <div class="top">
       <app-page-header heading="Přehled investic" [subtitle]="selection.description()" />
       <div class="toolbar">
-        <app-overview-period class="period" [start]="firstTransaction()" />
+        <app-period-picker class="period" [start]="firstTransaction()" />
         <app-copy-link class="copy" />
         <button
           appButton
@@ -51,7 +51,7 @@
     }
 
     <div class="board">
-      <app-overview-selection />
+      <app-selection-picker />
 
       <div class="side">
         @if (history.error()) {

@@ -16,7 +16,7 @@ import { Private } from '../../ui/private/private';
 import { Segmented } from '../../ui/segmented/segmented';
 import type { SegmentedOption } from '../../ui/segmented/segmented';
 import { pragueDay } from '../../ui/calendar/day';
-import { firstDay } from '../overview/period';
+import { firstDay } from '../../investments/period';
 
 const maxQuantity = 1_000_000;
 const maxDecimals = 6;

@@ -1,9 +1,9 @@
 import { Component, DOCUMENT, inject, linkedSignal } from '@angular/core';
-import { Button } from '../../ui/button/button';
-import { Tooltip } from '../../ui/tooltip/tooltip';
+import { Button } from '../ui/button/button';
+import { Tooltip } from '../ui/tooltip/tooltip';
 import { Selection } from './selection';
 
-/** A button that copies the address of the overview's selection; its icon turns to a check once copied. */
+/** A button that copies the address of the selection; its icon turns to a check once copied. */
 @Component({
   selector: 'app-copy-link',
   imports: [Button, Tooltip],

@@ -1,14 +1,14 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Params, Router } from '@angular/router';
 import { map } from 'rxjs';
-import { listAccountsResource, listTagsResource } from '../../api/generated';
-import type { GetInvestmentHistoryParams } from '../../api/generated/model';
-import { Platform } from '../../api/generated/model';
-import { CheckTreeNode, leafIds } from '../../ui/check-tree/check-tree';
-import { formatCount, plural } from '../../ui/format';
+import { listAccountsResource, listTagsResource } from '../api/generated';
+import type { GetInvestmentHistoryParams } from '../api/generated/model';
+import { Platform } from '../api/generated/model';
+import { CheckTreeNode, leafIds } from '../ui/check-tree/check-tree';
+import { formatCount, plural } from '../ui/format';
 import { ChartView, Filter, Mode, filterParams, readFilter } from './filter';
-import { DayRange, pragueDay } from '../../ui/calendar/day';
+import { DayRange, pragueDay } from '../ui/calendar/day';
 import { Period, firstDay, isDay, periodRange } from './period';
 import { platformNames, selectionTree } from './selection-tree';
 
@@ -22,7 +22,7 @@ interface Zoom {
 export const untaggedId = 'untagged';
 export const untaggedName = 'Bez štítku';
 
-/** The overview's selection, period and day; they live in the page's address. */
+/** The selection, period and day of an investment page; they live in the page's address. */
 @Injectable()
 export class Selection {
   private readonly router = inject(Router);
@@ -77,7 +77,7 @@ export class Selection {
   readonly checkedTags = computed(() => checkedOf(this.allTagIds(), this.filter().tags));
   readonly hasTags = computed(() => this.tagList().length > 0);
 
-  /** The overview starts by tags when there is one. */
+  /** A page starts by tags when there is one. */
   readonly mode = computed<Mode>(() => (this.hasTags() ? (this.filter().mode ?? 'tags') : 'portfolios'));
   /** The checked tags or portfolios, by the mode. */
   readonly checked = computed(() => (this.mode() === 'tags' ? this.checkedTags() : this.checkedPortfolios()));
@@ -119,6 +119,12 @@ export class Selection {
     // A change of the address that leaves the query as it was, such as the chart's view, loads nothing.
     { equal: (a, b) => JSON.stringify(a) === JSON.stringify(b) },
   );
+
+  /** The query of a link to another investment page: the selection and the period, without the chart. */
+  readonly linkParams = computed<Params>(() => {
+    const { mode, tags, portfolios, period, from, to } = this.filter();
+    return withoutDefaults(filterParams({ mode, tags, portfolios, period, from, to }));
+  });
 
   /** What the chart shows. */
   readonly chart = computed<ChartView>(() => this.filter().chart ?? 'value');
@@ -234,11 +240,21 @@ export class Selection {
     const next = { ...(this.pending ?? this.filter()), ...changes };
     this.pending = next;
     void this.router
-      .navigate([], { relativeTo: this.route, queryParams: filterParams(next), replaceUrl: true })
+      .navigate([], {
+        relativeTo: this.route,
+        queryParams: filterParams(next),
+        queryParamsHandling: 'merge',
+        replaceUrl: true,
+      })
       .finally(() => {
         if (this.pending === next) this.pending = undefined;
       });
   }
+}
+
+/** The parameters that are set. */
+function withoutDefaults(params: Params): Params {
+  return Object.fromEntries(Object.entries(params).filter(([, value]) => value !== null));
 }
 
 /** The listed ones of `ids` that still exist. */
