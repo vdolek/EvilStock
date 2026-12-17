@@ -44,20 +44,21 @@ z AnyCoinu je nákup. Odchod jedné mince spojený s příchodem jiné je výmě
 je vklad a odchod výběr. Podvodné příchody a přesuny hotovosti, které platforma dělá sama
 u obchodu (mezi Pie a účtem Trading 212, při směně mincí v Revolutu), seznam neukazuje.
 
-Aktivum v řádku je odkaz na detail aktiva, portfolio odkaz na detail portfolia.
+Aktivum v řádku je odkaz na detail aktiva, kromě hotovosti, portfolio odkaz na detail portfolia.
 
 Na mobilu je řádek karta: druh a aktivum, portfolio, kusy a cena a vpravo částka.
 
 ### Detail aktiva
 
 Detail ukazuje aktivum ve výběru a období, se kterými uživatel přišel. Nad nadpisem je cesta
-Přehled › Aktiva › symbol; nadpis je název aktiva, pod ním symbol, druh a počet portfolií.
+Přehled › Aktiva › název; nadpis je název aktiva, i na mobilu, pod ním symbol, druh a počet portfolií.
 
-Graf má pohledy Cena, Hodnota pozice a Zisk. Cena je cena kusu v korunách s čárkovanou čarou
+Graf má pohledy Cena, Hodnota a Zisk. Cena je cena kusu v korunách s čárkovanou čarou
 průměrné nákupní ceny a se značkami nákupů ▲ a prodejů ▼ na čáře ceny; pod grafem je pás
 držených kusů. Značka pod ukazatelem nebo prstem ukáže den, portfolio, kusy, cenu, částku a
-u prodeje realizovaný zisk. Hodnota pozice je hodnota držených kusů, Zisk je zisk aktiva od
-začátku období. Velké číslo ukazuje cenu ke dni a změnu ceny za období.
+u prodeje realizovaný zisk. Hodnota je hodnota držených kusů, Zisk je zisk aktiva od
+začátku období. Velké číslo ukazuje v Ceně cenu ke dni a změnu ceny za období, v Hodnotě
+hodnotu a kusy, v Zisku zisk za období a výnosy.
 
 Dlaždice: Kusy, Hodnota s podílem na výběru, Průměrná nákupní cena s pořizovací cenou,
 Nerealizovaný zisk v korunách a procentech, Realizovaný zisk za období s počtem prodejů a Zisk

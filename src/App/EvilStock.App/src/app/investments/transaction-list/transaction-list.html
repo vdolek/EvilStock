@@ -55,8 +55,15 @@
                   <span class="asset-mark numeric" aria-hidden="true">{{ asset.symbol.slice(0, 4) }}</span>
                   <span class="asset-names">
                     <span class="asset-symbol"
-                      ><span class="mobile-kind">{{ look.label }} · </span>{{ asset.symbol }}</span
-                    >
+                      ><span class="mobile-kind">{{ look.label }} · </span>
+                      @if (asset.kind === currency) {
+                        {{ asset.symbol }}
+                      } @else {
+                        <a class="asset-link" [routerLink]="['/assets', asset.key]" [queryParams]="links.params()">{{
+                          asset.symbol
+                        }}</a>
+                      }
+                    </span>
                     <span class="asset-name">{{ asset.name }}</span>
                   </span>
                 } @else {

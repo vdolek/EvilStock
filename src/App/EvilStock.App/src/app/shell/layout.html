@@ -2,7 +2,9 @@
 
 <header class="top">
   @if (page().back; as back) {
-    <a class="back" [routerLink]="back" aria-label="Zpět"><app-icon name="arrow-left" /></a>
+    <a class="back" [routerLink]="back" [queryParams]="page().investment ? links.params() : null" aria-label="Zpět"
+      ><app-icon name="arrow-left"
+    /></a>
     <span class="top-title">{{ page().heading }}</span>
   } @else {
     <a class="brand" routerLink="/">

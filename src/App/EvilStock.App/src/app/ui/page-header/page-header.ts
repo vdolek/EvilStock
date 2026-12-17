@@ -1,5 +1,6 @@
 import { Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import type { Params } from '@angular/router';
 import { Icon } from '../icon/icon';
 import { IconName } from '../icon/icons';
 
@@ -7,11 +8,12 @@ import { IconName } from '../icon/icons';
 export interface Crumb {
   label: string;
   link: string;
+  queryParams?: Params;
 }
 
 /**
  * The page's `h1` with an optional icon, subtitle and the pages above it; projected content is the page's actions.
- * On mobile the top bar names a page with crumbs, so its title is left to screen readers.
+ * On mobile the top bar names a page with crumbs, so its title is left to screen readers unless `titled`.
  */
 @Component({
   selector: 'app-page-header',
@@ -20,8 +22,8 @@ export interface Crumb {
     <div class="heading">
       @if (crumbs().length > 0) {
         <nav class="crumbs" aria-label="Drobečková navigace">
-          @for (crumb of crumbs(); track crumb.link) {
-            <a [routerLink]="crumb.link">{{ crumb.label }}</a>
+          @for (crumb of crumbs(); track crumb.label) {
+            <a [routerLink]="crumb.link" [queryParams]="crumb.queryParams">{{ crumb.label }}</a>
             <app-icon name="chevron-right" />
           }
           <span aria-current="page">{{ heading() }}</span>
@@ -42,13 +44,15 @@ export interface Crumb {
     <div class="actions"><ng-content /></div>
   `,
   styleUrl: './page-header.css',
-  host: { '[class.subpage]': 'subpage()' },
+  host: { '[class.subpage]': 'subpage() && !titled()' },
 })
 export class PageHeader {
   readonly heading = input.required<string>();
   readonly subtitle = input<string>();
   readonly icon = input<IconName>();
   readonly crumbs = input<readonly Crumb[]>([]);
+  /** The title stays on mobile too, where the top bar names only the kind of page. */
+  readonly titled = input(false);
 
   protected readonly subpage = computed(() => this.crumbs().length > 0);
 }

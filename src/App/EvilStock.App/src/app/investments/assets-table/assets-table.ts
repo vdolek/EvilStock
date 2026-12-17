@@ -1,4 +1,6 @@
 import { Component, computed, input, model, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import type { Params } from '@angular/router';
 import { AssetKind } from '../../api/generated/model';
 import type { AssetHoldingItem } from '../../api/generated/model';
 import { DataList } from '../../ui/data-list/data-list';
@@ -41,7 +43,7 @@ export function unrealizedShare(asset: { unrealized?: number | null; cost?: numb
  */
 @Component({
   selector: 'app-assets-table',
-  imports: [DataList, Icon, Private, Share, SortHeader, SortSelect, Trend],
+  imports: [DataList, Icon, Private, RouterLink, Share, SortHeader, SortSelect, Trend],
   templateUrl: './assets-table.html',
   styleUrl: './assets-table.css',
 })
@@ -51,6 +53,8 @@ export class AssetsTable {
   /** The selection's value, the whole of each share. */
   readonly total = input.required<number>();
   readonly sort = model.required<Sort>();
+  /** The selection and period an asset's detail opens with; without them a row leads nowhere. */
+  readonly linkParams = input<Params>();
 
   protected readonly open = signal<ReadonlySet<string>>(new Set());
 
@@ -74,6 +78,11 @@ export class AssetsTable {
   protected readonly formatPercent = formatPercent;
   protected readonly formatQuantity = formatQuantity;
   protected readonly unrealizedShare = unrealizedShare;
+
+  /** Whether the row leads to the asset's detail; cash has none. */
+  protected linked(asset: AssetHoldingItem): boolean {
+    return this.linkParams() !== undefined && asset.kind !== AssetKind.Currency;
+  }
 
   protected share(asset: AssetHoldingItem): number {
     return this.total() > 0 && asset.value ? asset.value / this.total() : 0;
