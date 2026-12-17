@@ -30,7 +30,8 @@ TypeScript and templates. A page lives in `src/app/pages/<name>/`, is loaded laz
 - A screen is built from the components in `src/app/ui/` as SDD-002 describes; its stylesheet
   only lays them out. Every button and navigation item carries an icon from `icons.ts`.
 - Every colour and size is a variable from `src/styles/tokens.css`; no literal, no inline style.
-- The one breakpoint is `@media (max-width: 40rem)`, the only literal size outside the tokens.
+- The one viewport breakpoint is `@media (max-width: 40rem)`; a component's own width is queried
+  by `@container` in `rem`. These are the only literal sizes outside the tokens.
 
 ## Responsive
 
