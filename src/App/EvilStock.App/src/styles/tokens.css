@@ -53,6 +53,7 @@
   --color-scenario-pessimistic: #f59e42;
   --color-scenario-realistic: #e7ecf3;
   --color-scenario-optimistic: #2fd08a;
+  --color-chart-band: rgb(106 85 245 / 16%);
   --color-chart-hatch: rgb(0 0 0 / 40%);
   --color-backdrop: rgb(0 0 0 / 60%);
   --color-on-accent: #ffffff;

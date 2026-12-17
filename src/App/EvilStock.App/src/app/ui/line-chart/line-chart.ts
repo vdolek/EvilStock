@@ -13,6 +13,7 @@ import {
 } from '@angular/core';
 import type { EChartsType } from 'echarts/core';
 import { axisLabels, columnLabels } from './axis';
+import { ChartBand, bandHeights } from './band';
 import { DayRange } from '../calendar/day';
 import { RangeDrag, columnRange } from './range';
 import { ChartMarkers, MarkerGroup, groupMarkers } from './markers';
@@ -35,8 +36,12 @@ const stripHeight = 44;
 const stripGap = 14;
 const dayLabelsHeight = 24;
 
-/** The colour of an area: the value, the profit or the return; of a bar: the deposits or the outflows. */
-export type ChartTone = 'value' | 'profit' | 'return' | 'deposits' | 'outflows';
+/**
+ * The colour of an area: the value, the profit or the return; of a bar: the deposits or the outflows; of a dashed
+ * line: a scenario of a projection.
+ */
+export type ChartTone =
+  'value' | 'profit' | 'return' | 'deposits' | 'outflows' | 'pessimistic' | 'realistic' | 'optimistic';
 
 const toneTokens: Record<ChartTone, readonly [line: string, area: string, areaEnd: string]> = {
   value: ['--color-chart-line', '--color-chart-area', '--color-chart-area-end'],
@@ -44,17 +49,26 @@ const toneTokens: Record<ChartTone, readonly [line: string, area: string, areaEn
   return: ['--color-chart-return', '--color-chart-return-area', '--color-chart-return-area-end'],
   deposits: ['--color-chart-deposits', '--color-chart-deposits', '--color-chart-deposits'],
   outflows: ['--color-chart-marker', '--color-chart-marker', '--color-chart-marker'],
+  pessimistic: ['--color-scenario-pessimistic', '--color-scenario-pessimistic', '--color-scenario-pessimistic'],
+  realistic: ['--color-scenario-realistic', '--color-scenario-realistic', '--color-scenario-realistic'],
+  optimistic: ['--color-scenario-optimistic', '--color-scenario-optimistic', '--color-scenario-optimistic'],
 };
 
 /** A line of values by day: `area` is solid and filled in its tone, `faint` a thin pale line in its tone, `step` dashed
- * and stepped; `bar` draws a column of each value in its tone, the bars stacked, and `level` a dashed line across the
- * chart at its first value. */
+ * and stepped, `dashed` a dashed line in its tone, `dotted` a muted dotted line; `bar` draws a column of each value in
+ * its tone, the bars stacked, and `level` a dashed line across the chart at its first value. */
 export interface ChartSeries {
   name: string;
   /** None where the day has no value. */
   values: readonly (number | null)[];
-  kind: 'area' | 'faint' | 'step' | 'bar' | 'level';
+  kind: 'area' | 'faint' | 'step' | 'dashed' | 'dotted' | 'bar' | 'level';
   tone?: ChartTone;
+}
+
+/** A vertical line at a day with a label at its top, such as today. */
+export interface ChartMark {
+  index: number;
+  label: string;
 }
 
 /** A trade on a day: a triangle at its value, pointing up for a buy and down for a sale. */
@@ -75,11 +89,15 @@ export interface ChartColumn extends DayRange {
   partial: boolean;
 }
 
-/** A row of the day's popup; `trend` colours the text as a gain or a loss. */
+/** A scenario of a projection, whose colour marks its line and its row of the popup. */
+export type ChartScenario = 'pessimistic' | 'realistic' | 'optimistic';
+
+/** A row of the day's popup; `trend` colours the text as a gain or a loss, `scenario` in the scenario's colour. */
 export interface ChartTooltipRow {
   label: string;
   text: string;
   trend?: number;
+  scenario?: ChartScenario;
 }
 
 const escapes: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -139,6 +157,10 @@ export class LineChart {
   readonly points = input<readonly ChartPoint[]>();
   /** A band under the chart that shares its days. */
   readonly strip = input<ChartStrip>();
+  /** An area filled between two lines. */
+  readonly spread = input<ChartBand>();
+  /** A vertical line with a label. */
+  readonly mark = input<ChartMark>();
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly chart = signal<EChartsType | undefined>(undefined);
@@ -452,7 +474,7 @@ export class LineChart {
               { left, right: 8, top: 8, bottom: stripHeight + stripGap + dayLabelsHeight },
               { left, right: 8, bottom: dayLabelsHeight, height: stripHeight },
             ]
-          : { left: 0, right: 8, top: 8, bottom: 0, containLabel: true },
+          : { left: 0, right: 8, top: this.mark() ? 32 : 8, bottom: 0, containLabel: true },
         textStyle: { fontFamily: font },
         tooltip: {
           trigger: 'axis',
@@ -474,8 +496,10 @@ export class LineChart {
             if (index === undefined || day === undefined) return '';
             const rows = tooltip(index)
               .map((row) => {
-                const tone = row.trend === undefined ? '' : row.trend > 0 ? ' gain' : row.trend < 0 ? ' loss' : '';
-                return `<span class="chart-label">${escape(row.label)}</span><span class="${valueClass}${tone}">${escape(row.text)}</span>`;
+                const trend = row.trend === undefined ? '' : row.trend > 0 ? ' gain' : row.trend < 0 ? ' loss' : '';
+                const tone = row.scenario ? ` scenario scenario-${row.scenario}` : '';
+                const dot = row.scenario ? `<span class="chart-dot${tone}"></span>` : '';
+                return `<span class="chart-label">${dot}${escape(row.label)}</span><span class="${valueClass}${trend}${tone}">${escape(row.text)}</span>`;
               })
               .join('');
             return `<div class="chart-tooltip"><span class="chart-day">${escape(formatDay(day))}</span>${rows}<span class="tooltip-arrow"></span></div>`;
@@ -541,6 +565,21 @@ export class LineChart {
                     },
                   }
                 : {};
+            if (series.kind === 'dashed' || series.kind === 'dotted') {
+              const color = series.kind === 'dashed' ? token(line) : token('--color-text-muted');
+              return {
+                type: 'line',
+                name: series.name,
+                data: [...series.values],
+                showSymbol: false,
+                symbolSize: 8,
+                z: 3,
+                lineStyle:
+                  series.kind === 'dashed' ? { color, width: 1.8, type: [6, 4] } : { color, width: 1.4, type: [2, 3] },
+                itemStyle: { color, borderColor: token('--color-background') },
+                ...zero,
+              };
+            }
             if (series.kind === 'faint')
               return {
                 type: 'line',
@@ -625,11 +664,56 @@ export class LineChart {
     return [Math.round(place.x * ratio) / ratio, Math.round(place.y * ratio) / ratio];
   }
 
-  /** The trades and the strip. */
+  /** The band, the mark, the trades and the strip. */
   private extraSeries(token: (name: string) => string): object[] {
     const points = this.points() ?? [];
     const strip = this.strip();
+    const band = this.spread();
+    const mark = this.mark();
+    const hidden = { symbol: 'none', silent: true, lineStyle: { opacity: 0 }, emphasis: { disabled: true } };
     return [
+      ...(band
+        ? [
+            { type: 'line', name: 'Pás dolní', stack: 'band', data: [...band.lower], z: 1, ...hidden },
+            {
+              type: 'line',
+              name: 'Pás',
+              stack: 'band',
+              data: bandHeights(band),
+              z: 1,
+              ...hidden,
+              areaStyle: { color: token('--color-chart-band') },
+            },
+          ]
+        : []),
+      ...(mark
+        ? [
+            {
+              type: 'line',
+              name: mark.label,
+              data: [],
+              markLine: {
+                silent: true,
+                symbol: 'none',
+                lineStyle: { color: token('--color-border-dashed'), type: [3, 3], width: 1 },
+                label: {
+                  show: true,
+                  position: 'end',
+                  formatter: mark.label,
+                  color: token('--color-text-secondary'),
+                  fontFamily: token('--font-family'),
+                  fontSize: 11,
+                  padding: [3, 7],
+                  borderRadius: 6,
+                  borderWidth: 1,
+                  borderColor: token('--color-border'),
+                  backgroundColor: token('--color-surface-raised'),
+                },
+                data: [{ xAxis: this.days()[mark.index] }],
+              },
+            },
+          ]
+        : []),
       ...(points.length > 0
         ? [
             {

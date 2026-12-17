@@ -1,13 +1,29 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, TestRequest, provideHttpClientTesting } from '@angular/common/http/testing';
+import { Component, input } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { render, screen, waitFor } from '@testing-library/angular';
 import { userEvent } from '@testing-library/user-event';
 import type { AccountItem, ProjectionBasisItem, ProjectionItem, ProjectionMonthItem } from '../../api/generated/model';
 import { addMonths, pragueDay } from '../../ui/calendar/day';
+import { ChartSeries, LineChart } from '../../ui/line-chart/line-chart';
 import { lastDayOf } from '../../ui/month-calendar/months';
 import { Projection, formatMonths } from './projection';
+
+/** Stands in for the chart, which needs a canvas. */
+@Component({ selector: 'app-line-chart', template: '' })
+class ChartStub {
+  readonly label = input<string>();
+  readonly days = input<unknown>();
+  readonly series = input<readonly ChartSeries[]>([]);
+  readonly spread = input<unknown>();
+  readonly mark = input<unknown>();
+  readonly formatAxis = input<unknown>();
+  readonly formatDay = input<unknown>();
+  readonly tooltip = input<unknown>();
+  readonly amounts = input<unknown>();
+}
 
 const classic: AccountItem = {
   id: '0193a000-0000-7000-8000-000000000001',
@@ -70,6 +86,9 @@ function respond(body: ProjectionItem = projection()): Promise<TestRequest['requ
 async function setup(address = '/') {
   await render(Projection, {
     providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+    configureTestBed: (testBed) => {
+      testBed.overrideComponent(Projection, { remove: { imports: [LineChart] }, add: { imports: [ChartStub] } });
+    },
   });
   http = TestBed.inject(HttpTestingController);
   await TestBed.inject(Router).navigateByUrl(address);

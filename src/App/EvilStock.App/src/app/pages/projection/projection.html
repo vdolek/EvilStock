@@ -156,7 +156,25 @@
                       }
                     </span>
                   </div>
-                  <!-- The chart of the history and the scenarios comes in its own change. -->
+                  <div class="legend" aria-hidden="true">
+                    <span class="legend-value">Skutečná hodnota</span>
+                    <span class="scenario-optimistic">Optimistický · 90 %</span>
+                    <span class="scenario-realistic">Realistický · medián</span>
+                    <span class="scenario-pessimistic">Pesimistický · 10 %</span>
+                    <span class="legend-band">Rozpětí 10–90 %</span>
+                    <span class="legend-invested">Vloženo</span>
+                  </div>
+                  <app-line-chart
+                    [label]="chartLabel()"
+                    [days]="chartDays()"
+                    [series]="chartSeries()"
+                    [spread]="chartBand()"
+                    [mark]="chartMark()"
+                    [formatAxis]="formatCompact"
+                    [formatDay]="formatDay"
+                    [tooltip]="chartTooltip()"
+                    [amounts]="true"
+                  />
                 </app-card>
 
                 <app-card
