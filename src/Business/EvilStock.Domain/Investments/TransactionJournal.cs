@@ -139,16 +139,35 @@ public static class TransactionJournal
     }
 
     /// <summary>
-    /// Whether a paired transfer moves only cash that a sale of the source received or a buy of the target paid the
-    /// same day, as a platform does itself around a trade.
+    /// Whether a paired transfer moves only cash that a sale or a payout of the source received or a buy of the target
+    /// paid the same day, as a platform does itself around a trade or a dividend.
     /// </summary>
     private static bool PlatformMove(InvestmentLedger ledger, BookedTransaction transferOut, BookedTransaction transferIn, List<BookedTransaction> booked)
     {
         if (transferOut.Entries.Concat(transferIn.Entries).Any(entry => ledger.Asset(entry.Asset).Kind != AssetKind.Currency) || transferOut.Entries is not [var moved])
             return false;
 
-        return booked.Exists(other => (other.Transaction.Kind == TransactionKind.Sell && other.Transaction.PortfolioId == transferOut.Transaction.PortfolioId && other.Entries.Exists(entry => entry.Asset == moved.Asset && entry.Quantity == -moved.Quantity))
-            || (other.Transaction.Kind == TransactionKind.Buy && other.Transaction.PortfolioId == transferIn.Transaction.PortfolioId && other.Entries.Exists(entry => entry.Asset == moved.Asset && entry.Quantity == moved.Quantity)));
+        return booked.Exists(other => other.Transaction.Day == transferOut.Transaction.Day && (PaidOut(other, transferOut, moved) || PaidFor(other, transferIn, moved)));
+    }
+
+    /// <summary>
+    /// Whether a sale or a payout of the source received the cash a platform then moved.
+    /// </summary>
+    private static bool PaidOut(BookedTransaction other, BookedTransaction transferOut, BookedEntry moved)
+    {
+        return other.Transaction.Kind is TransactionKind.Sell or TransactionKind.Dividend or TransactionKind.CapitalReturn
+            && other.Transaction.PortfolioId == transferOut.Transaction.PortfolioId
+            && other.Entries.Exists(entry => entry.Asset == moved.Asset && entry.Quantity == -moved.Quantity);
+    }
+
+    /// <summary>
+    /// Whether a buy of the target paid the cash a platform moved there.
+    /// </summary>
+    private static bool PaidFor(BookedTransaction other, BookedTransaction transferIn, BookedEntry moved)
+    {
+        return other.Transaction.Kind == TransactionKind.Buy
+            && other.Transaction.PortfolioId == transferIn.Transaction.PortfolioId
+            && other.Entries.Exists(entry => entry.Asset == moved.Asset && entry.Quantity == moved.Quantity);
     }
 
     private static JournalRow Paired(InvestmentLedger ledger, BookedTransaction transferOut, BookedTransaction transferIn)
@@ -235,14 +254,24 @@ public static class TransactionJournal
             transaction.Note);
 
         var pieces = booked.Entries.FindAll(entry => ledger.Asset(entry.Asset).Kind != AssetKind.Currency);
-        var main = kind == JournalKind.Exchange ? pieces.Find(static entry => entry.Quantity > 0) : pieces.FirstOrDefault();
-        var described = Described(ledger, row, booked.Entries, pieces.Count > 0 ? main : null);
+        var main = kind == JournalKind.Exchange ? Piece(pieces, received: true) : Piece(pieces, received: null);
+        var described = Described(ledger, row, booked.Entries, main);
 
-        if (kind == JournalKind.Exchange && pieces.Find(static entry => entry.Quantity < 0) is { Asset: var givenAsset } given && given != default)
-            described = described with { GivenAssetId = ledger.AssetId(givenAsset), GivenQuantity = -given.Quantity, Amount = main.Market };
+        if (kind == JournalKind.Exchange && Piece(pieces, received: false) is { } given)
+            described = described with { GivenAssetId = ledger.AssetId(given.Asset), GivenQuantity = -given.Quantity, Amount = main?.Market ?? described.Amount };
 
         // A dividend is about the asset it comes from.
         return transaction.SubjectAssetId is { } subjectAssetId ? described with { AssetId = subjectAssetId } : described;
+    }
+
+    /// <summary>
+    /// The first piece received, given, or either.
+    /// </summary>
+    private static BookedEntry? Piece(List<BookedEntry> pieces, bool? received)
+    {
+        var index = pieces.FindIndex(entry => received is not { } way || (entry.Quantity > 0) == way);
+
+        return index < 0 ? null : pieces[index];
     }
 
     /// <summary>
