@@ -41,7 +41,7 @@ internal sealed class AnyCoinImportService(
 
         try
         {
-            var rows = AnyCoinExport.Parse(text, InvestmentHistoryService.FirstDay, PragueCalendar.Today(clock));
+            var rows = AnyCoinExport.Parse(text, InvestmentSelection.FirstDay, PragueCalendar.Today(clock));
 
             await using var transaction = await dbContext.Database.BeginTransactionAsync(token);
 

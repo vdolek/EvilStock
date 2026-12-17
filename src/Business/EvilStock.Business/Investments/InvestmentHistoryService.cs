@@ -9,8 +9,6 @@ namespace EvilBrains.EvilStock.Business.Investments;
 
 internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, TimeProvider clock) : IInvestmentHistoryService
 {
-    public static readonly DateOnly FirstDay = new(2000, 1, 1);
-
     public async Task<InvestmentHistoryResult> GetInvestmentHistory(
         IReadOnlyList<Guid>? portfolioIds,
         IReadOnlyList<Guid>? tagIds,
@@ -22,16 +20,13 @@ internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, T
         var today = PragueCalendar.Today(clock);
         var lastDay = to ?? today;
 
-        if (RangeFailure(from, lastDay, today) is { } failure)
+        if (InvestmentSelection.RangeFailure(from, lastDay, today) is { } failure)
             return failure;
 
-        var byTags = tagIds is { Count: > 0 } || untagged;
-
-        if (byTags && portfolioIds is { Count: > 0 })
+        if ((tagIds is { Count: > 0 } || untagged) && portfolioIds is { Count: > 0 })
             return InvestmentHistoryFailure.MixedSelection;
 
-        var groups = byTags ? await this.ListTagGroups(tagIds ?? [], untagged, token) : [];
-        var selection = byTags ? Union(groups) : await this.SelectPortfolios(portfolioIds, token);
+        var (selection, groups) = await InvestmentSelection.Resolve(dbContext, portfolioIds, tagIds, untagged, token);
 
         var portfolios = await this.ListSelectedPortfolios(selection, token);
 
@@ -140,50 +135,6 @@ internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, T
             ]);
     }
 
-    private async Task<HashSet<Guid>> SelectPortfolios(IReadOnlyList<Guid>? portfolioIds, CancellationToken token)
-    {
-        return portfolioIds is { Count: > 0 }
-            ? [.. portfolioIds]
-            : await dbContext.Portfolios
-                .Select(static portfolio => portfolio.Id)
-                .ToHashSetAsync(token);
-    }
-
-    /// <summary>
-    /// The known requested tags by name with their portfolios, then the portfolios without a tag when requested.
-    /// </summary>
-    private async Task<List<TagGroup>> ListTagGroups(IReadOnlyList<Guid> tagIds, bool untagged, CancellationToken token)
-    {
-        var groups = await dbContext.Tags
-            .Where(tag => tagIds.Contains(tag.Id))
-            .OrderBy(static tag => tag.Name)
-            .Select(static tag => new TagGroup(
-                tag.Id,
-                tag.Name,
-                tag.Portfolios
-                    .OrderBy(static portfolioTag => portfolioTag.PortfolioId)
-                    .Select(static portfolioTag => portfolioTag.PortfolioId)
-                    .ToList()))
-            .ToListAsync(token);
-
-        if (!untagged)
-            return groups;
-
-        var portfolioIds = await dbContext.Portfolios
-            .Where(portfolio => !dbContext.PortfolioTags.Any(portfolioTag => portfolioTag.PortfolioId == portfolio.Id))
-            .Select(static portfolio => portfolio.Id)
-            .ToListAsync(token);
-
-        groups.Add(new TagGroup(TagId: null, Name: null, portfolioIds));
-
-        return groups;
-    }
-
-    private static HashSet<Guid> Union(List<TagGroup> groups)
-    {
-        return [.. groups.SelectMany(static group => group.PortfolioIds)];
-    }
-
     /// <summary>
     /// The tag's portfolios together: their state at the last day, their return from the selection's first day, and
     /// the oldest data day of the <paramref name="portfolios"/> rows among them.
@@ -266,17 +217,6 @@ internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, T
         return uploaded.TryGetValue(portfolio.AccountId, out var day) ? day : null;
     }
 
-    private static InvestmentHistoryFailure? RangeFailure(DateOnly? from, DateOnly lastDay, DateOnly today)
-    {
-        if (from < FirstDay)
-            return InvestmentHistoryFailure.FromOutOfRange;
-
-        if (lastDay < FirstDay || lastDay > today)
-            return InvestmentHistoryFailure.ToOutOfRange;
-
-        return from > lastDay ? InvestmentHistoryFailure.FromAfterTo : null;
-    }
-
     private static InvestmentDayItem DayItem(HistoryDay day)
     {
         return new InvestmentDayItem
@@ -313,12 +253,6 @@ internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, T
     {
         return Math.Round(amount, 2, MidpointRounding.AwayFromZero);
     }
-
-    /// <summary>
-    /// The timestamps at which each phase of the request started.
-    /// </summary>
-
-    private sealed record TagGroup(Guid? TagId, string? Name, List<Guid> PortfolioIds);
 
     private sealed record PortfolioRows(List<InvestmentPortfolioItem> Portfolios, List<AssetWithoutPriceItem> AssetsWithoutPrice);
 

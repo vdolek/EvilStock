@@ -15,7 +15,7 @@ internal sealed record HistoryInputs(IReadOnlyList<HistoryAsset> Assets, IReadOn
         using var span = Spans.Source.StartActivity("Load history inputs");
 
         var assets = await dbContext.Assets
-            .Select(static asset => new HistoryAsset(asset.Id, asset.Kind, asset.QuoteAssetId, asset.Symbol))
+            .Select(static asset => new HistoryAsset(asset.Id, asset.Kind, asset.QuoteAssetId, asset.Symbol, asset.Isin, asset.Name))
             .ToListAsync(token);
 
         var prices = await dbContext.Prices
@@ -39,6 +39,7 @@ internal sealed record HistoryInputs(IReadOnlyList<HistoryAsset> Assets, IReadOn
                 pair.transaction.Kind,
                 pair.transaction.TransferOutTransactionId,
                 pair.transaction.Confirmed,
+                pair.transaction.SubjectAssetId,
                 pair.entry == null ? null : new HistoryEntry(pair.entry.AssetId, pair.entry.Quantity)))
             .ToListAsync(token);
 
@@ -67,11 +68,12 @@ internal sealed record HistoryInputs(IReadOnlyList<HistoryAsset> Assets, IReadOn
             first.Kind,
             first.TransferOutTransactionId,
             first.Confirmed,
-            [.. rows.Select(static row => row.Entry).OfType<HistoryEntry>()]);
+            [.. rows.Select(static row => row.Entry).OfType<HistoryEntry>()],
+            first.SubjectAssetId);
     }
 
     /// <summary>
     /// A transaction with one of its entries, or with none when it has no entry.
     /// </summary>
-    private sealed record TransactionRow(Guid TransactionId, Guid PortfolioId, DateOnly Day, TransactionKind Kind, Guid? TransferOutTransactionId, bool Confirmed, HistoryEntry? Entry);
+    private sealed record TransactionRow(Guid TransactionId, Guid PortfolioId, DateOnly Day, TransactionKind Kind, Guid? TransferOutTransactionId, bool Confirmed, Guid? SubjectAssetId, HistoryEntry? Entry);
 }

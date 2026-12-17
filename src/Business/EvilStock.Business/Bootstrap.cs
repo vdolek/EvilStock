@@ -1,5 +1,6 @@
 using EvilBrains.EvilStock.Business.Accounts;
 using EvilBrains.EvilStock.Business.AnyCoin;
+using EvilBrains.EvilStock.Business.Assets;
 using EvilBrains.EvilStock.Business.Auth;
 using EvilBrains.EvilStock.Business.Crypto;
 using EvilBrains.EvilStock.Business.ImportRuns;
@@ -157,6 +158,7 @@ public static class Bootstrap
         services.AddScoped<ISourceStatusService, SourceStatusService>();
         services.AddScoped<ImportRunRecorder>();
         services.AddScoped<IInvestmentHistoryService, InvestmentHistoryService>();
+        services.AddScoped<IAssetHoldingService, AssetHoldingService>();
         services.AddScoped<IPortuImportService, PortuImportService>();
         services.AddScoped<PortuTransferPairing>();
         services.AddScoped<IPriceDownloadService, PriceDownloadService>();

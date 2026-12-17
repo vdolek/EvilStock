@@ -53,7 +53,7 @@ internal sealed class TrezorImportService(
 
             try
             {
-                var rows = TrezorExport.Parse(text, InvestmentHistoryService.FirstDay, PragueCalendar.Today(clock));
+                var rows = TrezorExport.Parse(text, InvestmentSelection.FirstDay, PragueCalendar.Today(clock));
 
                 if (exports.Sum(static export => export.Count) + rows.Count > TrezorExport.MaxRows)
                     throw new TrezorFormatException(rows[^1].Line, string.Create(CultureInfo.InvariantCulture, $"Soubory mají dohromady víc než {TrezorExport.MaxRows} řádků."));

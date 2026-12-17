@@ -44,7 +44,7 @@ internal sealed class RevolutImportService(
 
         try
         {
-            var rows = RevolutStatement.Parse(text, InvestmentHistoryService.FirstDay, PragueCalendar.Today(clock));
+            var rows = RevolutStatement.Parse(text, InvestmentSelection.FirstDay, PragueCalendar.Today(clock));
 
             await using var transaction = await dbContext.Database.BeginTransactionAsync(token);
 
