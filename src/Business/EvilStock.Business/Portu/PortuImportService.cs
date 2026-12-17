@@ -43,7 +43,7 @@ internal sealed class PortuImportService(
 
         try
         {
-            var rows = PortuCsv.Parse(text, InvestmentHistoryService.FirstDay, PragueCalendar.Today(clock));
+            var rows = PortuCsv.Parse(text, InvestmentSelection.FirstDay, PragueCalendar.Today(clock));
 
             await using var transaction = await dbContext.Database.BeginTransactionAsync(token);
 

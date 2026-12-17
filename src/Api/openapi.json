@@ -143,6 +143,84 @@
         }
       }
     },
+    "/api/asset-holdings": {
+      "get": {
+        "tags": [
+          "AssetHoldings"
+        ],
+        "summary": "The assets of the selection, chosen as by the investment history.",
+        "operationId": "GetAssetHoldings",
+        "parameters": [
+          {
+            "name": "portfolioIds",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
+          {
+            "name": "tagIds",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
+          {
+            "name": "untagged",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetHoldingsItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/auth/login": {
       "post": {
         "tags": [
@@ -2295,6 +2373,222 @@
         },
         "description": "A purchase waiting for its arrival in the wallet."
       },
+      "AssetHoldingItem": {
+        "required": [
+          "key",
+          "name",
+          "symbol",
+          "kind",
+          "quantity",
+          "realized",
+          "income",
+          "portfolios"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "What joins the asset across sources; the address of its detail."
+          },
+          "name": {
+            "type": "string"
+          },
+          "symbol": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/AssetKind"
+          },
+          "isin": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "quantity": {
+            "type": "number",
+            "format": "double"
+          },
+          "price": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "Of one piece.",
+            "format": "double"
+          },
+          "value": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "cost": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "averageCost": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "The cost of one piece.",
+            "format": "double"
+          },
+          "unrealized": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "realized": {
+            "type": "number",
+            "format": "double"
+          },
+          "income": {
+            "type": "number",
+            "format": "double"
+          },
+          "profit": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "The change of the unrealized profit within the range, with the realized profit and the income.",
+            "format": "double"
+          },
+          "totalProfit": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "The same since the first transaction.",
+            "format": "double"
+          },
+          "portfolios": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssetPortfolioItem"
+            },
+            "description": "By platform, account and name."
+          }
+        },
+        "description": "One asset over the selected portfolios, in CZK: its state at the last day, and its realized profit, income and\nprofit within the range. A value and the profits that need it are missing where a piece held has no price; a cost,\nan average cost and an unrealized profit are missing for cash."
+      },
+      "AssetHoldingsItem": {
+        "required": [
+          "from",
+          "to",
+          "assets"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "assets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssetHoldingItem"
+            },
+            "description": "By value from the highest, those without one last."
+          }
+        },
+        "description": "The assets of a selection over a range, in CZK."
+      },
+      "AssetKind": {
+        "enum": [
+          "Currency",
+          "Fund",
+          "Stock",
+          "Crypto"
+        ]
+      },
+      "AssetPortfolioItem": {
+        "required": [
+          "portfolioId",
+          "name",
+          "platform",
+          "account",
+          "quantity",
+          "realized",
+          "income"
+        ],
+        "type": "object",
+        "properties": {
+          "portfolioId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "platform": {
+            "$ref": "#/components/schemas/Platform"
+          },
+          "account": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "number",
+            "format": "double"
+          },
+          "value": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "cost": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "averageCost": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "unrealized": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "realized": {
+            "type": "number",
+            "format": "double"
+          },
+          "income": {
+            "type": "number",
+            "format": "double"
+          },
+          "profit": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          }
+        },
+        "description": "One portfolio's part of an asset, in CZK, as the asset's own values."
+      },
       "AssetWithoutPriceItem": {
         "required": [
           "symbol",
@@ -4219,6 +4513,9 @@
     },
     {
       "name": "AnyCoinImports"
+    },
+    {
+      "name": "AssetHoldings"
     },
     {
       "name": "Auth"

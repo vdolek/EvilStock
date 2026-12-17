@@ -254,7 +254,7 @@ internal sealed class ShareEntryService(
 
     private ShareEntryFailure? DayFailure(DateOnly day)
     {
-        return day < InvestmentHistoryService.FirstDay || day > PragueCalendar.Today(clock) ? ShareEntryFailure.DayOutOfRange : null;
+        return day < InvestmentSelection.FirstDay || day > PragueCalendar.Today(clock) ? ShareEntryFailure.DayOutOfRange : null;
     }
 
     private async Task<List<ShareChange>> ListShareChanges(Guid portfolioId, CancellationToken token)

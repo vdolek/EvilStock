@@ -5,12 +5,12 @@ public enum InvestmentHistoryFailure
     FromAfterTo = 0,
 
     /// <summary>
-    /// From before <see cref="InvestmentHistoryService.FirstDay"/>.
+    /// From before <see cref="InvestmentSelection.FirstDay"/>.
     /// </summary>
     FromOutOfRange = 1,
 
     /// <summary>
-    /// To before <see cref="InvestmentHistoryService.FirstDay"/> or after today.
+    /// To before <see cref="InvestmentSelection.FirstDay"/> or after today.
     /// </summary>
     ToOutOfRange = 2,
 
