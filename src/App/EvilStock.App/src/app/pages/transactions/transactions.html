@@ -42,6 +42,7 @@
           <div class="tiles">
             <app-stat-tile
               label="Nakoupeno"
+              help="Kolik jste za období zaplatili za nákupy akcií, fondů a kryptoměn, v Kč ke dni nákupu. Počítá i nákupy za peníze z prodejů a výnosů, nejen za vklady."
               [icon]="groupLooks.Buys.icon"
               [class]="groupLooks.Buys.tone"
               [amount]="true"
@@ -50,6 +51,7 @@
             />
             <app-stat-tile
               label="Prodáno"
+              help="Kolik jste za období dostali za prodeje, v Kč ke dni prodeje. Realizovaný zisk je rozdíl proti nákupní ceně prodaných kusů."
               [icon]="groupLooks.Sells.icon"
               [class]="groupLooks.Sells.tone"
               [amount]="true"
@@ -60,6 +62,7 @@
             />
             <app-stat-tile
               label="Vklady"
+              help="Hodnota všeho, co do výběru přišlo zvenku: peníze z banky, kryptoměny z cizí peněženky a přidělené akcie (RSU), v Kč ke dni vkladu. Přesuny mezi vašimi portfolii se nepočítají."
               [icon]="groupLooks.Deposits.icon"
               [class]="groupLooks.Deposits.tone"
               [amount]="true"
@@ -68,6 +71,7 @@
             />
             <app-stat-tile
               label="Výběry"
+              help="Hodnota všeho, co z výběru odešlo ven: peníze do banky a kryptoměny mimo vaše portfolia, v Kč ke dni výběru. Přesuny mezi vašimi portfolii se nepočítají."
               [icon]="groupLooks.Withdrawals.icon"
               [class]="groupLooks.Withdrawals.tone"
               [amount]="true"
@@ -76,6 +80,7 @@
             />
             <app-stat-tile
               label="Výnosy"
+              help="Dividendy, navrácený kapitál, úroky a odměny, třeba ze stakingu, připsané za období, v Kč ke dni připsání."
               [icon]="groupLooks.Income.icon"
               [class]="groupLooks.Income.tone"
               [amount]="true"
@@ -84,6 +89,7 @@
             />
             <app-stat-tile
               label="Poplatky a daně"
+              help="Poplatky a daně, které platforma strhla jako samostatnou transakci, třeba za správu portfolia."
               [icon]="groupLooks.Fees.icon"
               [class]="groupLooks.Fees.tone"
               [amount]="true"
