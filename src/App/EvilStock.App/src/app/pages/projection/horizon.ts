@@ -27,7 +27,7 @@ function presetEnd(today: string, years: number): string {
 
 /**
  * The range of a horizon: a preset starts at the first transaction and ends on the last day of the month its years
- * after today; a custom one runs from `since`, or the first transaction, to `until`, or the end of +10 let.
+ * after today; a custom one runs from `since`, or the first transaction without it, to `until`, or the end of +10 let.
  */
 export function horizonRange(
   horizon: Horizon,
@@ -35,6 +35,7 @@ export function horizonRange(
   since: string | undefined,
   until: string | undefined,
 ): ProjectionRange {
-  if (horizon === 'custom') return { ...(since ? { from: since } : {}), to: until ?? presetEnd(today, 10) };
+  if (horizon === 'custom')
+    return { ...(since === undefined ? {} : { from: since }), to: until ?? presetEnd(today, 10) };
   return { to: presetEnd(today, Number(horizon)) };
 }

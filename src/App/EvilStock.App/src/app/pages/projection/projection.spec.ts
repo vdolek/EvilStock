@@ -123,6 +123,17 @@ describe('Projection', () => {
     expect(screen.queryByRole('table', { name: 'Po letech' })).toBeNull();
   });
 
+  it('asks nothing for a custom start that is not a day and says why', async () => {
+    await setup(`/?horizon=custom&until=${tenYears}`);
+    await respond();
+
+    await userEvent.type(screen.getByRole('textbox', { name: 'Od' }), '{Control>}a{/Control}31. 2. 2024{Enter}');
+    await userEvent.tab();
+
+    expect(await screen.findByText('Zadejte začátek od 1. 1. 2000 nejpozději dnes.')).toBeTruthy();
+    http.expectNone((request) => request.url === '/api/projection');
+  });
+
   it('asks nothing for a custom range that ends today and says why', async () => {
     await setup(`/?horizon=custom&since=2024-01-01&until=${today}`);
 
