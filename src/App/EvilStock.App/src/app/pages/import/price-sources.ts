@@ -12,12 +12,13 @@ import { formatCount, formatDateTime, formatTime, plural } from '../../ui/format
 import { Spinner } from '../../ui/spinner/spinner';
 import { followPendingDownload } from './pending-download';
 import { outcomeLabel, runNote } from './run-labels';
+import { RunNote } from './run-note';
 
 type DownloadOutcome = 'skipped' | 'failed';
 
 @Component({
   selector: 'app-price-sources',
-  imports: [Alert, Badge, Button, Card, Icon, Spinner],
+  imports: [Alert, Badge, Button, Card, Icon, RunNote, Spinner],
   templateUrl: './price-sources.html',
   styleUrl: './price-sources.css',
 })

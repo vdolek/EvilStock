@@ -172,7 +172,9 @@ Každý zdroj má stránku se stejnou stavbou: nahoře stav a hlavní akce, vedl
 portfolií a transakcí a dnem dat, pod tím historie běhů jen tohoto zdroje.
 
 Historie běhů je od nejnovějšího a stránkuje se po 20: čas, účet nebo zdroj, výsledek, počet
-nových řádků a poznámka s chybou nebo varováním. Výsledek je V pořádku, S varováním, Odmítnuto
+nových řádků a poznámka s chybou nebo prvním varováním. Běh s více varováními má v poznámce
+tlačítko s počtem dalších, které ukáže všechna varování v modalu; stejně je to u posledního běhu
+na kartách zdrojů. Výsledek je V pořádku, S varováním, Odmítnuto
 u nahrání, které soubor odmítlo, Selhalo u stažení, které selhalo, a Smazáno u smazaného běhu.
 U zdroje, který se stahuje sám, vypínač Skrýt běhy beze změn skryje úspěšná stažení bez nových
 řádků a bez varování a ukáže jejich počet; je zapnutý. Historie se obnoví po nahrání, po stažení

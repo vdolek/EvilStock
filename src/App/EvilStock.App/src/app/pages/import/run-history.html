@@ -58,7 +58,11 @@
                   }}</app-badge>
                 </td>
                 <td class="rows end numeric">{{ formatCount(run.newRows) }}</td>
-                <td class="note">{{ runNote(run) }}</td>
+                <td class="note">
+                  @if (runNote(run)) {
+                    <app-run-note [run]="run" />
+                  }
+                </td>
                 <td class="actions">
                   @if (run.deletable) {
                     <button

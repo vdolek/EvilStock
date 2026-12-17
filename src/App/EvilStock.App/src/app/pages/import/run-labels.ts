@@ -2,7 +2,6 @@ import type { ImportRunItem } from '../../api/generated/model';
 import { DataSource, ImportOutcome } from '../../api/generated/model';
 import type { BadgeTone } from '../../ui/badge/badge';
 import type { IconName } from '../../ui/icon/icons';
-import { plural } from '../../ui/format';
 
 export interface OutcomeLabel {
   tone: BadgeTone;
@@ -50,16 +49,18 @@ export function sourceLabel(run: ImportRunItem): string {
 }
 
 /**
- * The error of a run, or its warnings; a download keeps only the type of its error, so it gets a sentence. The warnings
- * of a deleted upload are gone with its transactions.
+ * The error of a run, or its first warning; a download keeps only the type of its error, so it gets a sentence. The
+ * warnings of a deleted upload are gone with its transactions.
  */
 export function runNote(run: ImportRunItem): string {
   if (run.deleted) return '';
   if (run.error) return runKind(run) === 'download' ? 'Zdroj neodpověděl nebo odpověděl nečekaně.' : run.error;
-  const [first = '', ...rest] = run.warnings;
-  return rest.length === 0
-    ? first
-    : `${first} (a ${String(rest.length)} ${plural(rest.length, 'další', 'další', 'dalších')})`;
+  return run.warnings[0] ?? '';
+}
+
+/** The warnings of a run beyond its note. */
+export function moreWarnings(run: ImportRunItem): number {
+  return run.deleted || run.error ? 0 : Math.max(run.warnings.length - 1, 0);
 }
 
 export function isUpload(run: ImportRunItem): boolean {
