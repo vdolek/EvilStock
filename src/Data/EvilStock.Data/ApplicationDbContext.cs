@@ -69,6 +69,12 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             .OnDelete(DeleteBehavior.Restrict);
 
         modelBuilder
+            .Entity<Transaction>()
+            .HasOne(static transaction => transaction.SubjectAsset)
+            .WithMany()
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder
             .Entity<Asset>()
             .HasData(
                 new Asset { Id = Asset.CzkId, Kind = AssetKind.Currency, Symbol = "CZK", PriceSource = PriceSource.None },

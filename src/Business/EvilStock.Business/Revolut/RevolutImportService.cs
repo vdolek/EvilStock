@@ -164,6 +164,7 @@ internal sealed class RevolutImportService(
                 DedupeKey = planned.DedupeKey,
                 RawRecord = Record(planned.Row, sourceKey: null),
                 TransferOutTransaction = planned.TransferOutKey is { } transferOutKey ? added[transferOutKey] : null,
+                Fee = planned.Fee,
                 Entries =
                 [
                     .. planned.Entries.Select(entry => new Entry

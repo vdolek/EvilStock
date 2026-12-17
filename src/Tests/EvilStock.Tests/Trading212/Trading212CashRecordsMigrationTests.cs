@@ -1,3 +1,4 @@
+using EvilBrains.EvilStock.Data;
 using EvilBrains.EvilStock.Data.Entities;
 using EvilBrains.EvilStock.Domain.Investments;
 using EvilBrains.EvilStock.Tests.Data;
@@ -26,13 +27,15 @@ public class Trading212CashRecordsMigrationTests
         {
             await context.GetService<IMigrator>().MigrateAsync("20261214230814_Tags");
 
-            context.Transactions.AddRange(
-                new Transaction { Portfolio = pie, Day = day, Kind = TransactionKind.Buy, DedupeKey = "order:11", RawRecord = record },
-                new Transaction { Portfolio = outside, Day = day, Kind = TransactionKind.TransferOut, DedupeKey = "order:11:cash:7" },
-                new Transaction { Portfolio = pie, Day = day, Kind = TransactionKind.TransferIn, DedupeKey = "order:11:cash:7" },
-                new Transaction { Portfolio = pie, Day = day, Kind = TransactionKind.StockSplit, DedupeKey = "split:AAA_US_EQ:2026-03-10" },
-                new Transaction { Portfolio = other, Day = day, Kind = TransactionKind.Deposit, DedupeKey = "order:11:cash:8" });
+            context.AddRange(record, pie, outside, other);
             await context.SaveChangesAsync();
+
+            // The schema of that migration lacks columns the current model of a transaction has.
+            await AddTransaction(context, pie.Id, day, TransactionKind.Buy, "order:11", record.Id);
+            await AddTransaction(context, outside.Id, day, TransactionKind.TransferOut, "order:11:cash:7");
+            await AddTransaction(context, pie.Id, day, TransactionKind.TransferIn, "order:11:cash:7");
+            await AddTransaction(context, pie.Id, day, TransactionKind.StockSplit, "split:AAA_US_EQ:2026-03-10");
+            await AddTransaction(context, other.Id, day, TransactionKind.Deposit, "order:11:cash:8");
 
             await context.Database.MigrateAsync();
         }
@@ -52,5 +55,11 @@ public class Trading212CashRecordsMigrationTests
                 "the cash moves and the split of Trading 212 get a record, the lookalike of Portu does not");
             Assert.That(await check.RawRecords.CountAsync(), Is.EqualTo(2), "the split gets a record of its own");
         }
+    }
+
+    private static async Task AddTransaction(ApplicationDbContext context, Guid portfolioId, DateOnly day, TransactionKind kind, string dedupeKey, Guid? rawRecordId = null)
+    {
+        await context.Database.ExecuteSqlAsync(
+            $"""INSERT INTO "Transactions" ("Id", "PortfolioId", "Day", "Kind", "DedupeKey", "Confirmed", "RawRecordId") VALUES ({Guid.CreateVersion7()}, {portfolioId}, {day}, {(int)kind}, {dedupeKey}, false, {rawRecordId})""");
     }
 }

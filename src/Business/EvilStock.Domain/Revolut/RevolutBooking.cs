@@ -75,7 +75,7 @@ public static class RevolutBooking
         return
         [
             Transaction(row, TransactionKind.Deposit, "deposit", Cash(value.Currency, value.Amount)),
-            Transaction(row, TransactionKind.Buy, "buy", Cash(value.Currency, -value.Amount), Coin(row, Credited(row))),
+            Transaction(row, TransactionKind.Buy, "buy", Cash(value.Currency, -value.Amount), Coin(row, Credited(row))) with { Fee = Fee(row) },
         ];
     }
 
@@ -83,7 +83,7 @@ public static class RevolutBooking
     {
         return
         [
-            Transaction(row, TransactionKind.Sell, "sell", Coin(row, -row.Quantity), Cash(currency, proceeds)),
+            Transaction(row, TransactionKind.Sell, "sell", Coin(row, -row.Quantity), Cash(currency, proceeds)) with { Fee = Fee(row) },
             Transaction(row, TransactionKind.Withdrawal, "withdrawal", Cash(currency, -proceeds)),
         ];
     }
@@ -100,10 +100,10 @@ public static class RevolutBooking
 
         return
         [
-            Transaction(sell, TransactionKind.Sell, "sell", Coin(sell, -sell.Quantity), Cash(currency, proceeds)),
+            Transaction(sell, TransactionKind.Sell, "sell", Coin(sell, -sell.Quantity), Cash(currency, proceeds)) with { Fee = Fee(sell) },
             transferOut,
             Transaction(buy, TransactionKind.TransferIn, "transfer", Cash(currency, proceeds)) with { TransferOutKey = transferOut.DedupeKey },
-            Transaction(buy, TransactionKind.Buy, "buy", Cash(currency, -proceeds), Coin(buy, Credited(buy))),
+            Transaction(buy, TransactionKind.Buy, "buy", Cash(currency, -proceeds), Coin(buy, Credited(buy))) with { Fee = Fee(buy) },
         ];
     }
 
@@ -147,6 +147,11 @@ public static class RevolutBooking
     private static decimal Credited(RevolutRow buy)
     {
         return Round(buy.Quantity * ((buy.Value!.Amount - buy.Fees!.Amount) / buy.Value.Amount));
+    }
+
+    private static decimal? Fee(RevolutRow row)
+    {
+        return row.Fees is { Amount: > 0 } fees ? fees.Amount : null;
     }
 
     private static decimal Round(decimal quantity)
