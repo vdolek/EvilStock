@@ -16,6 +16,7 @@ using EvilBrains.EvilStock.Business.SourceKeys;
 using EvilBrains.EvilStock.Business.Sources;
 using EvilBrains.EvilStock.Business.Tags;
 using EvilBrains.EvilStock.Business.Trading212;
+using EvilBrains.EvilStock.Business.Transactions;
 using EvilBrains.EvilStock.Business.Transfers;
 using EvilBrains.EvilStock.Business.Trezor;
 using EvilBrains.EvilStock.Business.Wallets;
@@ -159,6 +160,7 @@ public static class Bootstrap
         services.AddScoped<ImportRunRecorder>();
         services.AddScoped<IInvestmentHistoryService, InvestmentHistoryService>();
         services.AddScoped<IAssetHoldingService, AssetHoldingService>();
+        services.AddScoped<ITransactionListService, TransactionListService>();
         services.AddScoped<IPortuImportService, PortuImportService>();
         services.AddScoped<PortuTransferPairing>();
         services.AddScoped<IPriceDownloadService, PriceDownloadService>();
