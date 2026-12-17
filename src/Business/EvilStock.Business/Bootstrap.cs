@@ -160,6 +160,7 @@ public static class Bootstrap
         services.AddScoped<ImportRunRecorder>();
         services.AddScoped<IInvestmentHistoryService, InvestmentHistoryService>();
         services.AddScoped<IAssetHoldingService, AssetHoldingService>();
+        services.AddScoped<IAssetDetailService, AssetDetailService>();
         services.AddScoped<ITransactionListService, TransactionListService>();
         services.AddScoped<IPortuImportService, PortuImportService>();
         services.AddScoped<PortuTransferPairing>();

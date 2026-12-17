@@ -221,6 +221,102 @@
         }
       }
     },
+    "/api/assets/{key}": {
+      "get": {
+        "tags": [
+          "Assets"
+        ],
+        "summary": "The asset of key in the selection, chosen as by the investment history.",
+        "operationId": "GetAssetDetail",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "portfolioIds",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
+          {
+            "name": "tagIds",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
+          {
+            "name": "untagged",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetDetailItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/auth/login": {
       "post": {
         "tags": [
@@ -2506,6 +2602,99 @@
         },
         "description": "A purchase waiting for its arrival in the wallet."
       },
+      "AssetDayItem": {
+        "required": [
+          "day",
+          "quantity"
+        ],
+        "type": "object",
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date"
+          },
+          "price": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "Of one piece.",
+            "format": "double"
+          },
+          "quantity": {
+            "type": "number",
+            "format": "double"
+          },
+          "averageCost": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "The cost of one piece; none without pieces.",
+            "format": "double"
+          },
+          "value": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "profit": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "Since the day before the range.",
+            "format": "double"
+          }
+        },
+        "description": "The asset at the end of a day; a price and what needs it are missing before the asset has one."
+      },
+      "AssetDetailItem": {
+        "required": [
+          "from",
+          "to",
+          "holding",
+          "days",
+          "trades",
+          "selectionValue"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "holding": {
+            "$ref": "#/components/schemas/AssetHoldingItem"
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssetDayItem"
+            },
+            "description": "Every day of the range."
+          },
+          "trades": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssetTradeItem"
+            },
+            "description": "The buys and sales of the range, by day."
+          },
+          "selectionValue": {
+            "type": "number",
+            "description": "The value of the whole selection at the last day.",
+            "format": "double"
+          }
+        },
+        "description": "One asset of a selection over a range, in CZK."
+      },
       "AssetHoldingItem": {
         "required": [
           "key",
@@ -2721,6 +2910,57 @@
           }
         },
         "description": "One portfolio's part of an asset, in CZK, as the asset's own values."
+      },
+      "AssetTradeItem": {
+        "required": [
+          "day",
+          "portfolioId",
+          "portfolio",
+          "kind",
+          "quantity",
+          "price",
+          "amount"
+        ],
+        "type": "object",
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date"
+          },
+          "portfolioId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "portfolio": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/JournalKind"
+          },
+          "quantity": {
+            "type": "number",
+            "format": "double"
+          },
+          "price": {
+            "type": "number",
+            "description": "Of one piece.",
+            "format": "double"
+          },
+          "amount": {
+            "type": "number",
+            "description": "The cash paid or received.",
+            "format": "double"
+          },
+          "realized": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "What a sale realized.",
+            "format": "double"
+          }
+        },
+        "description": "A buy or a sale, at its value of the day."
       },
       "AssetWithoutPriceItem": {
         "required": [
@@ -5035,6 +5275,9 @@
     },
     {
       "name": "AssetHoldings"
+    },
+    {
+      "name": "Assets"
     },
     {
       "name": "Auth"

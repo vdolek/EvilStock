@@ -18,7 +18,15 @@ public static class AssetHoldings
         DateOnly? from,
         DateOnly to)
     {
-        var ledger = new InvestmentLedger(assets, prices, transactions, to);
+        return Calculate(new InvestmentLedger(assets, prices, transactions, to), portfolioIds, from, to, days: null);
+    }
+
+    /// <summary>
+    /// The holdings from a fresh ledger; <paramref name="days"/> sees the ledger before the first day of the range and
+    /// after each day of it.
+    /// </summary>
+    internal static AssetHoldingSet Calculate(InvestmentLedger ledger, IReadOnlySet<Guid> portfolioIds, DateOnly? from, DateOnly to, IBookedDays? days)
+    {
         var start = from ?? ledger.FirstDayOf(portfolioIds) ?? to;
         var selected = ledger
             .PortfolioIndexes(portfolioIds)
@@ -30,11 +38,14 @@ public static class AssetHoldings
         var starts = new Dictionary<(int Portfolio, int Asset), HoldingState>();
         var touched = new HashSet<(int Portfolio, int Asset)>();
 
-        for (var day = firstBooked; day <= to; day = day.AddDays(1))
+        for (var day = firstBooked < start ? firstBooked : start; day <= to; day = day.AddDays(1))
         {
             // The ledger holds the end of the day before.
             if (day == start)
+            {
                 starts = Snapshot(ledger, selected.Values);
+                days?.Starting();
+            }
 
             var booked = ledger.BookDay(day);
 
@@ -42,6 +53,7 @@ public static class AssetHoldings
                 continue;
 
             Touch(ledger, selected, booked, touched);
+            days?.Booked(day, booked);
         }
 
         var holdings = new List<(HistoryAsset Asset, PortfolioHolding Holding)>();
