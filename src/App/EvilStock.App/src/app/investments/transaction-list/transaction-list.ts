@@ -5,15 +5,17 @@ import type { TransactionItem, TransactionMonthItem } from '../../api/generated/
 import {
   formatCount,
   formatCurrency,
+  formatCurrencyUnitPrice,
   formatMoney,
   formatMonth,
-  formatQuantity,
   formatShortDay,
   formatSignedMoney,
+  formatUnitPrice,
   plural,
 } from '../../ui/format';
 import { Icon } from '../../ui/icon/icon';
 import { Private } from '../../ui/private/private';
+import { Quantity } from '../../ui/quantity/quantity';
 import { Trend } from '../../ui/trend/trend';
 import { InvestmentLinks } from '../investment-links';
 import { PortfolioName } from '../names';
@@ -59,7 +61,7 @@ const income = new Set<JournalKind>([
  */
 @Component({
   selector: 'app-transaction-list',
-  imports: [Icon, Private, RouterLink, Trend],
+  imports: [Icon, Private, Quantity, RouterLink, Trend],
   templateUrl: './transaction-list.html',
   styleUrls: ['./transaction-list.css', './transaction-list-mobile.css'],
 })
@@ -91,7 +93,7 @@ export class TransactionList {
   protected readonly formatMoney = formatMoney;
   protected readonly formatSignedMoney = formatSignedMoney;
   protected readonly formatCurrency = formatCurrency;
-  protected readonly formatQuantity = formatQuantity;
+  protected readonly formatUnitPrice = formatUnitPrice;
 
   protected readonly groups = computed<Month[]>(() => {
     const totals = new Map(this.months().map((month) => [month.month.slice(0, 7), month]));
@@ -137,11 +139,16 @@ export class TransactionList {
     });
   }
 
-  /** The pieces with the sign of their direction. */
-  protected quantity(item: TransactionItem): string | undefined {
-    if (item.quantity == null) return undefined;
-    const sign = incoming.has(item.kind) ? '+' : outgoing.has(item.kind) ? '−' : '';
-    return sign + formatQuantity(item.quantity);
+  /** The sign of the direction of the pieces. */
+  protected sign(item: TransactionItem): string {
+    return incoming.has(item.kind) ? '+' : outgoing.has(item.kind) ? '−' : '';
+  }
+
+  /** The price of one piece in its own currency where it is not crowns. */
+  protected foreignPrice(item: TransactionItem): string | undefined {
+    return item.currencyPrice != null && item.currency && item.currency !== 'CZK'
+      ? formatCurrencyUnitPrice(item.currencyPrice, item.currency)
+      : undefined;
   }
 
   /** The cash in its own currency where it is not crowns. */

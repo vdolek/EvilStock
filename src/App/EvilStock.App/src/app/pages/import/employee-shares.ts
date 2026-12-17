@@ -11,7 +11,7 @@ import { Card } from '../../ui/card/card';
 import { DataList } from '../../ui/data-list/data-list';
 import { Dialog } from '../../ui/dialog/dialog';
 import { EmptyState } from '../../ui/empty-state/empty-state';
-import { formatCount, formatCurrency, formatDay, formatMoney, plural } from '../../ui/format';
+import { formatCount, formatCurrencyUnitPrice, formatDay, formatMoney, plural } from '../../ui/format';
 import { Icon } from '../../ui/icon/icon';
 import { Private } from '../../ui/private/private';
 import { Select } from '../../ui/select/select';
@@ -125,7 +125,7 @@ export class EmployeeShares {
   /** `Cena 8,17 USD · kurz ČNB 21,03`, or nothing before the first price download. */
   protected valueDetail(shares: ShareEntriesItem, currency: string): string {
     if (shares.price === null || shares.price === undefined) return 'Cena zatím nestažena';
-    const price = `Cena ${formatCurrency(shares.price, currency)}`;
+    const price = `Cena ${formatCurrencyUnitPrice(shares.price, currency)}`;
     return currency === 'CZK' || shares.rate === null || shares.rate === undefined
       ? price
       : `${price} · kurz ČNB ${rates.format(shares.rate)}`;

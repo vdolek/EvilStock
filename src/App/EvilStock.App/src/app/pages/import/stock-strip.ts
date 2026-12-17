@@ -1,5 +1,5 @@
 import { Component, computed, input } from '@angular/core';
-import { formatCurrency, formatDay } from '../../ui/format';
+import { formatCurrencyUnitPrice, formatDay } from '../../ui/format';
 import { Icon } from '../../ui/icon/icon';
 
 /** A stock by its mark, name, symbol, exchange, currency and last close; projected content sits at its end. */
@@ -21,7 +21,10 @@ import { Icon } from '../../ui/icon/icon';
         @let closeDay = priceDay();
         @if (close !== undefined && closeDay !== undefined) {
           <span class="fact">
-            <app-icon name="chart-area-line" /><span class="numeric">{{ formatCurrency(close, currency()) }}</span> k
+            <app-icon name="chart-area-line" /><span class="numeric">{{
+              formatCurrencyUnitPrice(close, currency())
+            }}</span>
+            k
             {{ formatDay(closeDay) }}
           </span>
         }
@@ -40,6 +43,6 @@ export class StockStrip {
   readonly priceDay = input<string>();
 
   protected readonly mark = computed(() => (this.symbol().split('.')[0] ?? '').slice(0, 4));
-  protected readonly formatCurrency = formatCurrency;
+  protected readonly formatCurrencyUnitPrice = formatCurrencyUnitPrice;
   protected readonly formatDay = formatDay;
 }

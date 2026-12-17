@@ -110,18 +110,16 @@
             </td>
           }
           <td class="end quantity numeric">
-            @if (quantity(item); as quantity) {
-              <span appPrivate>{{ quantity }}</span>
+            @if (item.quantity !== null && item.quantity !== undefined) {
+              <app-quantity [value]="item.quantity" [prefix]="sign(item)" />
               @if (item.asset; as asset) {
                 <span class="mobile-unit"> {{ asset.symbol }}</span>
               }
               @if (narrow() && item.price !== null && item.price !== undefined) {
-                <span class="sub inline-price">za {{ formatMoney(item.price) }}</span>
+                <span class="sub inline-price">za {{ formatUnitPrice(item.price) }}</span>
               }
               @if (item.givenAsset; as given) {
-                <span class="sub"
-                  >za <span appPrivate>{{ formatQuantity(item.givenQuantity ?? 0) }}</span> {{ given.symbol }}</span
-                >
+                <span class="sub">za <app-quantity [value]="item.givenQuantity ?? 0" /> {{ given.symbol }}</span>
               }
             } @else {
               <span class="none">–</span>
@@ -130,8 +128,8 @@
           @if (!narrow()) {
             <td class="end price numeric">
               @if (item.price !== null && item.price !== undefined) {
-                {{ formatMoney(item.price) }}
-                @if (foreign(item.currencyPrice, item); as price) {
+                {{ formatUnitPrice(item.price) }}
+                @if (foreignPrice(item); as price) {
                   <span class="sub">{{ price }}</span>
                 }
               } @else {

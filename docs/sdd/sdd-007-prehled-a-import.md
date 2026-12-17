@@ -141,8 +141,11 @@ se šipkou.
 Tabulka se řadí kliknutím na záhlaví sloupce; druhé kliknutí pořadí obrátí. Na mobilu se sloupec
 a směr volí nad seznamem. Výchozí je hodnota sestupně, i po přepnutí režimu nebo tabulky.
 
-Částky jsou v korunách bez haléřů s mezerou mezi tisíci. Procenta mají znaménko a jedno
-desetinné místo, roční výnos dvě. Datum má tvar 8. 12. 2026.
+Částky jsou v korunách bez haléřů s mezerou mezi tisíci. Cena za kus má celé koruny, pod 1 000 Kč
+čtyři platné číslice; v cizí měně dvě desetinná místa, pod jednotku čtyři platné číslice. Počet kusů
+má nejvýš čtyři desetinná místa, pod jeden kus čtyři platné číslice, bez koncových nul; zaokrouhlený
+počet ukáže přesný v tooltipu. Procenta mají znaménko a jedno desetinné místo, roční výnos dvě.
+Datum má tvar 8. 12. 2026.
 
 ### Přehled: varování
 

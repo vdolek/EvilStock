@@ -7,9 +7,10 @@ import { DataList } from '../../ui/data-list/data-list';
 import { Sort, SortValue, sortRows } from '../../ui/data-list/sort';
 import { SortHeader } from '../../ui/data-list/sort-header';
 import { SortOption, SortSelect } from '../../ui/data-list/sort-select';
-import { formatCount, formatMoney, formatPercent, formatQuantity, formatSignedMoney, plural } from '../../ui/format';
+import { formatCount, formatMoney, formatPercent, formatSignedMoney, formatUnitPrice, plural } from '../../ui/format';
 import { Icon } from '../../ui/icon/icon';
 import { Private } from '../../ui/private/private';
+import { Quantity } from '../../ui/quantity/quantity';
 import { Share } from '../../ui/share/share';
 import { Trend } from '../../ui/trend/trend';
 import { Selection } from '../selection';
@@ -45,7 +46,7 @@ export function unrealizedShare(asset: { unrealized?: number | null; cost?: numb
  */
 @Component({
   selector: 'app-assets-table',
-  imports: [DataList, Icon, Private, RouterLink, Share, SortHeader, SortSelect, Trend],
+  imports: [DataList, Icon, Private, Quantity, RouterLink, Share, SortHeader, SortSelect, Trend],
   templateUrl: './assets-table.html',
   styleUrl: './assets-table.css',
 })
@@ -81,7 +82,7 @@ export class AssetsTable {
   protected readonly formatMoney = formatMoney;
   protected readonly formatSignedMoney = formatSignedMoney;
   protected readonly formatPercent = formatPercent;
-  protected readonly formatQuantity = formatQuantity;
+  protected readonly formatUnitPrice = formatUnitPrice;
   protected readonly unrealizedShare = unrealizedShare;
 
   /** Whether the row leads to the asset's detail; cash has none. */
