@@ -12,4 +12,4 @@ internal readonly record struct BookedTransaction(
     bool Dust,
     Guid? OtherPortfolioId,
     bool Priced,
-    IReadOnlyList<BookedEntry> Entries);
+    List<BookedEntry> Entries);
