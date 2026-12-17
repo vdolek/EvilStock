@@ -607,7 +607,8 @@ export class LineChart {
     const place = placeTooltip(lineX, pointerY, contentSize, viewSize, tooltipGap);
     if (dom instanceof HTMLElement) {
       dom.dataset['tooltipSide'] = place.side;
-      dom.style.setProperty('--arrow-y', `${String(place.arrowY)}px`);
+      const vertical = place.side === 'left' || place.side === 'right';
+      dom.style.setProperty(vertical ? '--arrow-y' : '--arrow-x', `${String(place.arrow)}px`);
     }
     return [place.x, place.y];
   }
