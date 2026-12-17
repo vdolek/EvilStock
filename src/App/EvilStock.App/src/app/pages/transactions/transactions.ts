@@ -2,19 +2,14 @@ import { Component, DestroyRef, computed, inject, linkedSignal, signal } from '@
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
-import { getTransactionsResource } from '../../api/generated';
-import type {
-  GetTransactionsParams,
-  JournalGroup,
-  TransactionItem,
-  TransactionListItem,
-} from '../../api/generated/model';
+import type { GetTransactionsParams, JournalGroup, TransactionListItem } from '../../api/generated/model';
 import { CopyLink } from '../../investments/copy-link';
 import { groupChips, groupLooks } from '../../investments/journal';
 import { PeriodPicker } from '../../investments/period-picker';
 import { Selection } from '../../investments/selection';
 import { SelectionPicker } from '../../investments/selection-picker';
 import { TransactionList } from '../../investments/transaction-list/transaction-list';
+import { transactionPages } from '../../investments/transaction-pages';
 import { Alert } from '../../ui/alert/alert';
 import { BusyOverlay } from '../../ui/busy-overlay/busy-overlay';
 import { Button } from '../../ui/button/button';
@@ -31,15 +26,7 @@ import { StatTile } from '../../ui/stat-tile/stat-tile';
 import { Switch } from '../../ui/switch/switch';
 import { ListFilter, listFilterParams, readListFilter } from './filter';
 
-const pageSize = 50;
 const searchDelay = 300;
-
-/** The loaded pages of one query. */
-interface Loaded {
-  query: string;
-  page: number;
-  items: TransactionItem[];
-}
 
 /** The transactions of the selection in the period, with their totals, filtered by kind, asset and text. */
 @Component({
@@ -94,37 +81,12 @@ export class Transactions {
     },
     { equal: (a, b) => JSON.stringify(a) === JSON.stringify(b) },
   );
-  private readonly page = linkedSignal({ source: this.query, computation: () => 1 });
-  protected readonly list = getTransactionsResource(
-    computed(() => {
-      const query = this.query();
-      return query && { ...query, page: this.page(), pageSize };
-    }),
-  );
-
-  /** The last answer, kept while the next one loads. */
-  protected readonly data = linkedSignal<TransactionListItem | undefined, TransactionListItem | undefined>({
-    source: () => (this.list.hasValue() ? this.list.value() : undefined),
-    computation: (value, previous) => value ?? previous?.value,
-  });
-  /** The rows of every page loaded for the query. */
-  private readonly loaded = linkedSignal<TransactionListItem | undefined, Loaded | undefined>({
-    source: () => (this.list.hasValue() && !this.list.isLoading() ? this.list.value() : undefined),
-    computation: (value, previous) => {
-      const query = JSON.stringify(this.query());
-      const page = this.page();
-      if (!value) return previous?.value;
-      const kept = previous?.value;
-      if (kept?.query === query && kept.page === page) return kept;
-      if (page > 1 && kept?.query === query && kept.page === page - 1)
-        return { query, page, items: [...kept.items, ...value.items] };
-      return { query, page, items: value.items };
-    },
-  });
-  protected readonly items = computed(() => this.loaded()?.items ?? []);
-  protected readonly loadingMore = computed(() => this.list.isLoading() && this.page() > 1);
-  /** The whole list reloads; loading the next page keeps the rows usable. */
-  protected readonly reloading = computed(() => this.list.isLoading() && this.page() === 1);
+  private readonly pages = transactionPages(this.query);
+  protected readonly list = this.pages.list;
+  protected readonly data = this.pages.data;
+  protected readonly items = this.pages.items;
+  protected readonly loadingMore = this.pages.loadingMore;
+  protected readonly reloading = this.pages.reloading;
 
   protected readonly chips = computed(() => groupChips(this.data()?.groups ?? []));
   protected readonly allCount = computed(() => this.data()?.groups.reduce((sum, group) => sum + group.count, 0));
@@ -191,7 +153,7 @@ export class Transactions {
   }
 
   protected loadMore(): void {
-    this.page.update((page) => page + 1);
+    this.pages.loadMore();
   }
 
   /** A change made before the address took the previous one builds on it. */
