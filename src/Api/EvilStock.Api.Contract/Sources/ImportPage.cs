@@ -5,15 +5,15 @@ namespace EvilBrains.EvilStock.Api.Contract.Sources;
 /// </summary>
 public enum ImportPage
 {
-    Portu = 1,
+    Portu,
 
-    Trading212 = 2,
+    Trading212,
 
-    Revolut = 3,
+    Revolut,
 
-    Trezor = 4,
+    Trezor,
 
-    EmployeeShares = 5,
+    EmployeeShares,
 
-    Prices = 6,
+    Prices,
 }

@@ -2,7 +2,7 @@ namespace EvilBrains.EvilStock.Business.Portu;
 
 public enum PortuImportFailure
 {
-    AccountNotFound = 0,
+    AccountNotFound,
 
-    NotPortuAccount = 1,
+    NotPortuAccount,
 }

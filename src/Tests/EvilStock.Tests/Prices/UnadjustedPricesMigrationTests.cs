@@ -1,5 +1,4 @@
 using EvilBrains.EvilStock.Data.Entities;
-using EvilBrains.EvilStock.Domain.Investments;
 using EvilBrains.EvilStock.Tests.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -20,9 +19,9 @@ public class UnadjustedPricesMigrationTests
         {
             await context.GetService<IMigrator>().MigrateAsync("20261209195455_ImportRunDelete");
 
-            // The schema of that migration lacks columns the current model of an asset has.
+            // The schema of that migration lacks columns the current model of an asset has; its AssetKind Fund is 2, PriceSource Yahoo 2.
             await context.Database.ExecuteSqlAsync(
-                $"""INSERT INTO "Assets" ("Id", "Kind", "Symbol", "QuoteAssetId", "PriceSource", "PriceSymbol") VALUES ({fundId}, {(int)AssetKind.Fund}, 'FUND GY', {Asset.EurId}, {(int)PriceSource.Yahoo}, 'FUND.DE')""");
+                $"""INSERT INTO "Assets" ("Id", "Kind", "Symbol", "QuoteAssetId", "PriceSource", "PriceSymbol") VALUES ({fundId}, 2, 'FUND GY', {Asset.EurId}, 2, 'FUND.DE')""");
             context.Prices.AddRange(new Price { AssetId = fundId, Day = day, Close = 50 }, new Price { AssetId = Asset.EurId, Day = day, Close = 25 });
             await context.SaveChangesAsync();
 

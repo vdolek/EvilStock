@@ -33,7 +33,7 @@ public class LayerTests
         [Business] = [Data, Contract, Domain],
         [Contract] = [Domain],
         [Data] = [Domain],
-        [Migrations] = [Data],
+        [Migrations] = [Data, Domain],
         [Domain] = [],
     };
 

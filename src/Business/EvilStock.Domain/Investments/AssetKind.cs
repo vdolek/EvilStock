@@ -2,11 +2,11 @@ namespace EvilBrains.EvilStock.Domain.Investments;
 
 public enum AssetKind
 {
-    Currency = 1,
+    Currency,
 
-    Fund = 2,
+    Fund,
 
-    Stock = 3,
+    Stock,
 
-    Crypto = 4,
+    Crypto,
 }

@@ -5,7 +5,7 @@ namespace EvilBrains.EvilStock.Business.Wallets.BnbSmartChain;
 /// </summary>
 internal enum NodeRealDirection
 {
-    From = 1,
+    From,
 
-    To = 2,
+    To,
 }
