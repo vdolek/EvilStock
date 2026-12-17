@@ -26,7 +26,7 @@
 }
 
 .label > app-icon {
-  color: var(--color-icon);
+  color: var(--tone-color, var(--color-icon));
 }
 
 .value {

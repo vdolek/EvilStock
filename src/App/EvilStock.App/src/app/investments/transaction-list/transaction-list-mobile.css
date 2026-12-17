@@ -1,0 +1,129 @@
+/* On a phone a row is a card: the kind's mark, the title, the portfolio and the details, the amount on the right. */
+@media (max-width: 40rem) {
+  .list,
+  tbody {
+    display: block;
+  }
+
+  thead {
+    display: none;
+  }
+
+  .month {
+    display: block;
+  }
+
+  .month th {
+    display: block;
+  }
+
+  .month-totals {
+    display: none;
+  }
+
+  .row {
+    display: grid;
+    grid-template-columns: auto auto 1fr auto;
+    grid-template-areas:
+      'mark title title amount'
+      'mark where where amount'
+      'mark day quantity quantity';
+    gap: var(--space-1) var(--space-2);
+    padding: var(--space-3) var(--space-4);
+    border-bottom: var(--border-width) solid var(--color-divider);
+  }
+
+  tbody:last-child .row:last-child {
+    border-bottom: 0;
+  }
+
+  .row > td {
+    display: block;
+    padding: 0;
+    border: 0;
+    text-align: left;
+  }
+
+  .kind {
+    grid-area: mark;
+  }
+
+  .kind-mark {
+    width: var(--card-mark-size);
+    height: var(--card-mark-size);
+    margin: 0;
+    --icon-size: var(--icon-size-large);
+  }
+
+  .kind-label,
+  .asset-mark,
+  .asset-name,
+  .asset-names .none {
+    display: none;
+  }
+
+  .asset,
+  .mobile-only {
+    display: block;
+    grid-area: title;
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .mobile-kind,
+  .mobile-unit {
+    display: inline;
+  }
+
+  .portfolio {
+    grid-area: where;
+    font-size: var(--font-size-caption);
+    color: var(--color-text-muted);
+  }
+
+  .portfolio .where {
+    display: inline;
+    font-size: inherit;
+    white-space: normal;
+  }
+
+  .portfolio .account::before {
+    content: ' · ';
+  }
+
+  .day,
+  .quantity {
+    font-size: var(--font-size-caption);
+    color: var(--color-text-muted);
+  }
+
+  .day {
+    grid-area: day;
+  }
+
+  .quantity {
+    grid-area: quantity;
+  }
+
+  .quantity .none,
+  .quantity .sub:not(.inline-price) {
+    display: none;
+  }
+
+  .quantity .inline-price {
+    display: inline;
+    font-size: inherit;
+  }
+
+  .quantity .inline-price::before {
+    content: ' ';
+  }
+
+  .amount {
+    grid-area: amount;
+    text-align: right;
+  }
+
+  .amount > span:first-child {
+    font-weight: var(--font-weight-semibold);
+  }
+}

@@ -1,0 +1,241 @@
+:host {
+  display: block;
+}
+
+.list {
+  width: 100%;
+  border-spacing: 0;
+  table-layout: fixed;
+  font-size: var(--font-size-body);
+}
+
+/* The asset and the portfolio share what the other columns leave. */
+th.day {
+  width: 4.5rem;
+}
+
+th.kind {
+  width: 9.5rem;
+}
+
+th.quantity {
+  width: 7.5rem;
+}
+
+th.price {
+  width: 8rem;
+}
+
+th.amount {
+  width: 10rem;
+}
+
+thead th {
+  padding: var(--space-3) var(--space-4);
+  border-bottom: var(--border-width) solid var(--color-border);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: var(--letter-spacing-caps);
+  text-align: left;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--color-text-muted);
+}
+
+thead th.end {
+  text-align: right;
+}
+
+td {
+  padding: var(--space-3) var(--space-4);
+  border-bottom: var(--border-width) solid var(--color-divider);
+  vertical-align: middle;
+}
+
+tbody:last-child tr:last-child td {
+  border-bottom: 0;
+}
+
+.end {
+  text-align: right;
+}
+
+.day {
+  white-space: nowrap;
+  color: var(--color-text-secondary);
+}
+
+.month th {
+  padding: var(--space-2) var(--space-4);
+  border-bottom: var(--border-width) solid var(--color-divider);
+  background: var(--color-bar);
+  font-size: var(--font-size-caption);
+  font-weight: normal;
+  text-align: left;
+  color: var(--color-text-muted);
+}
+
+.month th {
+  --icon-size: var(--icon-size-small);
+}
+
+.month-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-4);
+}
+
+.month-title,
+.month-totals,
+.month-total {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.month-title {
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text);
+}
+
+.month-title app-icon {
+  color: var(--color-icon);
+}
+
+.month-count {
+  font-weight: normal;
+  color: var(--color-text-muted);
+}
+
+.month-totals {
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+}
+
+.month-total app-icon {
+  color: var(--tone-color);
+}
+
+.month-total .numeric {
+  color: var(--color-text-secondary);
+}
+
+.kind {
+  white-space: nowrap;
+}
+
+.kind,
+.asset {
+  font-weight: var(--font-weight-medium);
+}
+
+.kind-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--kind-mark-size);
+  height: var(--kind-mark-size);
+  margin-right: var(--space-2);
+  border: var(--border-width) solid color-mix(in srgb, var(--tone-color) 40%, transparent);
+  border-radius: var(--radius-small);
+  vertical-align: middle;
+  background: color-mix(in srgb, var(--tone-color) 13%, transparent);
+  color: var(--tone-color);
+  --icon-size: var(--icon-size-small);
+}
+
+.asset {
+  white-space: nowrap;
+}
+
+.asset-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--asset-mark-size);
+  height: var(--asset-mark-size);
+  margin-right: var(--space-2);
+  border: var(--border-width) solid var(--color-border-strong);
+  border-radius: var(--radius-pill);
+  vertical-align: middle;
+  background: var(--color-surface-muted);
+  font-size: var(--font-size-tiny);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--letter-spacing-tight);
+}
+
+.asset-cell {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.asset-names {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.asset-mark {
+  flex: none;
+}
+
+.asset-name {
+  overflow: hidden;
+  font-size: var(--font-size-caption);
+  font-weight: normal;
+  text-overflow: ellipsis;
+  color: var(--color-text-muted);
+}
+
+.portfolio {
+  color: var(--color-text-secondary);
+}
+
+.where {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.portfolio app-icon {
+  margin-right: var(--space-1);
+  vertical-align: middle;
+  color: var(--color-icon);
+  --icon-size: var(--icon-size-small);
+}
+
+.quantity,
+.price,
+.amount {
+  white-space: nowrap;
+}
+
+.sub {
+  display: block;
+  font-size: var(--font-size-caption);
+  font-weight: normal;
+  color: var(--color-text-muted);
+}
+
+.none {
+  color: var(--color-day-disabled);
+}
+
+.gain {
+  color: var(--color-gain);
+}
+
+.loss {
+  color: var(--color-loss);
+}
+
+.mobile-kind,
+.mobile-unit,
+.mobile-only {
+  display: none;
+}
