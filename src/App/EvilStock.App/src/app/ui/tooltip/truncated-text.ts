@@ -32,6 +32,31 @@ function overflows(element: HTMLElement): boolean {
   return range.getBoundingClientRect().width > content + 0.1;
 }
 
+/** The text of `element` with whitespace collapsed and its private values kept blurrable. */
+function wholeText(element: HTMLElement): Node[] {
+  const document = element.ownerDocument;
+  const pieces: { text: string; private: boolean }[] = [];
+  let text = '';
+  const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const collapsed = (node.textContent ?? '').replace(/\s+/g, ' ');
+    const piece = text.endsWith(' ') || text === '' ? collapsed.trimStart() : collapsed;
+    if (!piece) continue;
+    text += piece;
+    const isPrivate = !!node.parentElement?.closest('.private-value');
+    const last = pieces.at(-1);
+    if (last?.private === isPrivate) last.text += piece;
+    else pieces.push({ text: piece, private: isPrivate });
+  }
+  const last = pieces.at(-1);
+  if (last) last.text = last.text.trimEnd();
+  return pieces.map((piece) =>
+    piece.private
+      ? Object.assign(document.createElement('span'), { className: 'private-value', textContent: piece.text })
+      : document.createTextNode(piece.text),
+  );
+}
+
 /**
  * Shows the whole text of any element cut off with an ellipsis in a tooltip: on hover, focus and a press; it closes on
  * leaving, Esc or a press elsewhere. Screen readers read the whole text already, so the tooltip is hidden from them.
@@ -74,11 +99,24 @@ export class TruncatedText {
     this.hide();
     if (!element) return;
     const { tip, pointer } = this.layer;
-    const text = element.textContent.replace(/\s+/g, ' ').trim();
-    tip.replaceChildren(Object.assign(tip.ownerDocument.createElement('span'), { textContent: text }), pointer);
+    const text = tip.ownerDocument.createElement('span');
+    text.append(...wholeText(element));
+    tip.replaceChildren(text, pointer);
     tip.hidden = false;
     tip.showPopover();
-    this.shown = { element, stop: placeTooltip(element, tip, pointer) };
+    const stopPlacing = placeTooltip(element, tip, pointer);
+    // A text removed under a still pointer fires no event that closes the tooltip.
+    const removal = new MutationObserver(() => {
+      if (!element.isConnected) this.hide();
+    });
+    removal.observe(tip.ownerDocument.body, { childList: true, subtree: true });
+    this.shown = {
+      element,
+      stop: () => {
+        removal.disconnect();
+        stopPlacing();
+      },
+    };
   }
 
   protected leave(event: MouseEvent): void {
