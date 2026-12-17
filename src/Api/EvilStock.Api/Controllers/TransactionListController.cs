@@ -1,5 +1,4 @@
 using System.ComponentModel.DataAnnotations;
-using System.Diagnostics;
 using EvilBrains.EvilStock.Api.Contract.Transactions;
 using EvilBrains.EvilStock.Business.Investments;
 using EvilBrains.EvilStock.Business.Transactions;
@@ -41,17 +40,6 @@ public class TransactionListController : ControllerBase
         if (result is TransactionListItem item)
             return this.Ok(item);
 
-        var (field, error) = result switch
-        {
-            InvestmentHistoryFailure.FromAfterTo => (nameof(from), "The from day must not be after the to day."),
-            InvestmentHistoryFailure.FromOutOfRange => (nameof(from), "The range must lie between 2000-01-01 and today."),
-            InvestmentHistoryFailure.ToOutOfRange => (nameof(to), "The range must lie between 2000-01-01 and today."),
-            InvestmentHistoryFailure.MixedSelection => (nameof(portfolioIds), "Select portfolios or tags, not both."),
-            _ => throw new UnreachableException(),
-        };
-
-        this.ModelState.AddModelError(field, error);
-
-        return this.ValidationProblem(this.ModelState);
+        return SelectionProblems.Problem(this, (InvestmentHistoryFailure)result.Value);
     }
 }

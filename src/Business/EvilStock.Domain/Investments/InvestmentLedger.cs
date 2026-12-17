@@ -178,6 +178,8 @@ internal sealed class InvestmentLedger
         return this.assets[asset].Id;
     }
 
+    public int AssetCount => this.assets.Count;
+
     public int? IndexOf(Guid assetId)
     {
         return this.assetIndex.TryGetValue(assetId, out var asset) ? asset : null;
