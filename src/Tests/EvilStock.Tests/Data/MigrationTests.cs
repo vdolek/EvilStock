@@ -1,5 +1,4 @@
 using EvilBrains.EvilStock.Data.Entities;
-using EvilBrains.EvilStock.Data.Migrations;
 using EvilBrains.EvilStock.Domain.Investments;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -55,7 +54,7 @@ public class MigrationTests
     [Test]
     public void TheModelHasNoPendingChanges()
     {
-        using var context = new ApplicationDbContextFactory().CreateDbContext([]);
+        using var context = TestDatabase.CreateContext("Host=unused");
 
         Assert.That(context.Database.HasPendingModelChanges(), Is.False, "the model changed without a migration");
     }
