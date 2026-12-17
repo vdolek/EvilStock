@@ -34,6 +34,18 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/asset/asset').then((m) => m.Asset),
       },
       {
+        path: 'portfolios/:portfolioId',
+        title: 'Portfolio · EvilStock',
+        data: { wide: true, back: '/', heading: 'Portfolio', investment: true } satisfies PageData,
+        loadComponent: () => import('./pages/detail/detail').then((m) => m.Detail),
+      },
+      {
+        path: 'tags/:tagId',
+        title: 'Štítek · EvilStock',
+        data: { wide: true, back: '/', heading: 'Štítek', investment: true } satisfies PageData,
+        loadComponent: () => import('./pages/detail/detail').then((m) => m.Detail),
+      },
+      {
         path: 'data',
         redirectTo: 'import',
       },

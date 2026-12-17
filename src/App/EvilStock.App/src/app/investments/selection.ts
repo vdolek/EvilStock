@@ -98,6 +98,12 @@ export class Selection {
     return from > to ? 'Den Od musí být nejpozději v den Do.' : undefined;
   });
 
+  /** The days of the period, while they are valid. */
+  readonly range = computed(
+    () => (this.rangeError() ? undefined : periodRange(this.period(), this.to(), this.customFrom())),
+    { equal: (a, b) => JSON.stringify(a) === JSON.stringify(b) },
+  );
+
   /**
    * The history query, once there is a portfolio and the selection is known and valid; the untagged portfolios need the
    * accounts too. Every portfolio checked asks for all of them without listing them; nothing checked asks for every
@@ -107,8 +113,8 @@ export class Selection {
     () => {
       const accountsKnown = this.accounts.hasValue() || this.accounts.error() !== undefined;
       const tagsKnown = this.tags.hasValue() || this.tags.error() !== undefined;
-      if (this.rangeError() || !accountsKnown || !tagsKnown || this.allIds().length === 0) return undefined;
-      const range = periodRange(this.period(), this.to(), this.customFrom());
+      const range = this.range();
+      if (!range || !accountsKnown || !tagsKnown || this.allIds().length === 0) return undefined;
       const checked = this.checked();
       if (this.mode() === 'portfolios') {
         const narrowed = checked.size > 0 && checked.size < this.allIds().length;
@@ -126,6 +132,15 @@ export class Selection {
     const { mode, tags, portfolios, period, from, to } = this.filter();
     return withoutDefaults(filterParams({ mode, tags, portfolios, period, from, to }));
   });
+
+  /** The query of a link to another investment page with another selection and the same period. */
+  pageParams(mode: Mode, checked: ReadonlySet<string>): Params {
+    const { period, from, to } = this.filter();
+    const listed = checked.size > 0 ? checked : undefined;
+    return withoutDefaults(
+      filterParams({ mode, ...(mode === 'tags' ? { tags: listed } : { portfolios: listed }), period, from, to }),
+    );
+  }
 
   constructor() {
     const links = inject(InvestmentLinks);

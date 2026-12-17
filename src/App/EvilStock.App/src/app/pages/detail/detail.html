@@ -1,0 +1,100 @@
+<div class="page">
+  @if (loadError()) {
+    <app-page-header heading="Detail" />
+    <app-alert tone="error">
+      Detail se nepodařilo načíst.
+      <button
+        appButton
+        type="button"
+        icon="refresh"
+        variant="ghost"
+        [small]="true"
+        (click)="selection.accounts.reload(); selection.tags.reload()"
+      >
+        Zkusit znovu
+      </button>
+    </app-alert>
+  } @else if (notFound()) {
+    <app-page-header [heading]="portfolioId() !== undefined ? 'Portfolio' : 'Štítek'" />
+    <app-card>
+      <app-empty-state
+        icon="search-off"
+        [text]="portfolioId() !== undefined ? 'Takové portfolio tu není.' : 'Takový štítek tu není.'"
+      >
+        <a appButton icon="arrow-left" routerLink="/" [queryParams]="selection.linkParams()">Zpět na Přehled</a>
+      </app-empty-state>
+    </app-card>
+  } @else if (subject(); as subject) {
+    <div class="top">
+      <app-page-header
+        [heading]="subject.heading"
+        [icon]="subject.icon"
+        [subtitle]="subtitle()"
+        [crumbs]="subject.crumbs"
+        [titled]="true"
+      />
+      <div class="toolbar">
+        <app-period-picker class="period" [start]="firstTransaction()" />
+        <app-copy-link class="copy" />
+      </div>
+    </div>
+
+    @if (history.error()) {
+      <app-alert tone="error">
+        Detail se nepodařilo načíst.
+        <button appButton type="button" icon="refresh" variant="ghost" [small]="true" (click)="history.reload()">
+          Zkusit znovu
+        </button>
+      </app-alert>
+    } @else if (data(); as data) {
+      <app-busy-overlay [busy]="history.isLoading()" text="Přepočítávám…">
+        <app-history-summary [history]="data" />
+      </app-busy-overlay>
+
+      @if (tagId() !== undefined) {
+        <app-card heading="Portfolia štítku" icon="folders" [flush]="true">
+          @if (tagId() !== 'untagged') {
+            <a cardActions appButton variant="ghost" icon="pencil" [small]="true" routerLink="/settings/tags">
+              Upravit štítek
+            </a>
+          }
+          <app-busy-overlay [busy]="history.isLoading()" [flush]="true">
+            <app-holdings-table
+              label="Portfolia štítku"
+              nameHeading="Portfolio"
+              linkBase="/portfolios"
+              [holdings]="portfolios()"
+              [periodName]="periodName()"
+              [total]="total()"
+              [to]="data.period.to"
+              [(sort)]="sort"
+            />
+          </app-busy-overlay>
+        </app-card>
+      }
+
+      <app-assets-card
+        [query]="params()"
+        [total]="total()"
+        [heading]="tagId() !== undefined ? 'Aktiva štítku' : 'Aktiva portfolia'"
+      />
+
+      <app-transaction-card
+        [query]="transactionQuery()"
+        [heading]="tagId() !== undefined ? 'Transakce štítku' : 'Transakce portfolia'"
+        subtitle="Ve zvoleném období"
+        [allParams]="transactionParams()"
+        [showPortfolio]="tagId() !== undefined"
+      />
+    } @else if (selection.rangeError()) {
+      <app-card>
+        <app-empty-state icon="calendar" text="Upravte období a detail se spočítá." />
+      </app-card>
+    } @else {
+      <app-card><app-spinner text="Počítám…" [block]="true" /></app-card>
+    }
+  } @else {
+    <app-page-header heading="Detail" />
+    <app-card><app-spinner text="Načítám…" [block]="true" /></app-card>
+  }
+</div>

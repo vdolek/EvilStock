@@ -69,20 +69,23 @@ v Transakcích.
 
 ### Detail portfolia
 
-Nad nadpisem je cesta Přehled › platforma › účet › portfolio; u nadpisu jsou štítky portfolia,
-pod ním platforma, účet a den dat. Graf, dlaždice a varování jsou jako na Přehledu pro samotné
-portfolio. Pod nimi je tabulka Aktiva portfolia a seznam transakcí portfolia.
+Nad nadpisem je cesta Přehled › platforma › účet › portfolio; platforma a účet otevřou Přehled
+s jejich portfolii. Pod nadpisem je platforma, účet a den dat. Graf, dlaždice a varování jsou
+jako na Přehledu pro samotné portfolio. Pod nimi je tabulka Aktiva portfolia a seznam transakcí
+portfolia.
 
 ### Detail štítku
 
-Nad nadpisem je cesta Přehled › Štítky › štítek; u nadpisu odkaz Upravit štítek do Nastavení,
-pod ním počet portfolií a den dat štítku. Graf, dlaždice a varování jsou jako na Přehledu pro
-portfolia štítku. Pod nimi je tabulka Portfolia štítku, tabulka Aktiva sloučená přes portfolia
+Nad nadpisem je cesta Přehled › Štítky › štítek; pod nadpisem počet portfolií a nejstarší den
+dat jejich účtů. Graf, dlaždice a varování jsou jako na Přehledu pro
+portfolia štítku. Pod nimi je tabulka Portfolia štítku s odkazem Upravit štítek do Nastavení,
+tabulka Aktiva sloučená přes portfolia
 štítku a seznam transakcí štítku. Detail má i Bez štítku.
 
 ### Cesty
 
-Na detail se přichází z řádků tabulek Přehledu a z odkazů v seznamech transakcí. Každá část cesty
+Na detail se přichází z řádků tabulek Přehledu a z odkazů v seznamech transakcí. Celý řádek
+tabulky je odkaz se šipkou na konci. Každá část cesty
 nad nadpisem je odkaz; Přehled se otevře se stejným výběrem a obdobím, Aktiva s tabulkou Aktiva.
 Období detailu je součástí adresy a cesta zpět ho přenese. Na mobilu je nad nadpisem jen odkaz
 zpět na předchozí část cesty.
