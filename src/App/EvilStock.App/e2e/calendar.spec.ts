@@ -157,11 +157,19 @@ test('the calendar of the range stays under its field when the page scrolls', as
 });
 
 test('the calendar works inside the dialog of a share entry and Escape leaves the dialog open', async ({ page }) => {
+  // An account of a stock verified at Yahoo, which the test cannot reach.
+  const account = {
+    id: '0193a000-0000-7000-8000-0000000000e2',
+    platform: 'EmployeeShares',
+    name: 'E2E',
+    portfolios: [],
+    share: { symbol: 'E2E', name: 'E2E Inc.', exchange: 'NYSE', currency: 'USD' },
+  };
+  await page.route('**/api/accounts', (route) => route.fulfill({ json: [account] }));
+  await page.route(`**/api/accounts/${account.id}/share-entries`, (route) =>
+    route.fulfill({ json: { held: 0, entries: [] } }),
+  );
   await page.goto('/import/employee-shares');
-  await page.getByRole('button', { name: 'Nový účet IBI' }).click();
-  const accountDialog = page.getByRole('dialog', { name: 'Nový účet IBI' });
-  await accountDialog.getByRole('textbox', { name: /Název účtu/ }).fill(`E2E ${crypto.randomUUID().slice(0, 8)}`);
-  await accountDialog.getByRole('button', { name: 'Založit účet' }).click();
   await page.getByRole('button', { name: 'Nový zápis' }).click();
   const dialog = page.getByRole('dialog', { name: 'Nový zápis' });
 
