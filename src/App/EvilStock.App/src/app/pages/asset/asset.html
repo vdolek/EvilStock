@@ -1,0 +1,223 @@
+<div class="page">
+  @if (notFound()) {
+    <app-page-header heading="Aktivum" [crumbs]="crumbs()" />
+    <app-card>
+      <app-empty-state icon="search-off" text="Takové aktivum ve výběru není.">
+        <a appButton icon="arrow-left" routerLink="/" [queryParams]="crumbs()[1].queryParams">Zpět na aktiva</a>
+      </app-empty-state>
+    </app-card>
+  } @else if (detail.error() && !data()) {
+    <app-page-header heading="Aktivum" [crumbs]="crumbs()" />
+    <app-alert tone="error">
+      Aktivum se nepodařilo načíst.
+      <button appButton type="button" icon="refresh" variant="ghost" [small]="true" (click)="detail.reload()">
+        Zkusit znovu
+      </button>
+    </app-alert>
+  } @else if (data(); as data) {
+    @let holding = data.holding;
+    <div class="top">
+      <app-page-header
+        [heading]="holding.name"
+        [icon]="kindIcons[holding.kind]"
+        [subtitle]="subtitle(data)"
+        [crumbs]="crumbs()"
+        [titled]="true"
+      />
+      <div class="toolbar">
+        <app-period-picker class="period" />
+        <app-copy-link class="copy" />
+      </div>
+    </div>
+    <p class="from"><app-icon name="filter" />Výběr z Přehledu: {{ selection.description() }}</p>
+
+    <app-busy-overlay [busy]="detail.isLoading()" text="Načítám aktivum…" [flush]="true">
+      <div class="main">
+        <section class="chart-card" aria-label="Graf aktiva">
+          <header>
+            <app-segmented label="Graf" [options]="viewOptions" [(value)]="view" />
+          </header>
+          <div class="caption">
+            <div class="figure">
+              @switch (view()) {
+                @case ('price') {
+                  <p class="amount numeric">{{ money(holding.price) }}</p>
+                  <span class="pill">
+                    @if (priceChange(); as change) {
+                      <app-trend appTooltip="Změna ceny za období" [value]="change" [text]="formatPercent(change)" />
+                    }
+                    <span>cena za 1 {{ holding.symbol }}</span>
+                  </span>
+                }
+                @case ('value') {
+                  <p class="amount numeric" appPrivate>{{ money(holding.value) }}</p>
+                  <span class="pill"
+                    ><span class="numeric strong" appPrivate>{{ pieces(holding.quantity, holding.symbol) }}</span></span
+                  >
+                }
+                @case ('profit') {
+                  @let profit = holding.profit;
+                  <p
+                    class="amount numeric"
+                    appPrivate
+                    [class.gain]="profit !== null && profit !== undefined && profit > 0"
+                    [class.loss]="profit !== null && profit !== undefined && profit < 0"
+                  >
+                    {{ signed(profit) }}
+                  </p>
+                  @if (holding.income !== 0) {
+                    <span class="pill"
+                      ><span appTooltip="Dividendy a úroky za období"
+                        >výnosy
+                        <span class="numeric strong" appPrivate>{{ formatSignedMoney(holding.income) }}</span></span
+                      ></span
+                    >
+                  }
+                }
+              }
+            </div>
+            <span class="range numeric">{{ formatDay(data.from) }} – {{ formatDay(data.to) }}</span>
+            <div class="legend" aria-hidden="true">
+              @switch (view()) {
+                @case ('price') {
+                  <span class="legend-price">Cena</span>
+                  <span class="legend-average">Průměrná nákupní cena</span>
+                  <span class="legend-buy">Nákup</span>
+                  <span class="legend-sell">Prodej</span>
+                }
+                @case ('value') {
+                  <span class="legend-value">Hodnota</span>
+                }
+                @case ('profit') {
+                  <span class="legend-profit">Zisk</span>
+                }
+              }
+            </div>
+          </div>
+          @if (data.days.length > 0) {
+            <app-line-chart
+              [label]="chartLabels[view()]"
+              [days]="days()"
+              [series]="series()"
+              [formatAxis]="formatCompact"
+              [amounts]="view() !== 'price'"
+              [zeroLine]="view() === 'profit'"
+              [formatDay]="formatDay"
+              [tooltip]="tooltip()"
+              [points]="points()"
+              [strip]="strip()"
+            />
+          } @else {
+            <app-empty-state icon="chart-area-line" text="V tomto období tu aktivum nebylo." />
+          }
+        </section>
+
+        <div class="tiles">
+          <app-stat-tile
+            label="Kusy"
+            icon="coins"
+            [value]="pieces(holding.quantity, holding.symbol)"
+            [detail]="portfolioCount(holding.portfolios.length)"
+          />
+          <app-stat-tile
+            label="Hodnota"
+            icon="wallet"
+            [amount]="true"
+            [value]="money(holding.value)"
+            [detail]="share(data)"
+          />
+          <app-stat-tile
+            label="Průměrná nákupní cena"
+            icon="receipt"
+            [value]="money(holding.averageCost)"
+            detail="pořizovací cena"
+            [detailValue]="money(holding.cost)"
+          />
+          <app-stat-tile
+            label="Nerealizovaný zisk"
+            icon="trending-up"
+            [amount]="true"
+            [value]="signed(holding.unrealized)"
+            [trend]="holding.unrealized ?? undefined"
+            [detail]="unrealizedPart(holding)"
+          />
+          <app-stat-tile
+            label="Realizovaný zisk"
+            icon="cash-register"
+            [amount]="true"
+            [value]="formatSignedMoney(holding.realized)"
+            [trend]="holding.realized"
+            [detail]="salesText(sales())"
+          />
+          <app-stat-tile
+            label="Zisk celkem"
+            icon="coins"
+            help="Změna nerealizovaného zisku za období, realizovaný zisk a výnosy"
+            [amount]="true"
+            [value]="signed(holding.profit)"
+            [trend]="holding.profit ?? undefined"
+            detail="od začátku"
+            [detailValue]="signed(holding.totalProfit)"
+            [detailTrend]="holding.totalProfit ?? undefined"
+          />
+        </div>
+      </div>
+    </app-busy-overlay>
+
+    @if (holding.portfolios.length > 0) {
+      <app-card heading="Kde je" icon="folders" subtitle="Přesun mezi portfolii přenáší pořizovací cenu" [flush]="true">
+        <table appDataList [attr.aria-label]="'Portfolia s ' + holding.symbol">
+          <thead>
+            <tr>
+              <th scope="col">Portfolio</th>
+              <th scope="col" class="end">Kusy</th>
+              <th scope="col" class="end">Prům. nákupní cena</th>
+              <th scope="col" class="end">Hodnota</th>
+              <th scope="col" class="end">Nerealizovaný zisk</th>
+              <th scope="col" class="end">Realizovaný zisk</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (part of holding.portfolios; track part.portfolioId) {
+              <tr>
+                <th scope="row" class="name">{{ part.account }} · {{ part.name }}</th>
+                <td class="end numeric" data-label="Kusy">
+                  <span appPrivate>{{ formatQuantity(part.quantity) }}</span>
+                </td>
+                <td class="end numeric" data-label="Prům. cena">{{ money(part.averageCost) }}</td>
+                <td class="end numeric">
+                  <span appPrivate>{{ money(part.value) }}</span>
+                </td>
+                <td class="end" data-label="Nerealizovaný">
+                  @if (part.unrealized !== null && part.unrealized !== undefined) {
+                    <app-trend appPrivate [value]="part.unrealized" [text]="formatSignedMoney(part.unrealized)" />
+                  } @else {
+                    <span class="none">–</span>
+                  }
+                </td>
+                <td class="end" data-label="Realizovaný">
+                  @if (part.realized !== 0) {
+                    <app-trend appPrivate [value]="part.realized" [text]="formatSignedMoney(part.realized)" />
+                  } @else {
+                    <span class="none">–</span>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </app-card>
+    }
+
+    <app-transaction-card
+      [query]="transactionQuery()"
+      [heading]="'Transakce ' + holding.symbol"
+      subtitle="Ve vybraných portfoliích a období"
+      [allParams]="allParams()"
+      [showAsset]="false"
+    />
+  } @else {
+    <app-page-header heading="Aktivum" [crumbs]="crumbs()" />
+    <app-card><app-spinner text="Načítám aktivum…" [block]="true" /></app-card>
+  }
+</div>
