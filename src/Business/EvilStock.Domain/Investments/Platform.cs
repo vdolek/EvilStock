@@ -2,13 +2,13 @@ namespace EvilBrains.EvilStock.Domain.Investments;
 
 public enum Platform
 {
-    Portu = 1,
+    Portu,
 
-    Trading212 = 2,
+    Trading212,
 
-    Revolut = 3,
+    Revolut,
 
-    Trezor = 4,
+    Trezor,
 
-    EmployeeShares = 5,
+    EmployeeShares,
 }

@@ -5,37 +5,37 @@ namespace EvilBrains.EvilStock.Domain.Investments;
 /// </summary>
 public enum JournalKind
 {
-    Buy = 1,
+    Buy,
 
-    Sell = 2,
+    Sell,
 
-    Deposit = 3,
+    Deposit,
 
-    Withdrawal = 4,
+    Withdrawal,
 
-    Dividend = 5,
+    Dividend,
 
-    CapitalReturn = 6,
+    CapitalReturn,
 
-    Interest = 7,
+    Interest,
 
-    Reward = 8,
+    Reward,
 
-    Fee = 9,
+    Fee,
 
     /// <summary>
     /// A paired transfer: one row from the source portfolio to the target.
     /// </summary>
-    Transfer = 10,
+    Transfer,
 
     /// <summary>
     /// One coin given for another.
     /// </summary>
-    Exchange = 11,
+    Exchange,
 
-    CurrencyExchange = 12,
+    CurrencyExchange,
 
-    StockSplit = 13,
+    StockSplit,
 
-    Vesting = 14,
+    Vesting,
 }

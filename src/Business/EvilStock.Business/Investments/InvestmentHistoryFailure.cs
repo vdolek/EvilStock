@@ -2,20 +2,20 @@ namespace EvilBrains.EvilStock.Business.Investments;
 
 public enum InvestmentHistoryFailure
 {
-    FromAfterTo = 0,
+    FromAfterTo,
 
     /// <summary>
     /// From before <see cref="InvestmentSelection.FirstDay"/>.
     /// </summary>
-    FromOutOfRange = 1,
+    FromOutOfRange,
 
     /// <summary>
     /// To before <see cref="InvestmentSelection.FirstDay"/> or after today.
     /// </summary>
-    ToOutOfRange = 2,
+    ToOutOfRange,
 
     /// <summary>
     /// Portfolios together with tags.
     /// </summary>
-    MixedSelection = 3,
+    MixedSelection,
 }

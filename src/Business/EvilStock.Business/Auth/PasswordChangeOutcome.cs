@@ -2,11 +2,11 @@ namespace EvilBrains.EvilStock.Business.Auth;
 
 public enum PasswordChangeOutcome
 {
-    Changed = 0,
+    Changed,
 
-    WrongCurrentPassword = 1,
+    WrongCurrentPassword,
 
-    LockedOut = 2,
+    LockedOut,
 
-    InvalidNewPassword = 3,
+    InvalidNewPassword,
 }

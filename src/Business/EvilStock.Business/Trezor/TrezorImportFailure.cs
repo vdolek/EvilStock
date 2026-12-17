@@ -2,7 +2,7 @@ namespace EvilBrains.EvilStock.Business.Trezor;
 
 public enum TrezorImportFailure
 {
-    AccountNotFound = 0,
+    AccountNotFound,
 
-    NotTrezorAccount = 1,
+    NotTrezorAccount,
 }

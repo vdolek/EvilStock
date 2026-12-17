@@ -2,7 +2,7 @@ namespace EvilBrains.EvilStock.Business.Trading212;
 
 public enum Trading212DownloadRequestOutcome
 {
-    Requested = 0,
+    Requested,
 
-    NotConfigured = 1,
+    NotConfigured,
 }

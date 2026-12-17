@@ -2,7 +2,7 @@ namespace EvilBrains.EvilStock.Business.Wallets;
 
 public enum WalletDownloadTrigger
 {
-    Scheduled = 1,
+    Scheduled,
 
-    Manual = 2,
+    Manual,
 }

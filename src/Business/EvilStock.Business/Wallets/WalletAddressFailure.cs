@@ -2,19 +2,19 @@ namespace EvilBrains.EvilStock.Business.Wallets;
 
 public enum WalletAddressFailure
 {
-    AccountNotFound = 0,
+    AccountNotFound,
 
-    NotTrezorAccount = 1,
+    NotTrezorAccount,
 
-    AddressNotFound = 2,
+    AddressNotFound,
 
     /// <summary>
     /// The text is no address of the network.
     /// </summary>
-    InvalidAddress = 3,
+    InvalidAddress,
 
     /// <summary>
     /// The address of the network is entered already, in this or another account.
     /// </summary>
-    DuplicateAddress = 4,
+    DuplicateAddress,
 }

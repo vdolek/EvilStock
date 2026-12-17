@@ -2,7 +2,7 @@ namespace EvilBrains.EvilStock.Api.Contract.Shares;
 
 public enum ShareEntryKind
 {
-    Vesting = 1,
+    Vesting,
 
-    Sale = 2,
+    Sale,
 }

@@ -5,13 +5,13 @@ namespace EvilBrains.EvilStock.Domain.Trezor;
 /// </summary>
 public enum TrezorRowType
 {
-    Received = 1,
+    Received,
 
-    Sent = 2,
+    Sent,
 
-    Self = 3,
+    Self,
 
-    Contract = 4,
+    Contract,
 
-    Failed = 5,
+    Failed,
 }

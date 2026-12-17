@@ -19,7 +19,7 @@ public static class TrezorBooking
     /// </summary>
     public static string DedupeKey(string transactionId, string coin, TransactionKind kind, string address)
     {
-        var part = string.Create(CultureInfo.InvariantCulture, $"{transactionId}/{coin}/{(int)kind}/{address}");
+        var part = $"{transactionId}/{coin}/{kind}/{address}";
 
         return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(part)));
     }

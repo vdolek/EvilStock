@@ -5,17 +5,17 @@ namespace EvilBrains.EvilStock.Business.Lock;
 /// </summary>
 internal enum LockName
 {
-    UserSeed = 1,
+    UserSeed,
 
-    PriceDownload = 2,
+    PriceDownload,
 
-    PortuImport = 3,
+    PortuImport,
 
-    Trading212Download = 4,
+    Trading212Download,
 
-    CryptoImport = 5,
+    CryptoImport,
 
-    ShareEntry = 6,
+    ShareEntry,
 
-    WalletDownload = 7,
+    WalletDownload,
 }
