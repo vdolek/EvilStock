@@ -1,0 +1,127 @@
+/* Six tiles in a row where they fit, otherwise three; two on a phone. */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+  --stat-tile-value-size: var(--font-size-card-title);
+}
+
+/* Not on a phone: layout containment would hold the filter sheet's fixed layers in the page. */
+@media (min-width: 40.0625rem) {
+  .side {
+    container-type: inline-size;
+  }
+}
+
+@container (min-width: 66rem) {
+  .tiles {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+.tiles app-stat-tile {
+  padding: var(--space-3) var(--space-4);
+}
+
+.filters {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+}
+
+.filter-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.search {
+  flex: 1 1 var(--input-min-width);
+}
+
+.more-body {
+  display: contents;
+}
+
+.asset {
+  flex: 0 1 var(--column-tree);
+  min-width: 0;
+}
+
+.by-day {
+  margin-left: auto;
+}
+
+.filters-button {
+  display: none;
+}
+
+.filters-count {
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-chip-fill);
+  font-size: var(--font-size-tiny);
+  color: var(--color-accent-text);
+}
+
+.more-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-5);
+  border-top: var(--border-width) solid var(--color-divider);
+}
+
+.shown {
+  font-size: var(--font-size-label);
+  color: var(--color-text-muted);
+}
+
+@media (max-width: 40rem) {
+  .tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .filters {
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .filter-line {
+    flex-wrap: nowrap;
+  }
+
+  .search {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .filters-button {
+    display: inline-flex;
+  }
+
+  .more-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+
+  .asset {
+    flex: none;
+  }
+
+  .by-day {
+    margin-left: 0;
+  }
+
+  .more-line {
+    justify-content: center;
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .shown {
+    display: none;
+  }
+}

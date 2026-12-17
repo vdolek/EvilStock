@@ -9,6 +9,7 @@ import { formatCount, plural } from '../ui/format';
 import { Switch } from '../ui/switch/switch';
 import { SourceState, stateLabels } from '../pages/import/source-state';
 import { SourceStatuses } from '../pages/import/source-statuses';
+import { InvestmentLinks, pageActive } from '../investments/investment-links';
 import { importPages, settingsPages, transfersPage } from './navigation';
 
 /** The desktop side panel: logo, navigation, the private mode, the signed-in user and the sign-out. */
@@ -28,6 +29,8 @@ export class Panel {
   /** The states the panel marks with a dot. */
   protected readonly dotStates = new Set<SourceState>(['ok', 'warning', 'stale', 'failed']);
 
+  protected readonly links = inject(InvestmentLinks);
+  protected readonly pageActive = pageActive;
   protected readonly importPages = importPages;
   protected readonly settingsPages = settingsPages;
   protected readonly transfersPage = transfersPage;

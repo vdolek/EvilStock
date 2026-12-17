@@ -3,8 +3,21 @@
   EvilStock
 </a>
 <nav class="panel-nav" aria-label="Hlavní navigace">
-  <a routerLink="/" routerLinkActive="active" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="{ exact: true }"
+  <a
+    routerLink="/"
+    [queryParams]="links.params()"
+    routerLinkActive="active"
+    ariaCurrentWhenActive="page"
+    [routerLinkActiveOptions]="pageActive"
     ><app-icon name="layout-dashboard" />Přehled</a
+  >
+  <a
+    routerLink="/transactions"
+    [queryParams]="links.params()"
+    routerLinkActive="active"
+    ariaCurrentWhenActive="page"
+    [routerLinkActiveOptions]="pageActive"
+    ><app-icon name="receipt" />Transakce</a
   >
   <h2 class="group" id="panel-import">Import</h2>
   <ul aria-labelledby="panel-import">

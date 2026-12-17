@@ -1,46 +1,3 @@
-.page {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-5);
-  container-type: inline-size;
-}
-
-/*
- * The selection panel and the overview beside it. Where the overview would get less than its least usable width,
- * the panel stands above it across the whole width.
- */
-.board {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-5);
-  --selection-beside: calc(var(--selection-width) + var(--space-5) + var(--overview-min-width));
-}
-
-/* The title and the page's controls share a line where both fit; the controls stand right. */
-.top {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--space-4);
-}
-
-.toolbar {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin-left: auto;
-}
-
-.side {
-  flex: 1 1 0;
-  order: 1;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  min-width: 0;
-}
-
 /* Where the selection panel is taller, the summary stretches to its height. */
 .body {
   flex: 1;
@@ -107,34 +64,8 @@
 }
 
 @media (max-width: 40rem) {
-  /* The buttons stay beside the title, the period goes under it across the whole width. */
-  .toolbar {
-    display: contents;
-  }
-
-  .top app-page-header {
-    flex: 1 1 0;
-  }
-
-  .copy,
   .download {
     order: 1;
-  }
-
-  .period {
-    flex: 1 1 100%;
-    order: 2;
-  }
-
-  /* No container on a phone: layout containment would hold the selection sheet's fixed layers in the page. */
-  .page {
-    container-type: normal;
-  }
-
-  .board {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-4);
   }
 
   .tiles {
