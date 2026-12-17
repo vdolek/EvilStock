@@ -7,7 +7,7 @@ import type { AccountItem, ShareEntriesItem } from '../../api/generated/model';
 import { EmployeeShares } from './employee-shares';
 import { dollarMicros, parseDollars } from './share-entry-dialog';
 
-const ibi: AccountItem = {
+const account: AccountItem = {
   id: '0193a000-0000-7000-8000-000000000005',
   platform: 'EmployeeShares',
   name: 'Zaměstnavatel',
@@ -41,7 +41,7 @@ const entries: ShareEntriesItem = {
   ],
 };
 
-const entriesUrl = `/api/accounts/${ibi.id}/share-entries`;
+const entriesUrl = `/api/accounts/${account.id}/share-entries`;
 
 async function respond(method: string, url: string, body: unknown, status = 200) {
   const controller = TestBed.inject(HttpTestingController);
@@ -56,7 +56,7 @@ async function setup() {
     providers: [provideHttpClient(), provideHttpClientTesting()],
     on: { changed },
   });
-  await respond('GET', '/api/accounts', [ibi]);
+  await respond('GET', '/api/accounts', [account]);
   await respond('GET', entriesUrl, entries);
   return changed;
 }
@@ -90,15 +90,15 @@ describe('EmployeeShares', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Nový účet zaměstnaneckých akcií' }));
     const dialog = screen.getByRole('dialog', { name: 'Nový účet zaměstnaneckých akcií' });
-    await user.type(within(dialog).getByRole('combobox', { name: /^Akcie/ }), 'simil');
-    await respond('GET', '/api/stocks?query=simil', [
-      { symbol: 'SMWB', name: 'Similarweb Ltd.', exchange: 'NYSE' },
-      { symbol: '63X.F', name: 'Similarweb Ltd.', exchange: 'Frankfurt' },
+    await user.type(within(dialog).getByRole('combobox', { name: /^Akcie/ }), 'acme');
+    await respond('GET', '/api/stocks?query=acme', [
+      { symbol: 'ACME', name: 'Acme Corp.', exchange: 'NYSE' },
+      { symbol: 'ACM.F', name: 'Acme Corp.', exchange: 'Frankfurt' },
     ]);
     await user.keyboard('{ArrowDown}{Enter}');
-    await respond('GET', '/api/stocks/63X.F', {
-      symbol: '63X.F',
-      name: 'Similarweb Ltd.',
+    await respond('GET', '/api/stocks/ACM.F', {
+      symbol: 'ACM.F',
+      name: 'Acme Corp.',
       exchange: 'Frankfurt',
       currency: 'EUR',
       price: 7.5,
@@ -107,13 +107,18 @@ describe('EmployeeShares', () => {
     });
 
     expect(await within(dialog).findByText('Ověřeno u Yahoo')).toBeTruthy();
-    expect(within(dialog).getByLabelText(/^Název účtu/)).toHaveProperty('value', 'Similarweb Ltd.');
+    expect(within(dialog).getByLabelText(/^Název účtu/)).toHaveProperty('value', 'Acme Corp.');
 
     await user.click(within(dialog).getByRole('button', { name: 'Založit účet' }));
-    const created = await respond('POST', '/api/accounts', { ...ibi, id: '0193a000-0000-7000-8000-000000000006' }, 201);
-    await respond('GET', '/api/accounts', [ibi]);
+    const created = await respond(
+      'POST',
+      '/api/accounts',
+      { ...account, id: '0193a000-0000-7000-8000-000000000006' },
+      201,
+    );
+    await respond('GET', '/api/accounts', [account]);
 
-    expect(created.request.body).toEqual({ platform: 'EmployeeShares', name: 'Similarweb Ltd.', shareSymbol: '63X.F' });
+    expect(created.request.body).toEqual({ platform: 'EmployeeShares', name: 'Acme Corp.', shareSymbol: 'ACM.F' });
   });
 
   it('verifies the typed symbol when Enter comes before the search of the new text', async () => {
@@ -164,7 +169,7 @@ describe('EmployeeShares', () => {
     await user.type(screen.getByLabelText(/^Poplatek/), '1,25');
     await user.click(screen.getByRole('button', { name: 'Zapsat prodej' }));
 
-    const sale = await respond('POST', `/api/accounts/${ibi.id}/share-sales`, entries.entries[0], 201);
+    const sale = await respond('POST', `/api/accounts/${account.id}/share-sales`, entries.entries[0], 201);
     await respond('GET', entriesUrl, entries);
 
     expect(screen.queryByRole('dialog')).toBeNull();
@@ -197,7 +202,7 @@ describe('EmployeeShares', () => {
     await user.click(screen.getByRole('button', { name: 'Zapsat prodej' }));
     await respond(
       'POST',
-      `/api/accounts/${ibi.id}/share-sales`,
+      `/api/accounts/${account.id}/share-sales`,
       {
         title: 'The account would hold fewer than no shares',
         detail: 'K 14. 12. 2026 je v držení 20 ks, prodat 250 ks nejde.',
@@ -218,7 +223,7 @@ describe('EmployeeShares', () => {
     await user.click(screen.getByRole('button', { name: 'Zapsat přidělení' }));
     const controller = TestBed.inject(HttpTestingController);
     const request = await waitFor(() =>
-      controller.expectOne({ method: 'POST', url: `/api/accounts/${ibi.id}/share-vestings` }),
+      controller.expectOne({ method: 'POST', url: `/api/accounts/${account.id}/share-vestings` }),
     );
     request.error(new ProgressEvent('error'));
     await respond('GET', entriesUrl, entries);

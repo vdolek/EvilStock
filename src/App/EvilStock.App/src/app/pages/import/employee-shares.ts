@@ -113,7 +113,7 @@ export class EmployeeShares {
     this.changed.emit();
   }
 
-  /** The sale dialog's subtitle: `Similarweb · SMWB · USD`. */
+  /** The sale dialog's subtitle: `Acme · ACME · USD`. */
   protected entryTitle(account: AccountItem): string {
     return account.share === undefined || account.share === null
       ? account.name
