@@ -146,6 +146,10 @@ export class EmployeeShares {
     return `${entry.kind === ShareEntryKind.Vesting ? '+' : '−'}${formatCount(entry.quantity)}`;
   }
 
+  protected unitPrice(price: number | null | undefined, currency: string | undefined): string {
+    return price === null || price === undefined ? '' : formatCurrencyUnitPrice(price, currency ?? '').trimEnd();
+  }
+
   protected amount(amount: number | null | undefined, currency: string | undefined): string {
     return amount === null || amount === undefined ? '' : formatCurrency(amount, currency ?? '').trimEnd();
   }

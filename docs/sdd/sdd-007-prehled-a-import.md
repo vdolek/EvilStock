@@ -150,7 +150,8 @@ Nenulová hodnota se nikdy neukáže jako nula. Koncové nuly odpadají kromě h
 - Částka v cizí měně: dvě desetinná místa (60,82 EUR), pod 0,01 dvě platné číslice.
 - Cena za kus v cizí měně: dvě desetinná místa, pod 1 čtyři platné číslice (0,4012 USD).
 - Počet kusů: nejvýš čtyři desetinná místa, pod jeden kus čtyři platné číslice (0,002581).
-  Zaokrouhlený počet ukáže přesný v tooltipu. Jiná čísla tooltip s přesnou hodnotou nemají.
+  Zaokrouhlený počet v tabulce ukáže přesný v tooltipu; Přesuny ukazují počet přesně. Jiná čísla
+  tooltip s přesnou hodnotou nemají.
 - Procento změny, zisku a podílu: znaménko (u podílu ne) a jedno desetinné místo, pod 1 % dvě
   platné číslice (+0,042 %). Roční výnos dvě desetinná místa, pod 0,01 % dvě platné číslice.
 - Osy grafu mají kulaté popisky. Kurz ČNB má tři desetinná místa.

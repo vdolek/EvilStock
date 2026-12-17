@@ -9,11 +9,20 @@ import { Tooltip } from '../tooltip/tooltip';
   imports: [Private, Tooltip],
   template: `
     @if (exact(); as exact) {
-      <span appPrivate [appTooltip]="prefix() + exact + suffix()" [tooltipPrivate]="true">{{ text() }}</span>
+      <span
+        class="rounded"
+        appPrivate
+        tabindex="0"
+        [appTooltip]="prefix() + exact + suffix()"
+        [tooltipPrivate]="true"
+        >{{ text() }}</span
+      >
     } @else {
       <span appPrivate>{{ text() }}</span>
     }
   `,
+  // Above the overlay of a linked row.
+  styles: '.rounded { position: relative; z-index: 1; }',
 })
 export class Quantity {
   readonly value = input.required<number>();

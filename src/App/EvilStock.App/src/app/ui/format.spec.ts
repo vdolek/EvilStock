@@ -32,6 +32,7 @@ describe('formatCurrencyUnitPrice', () => {
   it('keeps two decimals and four significant digits below that', () => {
     expect(formatCurrencyUnitPrice(3, 'EUR')).toBe('3,00 EUR');
     expect(formatCurrencyUnitPrice(60.8213, 'EUR')).toBe('60,82 EUR');
+    expect(formatCurrencyUnitPrice(8.1712, 'USD')).toBe('8,17 USD');
     expect(formatCurrencyUnitPrice(0.40123, 'USD')).toBe('0,4012 USD');
   });
 });

@@ -122,6 +122,7 @@ export function formatCurrency(value: number, symbol: string): string {
 
 /** A price of one piece in a currency, two decimals or four significant digits: `60,82 EUR`, `0,4012 USD`. */
 export function formatCurrencyUnitPrice(value: number, symbol: string): string {
+  if (Math.abs(value) >= 1) return formatCurrency(value, symbol);
   const precise = fourDigits.format(value);
   const decimals = precise.split(',')[1]?.length ?? 0;
   return decimals > 2 ? `${precise} ${symbol}` : formatCurrency(value, symbol);

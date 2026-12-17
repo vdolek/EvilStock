@@ -130,7 +130,7 @@
                 </td>
                 <td class="price end numeric">
                   @if (entry.kind !== vesting) {
-                    <span appPrivate>{{ amount(entry.pricePerShare, account()?.share?.currency) }}</span><span
+                    <span appPrivate>{{ unitPrice(entry.pricePerShare, account()?.share?.currency) }}</span><span
                       class="unit"
                       >/ks</span
                     >
