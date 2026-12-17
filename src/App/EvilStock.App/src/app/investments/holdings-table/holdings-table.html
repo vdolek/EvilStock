@@ -49,7 +49,8 @@
           <app-trend appPrivate [value]="holding.profit" [text]="formatSignedMoney(holding.profit)" />
         </td>
         <td class="end profit-share" data-label="Zisk celkem %">
-          @if (profitShare(holding); as part) {
+          @let part = profitShare(holding);
+          @if (part !== undefined) {
             <app-trend [value]="part" [text]="formatPercent(part)" />
           } @else {
             –

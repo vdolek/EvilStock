@@ -55,7 +55,8 @@
           }
         </td>
         <td class="end unrealized-share">
-          @if (unrealizedShare(asset); as part) {
+          @let part = unrealizedShare(asset);
+          @if (part !== undefined) {
             <app-trend [value]="part" [text]="formatPercent(part)" />
           } @else {
             <span class="none">–</span>
@@ -111,7 +112,8 @@
               }
             </td>
             <td class="end unrealized-share">
-              @if (unrealizedShare(part); as share) {
+              @let share = unrealizedShare(part);
+              @if (share !== undefined) {
                 <app-trend [value]="share" [text]="formatPercent(share)" />
               }
             </td>

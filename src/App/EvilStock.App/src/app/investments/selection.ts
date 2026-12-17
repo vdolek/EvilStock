@@ -266,7 +266,7 @@ export class Selection {
     this.update({
       mode: mode === 'portfolios' && (this.hasTags() || listed) ? mode : undefined,
       // A switch of the mode leaves the portfolios of the tag mode for the default table.
-      ...(mode !== this.mode() && this.table() === 'portfolios' ? { table: undefined } : {}),
+      ...(mode !== this.mode() && (this.pending ?? this.filter()).table === 'portfolios' ? { table: undefined } : {}),
       ...(mode === 'tags' ? { tags: listed } : { portfolios: listed }),
     });
   }

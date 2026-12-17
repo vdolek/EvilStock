@@ -197,7 +197,8 @@
                   }
                 </td>
                 <td class="end" data-label="Nerealizovaný %">
-                  @if (unrealizedShare(part); as share) {
+                  @let share = unrealizedShare(part);
+                  @if (share !== undefined) {
                     <app-trend [value]="share" [text]="formatPercent(share)" />
                   } @else {
                     <span class="none">–</span>
