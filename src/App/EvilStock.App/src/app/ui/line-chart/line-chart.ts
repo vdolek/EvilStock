@@ -18,8 +18,8 @@ import { RangeDrag, columnRange } from './range';
 import { ChartMarkers, MarkerGroup, groupMarkers } from './markers';
 import { placeTooltip } from './tooltip-place';
 
-/** The space between the day's line and its popup, in pixels, which the popup's arrow fills. */
-const tooltipGap = 12;
+/** The space between the day's line and its popup, in pixels, which the popup's arrow almost fills. */
+const tooltipGap = 10;
 
 /** The sizes ECharts gives a popup's position: of its content and of the chart. */
 interface TooltipSize {
@@ -382,7 +382,8 @@ export class LineChart {
     const width = tip.offsetWidth;
     const left = Math.min(Math.max(group.x - width / 2, 0), Math.max(this.host.clientWidth - width, 0));
     tip.style.setProperty('--tip-left', `${String(left)}px`);
-    tip.style.setProperty('--arrow-x', `${String(group.x - left)}px`);
+    // The arrow's offset counts from inside the popup's border.
+    tip.style.setProperty('--arrow-x', `${String(group.x - left - tip.clientLeft)}px`);
     this.tip = tip;
     this.shownGroup = button;
     button.classList.add('shown');
@@ -594,7 +595,7 @@ export class LineChart {
     );
   }
 
-  /** Puts the day's popup beside the line of the day the pointer is at. */
+  /** Puts the day's popup beside the line of the day the pointer is at, its arrow at the day's point of the first line. */
   private positionTooltip(
     chart: EChartsType,
     [pointerX, pointerY]: number[],
@@ -604,11 +605,20 @@ export class LineChart {
   ): [number, number] {
     const index = Array.isArray(params) ? (params[0] as { dataIndex?: number } | undefined)?.dataIndex : undefined;
     const lineX = index === undefined ? pointerX : chart.convertToPixel({ gridIndex: 0 }, [index, 0])[0];
-    const place = placeTooltip(lineX, pointerY, contentSize, viewSize, tooltipGap);
+    const value =
+      index === undefined
+        ? undefined
+        : this.series().find(
+            (series) => series.kind !== 'bar' && series.kind !== 'level' && series.values[index] != null,
+          )?.values[index];
+    const pointY = value == null ? pointerY : chart.convertToPixel({ gridIndex: 0 }, [index ?? 0, value])[1];
+    const place = placeTooltip(lineX, pointY, contentSize, viewSize, tooltipGap);
     if (dom instanceof HTMLElement) {
       dom.dataset['tooltipSide'] = place.side;
       const vertical = place.side === 'left' || place.side === 'right';
-      dom.style.setProperty(vertical ? '--arrow-y' : '--arrow-x', `${String(place.arrow)}px`);
+      // The arrow's offset counts from inside the popup's border.
+      const border = vertical ? dom.clientTop : dom.clientLeft;
+      dom.style.setProperty(vertical ? '--arrow-y' : '--arrow-x', `${String(place.arrow - border)}px`);
     }
     return [place.x, place.y];
   }
