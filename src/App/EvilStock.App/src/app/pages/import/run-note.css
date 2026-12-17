@@ -42,6 +42,6 @@ app-dialog {
 
 .warnings app-icon {
   flex: none;
-  margin-top: 0.15em;
+  margin-block: calc((1lh - var(--icon-size)) / 2);
   color: var(--color-warning);
 }

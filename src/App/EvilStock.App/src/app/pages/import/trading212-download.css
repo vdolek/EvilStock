@@ -40,6 +40,7 @@ app-card {
 
 .note app-icon {
   flex: none;
+  margin-block: calc((1lh - var(--icon-size)) / 2);
   color: var(--color-warning);
 }
 
