@@ -3,8 +3,9 @@ using EvilBrains.EvilStock.Domain.Investments;
 namespace EvilBrains.EvilStock.Domain.Trading212;
 
 /// <summary>
-/// Turns the items of the source into transactions of the portfolio outside Pies and of the Pies' portfolios. A Pie's
-/// portfolio holds no cash: its trade and its dividend move the cash from or to the portfolio outside Pies.
+/// Turns the items of the source into transactions of the cash portfolio, of the Pies' portfolios and of the portfolio
+/// of each stock outside Pies. Only the cash portfolio holds cash: a trade and a dividend elsewhere move the cash from
+/// or to it.
 /// </summary>
 public static class Trading212Booking
 {
@@ -55,12 +56,12 @@ public static class Trading212Booking
             {
                 var pieId = placed.TryGetValue(item.Fill!.Id, out var placedPie) ? placedPie : PieOf(item.Order.Instrument.Ticker, groupPie, groups[index].Pies);
 
-                BookFill(item, pieId, input, holdings, transactions, notes);
+                BookFill(item, pieId, groups[index].Pies, input, holdings, transactions, notes);
             }
         }
     }
 
-    private static void BookFill(Trading212OrderItem item, long? pieId, Trading212BookingInput input, List<Trading212Holding> holdings, List<PlannedTransaction> transactions, Notes notes)
+    private static void BookFill(Trading212OrderItem item, long? pieId, List<Trading212PieComposition> pies, Trading212BookingInput input, List<Trading212Holding> holdings, List<PlannedTransaction> transactions, Notes notes)
     {
         var order = item.Order;
         var fill = item.Fill!;
@@ -75,8 +76,10 @@ public static class Trading212Booking
             return;
         }
 
-        if (pieId is null && input.Pies.Count > 0)
-            notes.Warnings.Add(string.Create(CultureInfo.InvariantCulture, $"{ticker} {day:yyyy-MM-dd}: Pie nejde určit, obchod je mimo Pies"));
+        if (pieId is null && pies.Exists(pie => pie.Tickers.Contains(ticker)))
+            notes.Warnings.Add(string.Create(CultureInfo.InvariantCulture, $"{ticker} {day:yyyy-MM-dd}: Pie nejde určit, obchod je v portfoliu akcie mimo Pies"));
+
+        var stock = pieId is null ? ticker : null;
 
         var buy = pieces > 0;
         var cash = Math.Abs(fill.WalletImpact.NetValue) * (buy ? -1 : 1);
@@ -88,15 +91,15 @@ public static class Trading212Booking
             ticker,
             key,
             [new PlannedEntry(Ticker: null, fill.WalletImpact.Currency, cash), new PlannedEntry(ticker, Currency: null, pieces)])
-        { Fee = Fee(fill.WalletImpact) };
+        { Stock = stock, Fee = Fee(fill.WalletImpact) };
 
         if (buy)
-            transactions.AddRange(MoveCash(pieId, toPie: true, day, key, ticker, fill.WalletImpact.Currency, -cash));
+            transactions.AddRange(MoveCash(pieId, stock, toCash: false, day, key, ticker, fill.WalletImpact.Currency, -cash));
 
         transactions.Add(trade);
 
         if (!buy)
-            transactions.AddRange(MoveCash(pieId, toPie: false, day, key, ticker, fill.WalletImpact.Currency, cash));
+            transactions.AddRange(MoveCash(pieId, stock, toCash: true, day, key, ticker, fill.WalletImpact.Currency, cash));
 
         holdings.Add(new Trading212Holding(pieId, ticker, day, pieces));
     }
@@ -144,7 +147,10 @@ public static class Trading212Booking
             {
                 var change = held * (split.Ratio - 1);
 
-                transactions.Add(new PlannedTransaction(pieId, split.Day, TransactionKind.StockSplit, key, split.Ticker, RawKey: null, [new PlannedEntry(split.Ticker, Currency: null, change)]));
+                var booked = new PlannedTransaction(pieId, split.Day, TransactionKind.StockSplit, key, split.Ticker, RawKey: null, [new PlannedEntry(split.Ticker, Currency: null, change)])
+                { Stock = pieId is null ? split.Ticker : null };
+
+                transactions.Add(booked);
                 holdings.Add(new Trading212Holding(pieId, split.Ticker, split.Day, change));
             }
         }
@@ -152,7 +158,7 @@ public static class Trading212Booking
 
     /// <summary>
     /// A payout is shared by the pieces each portfolio holds on its day; the largest share takes the rounding,
-    /// and a payout nobody holds goes outside Pies.
+    /// and a payout nobody holds goes to the cash portfolio.
     /// </summary>
     private static void BookDividends(Trading212BookingInput input, List<Trading212Holding> holdings, List<PlannedTransaction> transactions)
     {
@@ -166,17 +172,17 @@ public static class Trading212Booking
             var total = holders.Sum(static holder => holder.Held);
 
             var shares = holders.Count == 0
-                ? [new Share(PieId: null, dividend.Amount)]
-                : holders.ConvertAll(holder => new Share(holder.PieId, Math.Round(dividend.Amount * holder.Held / total, CashDecimals, MidpointRounding.AwayFromZero)));
+                ? [new Share(PieId: null, Stock: null, dividend.Amount)]
+                : holders.ConvertAll(holder => new Share(holder.PieId, holder.PieId is null ? ticker : null, Math.Round(dividend.Amount * holder.Held / total, CashDecimals, MidpointRounding.AwayFromZero)));
 
             var largest = shares.FindIndex(share => Math.Abs(share.Amount) == shares.Max(static other => Math.Abs(other.Amount)));
 
             shares[largest] = shares[largest] with { Amount = shares[largest].Amount + dividend.Amount - shares.Sum(static share => share.Amount) };
 
-            foreach (var (pieId, amount) in shares)
+            foreach (var (pieId, stock, amount) in shares)
             {
-                transactions.Add(new PlannedTransaction(pieId, day, kind, key, ticker, key, [new PlannedEntry(Ticker: null, dividend.Currency, amount)]) { SubjectTicker = ticker });
-                transactions.AddRange(MoveCash(pieId, toPie: false, day, key, ticker, dividend.Currency, amount));
+                transactions.Add(new PlannedTransaction(pieId, day, kind, key, ticker, key, [new PlannedEntry(Ticker: null, dividend.Currency, amount)]) { Stock = stock, SubjectTicker = ticker });
+                transactions.AddRange(MoveCash(pieId, stock, toCash: true, day, key, ticker, dividend.Currency, amount));
             }
         }
     }
@@ -223,17 +229,23 @@ public static class Trading212Booking
     }
 
     /// <summary>
-    /// The paired transfer of a Pie's cash: from outside Pies into the Pie, or back; none outside Pies.
+    /// The paired transfer of the cash of a Pie's or a stock's portfolio: from the cash portfolio into it, or back; none
+    /// in the cash portfolio.
     /// </summary>
-    private static List<PlannedTransaction> MoveCash(long? pieId, bool toPie, DateOnly day, string key, string note, string currency, decimal amount)
+    private static List<PlannedTransaction> MoveCash(long? pieId, string? stock, bool toCash, DateOnly day, string key, string note, string currency, decimal amount)
     {
-        if (pieId is null)
+        if (pieId is null && stock is null)
             return [];
 
         // A payout shared by Pies moves cash from each of them.
-        var cashKey = string.Create(CultureInfo.InvariantCulture, $"{key}:cash:{pieId}");
-        var transferOut = new PlannedTransaction(toPie ? null : pieId, day, TransactionKind.TransferOut, cashKey, note, key, [new PlannedEntry(Ticker: null, currency, -amount)]);
-        var transferIn = new PlannedTransaction(toPie ? pieId : null, day, TransactionKind.TransferIn, cashKey, note, key, [new PlannedEntry(Ticker: null, currency, amount)]) { TransferOut = transferOut };
+        var cashKey = pieId is null ? $"{key}:cash:{stock}" : string.Create(CultureInfo.InvariantCulture, $"{key}:cash:{pieId}");
+        var transferOut = new PlannedTransaction(toCash ? pieId : null, day, TransactionKind.TransferOut, cashKey, note, key, [new PlannedEntry(Ticker: null, currency, -amount)])
+        { Stock = toCash ? stock : null };
+        var transferIn = new PlannedTransaction(toCash ? null : pieId, day, TransactionKind.TransferIn, cashKey, note, key, [new PlannedEntry(Ticker: null, currency, amount)])
+        {
+            Stock = toCash ? null : stock,
+            TransferOut = transferOut,
+        };
 
         return [transferOut, transferIn];
     }
@@ -567,7 +579,7 @@ public static class Trading212Booking
     /// <summary>
     /// A portfolio's part of a payout.
     /// </summary>
-    private sealed record Share(long? PieId, decimal Amount);
+    private sealed record Share(long? PieId, string? Stock, decimal Amount);
 
     /// <summary>
     /// Fills close in time and the Pies created before them.

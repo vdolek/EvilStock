@@ -21,7 +21,7 @@ public class Trading212DownloadServiceTests
 {
     private const long PieId = 7;
 
-    private static readonly string[] ExpectedHoldings = ["Growth:AAA_US_EQ:2", "Mimo Pies:CZK:4000"];
+    private static readonly string[] ExpectedHoldings = ["Growth:AAA_US_EQ:2", "Hotovost:CZK:4000"];
 
     private static readonly int[] ExpectedNewRows = [3, 0];
 
@@ -80,6 +80,40 @@ public class Trading212DownloadServiceTests
             Assert.That(run.NewRows, Is.EqualTo(2));
             Assert.That(holdings.ConvertAll(static holding => string.Create(CultureInfo.InvariantCulture, $"{holding.Portfolio}:{holding.Symbol}:{holding.Quantity:0.##}")), Is.EqualTo(ExpectedHoldings));
             Assert.That(await context.Portfolios.Where(static portfolio => portfolio.Name == "Growth").Select(static portfolio => portfolio.ExternalId).SingleAsync(), Is.EqualTo("7"));
+        }
+    }
+
+    [Test]
+    public async Task AStockOutsidePiesGetsItsOwnPortfolioNamedByItsNameAndTicker()
+    {
+        var outside = new Trading212Instrument("BBB_US_EQ", "US0000000002", "USD");
+
+        this.client.Instruments.Add(new Trading212TradableInstrument(outside.Ticker, "STOCK", outside.Isin, outside.Currency, "Beta Corp", "BBB"));
+        this.client.Positions.Add(new Trading212Position(outside, 3, 0));
+        this.client.Histories["orders"].Add(new Trading212OrderItem(
+            new Trading212Order(2, "BUY", outside),
+            new Trading212Fill(12, new DateTimeOffset(2026, 3, 11, 10, 0, 0, TimeSpan.Zero), 3, "TRADE", new Trading212WalletImpact("CZK", 600))));
+        this.client.Summary = new Trading212Summary("CZK", new Trading212Cash(3400, 0, 0));
+
+        await this.Download();
+
+        await using var context = TestDatabase.CreateContext(this.connectionString);
+        var run = await context.ImportRuns.SingleAsync();
+
+        var holdings = await context.Entries
+            .Where(static entry => entry.Transaction!.Portfolio!.ExternalId == "stock:BBB_US_EQ")
+            .GroupBy(static entry => new { Portfolio = entry.Transaction!.Portfolio!.Name, entry.Asset!.Symbol })
+            .Select(static group => new { group.Key.Portfolio, group.Key.Symbol, Quantity = group.Sum(static entry => entry.Quantity) })
+            .OrderBy(static holding => holding.Symbol)
+            .ToListAsync();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(run.Outcome, Is.EqualTo(ImportOutcome.Succeeded), run.Warnings);
+            Assert.That(
+                holdings.ConvertAll(static holding => string.Create(CultureInfo.InvariantCulture, $"{holding.Portfolio}:{holding.Symbol}:{holding.Quantity:0.##}")),
+                Is.EqualTo(["Beta Corp (BBB):BBB_US_EQ:3", "Beta Corp (BBB):CZK:0"]),
+                "the stock's portfolio holds the stock and no cash");
         }
     }
 
@@ -239,13 +273,13 @@ public class Trading212DownloadServiceTests
     [Test]
     public async Task APieNamedAsTheCashPortfolioGetsItsId()
     {
-        this.client.Pies[0] = this.client.Pies[0] with { Settings = new Trading212PieSettings(PieId, "Mimo Pies") };
+        this.client.Pies[0] = this.client.Pies[0] with { Settings = new Trading212PieSettings(PieId, "Hotovost") };
 
         await this.Download();
 
         await using var context = TestDatabase.CreateContext(this.connectionString);
 
-        Assert.That(await context.Portfolios.Where(static portfolio => portfolio.ExternalId == "7").Select(static portfolio => portfolio.Name).SingleAsync(), Is.EqualTo("Mimo Pies (7)"));
+        Assert.That(await context.Portfolios.Where(static portfolio => portfolio.ExternalId == "7").Select(static portfolio => portfolio.Name).SingleAsync(), Is.EqualTo("Hotovost (7)"));
     }
 
     [TestCase(HttpStatusCode.ServiceUnavailable, ImportOutcome.Failed)]
@@ -323,7 +357,7 @@ public class Trading212DownloadServiceTests
             Assert.That(await after.ImportRuns.CountAsync(static run => run.Deleted != null), Is.EqualTo(1), "the first download is deleted");
             Assert.That(await after.Transactions.CountAsync(), Is.EqualTo(4), "the delete takes back the cash moves of a Pie with their trade");
             Assert.That(latest.NewRows, Is.EqualTo(2), "the next download reads past the deleted items");
-            Assert.That(await after.Portfolios.Select(static portfolio => portfolio.Name).Order().ToListAsync(), Is.EqualTo(["Growth", "Mimo Pies"]));
+            Assert.That(await after.Portfolios.Select(static portfolio => portfolio.Name).Order().ToListAsync(), Is.EqualTo(["Growth", "Hotovost"]));
         }
     }
 

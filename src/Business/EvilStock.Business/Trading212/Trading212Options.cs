@@ -15,7 +15,7 @@ public sealed class Trading212Options
 
     public string AccountName { get; init; } = "Invest";
 
-    public string CashPortfolioName { get; init; } = "Mimo Pies";
+    public string CashPortfolioName { get; init; } = "Hotovost";
 
     public TimeSpan Interval { get; init; } = TimeSpan.FromHours(1);
 }

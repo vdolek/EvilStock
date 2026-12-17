@@ -9,6 +9,8 @@ public static class Trading212Reconciliation
 
     private const decimal CashTolerance = 0.01m;
 
+    private const string OutsidePies = "Mimo Pies";
+
     /// <summary>
     /// One warning per difference, naming the portfolio, the instrument and both quantities.
     /// </summary>
@@ -37,7 +39,7 @@ public static class Trading212Reconciliation
 
         var outside = input.Positions.ToDictionary(static position => position.Instrument.Ticker, static position => position.Quantity - position.QuantityInPies, StringComparer.Ordinal);
 
-        warnings.AddRange(ComparePieces(input.CashPortfolioName, Stored(input.Balances, pieId: null), outside));
+        warnings.AddRange(ComparePieces(OutsidePies, Stored(input.Balances, pieId: null), outside));
 
         var cash = input.Summary.Cash;
         var reportedCash = cash.AvailableToTrade + cash.ReservedForOrders + cash.InPies;
