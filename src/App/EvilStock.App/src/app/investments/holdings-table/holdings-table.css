@@ -32,6 +32,11 @@ th.share {
   color: var(--color-icon);
 }
 
+/* Keeps the hidden heading inside the clipped card instead of widening the page. */
+th.go {
+  position: relative;
+}
+
 .hidden {
   position: absolute;
   width: 1px;
