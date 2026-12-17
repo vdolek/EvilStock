@@ -3,7 +3,7 @@ using EvilBrains.EvilStock.Api.Contract.Shares;
 namespace EvilBrains.EvilStock.Business.Shares;
 
 /// <summary>
-/// The employee shares the user enters by hand into an IBI account.
+/// The employee shares the user enters by hand into an employee shares account.
 /// </summary>
 public interface IShareEntryService
 {

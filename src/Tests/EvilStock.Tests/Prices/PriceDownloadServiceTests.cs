@@ -229,7 +229,7 @@ public class PriceDownloadServiceTests
         {
             var vesting = new Transaction
             {
-                Portfolio = new Portfolio { Name = "SMWB", Account = new Account { Platform = Platform.Ibi, Name = "IBI " + Guid.NewGuid() } },
+                Portfolio = new Portfolio { Name = "SMWB", Account = new Account { Platform = Platform.EmployeeShares, Name = "IBI " + Guid.NewGuid() } },
                 Day = FirstEntry,
                 Kind = TransactionKind.Vesting,
                 Entries = [new Entry { Asset = new Asset { Kind = AssetKind.Stock, Symbol = "SMWB", QuoteAssetId = Asset.UsdId, PriceSource = PriceSource.Yahoo }, Quantity = 1 }],

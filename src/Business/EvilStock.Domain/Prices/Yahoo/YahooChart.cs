@@ -74,7 +74,13 @@ public static class YahooChart
             closes[day] = value;
         }
 
-        return new PriceChart(code, [.. closes.Select(static close => new DayClose(close.Key, close.Value))], splits, Name(result.Meta));
+        return new PriceChart(
+            code,
+            [.. closes.Select(static close => new DayClose(close.Key, close.Value))],
+            splits,
+            Name(result.Meta),
+            AssetNames.ParseOrDefault(result.Meta.FullExchangeName),
+            result.Meta.InstrumentType);
     }
 
     private static string? Name(YahooChartMeta meta)

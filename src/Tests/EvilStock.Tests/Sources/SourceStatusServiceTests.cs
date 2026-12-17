@@ -32,7 +32,7 @@ public class SourceStatusServiceTests
         {
             var classic = new Account { Platform = Platform.Portu, Name = "Classic" };
             var pension = new Account { Platform = Platform.Portu, Name = "Pension" };
-            var shares = new Account { Platform = Platform.Ibi, Name = "Shares" };
+            var shares = new Account { Platform = Platform.EmployeeShares, Name = "Shares" };
             context.Accounts.AddRange(classic, pension, shares);
             context.ImportRuns.AddRange(
                 new ImportRun { Source = DataSource.Portu, Account = classic, Started = Now.AddDays(-10), Finished = Now.AddDays(-10), Outcome = ImportOutcome.Succeeded },

@@ -46,10 +46,12 @@ export class EmployeeShares {
   /** After every entry or delete the server saved. */
   readonly changed = output();
 
-  protected readonly ibi = Platform.Ibi;
+  protected readonly ibi = Platform.EmployeeShares;
   protected readonly accounts = listAccountsResource();
   protected readonly ibiAccounts = computed(() =>
-    (this.accounts.hasValue() ? this.accounts.value() : []).filter((account) => account.platform === Platform.Ibi),
+    (this.accounts.hasValue() ? this.accounts.value() : []).filter(
+      (account) => account.platform === Platform.EmployeeShares,
+    ),
   );
   private readonly chosen = signal<string | undefined>(undefined);
   /** The chosen account while it exists, else the first. */

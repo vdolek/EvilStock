@@ -1,6 +1,7 @@
 using System.Text.Json;
 using EvilBrains.EvilStock.Domain.Prices;
 using EvilBrains.EvilStock.Domain.Prices.Yahoo;
+using EvilBrains.EvilStock.Domain.Stocks;
 
 namespace EvilBrains.EvilStock.Business.Prices.Yahoo;
 
@@ -26,5 +27,14 @@ internal sealed class YahooClient(HttpClient http, TimeProvider clock) : IYahooC
         var response = await http.GetFromJsonAsync<YahooSearchResponse>(new Uri(path, UriKind.Relative), SourceJson.Options, token);
 
         return [.. (response ?? throw new JsonException("The answer is empty.")).Quotes.Select(static quote => quote.Symbol)];
+    }
+
+    public async Task<List<StockOffer>> SearchStocks(string query, CancellationToken token)
+    {
+        var path = $"v1/finance/search?q={Uri.EscapeDataString(query)}&quotesCount=20&newsCount=0";
+
+        var response = await http.GetFromJsonAsync<YahooSearchResponse>(new Uri(path, UriKind.Relative), SourceJson.Options, token);
+
+        return StockOffers.Read(response ?? throw new JsonException("The answer is empty."));
     }
 }

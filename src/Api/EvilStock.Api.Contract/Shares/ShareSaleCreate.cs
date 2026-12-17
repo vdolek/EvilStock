@@ -13,13 +13,13 @@ public sealed record ShareSaleCreate
     public required int Quantity { get; init; }
 
     /// <summary>
-    /// In US dollars.
+    /// In the stock's currency.
     /// </summary>
     [Range(typeof(decimal), "0", ShareLimits.MaxAmount, MinimumIsExclusive = true)]
     public required decimal PricePerShare { get; init; }
 
     /// <summary>
-    /// In US dollars, less than the proceeds.
+    /// In the stock's currency, less than the proceeds.
     /// </summary>
     [Range(typeof(decimal), "0", ShareLimits.MaxAmount)]
     public required decimal Fee { get; init; }

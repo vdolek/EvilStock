@@ -4,7 +4,7 @@ public enum ShareEntryFailure
 {
     AccountNotFound = 0,
 
-    NotIbiAccount = 1,
+    NotEmployeeSharesAccount = 1,
 
     EntryNotFound = 2,
 

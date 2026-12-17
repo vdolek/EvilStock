@@ -9,4 +9,5 @@ public sealed record YahooChartMeta(
     string? ExchangeTimezoneName = null,
     string? InstrumentType = null,
     string? LongName = null,
-    string? ShortName = null);
+    string? ShortName = null,
+    string? FullExchangeName = null);

@@ -35,6 +35,12 @@ public sealed record Asset
     [MaxLength(AssetNames.MaxLength)]
     public string? Name { get; init; }
 
+    /// <summary>
+    /// The exchange the price source quotes a stock of an employee shares account on.
+    /// </summary>
+    [MaxLength(AssetNames.MaxLength)]
+    public string? Exchange { get; init; }
+
     public Guid? QuoteAssetId { get; init; }
 
     public Asset? QuoteAsset { get; init; }

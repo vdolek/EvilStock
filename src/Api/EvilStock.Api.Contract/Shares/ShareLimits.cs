@@ -7,7 +7,7 @@ public static class ShareLimits
     public const string MaxAmount = "1000000";
 
     /// <summary>
-    /// Of a price and a fee in US dollars.
+    /// Of a price and a fee.
     /// </summary>
     public const int MaxDecimals = 6;
 }

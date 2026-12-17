@@ -14,12 +14,12 @@ public sealed record ShareEntryItem
     public required int Quantity { get; init; }
 
     /// <summary>
-    /// Of a sale, in US dollars.
+    /// Of a sale, in the stock's currency.
     /// </summary>
     public decimal? PricePerShare { get; init; }
 
     /// <summary>
-    /// Of a sale, in US dollars.
+    /// Of a sale, in the stock's currency.
     /// </summary>
     public decimal? Fee { get; init; }
 }

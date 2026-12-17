@@ -122,9 +122,9 @@ internal sealed class PriceDownloadService(
             .Where(run => run.Source == DataSource.Cnb && run.Started <= lastYahoo)
             .MaxAsync(static run => (DateTime?)run.Started, token);
 
-        // A transaction entered by hand into an IBI account has no run; its Created is the end of its commit.
+        // A transaction entered by hand into an employee shares account has no run; its Created is the end of its commit.
         return await dbContext.ImportRuns.AnyAsync(run => run.Source > DataSource.Yahoo && run.NewRows > 0 && run.Deleted == null && (lastDownload == null || run.Finished > lastDownload), token)
-            || await dbContext.Transactions.AnyAsync(transaction => transaction.Portfolio!.Account!.Platform == Platform.Ibi && (lastDownload == null || transaction.Created > lastDownload), token);
+            || await dbContext.Transactions.AnyAsync(transaction => transaction.Portfolio!.Account!.Platform == Platform.EmployeeShares && (lastDownload == null || transaction.Created > lastDownload), token);
     }
 
     private static bool IsSourceFailure(Exception exception)

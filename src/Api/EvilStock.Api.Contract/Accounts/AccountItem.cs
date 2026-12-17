@@ -11,6 +11,11 @@ public sealed record AccountItem
     public required string Name { get; init; }
 
     /// <summary>
+    /// Of an employee shares account.
+    /// </summary>
+    public AccountShareItem? Share { get; init; }
+
+    /// <summary>
     /// By name.
     /// </summary>
     public required IReadOnlyList<PortfolioItem> Portfolios { get; init; }

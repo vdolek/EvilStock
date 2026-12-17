@@ -40,16 +40,16 @@ public class ShareEntryServiceTests
     }
 
     [Test]
-    public async Task EntriesListNewestFirstWithTheSharesHeldAndASaleWithdrawsItsProceedsLessTheFee()
+    public async Task EntriesListNewestFirstWithTheSharesHeldAndASaleWithdrawsItsProceedsLessTheFeeInTheStocksCurrency()
     {
-        var accountId = await this.CreateAccount(Platform.Ibi);
+        var accountId = await this.CreateAccount(Platform.EmployeeShares, Asset.EurId);
 
         await this.Run(async service => await service.AddVesting(accountId, Vesting("2026-02-15", 10), CancellationToken.None));
         await this.Run(async service => await service.AddVesting(accountId, Vesting("2026-05-15", 3), CancellationToken.None));
         var sale = await this.Run(async service => await service.AddSale(accountId, Sale("2026-05-20", 5, 12.5m, 1.25m), CancellationToken.None));
 
         var listed = (ShareEntriesItem)(await this.Run(async service => await service.ListShareEntries(accountId, CancellationToken.None))).Value!;
-        var dollars = await this.Dollars();
+        var euros = await this.Cash(Asset.EurId);
 
         using (Assert.EnterMultipleScope())
         {
@@ -63,14 +63,15 @@ public class ShareEntryServiceTests
                     (new DateOnly(2026, 2, 15), ShareEntryKind.Vesting, 10, null, null),
                 ]));
             Assert.That(listed.Entries[0], Is.EqualTo(sale.Value));
-            Assert.That(dollars, Is.EqualTo([(TransactionKind.Sell, 62.5m), (TransactionKind.Fee, -1.25m), (TransactionKind.Withdrawal, -61.25m)]).AsCollection, "the portfolio keeps no cash after a sale");
+            Assert.That(euros, Is.EqualTo([(TransactionKind.Sell, 62.5m), (TransactionKind.Fee, -1.25m), (TransactionKind.Withdrawal, -61.25m)]).AsCollection, "the portfolio keeps no cash after a sale");
+            Assert.That(await this.PortfolioNames(), Is.EqualTo(["SHARE"]), "the portfolio carries the stock's symbol");
         }
     }
 
     [Test]
     public async Task AnEntryLeavingFewerThanNoSharesAtTheEndOfADayIsRefusedAndSavesNothing()
     {
-        var accountId = await this.CreateAccount(Platform.Ibi);
+        var accountId = await this.CreateAccount(Platform.EmployeeShares);
         var vesting = (ShareEntryItem)(await this.Run(async service => await service.AddVesting(accountId, Vesting("2026-05-15", 10), CancellationToken.None))).Value!;
 
         var tooMany = await this.Run(async service => await service.AddSale(accountId, Sale("2026-05-20", 11, 10, 0), CancellationToken.None));
@@ -98,30 +99,61 @@ public class ShareEntryServiceTests
     [Test]
     public async Task AnInvalidEntryIsRefused()
     {
-        var accountId = await this.CreateAccount(Platform.Ibi);
+        var accountId = await this.CreateAccount(Platform.EmployeeShares);
         var otherId = await this.CreateAccount(Platform.Trezor);
         var vesting = (ShareEntryItem)(await this.Run(async service => await service.AddVesting(accountId, Vesting("2026-05-15", 10), CancellationToken.None))).Value!;
 
         using (Assert.EnterMultipleScope())
         {
             Assert.That((await this.Run(static async service => await service.AddVesting(Guid.NewGuid(), Vesting("2026-05-15", 1), CancellationToken.None))).Value, Is.EqualTo(ShareEntryFailure.AccountNotFound));
-            Assert.That((await this.Run(async service => await service.AddVesting(otherId, Vesting("2026-05-15", 1), CancellationToken.None))).Value, Is.EqualTo(ShareEntryFailure.NotIbiAccount));
+            Assert.That((await this.Run(async service => await service.AddVesting(otherId, Vesting("2026-05-15", 1), CancellationToken.None))).Value, Is.EqualTo(ShareEntryFailure.NotEmployeeSharesAccount));
             Assert.That((await this.Run(async service => await service.AddVesting(accountId, Vesting("2026-06-02", 1), CancellationToken.None))).Value, Is.EqualTo(ShareEntryFailure.DayOutOfRange), "a day after today is refused");
             Assert.That((await this.Run(async service => await service.AddVesting(accountId, Vesting("1999-12-31", 1), CancellationToken.None))).Value, Is.EqualTo(ShareEntryFailure.DayOutOfRange));
             Assert.That((await this.Run(async service => await service.AddSale(accountId, Sale("2026-05-20", 2, 0.0000001m, 0), CancellationToken.None))).Value, Is.EqualTo(ShareEntryFailure.PriceTooPrecise));
             Assert.That((await this.Run(async service => await service.AddSale(accountId, Sale("2026-05-20", 2, 10, 0.0000001m), CancellationToken.None))).Value, Is.EqualTo(ShareEntryFailure.FeeTooPrecise));
             Assert.That((await this.Run(async service => await service.AddSale(accountId, Sale("2026-05-20", 2, 10, 20), CancellationToken.None))).Value, Is.EqualTo(ShareEntryFailure.FeeNotBelowProceeds));
             Assert.That((await this.Delete(accountId, Guid.NewGuid()))?.Value, Is.EqualTo(ShareEntryFailure.EntryNotFound));
-            Assert.That((await this.Delete(otherId, vesting.Id))?.Value, Is.EqualTo(ShareEntryFailure.NotIbiAccount), "an entry is deleted only through its own account");
+            Assert.That((await this.Delete(otherId, vesting.Id))?.Value, Is.EqualTo(ShareEntryFailure.NotEmployeeSharesAccount), "an entry is deleted only through its own account");
             Assert.That((await this.Run(async service => await service.AddVesting(accountId, Vesting("2026-05-16", ShareLimits.MaxQuantity), CancellationToken.None))).Value, Is.EqualTo(ShareEntryFailure.HoldingAboveLimit));
             Assert.That(await this.CountTransactions(), Is.EqualTo(1));
         }
     }
 
     [Test]
+    public async Task TheSharesHeldAreValuedAtTheLastCloseAndTheRateOfItsDay()
+    {
+        var accountId = await this.CreateAccount(Platform.EmployeeShares, Asset.EurId);
+        await this.Run(async service => await service.AddVesting(accountId, Vesting("2026-05-15", 10), CancellationToken.None));
+
+        await using (var context = TestDatabase.CreateContext(this.connectionString))
+        {
+            var shareId = await context.Accounts
+                .Where(account => account.Id == accountId)
+                .Select(static account => account.ShareAssetId!.Value)
+                .SingleAsync();
+
+            context.Prices.AddRange(
+                new Price { AssetId = shareId, Day = new DateOnly(2026, 5, 28), Close = 11 },
+                new Price { AssetId = shareId, Day = new DateOnly(2026, 5, 29), Close = 12 },
+                new Price { AssetId = Asset.EurId, Day = new DateOnly(2026, 5, 28), Close = 24.5m },
+                new Price { AssetId = Asset.EurId, Day = new DateOnly(2026, 6, 1), Close = 26 });
+            await context.SaveChangesAsync();
+        }
+
+        var listed = (ShareEntriesItem)(await this.Run(async service => await service.ListShareEntries(accountId, CancellationToken.None))).Value!;
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That((listed.Price, listed.PriceDay), Is.EqualTo(((decimal?)12m, (DateOnly?)new DateOnly(2026, 5, 29))));
+            Assert.That(listed.Rate, Is.EqualTo(24.5m), "the rate is the last one on or before the price's day");
+            Assert.That(listed.Value, Is.EqualTo(2940m));
+        }
+    }
+
+    [Test]
     public async Task AnAccountEnteredByHandHasDataAsOfToday()
     {
-        var accountId = await this.CreateAccount(Platform.Ibi);
+        var accountId = await this.CreateAccount(Platform.EmployeeShares);
         await this.Run(async service => await service.AddVesting(accountId, Vesting("2026-05-15", 10), CancellationToken.None));
 
         await using var context = TestDatabase.CreateContext(this.connectionString);
@@ -161,22 +193,34 @@ public class ShareEntryServiceTests
         return await context.Transactions.CountAsync();
     }
 
-    private async Task<List<(TransactionKind Kind, decimal Quantity)>> Dollars()
+    private async Task<List<(TransactionKind Kind, decimal Quantity)>> Cash(Guid currencyId)
     {
         await using var context = TestDatabase.CreateContext(this.connectionString);
 
         var entries = await context.Entries
-            .Where(static entry => entry.AssetId == Asset.UsdId)
+            .Where(entry => entry.AssetId == currencyId)
             .Select(static entry => new { entry.Transaction!.Kind, entry.Quantity })
             .ToListAsync();
 
         return [.. entries.Select(static entry => (entry.Kind, entry.Quantity)).OrderBy(static entry => entry.Kind == TransactionKind.Withdrawal).ThenByDescending(static entry => entry.Quantity)];
     }
 
-    private async Task<Guid> CreateAccount(Platform platform)
+    private async Task<List<string>> PortfolioNames()
     {
         await using var context = TestDatabase.CreateContext(this.connectionString);
-        var account = new Account { Platform = platform, Name = platform.ToString() };
+
+        return await context.Portfolios
+            .Select(static portfolio => portfolio.Name)
+            .ToListAsync();
+    }
+
+    private async Task<Guid> CreateAccount(Platform platform, Guid? quoteAssetId = null)
+    {
+        await using var context = TestDatabase.CreateContext(this.connectionString);
+        var share = platform == Platform.EmployeeShares
+            ? new Asset { Id = Guid.CreateVersion7(), Kind = AssetKind.Stock, Symbol = "SHARE", QuoteAssetId = quoteAssetId ?? Asset.UsdId, PriceSource = PriceSource.Yahoo, PriceSymbol = "SHARE" }
+            : null;
+        var account = new Account { Platform = platform, Name = platform.ToString(), ShareAsset = share };
 
         context.Accounts.Add(account);
         await context.SaveChangesAsync();

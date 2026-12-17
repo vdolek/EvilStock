@@ -15,17 +15,21 @@ public class Trading212CashRecordsMigrationTests
     {
         var connectionString = await TestDatabase.CreateDatabase("trading212_cash_records");
         var day = new DateOnly(2026, 3, 10);
-        var invest = new Account { Platform = Platform.Trading212, Name = "Invest" };
+        var investId = Guid.CreateVersion7();
+        var classicId = Guid.CreateVersion7();
         var started = DateTime.UtcNow.AddMinutes(-1);
-        var run = new ImportRun { Source = DataSource.Trading212, Account = invest, Started = started, Finished = started, Outcome = ImportOutcome.Succeeded, NewRows = 2 };
+        var run = new ImportRun { Source = DataSource.Trading212, AccountId = investId, Started = started, Finished = started, Outcome = ImportOutcome.Succeeded, NewRows = 2 };
         var record = new RawRecord { ImportRun = run, Line = 1, Content = "{}" };
-        var pie = new Portfolio { Account = invest, Name = "Growth" };
-        var outside = new Portfolio { Account = invest, Name = "Mimo Pies" };
-        var other = new Portfolio { Account = new Account { Platform = Platform.Portu, Name = "Classic" }, Name = "Main" };
+        var pie = new Portfolio { AccountId = investId, Name = "Growth" };
+        var outside = new Portfolio { AccountId = investId, Name = "Mimo Pies" };
+        var other = new Portfolio { AccountId = classicId, Name = "Main" };
 
         await using (var context = TestDatabase.CreateContext(connectionString))
         {
             await context.GetService<IMigrator>().MigrateAsync("20261214230814_Tags");
+
+            // The schema of that migration lacks columns the current model of an account has.
+            await context.Database.ExecuteSqlAsync($"""INSERT INTO "Accounts" ("Id", "Platform", "Name") VALUES ({investId}, {(int)Platform.Trading212}, 'Invest'), ({classicId}, {(int)Platform.Portu}, 'Classic')""");
 
             context.AddRange(record, pie, outside, other);
             await context.SaveChangesAsync();

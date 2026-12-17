@@ -6,6 +6,7 @@ using EvilBrains.EvilStock.Business.Prices;
 using EvilBrains.EvilStock.Data;
 using EvilBrains.EvilStock.Data.Entities;
 using EvilBrains.EvilStock.Domain.Investments;
+using EvilBrains.EvilStock.Domain.Prices;
 using EvilBrains.EvilStock.Domain.Shares;
 using Microsoft.EntityFrameworkCore;
 
@@ -17,11 +18,6 @@ internal sealed class ShareEntryService(
     PriceDownloadSignal priceDownloads,
     TimeProvider clock) : IShareEntryService
 {
-    /// <summary>
-    /// The symbol of the shares, of their asset at Yahoo and of the account's one portfolio.
-    /// </summary>
-    public const string Symbol = "SMWB";
-
     // A sale's fee and withdrawal carry the sale's id with these suffixes.
     private const string FeeSuffix = ":fee";
 
@@ -29,11 +25,13 @@ internal sealed class ShareEntryService(
 
     public async Task<ShareEntriesResult> ListShareEntries(Guid accountId, CancellationToken token)
     {
-        if (await this.AccountFailure(accountId, token) is { } failure)
-            return failure;
+        var found = await this.FindAccount(accountId, token);
+
+        if (found is not ShareAccount account)
+            return (ShareEntryFailure)found.Value;
 
         var transactions = await dbContext.Transactions
-            .Where(transaction => transaction.Portfolio!.AccountId == accountId && transaction.Portfolio.Name == Symbol)
+            .Where(transaction => transaction.Portfolio!.AccountId == accountId)
             .Select(static transaction => new StoredTransaction(
                 transaction.Id,
                 transaction.Day,
@@ -57,24 +55,34 @@ internal sealed class ShareEntryService(
             .Select(transaction => Item(transaction, fees))
             .ToList();
 
+        var held = (int)transactions.Sum(static transaction => transaction.Entries.Where(static entry => entry.Kind == AssetKind.Stock).Sum(static entry => entry.Quantity));
+        var price = await this.LastClose(account.AssetId, PragueCalendar.Today(clock), token);
+        var rate = price is null || account.QuoteAssetId == Asset.CzkId ? 1 : (await this.LastClose(account.QuoteAssetId, price.Day, token))?.Close;
+
         return new ShareEntriesItem
         {
-            Held = (int)transactions.Sum(static transaction => transaction.Entries.Where(static entry => entry.Kind == AssetKind.Stock).Sum(static entry => entry.Quantity)),
+            Held = held,
             Entries = entries,
+            Price = price?.Close,
+            PriceDay = price?.Day,
+            Rate = price is null ? null : rate,
+            Value = price is null || rate is null ? null : held * price.Close * rate,
         };
     }
 
     public async Task<ShareEntryResult> AddVesting(Guid accountId, ShareVestingCreate request, CancellationToken token)
     {
-        if (await this.AccountFailure(accountId, token) is { } failure)
-            return failure;
+        var found = await this.FindAccount(accountId, token);
+
+        if (found is not ShareAccount account)
+            return (ShareEntryFailure)found.Value;
 
         if (this.DayFailure(request.Day) is { } invalid)
             return invalid;
 
         return await this.Write(
-            accountId,
-            (portfolioId, assetId) =>
+            account,
+            portfolioId =>
             [
                 new Transaction
                 {
@@ -82,7 +90,7 @@ internal sealed class ShareEntryService(
                     PortfolioId = portfolioId,
                     Day = request.Day,
                     Kind = TransactionKind.Vesting,
-                    Entries = [new Entry { AssetId = assetId, Quantity = request.Quantity }],
+                    Entries = [new Entry { AssetId = account.AssetId, Quantity = request.Quantity }],
                 },
             ],
             static vesting => Item(vesting.Id, vesting.Day, ShareEntryKind.Vesting, quantity: (int)vesting.Entries.Single().Quantity, pricePerShare: null, fee: null),
@@ -92,8 +100,10 @@ internal sealed class ShareEntryService(
 
     public async Task<ShareEntryResult> AddSale(Guid accountId, ShareSaleCreate request, CancellationToken token)
     {
-        if (await this.AccountFailure(accountId, token) is { } failure)
-            return failure;
+        var found = await this.FindAccount(accountId, token);
+
+        if (found is not ShareAccount account)
+            return (ShareEntryFailure)found.Value;
 
         if (this.DayFailure(request.Day) is { } invalid)
             return invalid;
@@ -110,8 +120,8 @@ internal sealed class ShareEntryService(
             return ShareEntryFailure.FeeNotBelowProceeds;
 
         return await this.Write(
-            accountId,
-            (portfolioId, assetId) =>
+            account,
+            portfolioId =>
             {
                 var saleId = Guid.CreateVersion7();
                 var sale = new Transaction
@@ -120,7 +130,7 @@ internal sealed class ShareEntryService(
                     PortfolioId = portfolioId,
                     Day = request.Day,
                     Kind = TransactionKind.Sell,
-                    Entries = [new Entry { AssetId = assetId, Quantity = -request.Quantity }, new Entry { AssetId = Asset.UsdId, Quantity = proceeds }],
+                    Entries = [new Entry { AssetId = account.AssetId, Quantity = -request.Quantity }, new Entry { AssetId = account.QuoteAssetId, Quantity = proceeds }],
                 };
                 var withdrawal = new Transaction
                 {
@@ -128,7 +138,7 @@ internal sealed class ShareEntryService(
                     Day = request.Day,
                     Kind = TransactionKind.Withdrawal,
                     DedupeKey = saleId + WithdrawalSuffix,
-                    Entries = [new Entry { AssetId = Asset.UsdId, Quantity = -(proceeds - request.Fee) }],
+                    Entries = [new Entry { AssetId = account.QuoteAssetId, Quantity = -(proceeds - request.Fee) }],
                 };
 
                 if (request.Fee == 0)
@@ -140,7 +150,7 @@ internal sealed class ShareEntryService(
                     Day = request.Day,
                     Kind = TransactionKind.Fee,
                     DedupeKey = saleId + FeeSuffix,
-                    Entries = [new Entry { AssetId = Asset.UsdId, Quantity = -request.Fee }],
+                    Entries = [new Entry { AssetId = account.QuoteAssetId, Quantity = -request.Fee }],
                 };
 
                 return [sale, fee, withdrawal];
@@ -152,7 +162,9 @@ internal sealed class ShareEntryService(
 
     public async Task<ShareEntryRefusal?> DeleteShareEntry(Guid accountId, Guid entryId, CancellationToken token)
     {
-        if (await this.AccountFailure(accountId, token) is { } failure)
+        var found = await this.FindAccount(accountId, token);
+
+        if (found is ShareEntryFailure failure)
             return failure;
 
         await using var transaction = await dbContext.Database.BeginTransactionAsync(token);
@@ -161,7 +173,6 @@ internal sealed class ShareEntryService(
         var entry = await dbContext.Transactions
             .Where(stored => stored.Id == entryId
                 && stored.Portfolio!.AccountId == accountId
-                && stored.Portfolio.Name == Symbol
                 && (stored.Kind == TransactionKind.Vesting || stored.Kind == TransactionKind.Sell))
             .Select(static stored => new DeletedEntry(stored.Id, stored.PortfolioId, stored.Day))
             .SingleOrDefaultAsync(token);
@@ -189,12 +200,12 @@ internal sealed class ShareEntryService(
     }
 
     /// <summary>
-    /// Adds the transactions of one entry to the account's portfolio, creating it and the asset with the first entry;
+    /// Adds the transactions of one entry to the account's portfolio, creating it with the first entry;
     /// the first transaction is the entry.
     /// </summary>
     private async Task<ShareEntryResult> Write(
-        Guid accountId,
-        Func<Guid, Guid, IReadOnlyList<Transaction>> plan,
+        ShareAccount account,
+        Func<Guid, IReadOnlyList<Transaction>> plan,
         Func<Transaction, ShareEntryItem> answer,
         Func<ShareShortfall, string> reason,
         CancellationToken token)
@@ -202,9 +213,8 @@ internal sealed class ShareEntryService(
         await using var transaction = await dbContext.Database.BeginTransactionAsync(token);
         await locks.AcquireForTransaction(LockName.ShareEntry, token);
 
-        var portfolioId = await this.ResolvePortfolio(accountId, token);
-        var assetId = await this.ResolveAsset(token);
-        var planned = plan(portfolioId, assetId);
+        var portfolioId = await this.ResolvePortfolio(account, token);
+        var planned = plan(portfolioId);
 
         dbContext.Transactions.AddRange(planned);
         await dbContext.SaveChangesAsync(token);
@@ -239,17 +249,36 @@ internal sealed class ShareEntryService(
         priceDownloads.Notify();
     }
 
-    private async Task<ShareEntryFailure?> AccountFailure(Guid accountId, CancellationToken token)
+    /// <summary>
+    /// The employee shares account with its stock, or why there is none.
+    /// </summary>
+    private async Task<ShareAccountLookup> FindAccount(Guid accountId, CancellationToken token)
     {
-        var platform = await dbContext.Accounts
+        var account = await dbContext.Accounts
             .Where(account => account.Id == accountId)
-            .Select(static account => (Platform?)account.Platform)
+            .Select(static account => new
+            {
+                account.Platform,
+                Share = account.ShareAsset == null ? null : new ShareAccount(account.Id, account.ShareAsset.Id, account.ShareAsset.PriceSymbol!, account.ShareAsset.QuoteAssetId!.Value),
+            })
             .SingleOrDefaultAsync(token);
 
-        if (platform is null)
+        if (account is null)
             return ShareEntryFailure.AccountNotFound;
 
-        return platform == Platform.Ibi ? null : ShareEntryFailure.NotIbiAccount;
+        return account is { Platform: Platform.EmployeeShares, Share: { } share } ? share : ShareEntryFailure.NotEmployeeSharesAccount;
+    }
+
+    /// <summary>
+    /// The last stored close of an asset on or before a day.
+    /// </summary>
+    private async Task<DayClose?> LastClose(Guid assetId, DateOnly day, CancellationToken token)
+    {
+        return await dbContext.Prices
+            .Where(price => price.AssetId == assetId && price.Day <= day)
+            .OrderByDescending(static price => price.Day)
+            .Select(static price => new DayClose(price.Day, price.Close))
+            .FirstOrDefaultAsync(token);
     }
 
     private ShareEntryFailure? DayFailure(DateOnly day)
@@ -265,49 +294,24 @@ internal sealed class ShareEntryService(
             .ToListAsync(token);
     }
 
-    private async Task<Guid> ResolvePortfolio(Guid accountId, CancellationToken token)
+    /// <summary>
+    /// The account's one portfolio carries the stock's symbol.
+    /// </summary>
+    private async Task<Guid> ResolvePortfolio(ShareAccount account, CancellationToken token)
     {
         var portfolioId = await dbContext.Portfolios
-            .Where(portfolio => portfolio.AccountId == accountId && portfolio.Name == Symbol)
+            .Where(portfolio => portfolio.AccountId == account.AccountId)
             .Select(static portfolio => (Guid?)portfolio.Id)
             .SingleOrDefaultAsync(token);
 
         if (portfolioId is { } existing)
             return existing;
 
-        var portfolio = new Portfolio { Id = Guid.CreateVersion7(), AccountId = accountId, Name = Symbol };
+        var portfolio = new Portfolio { Id = Guid.CreateVersion7(), AccountId = account.AccountId, Name = account.Symbol };
 
         dbContext.Portfolios.Add(portfolio);
 
         return portfolio.Id;
-    }
-
-    /// <summary>
-    /// The shares are quoted in US dollars at Yahoo.
-    /// </summary>
-    private async Task<Guid> ResolveAsset(CancellationToken token)
-    {
-        var assetId = await dbContext.Assets
-            .Where(static asset => asset.Kind == AssetKind.Stock && asset.Symbol == Symbol)
-            .Select(static asset => (Guid?)asset.Id)
-            .SingleOrDefaultAsync(token);
-
-        if (assetId is { } existing)
-            return existing;
-
-        var asset = new Asset
-        {
-            Id = Guid.CreateVersion7(),
-            Kind = AssetKind.Stock,
-            Symbol = Symbol,
-            QuoteAssetId = Asset.UsdId,
-            PriceSource = PriceSource.Yahoo,
-            PriceSymbol = Symbol,
-        };
-
-        dbContext.Assets.Add(asset);
-
-        return asset.Id;
     }
 
     /// <summary>
@@ -344,6 +348,13 @@ internal sealed class ShareEntryService(
     {
         return new ShareEntryItem { Id = entryId, Day = day, Kind = kind, Quantity = quantity, PricePerShare = pricePerShare, Fee = fee };
     }
+
+    /// <summary>
+    /// An employee shares account, its stock's asset, Yahoo symbol and quote currency.
+    /// </summary>
+    private sealed record ShareAccount(Guid AccountId, Guid AssetId, string Symbol, Guid QuoteAssetId);
+
+    private readonly union ShareAccountLookup(ShareAccount, ShareEntryFailure);
 
     private sealed record StoredTransaction(Guid Id, DateOnly Day, TransactionKind Kind, string? DedupeKey, DateTime Created, List<StoredEntry> Entries);
 

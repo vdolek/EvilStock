@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261217105806_AssetNames";
+    public override string LastMigrationId => "20261217182059_EmployeeShareStocks";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -46,7 +46,12 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Property<int>("Platform")
                     .HasColumnType("integer");
 
+                b.Property<Guid?>("ShareAssetId")
+                    .HasColumnType("uuid");
+
                 b.HasKey("Id");
+
+                b.HasIndex("ShareAssetId");
 
                 b.HasIndex("Platform", "Name")
                     .IsUnique();
@@ -64,6 +69,10 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .ValueGeneratedOnAdd()
                     .HasColumnType("timestamp with time zone")
                     .HasDefaultValueSql("now()");
+
+                b.Property<string>("Exchange")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
 
                 b.Property<string>("Isin")
                     .HasMaxLength(12)
@@ -565,6 +574,15 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .IsUnique();
 
                 b.ToTable("WalletAddresses");
+            });
+
+        modelBuilder.Entity("EvilBrains.EvilStock.Data.Entities.Account", b =>
+            {
+                b.HasOne("EvilBrains.EvilStock.Data.Entities.Asset", "ShareAsset")
+                    .WithMany()
+                    .HasForeignKey("ShareAssetId");
+
+                b.Navigation("ShareAsset");
             });
 
         modelBuilder.Entity("EvilBrains.EvilStock.Data.Entities.Asset", b =>
