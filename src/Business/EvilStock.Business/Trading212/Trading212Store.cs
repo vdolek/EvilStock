@@ -84,8 +84,8 @@ internal sealed class Trading212Store(
         if (read.Pies is not null && account is not null)
             await this.RenamePies(read.Pies, await this.ListPortfolios(account.Id, token), token);
 
-        // Fills left for the next run are already in the account's state.
-        if (account is not null && !read.Unsettled)
+        // Fills left for the next run are already in the account's state; a split not yet found changes the pieces.
+        if (account is not null && !read.Unsettled && !await this.AwaitsSplits(account.Id, token))
         {
             warnings.AddRange(Trading212Reconciliation.Compare(new Trading212ReconciliationInput(
                 await this.ListBalances(account.Id, tickersByAsset, token),
@@ -105,6 +105,22 @@ internal sealed class Trading212Store(
         await runs.Finish(run, account?.Id, newRows, warnings, token);
 
         return new Trading212Saved(run.Id, newRows, warnings.Count);
+    }
+
+    /// <summary>
+    /// Whether the account holds an asset created after the last price download from Yahoo, which finds its splits.
+    /// </summary>
+    private async Task<bool> AwaitsSplits(Guid accountId, CancellationToken token)
+    {
+        var checkedUntil = await dbContext.ImportRuns
+            .Where(static run => run.Source == DataSource.Yahoo && run.Outcome != ImportOutcome.Failed)
+            .MaxAsync(static run => (DateTime?)run.Started, token);
+
+        return await dbContext.Entries.AnyAsync(
+            entry => entry.Transaction!.Portfolio!.AccountId == accountId
+                && entry.Asset!.PriceSource == PriceSource.Yahoo
+                && (checkedUntil == null || entry.Asset.Created > checkedUntil),
+            token);
     }
 
     /// <summary>

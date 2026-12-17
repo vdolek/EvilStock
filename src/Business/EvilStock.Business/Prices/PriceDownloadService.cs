@@ -6,6 +6,7 @@ using EvilBrains.EvilStock.Business.Lock;
 using EvilBrains.EvilStock.Business.Prices.Cnb;
 using EvilBrains.EvilStock.Business.Prices.Yahoo;
 using EvilBrains.EvilStock.Business.Tracing;
+using EvilBrains.EvilStock.Business.Trading212;
 using EvilBrains.EvilStock.Data;
 using EvilBrains.EvilStock.Data.Entities;
 using EvilBrains.EvilStock.Domain.Investments;
@@ -23,6 +24,7 @@ internal sealed class PriceDownloadService(
     IDistributedLock locks,
     ICnbClient cnb,
     IYahooClient yahoo,
+    Trading212DownloadSignal trading212Downloads,
     IOptions<DownloadOptions> options,
     TimeProvider clock,
     ILogger<PriceDownloadService> logger) : IPriceDownloadService
@@ -268,9 +270,18 @@ internal sealed class PriceDownloadService(
     {
         var newRows = 0;
         var succeeded = 0;
+        var yahooTargets = targets.Where(static target => target.Source == PriceSource.Yahoo).ToList();
+        var yahooIds = yahooTargets.ConvertAll(static target => target.AssetId);
+        var priced = (await dbContext.Prices
+            .Where(price => yahooIds.Contains(price.AssetId))
+            .Select(static price => price.AssetId)
+            .Distinct()
+            .ToListAsync(token))
+            .ToHashSet();
+        var splitsChanged = false;
 
         // One request at a time.
-        foreach (var target in targets.Where(static target => target.Source == PriceSource.Yahoo))
+        foreach (var target in yahooTargets)
         {
             PriceChart? chart;
 
@@ -302,10 +313,16 @@ internal sealed class PriceDownloadService(
                 warnings.Add(string.Create(CultureInfo.InvariantCulture, $"{target.PriceSymbol ?? target.Symbol}: dělení akcií {split.Day:yyyy-MM-dd} v poměru {split.Ratio:0.######}"));
 
             newRows += await this.SavePrices(target.AssetId, [.. chart.Closes.Where(close => close.Day >= target.From && close.Day <= today)], token);
-            await this.SaveSplits(target.AssetId, chart.Splits, token);
+            var newSplit = await this.SaveSplits(target.AssetId, chart.Splits, token);
+
+            splitsChanged |= newSplit || !priced.Contains(target.AssetId);
             await this.SaveName(target.AssetId, chart.Name, token);
             succeeded++;
         }
+
+        // Trading 212 books a new split, and compares its pieces once its assets were checked for splits.
+        if (splitsChanged)
+            trading212Downloads.Request();
 
         return new SourceDownload(newRows, succeeded);
     }
@@ -360,16 +377,19 @@ internal sealed class PriceDownloadService(
     }
 
     /// <summary>
-    /// Overwrites the asset's splits of the given days.
+    /// Overwrites the asset's splits of the given days; answers whether a day had none.
     /// </summary>
-    private async Task SaveSplits(Guid assetId, IReadOnlyList<StockSplit> splits, CancellationToken token)
+    private async Task<bool> SaveSplits(Guid assetId, IReadOnlyList<StockSplit> splits, CancellationToken token)
     {
         if (splits.Count == 0)
-            return;
+            return false;
 
         var days = splits
             .Select(static split => split.Day)
+            .Distinct()
             .ToList();
+
+        var storedDays = await dbContext.Splits.CountAsync(split => split.AssetId == assetId && days.Contains(split.Day), token);
 
         await using var transaction = await dbContext.Database.BeginTransactionAsync(token);
 
@@ -385,6 +405,8 @@ internal sealed class PriceDownloadService(
         await transaction.CommitAsync(token);
 
         dbContext.ChangeTracker.Clear();
+
+        return storedDays < days.Count;
     }
 
     /// <summary>

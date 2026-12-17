@@ -3,6 +3,7 @@ using EvilBrains.EvilStock.Business.ImportRuns;
 using EvilBrains.EvilStock.Business.Lock;
 using EvilBrains.EvilStock.Business.Prices;
 using EvilBrains.EvilStock.Business.Trading212;
+using EvilBrains.EvilStock.Data.Entities;
 using EvilBrains.EvilStock.Domain.Investments;
 using EvilBrains.EvilStock.Domain.SourceKeys;
 using EvilBrains.EvilStock.Domain.Trading212;
@@ -23,6 +24,8 @@ public class Trading212DownloadServiceTests
     private static readonly string[] ExpectedHoldings = ["Growth:AAA_US_EQ:2", "Mimo Pies:CZK:4000"];
 
     private static readonly int[] ExpectedNewRows = [3, 0];
+
+    private static readonly string?[] ExpectedComparisonWarnings = [null, "Growth, AAA_US_EQ: v evidenci 2, v Trading 212 4"];
 
     private static readonly Trading212Instrument Stock = new("AAA_US_EQ", "US0000000001", "USD");
 
@@ -202,6 +205,33 @@ public class Trading212DownloadServiceTests
             Assert.That(run.Outcome, Is.EqualTo(ImportOutcome.Succeeded), run.Warnings);
             Assert.That(run.NewRows, Is.EqualTo(2), "the fill of the last 15 minutes waits for the next run");
         }
+    }
+
+    [Test]
+    public async Task TheComparisonWaitsForThePricesOfTheStocks()
+    {
+        this.client.Pies[0] = new Trading212PieDetail([new Trading212PieInstrument(Stock.Ticker, 4)], new Trading212PieSettings(PieId, "Growth"));
+
+        await this.Download();
+
+        await using (var context = TestDatabase.CreateContext(this.connectionString))
+        {
+            var pricesDownloaded = DateTime.UtcNow.AddMinutes(1);
+
+            context.ImportRuns.Add(new ImportRun { Source = DataSource.Yahoo, Started = pricesDownloaded, Finished = pricesDownloaded, Outcome = ImportOutcome.Succeeded });
+            await context.SaveChangesAsync();
+        }
+
+        await this.Download();
+
+        await using var check = TestDatabase.CreateContext(this.connectionString);
+        var warnings = await check.ImportRuns
+            .Where(static run => run.Source == DataSource.Trading212)
+            .OrderBy(static run => run.Sequence)
+            .Select(static run => run.Warnings)
+            .ToListAsync();
+
+        Assert.That(warnings, Is.EqualTo(ExpectedComparisonWarnings), "the pieces are compared once a price download checked the stock for splits");
     }
 
     [Test]

@@ -51,7 +51,9 @@ v portfoliu Mimo Pies a stažení na něj upozorní. Přiřazení se později sa
 
 Poplatek za převod měny u obchodu je poplatek nákupu nebo prodeje. Převod mezi účty Trading 212
 je vklad nebo výběr. Událost, kterou aplikace nezná, se neuloží
-a každé stažení na ni upozorní. Zůstatek se se zdrojem porovnává za každé portfolio.
+a každé stažení na ni upozorní. Zůstatek se se zdrojem porovnává za každé portfolio, až když
+stahování cen u všech akcií účtu zjistilo dělení akcií. Nové dělení akcií nebo první ceny akcie
+spustí stažení Trading 212.
 
 ### Revolut
 
