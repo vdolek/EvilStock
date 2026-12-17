@@ -35,6 +35,8 @@ public static class AssetHistory
 
         private readonly List<int> assets = [.. Enumerable.Range(0, ledger.AssetCount).Where(asset => string.Equals(AssetKey.Of(ledger.Asset(asset)), key, StringComparison.Ordinal))];
 
+        private readonly HashSet<Guid> assetIds = [.. Enumerable.Range(0, ledger.AssetCount).Where(asset => string.Equals(AssetKey.Of(ledger.Asset(asset)), key, StringComparison.Ordinal)).Select(ledger.AssetId)];
+
         private Totals start;
 
         public List<AssetDay> Rows { get; } = [];
@@ -53,16 +55,17 @@ public static class AssetHistory
 
             this.Rows.Add(new AssetDay(day, now.Price, now.Quantity, now.Quantity > 0 ? now.Cost / now.Quantity : null, now.Value, profit));
 
-            foreach (var transaction in booked.Where(transaction => transaction.Transaction.Kind is TransactionKind.Buy or TransactionKind.Sell && portfolioIds.Contains(transaction.Transaction.PortfolioId)))
+            // The trades are the buys and sales of the transaction list, so that a paired payment for coins is one too.
+            foreach (var row in TransactionJournal.DayRows(ledger, booked, portfolioIds))
             {
-                var pieces = transaction.Entries.FindAll(entry => this.assets.Contains(entry.Asset));
-                var quantity = Math.Abs(pieces.Sum(static entry => entry.Quantity));
-                var cash = transaction.Entries
-                    .Where(entry => ledger.Asset(entry.Asset).Kind == AssetKind.Currency)
-                    .Sum(static entry => entry.Market);
+                if (row is { Kind: JournalKind.Buy or JournalKind.Sell, AssetId: { } assetId, Quantity: { } quantity and not 0 }
+                    && this.assetIds.Contains(assetId)
+                    && portfolioIds.Contains(row.PortfolioId))
+                {
+                    var amount = Math.Abs(row.Amount);
 
-                if (quantity > 0)
-                    this.Trades.Add(new AssetTrade(day, transaction.Transaction.PortfolioId, transaction.Transaction.Kind, quantity, cash / quantity, cash, pieces.Sum(static entry => entry.Realized)));
+                    this.Trades.Add(new AssetTrade(day, row.PortfolioId, row.Kind, Math.Abs(quantity), amount / Math.Abs(quantity), amount, row.Realized));
+                }
             }
         }
 

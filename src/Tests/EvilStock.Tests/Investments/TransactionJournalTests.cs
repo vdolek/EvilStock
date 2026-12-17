@@ -73,6 +73,37 @@ public class TransactionJournalTests
     }
 
     [Test]
+    public void TheCashOfAPayoutMovedOutOfAPieIsLeftOutButACashMoveOfAnotherDayIsNot()
+    {
+        var nextDay = new DateOnly(2026, 1, 6);
+        var payoutMove = Paired(Transaction(Pie, TransactionKind.TransferOut, (Czk, -12)), Transaction(Account, TransactionKind.TransferIn, (Czk, 12)));
+        var laterMove = Paired(Transaction(Pie, TransactionKind.TransferOut, (Czk, -12)), Transaction(Account, TransactionKind.TransferIn, (Czk, 12)));
+
+        HistoryTransaction[] transactions =
+        [
+            Transaction(Pie, TransactionKind.Dividend, (Czk, 12)),
+            .. payoutMove,
+            .. laterMove.Select(transaction => transaction with { Day = nextDay }),
+        ];
+
+        var rows = Calculate(transactions, [Account, Pie]);
+
+        Assert.That(
+            rows.Select(static row => (row.Kind, row.Day)),
+            Is.EqualTo([(JournalKind.Transfer, nextDay), (JournalKind.Dividend, new DateOnly(2026, 1, 5))]),
+            "a platform's move matches a payout of the same day only");
+    }
+
+    [Test]
+    public void AnExchangeThatReceivesNoPieceNamesWhatItGave()
+    {
+        var rows = Calculate([Transaction(Wallet, TransactionKind.Deposit, (Coin, 1)), Transaction(Wallet, TransactionKind.Exchange, (Coin, -1), (Czk, 1000))], [Wallet]);
+        var exchange = rows.Single(static row => row.Kind == JournalKind.Exchange);
+
+        Assert.That((exchange.AssetId, exchange.GivenAssetId, exchange.GivenQuantity, exchange.Amount), Is.EqualTo(((Guid?)Czk, (Guid?)Coin, (decimal?)1m, 1000m)));
+    }
+
+    [Test]
     public void TheRowsOfADayJoinAndTheSummaryTotalsThem()
     {
         HistoryTransaction[] transactions =
@@ -96,9 +127,9 @@ public class TransactionJournalTests
 
     private static IReadOnlyList<JournalRow> Calculate(HistoryTransaction[] transactions, Guid[] portfolioIds)
     {
-        var day = new DateOnly(2026, 1, 5);
+        var lastDay = transactions.Max(static transaction => transaction.Day);
 
-        return TransactionJournal.Calculate(Assets, Prices, transactions, portfolioIds.ToHashSet(), from: null, day);
+        return TransactionJournal.Calculate(Assets, Prices, transactions, portfolioIds.ToHashSet(), from: null, lastDay);
     }
 
     private static HistoryPrice Price(Guid assetId, decimal close)
