@@ -241,7 +241,12 @@
               <app-empty-state icon="coins" text="Výběru a filtru neodpovídá žádné aktivum." />
             } @else {
               <app-busy-overlay [busy]="holdings.isLoading()" [flush]="true">
-                <app-assets-table [assets]="shownAssets()" [total]="lastDay()?.value ?? 0" [(sort)]="assetSort" />
+                <app-assets-table
+                  [assets]="shownAssets()"
+                  [total]="lastDay()?.value ?? 0"
+                  [linkParams]="selection.linkParams()"
+                  [(sort)]="assetSort"
+                />
               </app-busy-overlay>
             }
           </app-card>

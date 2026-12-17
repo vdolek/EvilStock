@@ -16,11 +16,18 @@
   <tbody>
     @for (asset of rows(); track asset.key) {
       @let opened = open().has(asset.key);
-      <tr class="asset" [class.opened]="opened">
+      @let link = linked(asset);
+      <tr class="asset" [class.opened]="opened" [class.linked]="link">
         <th scope="row" class="name">
           <span class="mark numeric" aria-hidden="true">{{ asset.symbol.slice(0, 4) }}</span>
           <span class="names">
-            <span class="symbol">{{ asset.symbol }}</span>
+            @if (link) {
+              <a class="symbol row-link" [routerLink]="['/assets', asset.key]" [queryParams]="linkParams()">{{
+                asset.symbol
+              }}</a>
+            } @else {
+              <span class="symbol">{{ asset.symbol }}</span>
+            }
             <span class="where">{{ asset.name }} · {{ where(asset) }}</span>
           </span>
         </th>
@@ -67,6 +74,9 @@
             >
               <app-icon [name]="opened ? 'chevron-up' : 'chevron-down'" />
             </button>
+          }
+          @if (link) {
+            <app-icon class="go" name="chevron-right" />
           }
         </td>
       </tr>

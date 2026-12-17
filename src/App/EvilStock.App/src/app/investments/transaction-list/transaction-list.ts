@@ -1,5 +1,6 @@
 import { Component, DestroyRef, ElementRef, afterNextRender, computed, inject, input, signal } from '@angular/core';
-import { JournalKind } from '../../api/generated/model';
+import { RouterLink } from '@angular/router';
+import { AssetKind, JournalKind } from '../../api/generated/model';
 import type { TransactionItem, TransactionMonthItem } from '../../api/generated/model';
 import {
   formatCount,
@@ -14,6 +15,7 @@ import {
 import { Icon } from '../../ui/icon/icon';
 import { Private } from '../../ui/private/private';
 import { Trend } from '../../ui/trend/trend';
+import { InvestmentLinks } from '../investment-links';
 import { groupLooks, isCash, kindLooks } from '../journal';
 
 interface Month {
@@ -55,7 +57,7 @@ const income = new Set<JournalKind>([
  */
 @Component({
   selector: 'app-transaction-list',
-  imports: [Icon, Private, Trend],
+  imports: [Icon, Private, RouterLink, Trend],
   templateUrl: './transaction-list.html',
   styleUrls: ['./transaction-list.css', './transaction-list-mobile.css'],
 })
@@ -66,6 +68,9 @@ export class TransactionList {
   readonly label = input('Transakce');
   readonly showAsset = input(true);
   readonly showPortfolio = input(true);
+
+  protected readonly links = inject(InvestmentLinks);
+  protected readonly currency = AssetKind.Currency;
 
   protected readonly kindLooks = kindLooks;
   protected readonly isCash = isCash;
