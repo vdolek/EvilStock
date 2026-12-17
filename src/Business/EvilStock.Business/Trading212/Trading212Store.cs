@@ -1,5 +1,6 @@
 using System.Text.Json;
 using EvilBrains.EvilStock.Business.ImportRuns;
+using EvilBrains.EvilStock.Business.Prices;
 using EvilBrains.EvilStock.Data;
 using EvilBrains.EvilStock.Data.Entities;
 using EvilBrains.EvilStock.Domain.Investments;
@@ -17,6 +18,7 @@ internal sealed class Trading212Store(
     ApplicationDbContext dbContext,
     ITrading212Client client,
     IOptions<Trading212Options> options,
+    IOptions<DownloadOptions> downloads,
     ImportRunRecorder runs)
 {
     // London quotes in pence; the asset is priced in pounds.
@@ -84,8 +86,8 @@ internal sealed class Trading212Store(
         if (read.Pies is not null && account is not null)
             await this.RenamePies(read.Pies, await this.ListPortfolios(account.Id, token), token);
 
-        // Fills left for the next run are already in the account's state.
-        if (account is not null && !read.Unsettled)
+        // Fills left for the next run are already in the account's state; a split not yet found changes the pieces.
+        if (account is not null && !read.Unsettled && !await this.AwaitsSplits(account.Id, token))
         {
             warnings.AddRange(Trading212Reconciliation.Compare(new Trading212ReconciliationInput(
                 await this.ListBalances(account.Id, tickersByAsset, token),
@@ -105,6 +107,32 @@ internal sealed class Trading212Store(
         await runs.Finish(run, account?.Id, newRows, warnings, token);
 
         return new Trading212Saved(run.Id, newRows, warnings.Count);
+    }
+
+    /// <summary>
+    /// Whether the account holds an asset without prices from Yahoo that no price download has reached yet; the price
+    /// download stores its splits with its prices.
+    /// </summary>
+    private async Task<bool> AwaitsSplits(Guid accountId, CancellationToken token)
+    {
+        if (!downloads.Value.Enabled)
+            return false;
+
+        // A price download starts with its run of ČNB and lists its assets after it; its run of Yahoo is saved last.
+        var lastYahoo = await dbContext.ImportRuns
+            .Where(static run => run.Source == DataSource.Yahoo)
+            .MaxAsync(static run => (DateTime?)run.Started, token);
+
+        var reachedUntil = await dbContext.ImportRuns
+            .Where(run => run.Source == DataSource.Cnb && run.Started <= lastYahoo)
+            .MaxAsync(static run => (DateTime?)run.Started, token);
+
+        return await dbContext.Entries.AnyAsync(
+            entry => entry.Transaction!.Portfolio!.AccountId == accountId
+                && entry.Asset!.PriceSource == PriceSource.Yahoo
+                && !dbContext.Prices.Any(price => price.AssetId == entry.AssetId)
+                && (reachedUntil == null || entry.Asset.Created > reachedUntil),
+            token);
     }
 
     /// <summary>

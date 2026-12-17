@@ -3,6 +3,7 @@ using EvilBrains.EvilStock.Api.Contract.ImportRuns;
 using EvilBrains.EvilStock.Api.Contract.Prices;
 using EvilBrains.EvilStock.Business.Lock;
 using EvilBrains.EvilStock.Business.Prices;
+using EvilBrains.EvilStock.Business.Trading212;
 using EvilBrains.EvilStock.Data;
 using EvilBrains.EvilStock.Data.Entities;
 using EvilBrains.EvilStock.Domain.Investments;
@@ -34,6 +35,8 @@ public class PriceDownloadServiceTests
     private FakeYahooClient yahoo = null!;
 
     private FixedClock clock = null!;
+
+    private Trading212DownloadSignal trading212Downloads = null!;
 
     [OneTimeSetUp]
     public async Task CreateDatabase()
@@ -77,6 +80,7 @@ public class PriceDownloadServiceTests
         this.clock = new FixedClock(new DateTimeOffset(2026, 3, 11, 12, 0, 0, TimeSpan.Zero));
         this.yahoo = new FakeYahooClient();
         this.yahoo.Charts[FundSymbol] = Chart("EUR", 50);
+        this.trading212Downloads = new Trading212DownloadSignal();
     }
 
     [Test]
@@ -327,6 +331,27 @@ public class PriceDownloadServiceTests
         {
             Assert.That(item.Sources.Single(static source => source.Source == DataSource.Yahoo).Warnings, Is.EqualTo([$"{FundSymbol}: dělení akcií 2026-03-11 v poměru 2"]));
             Assert.That(new { split.AssetId, split.Day, split.Ratio }, Is.EqualTo(new { AssetId = this.fundId, Day = Today, Ratio = 2m }));
+            Assert.That(this.trading212Downloads.Running, Is.True, "a new split asks for a Trading 212 download");
+        }
+    }
+
+    [Test]
+    public async Task OnlyANewSplitOrTheFirstPricesAskForATrading212Download()
+    {
+        this.yahoo.Charts[FundSymbol] = Chart("EUR", 25) with { Splits = [new StockSplit(Today, 2)] };
+
+        await this.Download();
+
+        var firstPrices = this.trading212Downloads.Running;
+
+        this.trading212Downloads = new Trading212DownloadSignal();
+
+        await this.Download(PriceDownloadTrigger.Manual);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(firstPrices, Is.True, "the first prices of an asset ask for a Trading 212 download");
+            Assert.That(this.trading212Downloads.Running, Is.False, "only a new split or the first prices ask for a Trading 212 download");
         }
     }
 
@@ -518,6 +543,6 @@ public class PriceDownloadServiceTests
 
     private PriceDownloadService Service(ApplicationDbContext context)
     {
-        return new PriceDownloadService(context, new PostgresDistributedLock(context), this.cnb, this.yahoo, Options.Create(new DownloadOptions()), this.clock, NullLogger<PriceDownloadService>.Instance);
+        return new PriceDownloadService(context, new PostgresDistributedLock(context), this.cnb, this.yahoo, this.trading212Downloads, Options.Create(new DownloadOptions()), this.clock, NullLogger<PriceDownloadService>.Instance);
     }
 }
