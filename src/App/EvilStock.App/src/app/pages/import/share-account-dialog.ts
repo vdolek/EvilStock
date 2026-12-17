@@ -167,8 +167,9 @@ export class ShareAccountDialog {
       this.active.set((this.active() - 1 + offers.length) % offers.length);
     } else if (event.key === 'Enter') {
       event.preventDefault();
-      const offer = offers.at(this.active());
       const typed = this.query().trim();
+      // Offers of an older query still show while the new search runs; Enter then takes what is typed.
+      const offer = this.answer()?.query === typed ? offers.at(this.active()) : undefined;
       if (offer !== undefined) void this.choose(offer.symbol);
       else if (typed.length > 0) void this.choose(typed.toUpperCase());
     } else if (event.key === 'Escape' && this.answer() !== undefined) {

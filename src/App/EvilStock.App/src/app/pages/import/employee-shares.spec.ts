@@ -116,6 +116,22 @@ describe('EmployeeShares', () => {
     expect(created.request.body).toEqual({ platform: 'EmployeeShares', name: 'Similarweb Ltd.', shareSymbol: '63X.F' });
   });
 
+  it('verifies the typed symbol when Enter comes before the search of the new text', async () => {
+    await setup();
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: 'Nový účet zaměstnaneckých akcií' }));
+    const dialog = screen.getByRole('dialog', { name: 'Nový účet zaměstnaneckých akcií' });
+    const box = within(dialog).getByRole('combobox', { name: /^Akcie/ });
+    await user.type(box, 'sap');
+    await respond('GET', '/api/stocks?query=sap', [{ symbol: 'SAP', name: 'SAP SE', exchange: 'NYSE' }]);
+    await within(dialog).findByRole('option');
+    await user.type(box, '.de{Enter}');
+
+    await respond('GET', '/api/stocks/SAP.DE', { title: 'Not found' }, 404);
+    expect(await within(dialog).findByText('Yahoo akcii SAP.DE nezná nebo k ní nemá ceny.')).toBeTruthy();
+  });
+
   it('says why Yahoo refused a typed symbol and keeps the account uncreated', async () => {
     await setup();
     const user = userEvent.setup();
