@@ -10,7 +10,7 @@ import {
 import type { InvestmentHistoryItem } from '../../api/generated/model';
 import { AssetsCard } from '../../investments/assets-card/assets-card';
 import { CopyLink } from '../../investments/copy-link';
-import type { Mode } from '../../investments/filter';
+import type { Mode, TableView } from '../../investments/filter';
 import { HistorySummary } from '../../investments/history-summary/history-summary';
 import { Holding, HoldingsTable } from '../../investments/holdings-table/holdings-table';
 import { periodNames } from '../../investments/period';
@@ -94,8 +94,16 @@ export class Overview {
   });
   /** The mode of the table, which shows the last history while the next one loads. */
   protected readonly tableMode = computed(() => this.shown()?.mode ?? this.mode());
-  /** Sorted by value after each change of the mode. */
-  protected readonly sort = linkedSignal({ source: this.tableMode, computation: () => defaultSort });
+  /** The table by the mode of the history shown, which the next history keeps while it loads. */
+  protected readonly tableView = computed<TableView>(() => {
+    const table = this.selection.table();
+    return table === 'portfolios' && this.tableMode() !== 'tags' ? 'groups' : table;
+  });
+  /** Sorted by value after each change of the mode or the table. */
+  protected readonly sort = linkedSignal({
+    source: () => `${this.tableMode()} ${this.tableView()}`,
+    computation: () => defaultSort,
+  });
   protected readonly tagHoldings = computed(() =>
     (this.data()?.tags ?? []).map((tag): Holding => ({
       ...tag,
@@ -124,13 +132,17 @@ export class Overview {
   });
   protected readonly lastDay = computed(() => this.data()?.days.at(-1));
 
-  /** The table switch: the tags or portfolios, by the mode, or the assets. */
-  protected readonly tableOptions = computed<SegmentedOption<'groups' | 'assets'>[]>(() => [
-    this.tableMode() === 'tags'
-      ? { value: 'groups', label: 'Štítky', icon: 'tags' }
-      : { value: 'groups', label: 'Portfolia', icon: 'folders' },
-    { value: 'assets', label: 'Aktiva', icon: 'coins' },
-  ]);
+  /** The table switch: the tags, the portfolios and the assets; the portfolio mode has no tags. */
+  protected readonly tableOptions = computed<SegmentedOption<TableView>[]>(() => {
+    const assets: SegmentedOption<TableView> = { value: 'assets', label: 'Aktiva', icon: 'coins' };
+    return this.tableMode() === 'tags'
+      ? [
+          { value: 'groups', label: 'Štítky', icon: 'tags' },
+          { value: 'portfolios', label: 'Portfolia', icon: 'folders' },
+          assets,
+        ]
+      : [{ value: 'groups', label: 'Portfolia', icon: 'folders' }, assets];
+  });
   /** The last day of the history shown, which staleness is judged against. */
   protected readonly shownTo = computed(() => this.data()?.period.to ?? this.selection.to());
   protected readonly downloading = signal(false);

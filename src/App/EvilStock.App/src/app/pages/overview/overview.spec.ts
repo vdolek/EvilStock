@@ -379,11 +379,38 @@ describe('Overview', () => {
         within(await screen.findByRole('table', { name: 'Štítky' })).getByRole('button', { name: 'Štítek' }),
       );
 
-      await user.click(screen.getByRole('button', { name: 'Portfolia' }));
+      await user.click(
+        within(screen.getByRole('group', { name: 'Vybírat podle' })).getByRole('button', { name: 'Portfolia' }),
+      );
 
       expect((await respondHistory()).params.has('tagIds')).toBe(false);
       const table = await screen.findByRole('table', { name: 'Portfolia' });
       expect(within(table).getByRole('columnheader', { name: 'Hodnota' }).getAttribute('aria-sort')).toBe('descending');
+    });
+
+    it('lists the portfolios of the checked tags without loading again and leaves them on switching modes', async () => {
+      await setup([classic], [shares]);
+      await respondHistory(history({ tags: [tagRow(shares.id, 'Akcie', 10)] }));
+      const user = userEvent.setup();
+
+      await user.click(
+        within(await screen.findByRole('group', { name: 'Tabulka' })).getByRole('button', { name: 'Portfolia' }),
+      );
+
+      http.expectNone((request) => request.url === '/api/investment-history');
+      expect(await screen.findByRole('table', { name: 'Portfolia' })).toBeTruthy();
+      expect(TestBed.inject(Router).url).toBe('/?table=portfolios');
+
+      await user.click(
+        within(screen.getByRole('group', { name: 'Vybírat podle' })).getByRole('button', { name: 'Portfolia' }),
+      );
+      await respondHistory();
+      await user.click(
+        within(screen.getByRole('group', { name: 'Vybírat podle' })).getByRole('button', { name: 'Štítky' }),
+      );
+
+      await respondHistory(history({ tags: [tagRow(shares.id, 'Akcie', 10)] }));
+      expect(await screen.findByRole('table', { name: 'Štítky' })).toBeTruthy();
     });
   });
 

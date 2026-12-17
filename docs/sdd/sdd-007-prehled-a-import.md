@@ -123,7 +123,9 @@ ukazatele za všechna portfolia štítku dohromady. Den dat štítku je nejstar�
 portfolií. Štítek bez portfolií má nulové částky a den dat pomlčku. Podíl je hodnota řádku dělená
 hodnotou výběru. Tabulka nemá řádek součtu.
 
-Přepínač nad tabulkou volí mezi tabulkou režimu výběru a tabulkou Aktiva a je součástí adresy.
+Přepínač nad tabulkou volí mezi tabulkou režimu výběru a tabulkou Aktiva, v režimu Štítky i
+tabulkou Portfolia s portfolii vybraných štítků; volba je součástí adresy. Přepnutí režimu vrátí
+tabulku Portfolia režimu Štítky na tabulku Štítky.
 Tabulka Aktiva má řádek za každé aktivum výběru, stejné aktivum z více portfolií jedním řádkem:
 aktivum s názvem, druhem a počtem portfolií, kusy, průměrná nákupní cena, cena, hodnota, podíl,
 nerealizovaný zisk v korunách a procentech a realizovaný zisk za období. Řádek jde rozbalit na
@@ -135,7 +137,7 @@ zvýrazní. Rozbalení aktiva je samostatné tlačítko a stránku neopouští. 
 se šipkou.
 
 Tabulka se řadí kliknutím na záhlaví sloupce; druhé kliknutí pořadí obrátí. Na mobilu se sloupec
-a směr volí nad seznamem. Výchozí je hodnota sestupně, i po přepnutí režimu.
+a směr volí nad seznamem. Výchozí je hodnota sestupně, i po přepnutí režimu nebo tabulky.
 
 Částky jsou v korunách bez haléřů s mezerou mezi tisíci. Procenta mají znaménko a jedno
 desetinné místo, roční výnos dvě. Datum má tvar 8. 12. 2026.

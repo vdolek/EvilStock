@@ -7,7 +7,7 @@ import type { GetInvestmentHistoryParams } from '../api/generated/model';
 import { Platform } from '../api/generated/model';
 import { CheckTreeNode, leafIds } from '../ui/check-tree/check-tree';
 import { formatCount, plural } from '../ui/format';
-import { ChartView, Filter, Mode, filterParams, readFilter } from './filter';
+import { ChartView, Filter, Mode, TableView, filterParams, readFilter } from './filter';
 import { DayRange, pragueDay } from '../ui/calendar/day';
 import { Period, firstDay, isDay, periodRange } from './period';
 import { InvestmentLinks } from './investment-links';
@@ -154,7 +154,11 @@ export class Selection {
   /** What the chart shows. */
   readonly chart = computed<ChartView>(() => this.filter().chart ?? 'value');
   readonly addOutflows = computed(() => this.filter().addOutflows ?? false);
-  readonly assets = computed(() => this.filter().assets ?? false);
+  /** The overview's table; the portfolios of the tag mode are the default table in the portfolio mode. */
+  readonly table = computed<TableView>(() => {
+    const table = this.filter().table ?? 'groups';
+    return table === 'portfolios' && this.mode() !== 'tags' ? 'groups' : table;
+  });
 
   /** The selection's summary on the page and in its button. */
   readonly summary = computed(() => this.summaryOf(this.mode(), this.checked()));
@@ -240,8 +244,8 @@ export class Selection {
     this.update({ addOutflows: added || undefined });
   }
 
-  chooseAssets(assets: boolean): void {
-    this.update({ assets: assets || undefined });
+  chooseTable(table: TableView): void {
+    this.update({ table: table === 'groups' ? undefined : table });
   }
 
   /** A custom period starts at `start`, where the period before it started. */
@@ -261,6 +265,8 @@ export class Selection {
     const listed = checked.size > 0 ? checked : undefined;
     this.update({
       mode: mode === 'portfolios' && (this.hasTags() || listed) ? mode : undefined,
+      // A switch of the mode leaves the portfolios of the tag mode for the default table.
+      ...(mode !== this.mode() && this.table() === 'portfolios' ? { table: undefined } : {}),
       ...(mode === 'tags' ? { tags: listed } : { portfolios: listed }),
     });
   }
