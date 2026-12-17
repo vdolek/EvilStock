@@ -109,7 +109,8 @@ Prvek, který se na stránkách opakuje, je komponenta, ne kopie stylu.
   a neaktivní, nad ním běží linka a stav s ikonou načítání.
 - `appPrivate` — značka hodnoty, kterou soukromý režim rozmaže.
 - `app-line-chart` — čárový graf řad v čase s popiskem dne pod ukazatelem i prstem a s výběrem
-  úseku tažením, který klávesa Esc zruší. Barvy a písma bere z tokenů. Nadpis a legenda stojí
+  úseku tažením, který klávesa Esc zruší. Umí plochu, čáru plnou, čárkovanou a tečkovanou, pás
+mezi dvěma řadami a svislou čáru s popiskem. Barvy a písma bere z tokenů. Nadpis a legenda stojí
   mimo graf.
 
 ### Stálost rozvržení
@@ -142,16 +143,16 @@ mobilu ikonou v horní liště, a v Nastavení. Zařízení si ho pamatuje.
 ### Desktop a mobil
 
 Na desktopu je vlevo panel s logem, navigací, vypínačem soukromého režimu, přihlášeným
-uživatelem a odhlášením. Navigace má Přehled a skupiny Import a Nastavení s podstránkami;
-položka může nést tečku stavu nebo počet. Obsah je vpravo od panelu, vystředěný a nejvýš
-1560 px široký, na Přehledu 1760 px.
+uživatelem a odhlášením. Navigace má Přehled, Transakce, Projekci a skupiny Import a Nastavení
+s podstránkami; položka může nést tečku stavu nebo počet. Obsah je vpravo od panelu, vystředěný
+a nejvýš 1560 px široký, na Přehledu 1760 px.
 
 Pod šířkou 640 px se zmenší nadpis stránky, tlačítko formuláře se roztáhne přes celou šířku
 a řádek seznamu se zalomí do více řádků; seznam se nikdy neposouvá do strany.
 
-Na mobilu panel není. Hlavní navigace je lišta u spodního okraje: Přehled, Import a Nastavení
-vedle sebe, každá s ikonou a krátkým popiskem, aktivní v barvě akcentu. Import a Nastavení
-otevřou seznam svých podstránek; podstránka má v horní liště šipku zpět a svůj název. Horní
+Na mobilu panel není. Hlavní navigace je lišta u spodního okraje: Přehled, Transakce, Projekce,
+Import a Nastavení vedle sebe, každá s ikonou a krátkým popiskem, aktivní v barvě akcentu.
+Import a Nastavení otevřou seznam svých podstránek; podstránka má v horní liště šipku zpět a svůj název. Horní
 lišta jinak nese logo a ikonu soukromého režimu.
 
 Aplikace se dá nainstalovat do telefonu i počítače jako samostatná aplikace s vlastní ikonou

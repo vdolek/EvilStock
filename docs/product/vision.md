@@ -17,6 +17,7 @@ odpoví, kolik majetek měl, kolik do něj bylo vloženo a jak se jeho hodnota v
 - Totéž ukáže pro jedno portfolio, pro výběr několika i pro vše dohromady.
 - Přesun mezi vlastními portfolii celkový zisk nemění.
 - Celek je v korunách.
+- Aplikace odhadne budoucí hodnotu výběru z jeho historie ve třech scénářích.
 
 ## Zdroje dat
 
@@ -40,6 +41,6 @@ nepatří; příklady a testy jsou syntetické.
 ## Otevřené otázky
 
 - Jak se zobrazí jednotlivé akcie, fondy a mince uvnitř portfolia.
-- Jak se odhaduje budoucí vývoj včetně budoucích přidělení zaměstnaneckých akcií.
+- Jak projekce započítá budoucí přidělení zaměstnaneckých akcií.
 - Zda a jak aplikace počítá daně.
 - Kdy přibudou běžné a spořicí účty.
