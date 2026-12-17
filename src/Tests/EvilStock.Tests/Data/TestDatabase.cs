@@ -1,6 +1,5 @@
 using EvilBrains.EvilStock.Data;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Diagnostics;
 using Npgsql;
 using Testcontainers.PostgreSql;
 
@@ -47,19 +46,10 @@ internal static class TestDatabase
     {
         var options = new DbContextOptionsBuilder<ApplicationDbContext>()
             .UseNpgsql(connectionString, static npgsql => npgsql.UseEvilStockMigrations())
-            .ConfigureWarnings(IgnoreServiceProviderCount)
             .UseQueryTrackingBehavior(QueryTrackingBehavior.NoTracking)
             .Options;
 
         return new ApplicationDbContext(options);
-    }
-
-    /// <summary>
-    /// The enum mapping gives every connection string, so every test database, services of its own.
-    /// </summary>
-    public static void IgnoreServiceProviderCount(WarningsConfigurationBuilder warnings)
-    {
-        warnings.Ignore(CoreEventId.ManyServiceProvidersCreatedWarning);
     }
 
     public static async Task Remove()
@@ -72,8 +62,6 @@ internal static class TestDatabase
     {
         container = new PostgreSqlBuilder("postgres:18-alpine")
             .WithName($"evilstock-test-db-{Slug}")
-            // Every test database keeps a connection pool of its own for the run.
-            .WithCommand("-c", "max_connections=1000")
             .Build();
 
         try
