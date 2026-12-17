@@ -14,4 +14,8 @@ describe('horizonRange', () => {
     });
     expect(horizonRange('custom', '2026-12-17', undefined, undefined)).toEqual({ to: '2036-12-31' });
   });
+
+  it('keeps a custom start that is not a day for the range check', () => {
+    expect(horizonRange('custom', '2026-12-17', '', '2030-06-30')).toEqual({ from: '', to: '2030-06-30' });
+  });
 });

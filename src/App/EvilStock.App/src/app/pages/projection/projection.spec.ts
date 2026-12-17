@@ -6,7 +6,9 @@ import { Router, provideRouter } from '@angular/router';
 import { render, screen, waitFor } from '@testing-library/angular';
 import { userEvent } from '@testing-library/user-event';
 import type { AccountItem, ProjectionBasisItem, ProjectionItem, ProjectionMonthItem } from '../../api/generated/model';
+import { daysBetween } from '../../investments/period';
 import { addMonths, pragueDay } from '../../ui/calendar/day';
+import { formatMoney } from '../../ui/format';
 import { ChartSeries, LineChart } from '../../ui/line-chart/line-chart';
 import { lastDayOf } from '../../ui/month-calendar/months';
 import { Projection, formatMonths } from './projection';
@@ -140,6 +142,43 @@ describe('Projection', () => {
 
     expect(await screen.findByText(/Projekce potřebuje aspoň 2 celé měsíce historie/)).toBeTruthy();
     expect(screen.queryByRole('table', { name: 'Po letech' })).toBeNull();
+  });
+
+  it('shows the trend deposit of a whole month when the range has only a part of the next one', async () => {
+    const end = lastDayOf(today) === today ? lastDayOf(addMonths(today, 1)) : lastDayOf(today);
+    const share = daysBetween(today, end) / Number(end.slice(8));
+    await setup(`/?horizon=custom&until=${end}&deposits=trend`);
+    await respond(projection({ months: [{ ...month(end, 450_000), deposit: 30_000 * share }] }));
+
+    expect((await screen.findByText(/měsíčně, ročně/)).textContent).toContain(formatMoney(30_000));
+  });
+
+  it('forgets the first month of the previous selection', async () => {
+    await setup();
+    await respond();
+    expect(await screen.findByText(/historie 1\. 1\. 2024/)).toBeTruthy();
+    await TestBed.inject(Router).navigateByUrl(
+      `/?portfolios=${classic.portfolios[0].id}&horizon=custom&since=2025-06-01&until=${tenYears}`,
+    );
+    await respond(projection({ history: [{ day: '2025-06-01', value: 100_000, invested: 100_000 }] }));
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Vybrat období v kalendáři' }));
+    while (!screen.queryByRole('button', { name: 'prosinec 2023', hidden: true })) {
+      await userEvent.click(screen.getByRole('button', { name: 'O rok zpět', hidden: true }));
+    }
+
+    expect(screen.getByRole('button', { name: 'prosinec 2023', hidden: true })).toHaveProperty('disabled', false);
+  });
+
+  it('asks nothing for a custom start that is not a day and says why', async () => {
+    await setup(`/?horizon=custom&until=${tenYears}`);
+    await respond();
+
+    await userEvent.type(screen.getByRole('textbox', { name: 'Od' }), '{Control>}a{/Control}31. 2. 2024{Enter}');
+    await userEvent.tab();
+
+    expect(await screen.findByText('Zadejte začátek od 1. 1. 2000 nejpozději dnes.')).toBeTruthy();
+    http.expectNone((request) => request.url === '/api/projection');
   });
 
   it('asks nothing for a custom range that ends today and says why', async () => {

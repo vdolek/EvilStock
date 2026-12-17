@@ -3,7 +3,7 @@ import { RouterLink } from '@angular/router';
 import { getProjectionResource } from '../../api/generated';
 import type { ProjectionItem } from '../../api/generated/model';
 import { CopyLink } from '../../investments/copy-link';
-import { firstDay } from '../../investments/period';
+import { daysBetween, firstDay } from '../../investments/period';
 import { Selection } from '../../investments/selection';
 import { SelectionPicker } from '../../investments/selection-picker';
 import { Alert } from '../../ui/alert/alert';
@@ -27,6 +27,7 @@ import {
 import { Help } from '../../ui/help/help';
 import { Icon } from '../../ui/icon/icon';
 import { ChartSeries, ChartTooltipRow, LineChart } from '../../ui/line-chart/line-chart';
+import { lastDayOf } from '../../ui/month-calendar/months';
 import { PageHeader } from '../../ui/page-header/page-header';
 import { Private } from '../../ui/private/private';
 import { Segmented, SegmentedOption } from '../../ui/segmented/segmented';
@@ -57,6 +58,13 @@ const scenarioOptions: readonly SegmentedOption<Scenario>[] = [
   { value: 'realistic', label: 'Realistický' },
   { value: 'optimistic', label: 'Optimistický' },
 ];
+
+/** A projection with the start and the selection it was asked for. */
+interface ShownProjection {
+  item: ProjectionItem;
+  from?: string;
+  selection: string;
+}
 
 /** A count of months as years and months: `4 roky 9 měsíců`. */
 export function formatMonths(months: number): string {
@@ -103,32 +111,34 @@ export class Projection {
   protected readonly accounts = this.selection.accounts;
 
   protected readonly projection = getProjectionResource(this.state.params);
-  /** The projection with the start it was asked for; the last one stays while the next one loads or the range is invalid. */
+  /** The selection the projection is asked for. */
+  private readonly selectionKey = computed(() => JSON.stringify(this.selection.portfolioParams() ?? null));
+  /** The projection shown; the last one stays while the next one loads or the range is invalid. */
   private readonly shown = linkedSignal<
-    { value?: ProjectionItem; waiting: boolean; from?: string },
-    { item: ProjectionItem; from?: string } | undefined
+    { value?: ProjectionItem; waiting: boolean; from?: string; selection: string },
+    ShownProjection | undefined
   >({
     source: () => ({
       value: this.projection.hasValue() ? this.projection.value() : undefined,
       waiting: this.projection.isLoading() || this.state.rangeError() !== undefined,
       from: this.state.params()?.from,
+      selection: this.selectionKey(),
     }),
     computation: (source, previous) => {
       if (source.waiting) return previous?.value;
-      return source.value && { item: source.value, from: source.from };
+      return source.value && { item: source.value, from: source.from, selection: source.selection };
     },
   });
   protected readonly data = computed(() => this.shown()?.item);
-  /** The month of the selection's first transaction, known from the last projection that started there. */
-  protected readonly firstMonth = linkedSignal<{ item: ProjectionItem; from?: string } | undefined, string | undefined>(
-    {
-      source: this.shown,
-      computation: (shown, previous) => {
-        const first = shown?.item.history[0];
-        return shown && !shown.from && first ? monthOf(first.day) : previous?.value;
-      },
+  /** The month of the selection's first transaction, known from the last projection of the selection that started there. */
+  protected readonly firstMonth = linkedSignal<{ shown?: ShownProjection; selection: string }, string | undefined>({
+    source: () => ({ shown: this.shown(), selection: this.selectionKey() }),
+    computation: ({ shown, selection }, previous) => {
+      const first = shown?.item.history[0];
+      if (shown?.selection === selection && !shown.from && first) return monthOf(first.day);
+      return previous?.source.selection === selection ? previous.value : undefined;
     },
-  );
+  });
   /** The first day of the history shown. */
   protected readonly start = computed(() => this.state.range().from ?? this.firstMonth());
   /** The last projected month: the end of the range. */
@@ -141,11 +151,18 @@ export class Projection {
     return `${this.selection.description()}${history} · projekce do ${formatDay(this.state.range().to)}`;
   });
 
-  /** The deposit of the first whole month after today. */
+  /** The deposit of the first whole month after today, or of the first month scaled back from its part. */
   protected readonly nextDeposit = computed(() => {
     const months = this.data()?.months ?? [];
-    const thisMonth = this.selection.today().slice(0, 7);
-    return (months.find((month) => !month.day.startsWith(thisMonth)) ?? months.at(0))?.deposit ?? 0;
+    const today = this.selection.today();
+    const thisMonth = today.slice(0, 7);
+    const whole = months.find((month) => !month.day.startsWith(thisMonth) && month.day === lastDayOf(month.day));
+    if (whole) return whole.deposit;
+    const first = months.at(0);
+    if (!first) return 0;
+    // A step deposits its share of the month's days.
+    const share = daysBetween(today, first.day) / Number(lastDayOf(first.day).slice(8));
+    return share > 0 ? first.deposit / share : first.deposit;
   });
 
   /** The ends of the months of the history, today and the ends of the projected months. */
