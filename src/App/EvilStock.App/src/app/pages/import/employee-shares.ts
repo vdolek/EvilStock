@@ -1,7 +1,7 @@
 import { Component, computed, inject, output, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { ShareEntriesService, listAccountsResource, listShareEntriesResource } from '../../api/generated';
-import type { AccountItem, ShareEntryItem } from '../../api/generated/model';
+import type { AccountItem, ShareEntriesItem, ShareEntryItem } from '../../api/generated/model';
 import { Platform, ShareEntryKind } from '../../api/generated/model';
 import { Alert } from '../../ui/alert/alert';
 import { Badge } from '../../ui/badge/badge';
@@ -10,15 +10,17 @@ import { Card } from '../../ui/card/card';
 import { DataList } from '../../ui/data-list/data-list';
 import { Dialog } from '../../ui/dialog/dialog';
 import { EmptyState } from '../../ui/empty-state/empty-state';
-import { formatCount, formatDay, plural } from '../../ui/format';
+import { formatCount, formatCurrency, formatDay, formatMoney, plural } from '../../ui/format';
 import { Icon } from '../../ui/icon/icon';
 import { Private } from '../../ui/private/private';
 import { Select } from '../../ui/select/select';
 import { StatTile } from '../../ui/stat-tile/stat-tile';
-import { NewAccountDialog } from './new-account-dialog';
+import { ShareAccountDialog } from './share-account-dialog';
 import { detailOf, ShareEntryDialog } from './share-entry-dialog';
+import { StockStrip } from './stock-strip';
 
-const dollars = new Intl.NumberFormat('cs-CZ', { minimumFractionDigits: 2, maximumFractionDigits: 6 });
+const amounts = new Intl.NumberFormat('cs-CZ', { minimumFractionDigits: 2, maximumFractionDigits: 6 });
+const rates = new Intl.NumberFormat('cs-CZ', { minimumFractionDigits: 2, maximumFractionDigits: 3 });
 
 @Component({
   selector: 'app-employee-shares',
@@ -31,11 +33,12 @@ const dollars = new Intl.NumberFormat('cs-CZ', { minimumFractionDigits: 2, maxim
     Dialog,
     EmptyState,
     Icon,
-    NewAccountDialog,
     Private,
     Select,
+    ShareAccountDialog,
     ShareEntryDialog,
     StatTile,
+    StockStrip,
   ],
   templateUrl: './employee-shares.html',
   styleUrl: './employee-shares.css',
@@ -46,9 +49,8 @@ export class EmployeeShares {
   /** After every entry or delete the server saved. */
   readonly changed = output();
 
-  protected readonly ibi = Platform.EmployeeShares;
   protected readonly accounts = listAccountsResource();
-  protected readonly ibiAccounts = computed(() =>
+  protected readonly shareAccounts = computed(() =>
     (this.accounts.hasValue() ? this.accounts.value() : []).filter(
       (account) => account.platform === Platform.EmployeeShares,
     ),
@@ -56,7 +58,7 @@ export class EmployeeShares {
   private readonly chosen = signal<string | undefined>(undefined);
   /** The chosen account while it exists, else the first. */
   protected readonly account = computed(() => {
-    const accounts = this.ibiAccounts();
+    const accounts = this.shareAccounts();
     return accounts.find((account) => account.id === this.chosen()) ?? accounts.at(0);
   });
   protected readonly addingAccount = signal(false);
@@ -111,8 +113,24 @@ export class EmployeeShares {
     this.changed.emit();
   }
 
-  protected accountLabel(account: AccountItem): string {
-    return `IBI · ${account.name}`;
+  /** The sale dialog's subtitle: `Similarweb · SMWB · USD`. */
+  protected entryTitle(account: AccountItem): string {
+    return account.share === undefined || account.share === null
+      ? account.name
+      : `${account.name} · ${account.share.symbol} · ${account.share.currency}`;
+  }
+
+  /** `Cena 8,17 USD · kurz ČNB 21,03`, or nothing before the first price download. */
+  protected valueDetail(shares: ShareEntriesItem, currency: string): string {
+    if (shares.price === null || shares.price === undefined) return 'Cena zatím nestažena';
+    const price = `Cena ${formatCurrency(shares.price, currency)}`;
+    return currency === 'CZK' || shares.rate === null || shares.rate === undefined
+      ? price
+      : `${price} · kurz ČNB ${rates.format(shares.rate)}`;
+  }
+
+  protected value(shares: ShareEntriesItem): string {
+    return shares.value === null || shares.value === undefined ? '—' : formatMoney(shares.value);
   }
 
   protected entryCount(count: number): string {
@@ -127,8 +145,8 @@ export class EmployeeShares {
     return `${entry.kind === ShareEntryKind.Vesting ? '+' : '−'}${formatCount(entry.quantity)}`;
   }
 
-  protected dollars(amount: number | null | undefined): string {
-    return amount === null || amount === undefined ? '' : `${dollars.format(amount)} USD`;
+  protected amount(amount: number | null | undefined, currency: string | undefined): string {
+    return amount === null || amount === undefined ? '' : `${amounts.format(amount)} ${currency ?? ''}`.trimEnd();
   }
 
   protected readonly formatCount = formatCount;

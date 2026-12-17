@@ -17,7 +17,7 @@ export const platformNames: Record<Platform, string> = {
   [Platform.Trading212]: 'Trading 212',
   [Platform.Revolut]: 'Revolut',
   [Platform.Trezor]: 'Trezor',
-  [Platform.EmployeeShares]: 'IBI',
+  [Platform.EmployeeShares]: 'Zaměstnanecké akcie',
 };
 
 export const platformIcons: Record<Platform, IconName> = {

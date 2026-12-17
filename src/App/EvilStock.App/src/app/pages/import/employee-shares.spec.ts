@@ -12,10 +12,15 @@ const ibi: AccountItem = {
   platform: 'EmployeeShares',
   name: 'Zaměstnavatel',
   portfolios: [],
+  share: { symbol: 'SHARE.DE', name: 'Share AG', exchange: 'XETRA', currency: 'EUR' },
 };
 
 const entries: ShareEntriesItem = {
   held: 20,
+  price: 12,
+  priceDay: '2026-10-20',
+  rate: 24.5,
+  value: 5880,
   entries: [
     {
       id: '0193a000-0000-7000-8000-000000000031',
@@ -71,10 +76,65 @@ describe('EmployeeShares', () => {
     TestBed.inject(HttpTestingController).verify();
   });
 
-  it('renders the entries of the first IBI account', async () => {
+  it('renders the stock, its value and the entries of the first account', async () => {
     await setup();
 
     expect(await screen.findByRole('table', { name: 'Zápisy' })).toBeTruthy();
+    expect(screen.getByText('5 880 Kč')).toBeTruthy();
+    expect(screen.getByText('Cena 12,00 EUR · kurz ČNB 24,50')).toBeTruthy();
+  });
+
+  it('finds a stock, verifies it, fills the name and creates the account with its symbol', async () => {
+    await setup();
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: 'Nový účet zaměstnaneckých akcií' }));
+    const dialog = screen.getByRole('dialog', { name: 'Nový účet zaměstnaneckých akcií' });
+    await user.type(within(dialog).getByRole('combobox', { name: /^Akcie/ }), 'simil');
+    await respond('GET', '/api/stocks?query=simil', [
+      { symbol: 'SMWB', name: 'Similarweb Ltd.', exchange: 'NYSE' },
+      { symbol: '63X.F', name: 'Similarweb Ltd.', exchange: 'Frankfurt' },
+    ]);
+    await user.keyboard('{ArrowDown}{Enter}');
+    await respond('GET', '/api/stocks/63X.F', {
+      symbol: '63X.F',
+      name: 'Similarweb Ltd.',
+      exchange: 'Frankfurt',
+      currency: 'EUR',
+      price: 7.5,
+      priceDay: '2026-12-16',
+      heldIn: [],
+    });
+
+    expect(await within(dialog).findByText('Ověřeno u Yahoo')).toBeTruthy();
+    expect(within(dialog).getByLabelText(/^Název účtu/)).toHaveProperty('value', 'Similarweb Ltd.');
+
+    await user.click(within(dialog).getByRole('button', { name: 'Založit účet' }));
+    const created = await respond('POST', '/api/accounts', { ...ibi, id: '0193a000-0000-7000-8000-000000000006' }, 201);
+    await respond('GET', '/api/accounts', [ibi]);
+
+    expect(created.request.body).toEqual({ platform: 'EmployeeShares', name: 'Similarweb Ltd.', shareSymbol: '63X.F' });
+  });
+
+  it('says why Yahoo refused a typed symbol and keeps the account uncreated', async () => {
+    await setup();
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: 'Nový účet zaměstnaneckých akcií' }));
+    const dialog = screen.getByRole('dialog', { name: 'Nový účet zaměstnaneckých akcií' });
+    await user.type(within(dialog).getByRole('combobox', { name: /^Akcie/ }), 'x{Enter}');
+    await respond(
+      'GET',
+      '/api/stocks/X',
+      {
+        title: 'The stock cannot be held',
+        detail: 'X se obchoduje v GBP. Zatím jdou jen akcie v korunách, eurech a dolarech.',
+      },
+      422,
+    );
+
+    expect(await within(dialog).findByText(/X se obchoduje v GBP/)).toBeTruthy();
+    expect(within(dialog).getByRole('button', { name: 'Založit účet' })).toHaveProperty('disabled', true);
   });
 
   it('records a sale with a decimal comma, reloads the entries and announces the change', async () => {
