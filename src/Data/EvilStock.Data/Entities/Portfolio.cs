@@ -8,7 +8,7 @@ namespace EvilBrains.EvilStock.Data.Entities;
 [Index(nameof(AccountId), nameof(ExternalId), IsUnique = true)]
 public sealed record Portfolio
 {
-    public const int ExternalIdMaxLength = 32;
+    public const int ExternalIdMaxLength = 64;
 
     [Key]
     public Guid Id { get; init; }

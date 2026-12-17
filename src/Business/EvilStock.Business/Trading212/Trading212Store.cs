@@ -167,7 +167,39 @@ internal sealed class Trading212Store(
             Compositions(read.Pies, holdings),
             holdings,
             await this.ListSplits(tickersByAsset, known, token),
-            unsupported));
+            unsupported,
+            account is null ? [] : await this.ListCashHeld(portfolios, tickersByAsset, token)));
+    }
+
+    /// <summary>
+    /// The instruments the read names that the cash portfolio holds.
+    /// </summary>
+    private async Task<HashSet<string>> ListCashHeld(List<PortfolioRow> portfolios, Dictionary<Guid, string> tickersByAsset, CancellationToken token)
+    {
+        if (this.CashPortfolio(portfolios) is not { } cash)
+            return [];
+
+        var assetIds = tickersByAsset.Keys.ToList();
+
+        var held = await dbContext.Entries
+            .Where(entry => entry.Transaction!.PortfolioId == cash.Id && assetIds.Contains(entry.AssetId))
+            .GroupBy(static entry => entry.AssetId)
+            .Where(static group => group.Sum(static entry => entry.Quantity) != 0)
+            .Select(static group => group.Key)
+            .ToListAsync(token);
+
+        return held
+            .Select(id => tickersByAsset[id])
+            .ToHashSet(StringComparer.Ordinal);
+    }
+
+    /// <summary>
+    /// The portfolio without an external id, the one named as the cash portfolio first.
+    /// </summary>
+    private PortfolioRow? CashPortfolio(List<PortfolioRow> portfolios)
+    {
+        return portfolios.Find(portfolio => portfolio.ExternalId is null && string.Equals(portfolio.Name, options.Value.CashPortfolioName, StringComparison.Ordinal))
+            ?? portfolios.Find(static portfolio => portfolio.ExternalId is null);
     }
 
     /// <summary>
@@ -484,7 +516,7 @@ internal sealed class Trading212Store(
 
         foreach (var externalId in planned.Select(ExternalIdOf).Distinct(StringComparer.Ordinal))
         {
-            if (portfolios.Find(portfolio => string.Equals(portfolio.ExternalId, externalId, StringComparison.Ordinal) && (externalId is not null || string.Equals(portfolio.Name, settings.CashPortfolioName, StringComparison.Ordinal))) is { } existing)
+            if ((externalId is null ? this.CashPortfolio(portfolios) : portfolios.Find(portfolio => string.Equals(portfolio.ExternalId, externalId, StringComparison.Ordinal))) is { } existing)
             {
                 ids[externalId ?? ""] = existing.Id;
 

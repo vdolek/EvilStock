@@ -19,7 +19,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261217221321_Trading212CashPortfolioName";
+    public override string LastMigrationId => "20261217222008_Trading212StockPortfolios";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -265,8 +265,8 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasDefaultValueSql("now()");
 
                 b.Property<string>("ExternalId")
-                    .HasMaxLength(32)
-                    .HasColumnType("character varying(32)");
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
 
                 b.Property<string>("Name")
                     .IsRequired()

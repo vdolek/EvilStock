@@ -29,7 +29,7 @@ public static class Trading212Booking
         var unstored = new List<Trading212Unstored>();
 
         BookOrders(input, holdings, transactions, new Notes(warnings, unstored));
-        BookSplits(input.Splits, holdings, transactions);
+        BookSplits(input, holdings, transactions);
         BookDividends(input, holdings, transactions);
         BookCash(input, transactions, unstored);
 
@@ -79,7 +79,7 @@ public static class Trading212Booking
         if (pieId is null && pies.Exists(pie => pie.Tickers.Contains(ticker)))
             notes.Warnings.Add(string.Create(CultureInfo.InvariantCulture, $"{ticker} {day:yyyy-MM-dd}: Pie nejde určit, obchod je v portfoliu akcie mimo Pies"));
 
-        var stock = pieId is null ? ticker : null;
+        var stock = StockOf(pieId, ticker, input);
 
         var buy = pieces > 0;
         var cash = Math.Abs(fill.WalletImpact.NetValue) * (buy ? -1 : 1);
@@ -137,9 +137,9 @@ public static class Trading212Booking
     /// <summary>
     /// Every portfolio holding the instrument the day before gets its pieces times the ratio less one.
     /// </summary>
-    private static void BookSplits(IReadOnlyList<Trading212Split> splits, List<Trading212Holding> holdings, List<PlannedTransaction> transactions)
+    private static void BookSplits(Trading212BookingInput input, List<Trading212Holding> holdings, List<PlannedTransaction> transactions)
     {
-        foreach (var split in splits.OrderBy(static split => split.Day))
+        foreach (var split in input.Splits.OrderBy(static split => split.Day))
         {
             var key = string.Create(CultureInfo.InvariantCulture, $"split:{split.Ticker}:{split.Day:yyyy-MM-dd}");
 
@@ -148,7 +148,7 @@ public static class Trading212Booking
                 var change = held * (split.Ratio - 1);
 
                 var booked = new PlannedTransaction(pieId, split.Day, TransactionKind.StockSplit, key, split.Ticker, RawKey: null, [new PlannedEntry(split.Ticker, Currency: null, change)])
-                { Stock = pieId is null ? split.Ticker : null };
+                { Stock = StockOf(pieId, split.Ticker, input) };
 
                 transactions.Add(booked);
                 holdings.Add(new Trading212Holding(pieId, split.Ticker, split.Day, change));
@@ -173,7 +173,7 @@ public static class Trading212Booking
 
             var shares = holders.Count == 0
                 ? [new Share(PieId: null, Stock: null, dividend.Amount)]
-                : holders.ConvertAll(holder => new Share(holder.PieId, holder.PieId is null ? ticker : null, Math.Round(dividend.Amount * holder.Held / total, CashDecimals, MidpointRounding.AwayFromZero)));
+                : holders.ConvertAll(holder => new Share(holder.PieId, StockOf(holder.PieId, ticker, input), Math.Round(dividend.Amount * holder.Held / total, CashDecimals, MidpointRounding.AwayFromZero)));
 
             var largest = shares.FindIndex(share => Math.Abs(share.Amount) == shares.Max(static other => Math.Abs(other.Amount)));
 
@@ -226,6 +226,14 @@ public static class Trading212Booking
 
             transactions.Add(new PlannedTransaction(PieId: null, day, known, key, note, key, [new PlannedEntry(Ticker: null, item.Currency, item.Amount)]));
         }
+    }
+
+    /// <summary>
+    /// The stock whose portfolio takes a transaction outside Pies; none where the cash portfolio holds the stock.
+    /// </summary>
+    private static string? StockOf(long? pieId, string ticker, Trading212BookingInput input)
+    {
+        return pieId is null && !input.CashHeld.Contains(ticker) ? ticker : null;
     }
 
     /// <summary>

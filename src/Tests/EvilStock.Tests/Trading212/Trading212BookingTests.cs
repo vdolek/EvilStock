@@ -105,6 +105,16 @@ public class Trading212BookingTests
     }
 
     [Test]
+    public void AStockTheCashPortfolioHoldsStaysThereWithoutCashMoves()
+    {
+        var result = Book(orders: [Fill(1, "ZZZ_US_EQ", "SELL", "2026-03-10T10:00:00Z", -2, 100)], cashHeld: ["ZZZ_US_EQ"]);
+
+        Assert.That(
+            result.Transactions.Select(static transaction => (transaction.PieId, transaction.Stock, transaction.Kind)),
+            Is.EqualTo([((long?)null, (string?)null, TransactionKind.Sell)]));
+    }
+
+    [Test]
     public void AFillOfAnotherTypeOrInstrumentIsAWarningAndNoTransaction()
     {
         var split = Fill(1, "AAA_US_EQ", "BUY", "2026-03-10T10:00:00Z", 1, 0) with { Fill = Fill(1, "AAA_US_EQ", "BUY", "2026-03-10T10:00:00Z", 1, 0).Fill! with { Type = "STOCK_SPLIT" } };
@@ -270,7 +280,8 @@ public class Trading212BookingTests
         IReadOnlyList<Trading212Holding>? holdings = null,
         IReadOnlyList<Trading212Split>? splits = null,
         IReadOnlyList<string>? unsupported = null,
-        IReadOnlyList<Trading212PieComposition>? pies = null)
+        IReadOnlyList<Trading212PieComposition>? pies = null,
+        IReadOnlyList<string>? cashHeld = null)
     {
         return Trading212Booking.Book(new Trading212BookingInput(
             orders ?? [],
@@ -280,7 +291,8 @@ public class Trading212BookingTests
             pies ?? Pies,
             holdings ?? [],
             splits ?? [],
-            (unsupported ?? []).ToHashSet(StringComparer.Ordinal)));
+            (unsupported ?? []).ToHashSet(StringComparer.Ordinal),
+            (cashHeld ?? []).ToHashSet(StringComparer.Ordinal)));
     }
 
     private static Trading212PieComposition[] TwinPies(decimal olderOwns, decimal newerOwns)

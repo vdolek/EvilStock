@@ -43,7 +43,7 @@ k API zadává uživatel v Nastavení; stačí mu oprávnění ke čtení.
 Každý Pie je portfolio a nese jeho název. Akcie koupená mimo Pies má vlastní portfolio pojmenované
 názvem a tickerem akcie, například „Apple (AAPL)“. Portfolio Hotovost drží hotovost celého účtu.
 Portfolio Pie nebo akcie drží jen cenné papíry: nákup do něj přesune peníze z portfolia Hotovost,
-prodej a dividenda je přesunou zpět.
+prodej a dividenda je přesunou zpět. Akcie, kterou portfolio Hotovost už drží, v něm zůstane.
 
 Zdroj u obchodu Pie neuvádí. Aplikace ho určí podle složení Pies a podle obchodů provedených ve
 stejnou chvíli. Dividenda se dělí mezi portfolia podle kusů držených v den výplaty. Dělení akcií

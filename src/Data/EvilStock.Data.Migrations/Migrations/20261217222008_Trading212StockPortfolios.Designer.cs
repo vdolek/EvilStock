@@ -15,8 +15,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace EvilBrains.EvilStock.Data.Migrations.Migrations;
 
 [DbContext(typeof(ApplicationDbContext))]
-[Migration("20261217221321_Trading212CashPortfolioName")]
-partial class Trading212CashPortfolioName
+[Migration("20261217222008_Trading212StockPortfolios")]
+partial class Trading212StockPortfolios
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -263,8 +263,8 @@ partial class Trading212CashPortfolioName
                     .HasDefaultValueSql("now()");
 
                 b.Property<string>("ExternalId")
-                    .HasMaxLength(32)
-                    .HasColumnType("character varying(32)");
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
 
                 b.Property<string>("Name")
                     .IsRequired()

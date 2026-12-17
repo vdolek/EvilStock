@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 namespace EvilBrains.EvilStock.Tests.Trading212;
 
-public class Trading212CashPortfolioNameMigrationTests
+public class Trading212StockPortfoliosMigrationTests
 {
     [Test]
     public async Task TheMigrationRenamesOnlyTheCashPortfolioOfTrading212()
