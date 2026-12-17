@@ -15,6 +15,13 @@ public sealed record Account
     [MaxLength(InvestmentName.MaxLength)]
     public required string Name { get; init; }
 
+    /// <summary>
+    /// The stock an employee shares account holds; no other account has one.
+    /// </summary>
+    public Guid? ShareAssetId { get; init; }
+
+    public Asset? ShareAsset { get; init; }
+
     public ICollection<Portfolio> Portfolios { get; init; } = [];
 
     public DateTime Created { get; init; }

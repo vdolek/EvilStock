@@ -9,7 +9,7 @@ import { dollarMicros, parseDollars } from './share-entry-dialog';
 
 const ibi: AccountItem = {
   id: '0193a000-0000-7000-8000-000000000005',
-  platform: 'Ibi',
+  platform: 'EmployeeShares',
   name: 'Zaměstnavatel',
   portfolios: [],
 };

@@ -10,5 +10,5 @@ public enum Platform
 
     Trezor = 4,
 
-    Ibi = 5,
+    EmployeeShares = 5,
 }

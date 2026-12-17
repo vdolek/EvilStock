@@ -31,6 +31,7 @@
         "tags": [
           "Accounts"
         ],
+        "summary": "An employee shares account takes the stock of its share symbol, verified at Yahoo Finance.",
         "operationId": "CreateAccount",
         "requestBody": {
           "content": {
@@ -65,6 +66,26 @@
           },
           "409": {
             "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -939,7 +960,7 @@
         "tags": [
           "ShareEntries"
         ],
-        "summary": "The employee shares entered into the IBI account, newest first, and the shares held.",
+        "summary": "The employee shares entered into the account, newest first, the shares held and their value.",
         "operationId": "ListShareEntries",
         "parameters": [
           {
@@ -1448,6 +1469,135 @@
                   "items": {
                     "$ref": "#/components/schemas/SourceStatusItem"
                   }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/stocks": {
+      "get": {
+        "tags": [
+          "Stocks"
+        ],
+        "summary": "The stocks Yahoo Finance offers for a name or a symbol, at most eight.",
+        "operationId": "SearchStocks",
+        "parameters": [
+          {
+            "name": "query",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 2,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StockOfferItem"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/stocks/{symbol}": {
+      "get": {
+        "tags": [
+          "Stocks"
+        ],
+        "summary": "The stock of a Yahoo Finance symbol with its last close and the portfolios holding it; 404 when Yahoo has no\nclose of it, 422 when it is no stock or is quoted in a currency the evidence does not keep.",
+        "operationId": "GetStock",
+        "parameters": [
+          {
+            "name": "symbol",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "maxLength": 32,
+              "minLength": 0,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
                 }
               }
             }
@@ -2506,6 +2656,15 @@
             "maxLength": 100,
             "minLength": 0,
             "type": "string"
+          },
+          "shareSymbol": {
+            "maxLength": 32,
+            "minLength": 0,
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The Yahoo Finance symbol of the stock; required of an employee shares account and refused of any other."
           }
         }
       },
@@ -2528,6 +2687,17 @@
           "name": {
             "type": "string"
           },
+          "share": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Of an employee shares account.",
+                "$ref": "#/components/schemas/AccountShareItem"
+              }
+            ]
+          },
           "portfolios": {
             "type": "array",
             "items": {
@@ -2536,6 +2706,32 @@
             "description": "By name."
           }
         }
+      },
+      "AccountShareItem": {
+        "required": [
+          "symbol",
+          "name",
+          "currency"
+        ],
+        "type": "object",
+        "properties": {
+          "symbol": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "exchange": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "currency": {
+            "type": "string"
+          }
+        },
+        "description": "The stock of an employee shares account; the symbol is Yahoo Finance's, the currency the one it is quoted in."
       },
       "AnyCoinImportItem": {
         "required": [
@@ -3941,7 +4137,7 @@
           "Trading212",
           "Revolut",
           "Trezor",
-          "Ibi"
+          "EmployeeShares"
         ]
       },
       "PortfolioItem": {
@@ -4242,6 +4438,37 @@
             "items": {
               "$ref": "#/components/schemas/ShareEntryItem"
             }
+          },
+          "price": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "The last stored close of the stock in its currency, and its day; none before the first download.",
+            "format": "double"
+          },
+          "priceDay": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "rate": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "The koruna value of the stock's currency on the price's day; one for the koruna.",
+            "format": "double"
+          },
+          "value": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "The shares held at the price and the rate, in koruna.",
+            "format": "double"
           }
         },
         "description": "The employee shares of an account: the entries newest first and the shares held after the last of them."
@@ -4275,7 +4502,7 @@
               "null",
               "number"
             ],
-            "description": "Of a sale, in US dollars.",
+            "description": "Of a sale, in the stock's currency.",
             "format": "double"
           },
           "fee": {
@@ -4283,7 +4510,7 @@
               "null",
               "number"
             ],
-            "description": "Of a sale, in US dollars.",
+            "description": "Of a sale, in the stock's currency.",
             "format": "double"
           }
         },
@@ -4318,14 +4545,14 @@
             "maximum": 1000000,
             "exclusiveMinimum": 0,
             "type": "number",
-            "description": "In US dollars.",
+            "description": "In the stock's currency.",
             "format": "double"
           },
           "fee": {
             "maximum": 1000000,
             "minimum": 0,
             "type": "number",
-            "description": "In US dollars, less than the proceeds.",
+            "description": "In the stock's currency, less than the proceeds.",
             "format": "double"
           }
         },
@@ -4494,6 +4721,91 @@
           }
         },
         "description": "The state of one source of data."
+      },
+      "StockHolderItem": {
+        "required": [
+          "platform",
+          "account",
+          "portfolio"
+        ],
+        "type": "object",
+        "properties": {
+          "platform": {
+            "$ref": "#/components/schemas/Platform"
+          },
+          "account": {
+            "type": "string"
+          },
+          "portfolio": {
+            "type": "string"
+          }
+        }
+      },
+      "StockItem": {
+        "required": [
+          "symbol",
+          "name",
+          "currency",
+          "price",
+          "priceDay",
+          "heldIn"
+        ],
+        "type": "object",
+        "properties": {
+          "symbol": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "exchange": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "currency": {
+            "type": "string"
+          },
+          "price": {
+            "type": "number",
+            "format": "double"
+          },
+          "priceDay": {
+            "type": "string",
+            "format": "date"
+          },
+          "heldIn": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StockHolderItem"
+            },
+            "description": "The portfolios that already hold the stock, by platform, account and portfolio."
+          }
+        },
+        "description": "A stock verified at Yahoo Finance: quoted in a currency the evidence keeps, with its last close."
+      },
+      "StockOfferItem": {
+        "required": [
+          "symbol",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "symbol": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "exchange": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "description": "A stock Yahoo Finance offers for a search."
       },
       "TagCreate": {
         "required": [
@@ -5305,6 +5617,9 @@
     },
     {
       "name": "SourceStatuses"
+    },
+    {
+      "name": "Stocks"
     },
     {
       "name": "Tags"

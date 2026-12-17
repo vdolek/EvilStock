@@ -211,7 +211,7 @@ internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, T
     /// </summary>
     private DateOnly? DataAsOf(SelectedPortfolio portfolio, Dictionary<Guid, DateOnly> uploaded)
     {
-        if (portfolio.Platform == Platform.Ibi)
+        if (portfolio.Platform == Platform.EmployeeShares)
             return PragueCalendar.Today(clock);
 
         return uploaded.TryGetValue(portfolio.AccountId, out var day) ? day : null;

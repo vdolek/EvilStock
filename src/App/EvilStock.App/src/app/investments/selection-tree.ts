@@ -9,7 +9,7 @@ export const sourceLinks: Record<Platform, string> = {
   [Platform.Trading212]: '/import/trading-212',
   [Platform.Revolut]: '/import/revolut',
   [Platform.Trezor]: '/import/trezor',
-  [Platform.Ibi]: '/import/employee-shares',
+  [Platform.EmployeeShares]: '/import/employee-shares',
 };
 
 export const platformNames: Record<Platform, string> = {
@@ -17,7 +17,7 @@ export const platformNames: Record<Platform, string> = {
   [Platform.Trading212]: 'Trading 212',
   [Platform.Revolut]: 'Revolut',
   [Platform.Trezor]: 'Trezor',
-  [Platform.Ibi]: 'IBI',
+  [Platform.EmployeeShares]: 'IBI',
 };
 
 export const platformIcons: Record<Platform, IconName> = {
@@ -25,7 +25,7 @@ export const platformIcons: Record<Platform, IconName> = {
   [Platform.Trading212]: 'chart-candle',
   [Platform.Revolut]: 'credit-card',
   [Platform.Trezor]: 'shield-lock',
-  [Platform.Ibi]: 'briefcase',
+  [Platform.EmployeeShares]: 'briefcase',
 };
 
 /** Platforms, their accounts and the accounts' portfolios; an account without a portfolio has nothing to check. */

@@ -11,7 +11,7 @@ namespace EvilBrains.EvilStock.Api.Controllers;
 public class ShareEntriesController : ControllerBase
 {
     /// <summary>
-    /// The employee shares entered into the IBI account, newest first, and the shares held.
+    /// The employee shares entered into the account, newest first, the shares held and their value.
     /// </summary>
     [HttpGet("share-entries")]
     [ProducesResponseType(StatusCodes.Status200OK)]
@@ -98,7 +98,7 @@ public class ShareEntriesController : ControllerBase
             ShareEntryFailure.AccountNotFound => (StatusCodes.Status404NotFound, "The account does not exist"),
             ShareEntryFailure.EntryNotFound => (StatusCodes.Status404NotFound, "The entry does not exist"),
             ShareEntryFailure.HoldingAboveLimit => (StatusCodes.Status409Conflict, "The account would hold more than 1000000 shares"),
-            ShareEntryFailure.NotIbiAccount or ShareEntryFailure.DayOutOfRange or ShareEntryFailure.PriceTooPrecise
+            ShareEntryFailure.NotEmployeeSharesAccount or ShareEntryFailure.DayOutOfRange or ShareEntryFailure.PriceTooPrecise
                 or ShareEntryFailure.FeeTooPrecise or ShareEntryFailure.FeeNotBelowProceeds => (StatusCodes.Status400BadRequest, null),
             _ => throw new UnreachableException(),
         };
@@ -108,7 +108,7 @@ public class ShareEntriesController : ControllerBase
 
         var (key, error) = failure switch
         {
-            ShareEntryFailure.NotIbiAccount => ("accountId", "The account is not an IBI account."),
+            ShareEntryFailure.NotEmployeeSharesAccount => ("accountId", "The account is not an employee shares account."),
             ShareEntryFailure.DayOutOfRange => (nameof(ShareSaleCreate.Day), "The day lies before 2000 or after today."),
             ShareEntryFailure.PriceTooPrecise => (nameof(ShareSaleCreate.PricePerShare), "The price has more than 6 decimal places."),
             ShareEntryFailure.FeeTooPrecise => (nameof(ShareSaleCreate.Fee), "The fee has more than 6 decimal places."),

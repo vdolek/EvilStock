@@ -14,6 +14,7 @@ using EvilBrains.EvilStock.Business.Revolut;
 using EvilBrains.EvilStock.Business.Shares;
 using EvilBrains.EvilStock.Business.SourceKeys;
 using EvilBrains.EvilStock.Business.Sources;
+using EvilBrains.EvilStock.Business.Stocks;
 using EvilBrains.EvilStock.Business.Tags;
 using EvilBrains.EvilStock.Business.Trading212;
 using EvilBrains.EvilStock.Business.Transactions;
@@ -167,6 +168,7 @@ public static class Bootstrap
         services.AddScoped<IPriceDownloadService, PriceDownloadService>();
         services.AddScoped<IRevolutImportService, RevolutImportService>();
         services.AddScoped<IShareEntryService, ShareEntryService>();
+        services.AddScoped<IStockService, StockService>();
         services.AddScoped<ITagService, TagService>();
         services.AddScoped<ITrading212DownloadService, Trading212DownloadService>();
         services.AddScoped<ITransferDecisionService, TransferDecisionService>();

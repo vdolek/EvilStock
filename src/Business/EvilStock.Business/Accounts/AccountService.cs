@@ -1,4 +1,5 @@
 using EvilBrains.EvilStock.Api.Contract.Accounts;
+using EvilBrains.EvilStock.Business.Stocks;
 using EvilBrains.EvilStock.Data;
 using EvilBrains.EvilStock.Data.Entities;
 using EvilBrains.EvilStock.Domain.Investments;
@@ -7,8 +8,11 @@ using Npgsql;
 
 namespace EvilBrains.EvilStock.Business.Accounts;
 
-internal sealed class AccountService(ApplicationDbContext dbContext) : IAccountService
+internal sealed class AccountService(ApplicationDbContext dbContext, IStockService stocks) : IAccountService
 {
+    // A new stock asset saved with the account has a unique index of its own.
+    private const string NameIndex = "IX_Accounts_Platform_Name";
+
     public async Task<IReadOnlyList<AccountItem>> ListAccounts(CancellationToken token)
     {
         // A name is unique within a platform and within an account.
@@ -20,6 +24,15 @@ internal sealed class AccountService(ApplicationDbContext dbContext) : IAccountS
                 Id = account.Id,
                 Platform = account.Platform,
                 Name = account.Name,
+                Share = account.ShareAsset == null
+                    ? null
+                    : new AccountShareItem
+                    {
+                        Symbol = account.ShareAsset.PriceSymbol!,
+                        Name = account.ShareAsset.Name ?? account.ShareAsset.PriceSymbol!,
+                        Exchange = account.ShareAsset.Exchange,
+                        Currency = account.ShareAsset.QuoteAsset!.Symbol,
+                    },
                 Portfolios = account.Portfolios
                     .OrderBy(static portfolio => portfolio.Name)
                     .Select(static portfolio => new PortfolioItem { Id = portfolio.Id, Name = portfolio.Name })
@@ -35,7 +48,30 @@ internal sealed class AccountService(ApplicationDbContext dbContext) : IAccountS
         if (name is null)
             return AccountCreateFailure.InvalidName;
 
-        var account = new Account { Platform = request.Platform, Name = name };
+        var shares = request.Platform == Platform.EmployeeShares;
+
+        if (shares && string.IsNullOrWhiteSpace(request.ShareSymbol))
+            return AccountCreateFailure.ShareMissing;
+
+        if (!shares && request.ShareSymbol is not null)
+            return AccountCreateFailure.ShareNotAllowed;
+
+        Asset? share = null;
+
+        if (shares)
+        {
+            var resolved = await stocks.ResolveShareAsset(request.ShareSymbol!, token);
+
+            if (resolved is StockRejection rejection)
+                return rejection;
+
+            if (resolved is StockFailure failure)
+                return failure == StockFailure.NotFound ? AccountCreateFailure.ShareNotFound : AccountCreateFailure.ShareSourceUnavailable;
+
+            share = (Asset)resolved.Value;
+        }
+
+        var account = new Account { Platform = request.Platform, Name = name, ShareAssetId = share?.Id };
 
         dbContext.Accounts.Add(account);
 
@@ -43,11 +79,21 @@ internal sealed class AccountService(ApplicationDbContext dbContext) : IAccountS
         {
             await dbContext.SaveChangesAsync(token);
         }
-        catch (DbUpdateException exception) when (exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        catch (DbUpdateException exception) when (exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: NameIndex })
         {
             return AccountCreateFailure.DuplicateName;
         }
 
-        return new AccountItem { Id = account.Id, Platform = account.Platform, Name = account.Name, Portfolios = [] };
+        return new AccountItem { Id = account.Id, Platform = account.Platform, Name = account.Name, Share = share is null ? null : await this.Share(share, token), Portfolios = [] };
+    }
+
+    private async Task<AccountShareItem> Share(Asset asset, CancellationToken token)
+    {
+        var currency = await dbContext.Assets
+            .Where(quote => quote.Id == asset.QuoteAssetId)
+            .Select(static quote => quote.Symbol)
+            .SingleAsync(token);
+
+        return new AccountShareItem { Symbol = asset.PriceSymbol!, Name = asset.Name ?? asset.PriceSymbol!, Exchange = asset.Exchange, Currency = currency };
     }
 }

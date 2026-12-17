@@ -24,7 +24,7 @@ internal sealed class SourceStatusService(
         new(ImportPage.Trading212, [Platform.Trading212], [DataSource.Trading212]),
         new(ImportPage.Revolut, [Platform.Revolut], [DataSource.Revolut]),
         new(ImportPage.Trezor, [Platform.Trezor], [DataSource.Trezor, DataSource.AnyCoin, DataSource.Blockchain]),
-        new(ImportPage.EmployeeShares, [Platform.Ibi], []),
+        new(ImportPage.EmployeeShares, [Platform.EmployeeShares], []),
         new(ImportPage.Prices, [], [DataSource.Cnb, DataSource.Yahoo]),
     ];
 
@@ -113,7 +113,7 @@ internal sealed class SourceStatusService(
     /// </summary>
     private static DateOnly? DataAsOf(SourceAccount account, Dictionary<Guid, DateOnly> uploaded, DateOnly today)
     {
-        if (account.Platform == Platform.Ibi)
+        if (account.Platform == Platform.EmployeeShares)
             return today;
 
         return uploaded.TryGetValue(account.Id, out var day) ? day : null;
