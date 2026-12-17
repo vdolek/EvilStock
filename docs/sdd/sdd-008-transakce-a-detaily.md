@@ -21,6 +21,8 @@ i období zachová. Seznam je jen ke čtení.
 
 Nad seznamem jsou součty výběru za období: Nakoupeno s počtem nákupů, Prodáno s realizovaným
 ziskem, Vklady, Výběry, Výnosy (dividendy, navrácení kapitálu, úroky a odměny) a Poplatky a daně.
+Vklady a Výběry jsou vše, co do výběru přišlo zvenku nebo z něj odešlo ven, i kryptoměny
+a přidělené akcie; přesuny mezi portfolii mezi ně nepatří. Každý součet má nápovědu s definicí.
 
 ### Transakce: filtry
 
