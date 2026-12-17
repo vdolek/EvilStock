@@ -86,4 +86,6 @@ export interface PageData {
   heading?: string;
   /** The content takes the wide limit of the overview. */
   wide?: boolean;
+  /** The back arrow keeps the selection and period of the investment pages. */
+  investment?: boolean;
 }
