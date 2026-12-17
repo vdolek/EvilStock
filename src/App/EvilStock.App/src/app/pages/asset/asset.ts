@@ -175,7 +175,7 @@ export class Asset {
       rows.push({ label: 'Kusy', text: pieces(day.quantity, symbol) });
       for (const trade of trades.get(day.day) ?? []) {
         rows.push({
-          label: `${kindLooks[trade.kind].label} · ${trade.portfolio}`,
+          label: `${kindLooks[trade.kind].label} · ${this.selection.names().ofId(trade.portfolioId)?.name ?? trade.portfolio}`,
           text: `${trade.kind === JournalKind.Buy ? '+' : '−'}${pieces(trade.quantity, symbol)} za ${formatMoney(trade.price)}`,
         });
         if (trade.realized !== null && trade.realized !== undefined)

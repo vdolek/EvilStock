@@ -25,6 +25,9 @@ jinde se píše Platforma · účet, tady jen platforma. Účet s jediným portf
 jeden řádek s názvem účtu a portfolio se nejmenuje. Počítá se každý účet platformy, i bez
 portfolia. Hledání najde i nejmenovaný účet a portfolio.
 
+Portfolio pojmenované symbolem mince se zobrazuje s názvem mince, například Bitcoin (BTC).
+Mince, jejíž název zdroj ceny nedal, se zobrazuje jen symbolem.
+
 ### Aktiva
 
 Aktivum je akcie, fond, kryptoměna nebo měna. Hotovost je aktivum v dané měně a portfolio jí

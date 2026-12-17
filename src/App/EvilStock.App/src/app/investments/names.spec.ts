@@ -23,8 +23,9 @@ const crypto: AccountItem = {
   platform: 'Revolut',
   name: 'Krypto',
   portfolios: [
-    { id: 'btc', name: 'BTC' },
+    { id: 'btc', name: 'BTC', coinName: 'Bitcoin' },
     { id: 'eth', name: 'ETH' },
+    { id: 'zzz', name: 'ZZZ', coinName: 'Alpha Coin' },
   ],
 };
 const invest: AccountItem = {
@@ -57,6 +58,16 @@ describe('PortfolioNames', () => {
     expect(names.hidesAccountOf('classic')).toBe(false);
   });
 
+  it('puts the name of a coin before its symbol', () => {
+    expect(names.ofId('btc')).toEqual({
+      name: 'Bitcoin (BTC)',
+      where: 'Revolut',
+      context: 'Revolut',
+      short: 'Revolut · Bitcoin (BTC)',
+    });
+    expect(names.label('Portu', 'DIP', 'Penzijní')).toBe('Penzijní');
+  });
+
   it('counts an account without a portfolio', () => {
     const empty: AccountItem = { id: 'empty', platform: 'Revolut', name: 'Prázdný', portfolios: [] };
     expect(new PortfolioNames([crypto, empty]).account('Revolut', 'Krypto')).toBe('Revolut · Krypto');
@@ -72,7 +83,7 @@ describe('selectionTree', () => {
     expect(labels()).toEqual([
       ['Portu', [['Klasický', ['Akciové', 'Dluhopisové']], 'DIP']],
       ['Trading 212', ['Invest']],
-      ['Revolut', ['BTC', 'ETH']],
+      ['Revolut', ['Alpha Coin (ZZZ)', 'Bitcoin (BTC)', 'ETH']],
     ]);
   });
 
