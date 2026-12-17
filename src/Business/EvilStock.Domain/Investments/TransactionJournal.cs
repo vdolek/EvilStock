@@ -113,7 +113,7 @@ public static class TransactionJournal
     /// <summary>
     /// The rows of a booked day in booked order.
     /// </summary>
-    private static IEnumerable<JournalRow> DayRows(InvestmentLedger ledger, List<BookedTransaction> booked, IReadOnlySet<Guid> portfolioIds)
+    internal static IEnumerable<JournalRow> DayRows(InvestmentLedger ledger, List<BookedTransaction> booked, IReadOnlySet<Guid> portfolioIds)
     {
         var transferIns = booked
             .Where(static transaction => transaction.Transaction.Kind == TransactionKind.TransferIn && transaction.OtherPortfolioId is not null)
