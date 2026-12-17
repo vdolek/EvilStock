@@ -86,9 +86,14 @@ th.go {
     text-align: left;
   }
 
-  .return {
+  .profit-share {
     grid-column: 2;
     grid-row: 3;
+  }
+
+  .return {
+    grid-column: 2;
+    grid-row: 4;
   }
 
   .as-of {
@@ -99,6 +104,7 @@ th.go {
 
   .share,
   .invested,
+  .profit-share,
   .return,
   .as-of {
     font-size: var(--font-size-caption);

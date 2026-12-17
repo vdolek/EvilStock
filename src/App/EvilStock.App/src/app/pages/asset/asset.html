@@ -173,8 +173,9 @@
               <th scope="col" class="end">Kusy</th>
               <th scope="col" class="end">Prům. nákupní cena</th>
               <th scope="col" class="end">Hodnota</th>
-              <th scope="col" class="end">Nerealizovaný zisk</th>
-              <th scope="col" class="end">Realizovaný zisk</th>
+              <th scope="col" class="end">Nerealizovaný (Kč)</th>
+              <th scope="col" class="end">Nerealizovaný %</th>
+              <th scope="col" class="end">Realizovaný (Kč)</th>
             </tr>
           </thead>
           <tbody>
@@ -188,14 +189,21 @@
                 <td class="end numeric">
                   <span appPrivate>{{ money(part.value) }}</span>
                 </td>
-                <td class="end" data-label="Nerealizovaný">
+                <td class="end" data-label="Nerealizovaný (Kč)">
                   @if (part.unrealized !== null && part.unrealized !== undefined) {
                     <app-trend appPrivate [value]="part.unrealized" [text]="formatSignedMoney(part.unrealized)" />
                   } @else {
                     <span class="none">–</span>
                   }
                 </td>
-                <td class="end" data-label="Realizovaný">
+                <td class="end" data-label="Nerealizovaný %">
+                  @if (unrealizedShare(part); as share) {
+                    <app-trend [value]="share" [text]="formatPercent(share)" />
+                  } @else {
+                    <span class="none">–</span>
+                  }
+                </td>
+                <td class="end" data-label="Realizovaný (Kč)">
                   @if (part.realized !== 0) {
                     <app-trend appPrivate [value]="part.realized" [text]="formatSignedMoney(part.realized)" />
                   } @else {

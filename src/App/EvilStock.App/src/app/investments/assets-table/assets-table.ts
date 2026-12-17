@@ -28,6 +28,7 @@ const sortValues: Record<string, (asset: AssetHoldingItem) => SortValue> = {
   price: (asset) => asset.price,
   value: (asset) => asset.value,
   unrealized: (asset) => asset.unrealized,
+  unrealizedShare: (asset) => unrealizedShare(asset),
   realized: (asset) => asset.realized,
 };
 
@@ -67,8 +68,9 @@ export class AssetsTable {
   });
   protected readonly sortOptions: SortOption[] = [
     { column: 'value', label: 'Hodnota', first: 'descending' },
-    { column: 'unrealized', label: 'Nerealizovaný zisk', first: 'descending' },
-    { column: 'realized', label: 'Realizovaný zisk', first: 'descending' },
+    { column: 'unrealized', label: 'Nerealizovaný (Kč)', first: 'descending' },
+    { column: 'unrealizedShare', label: 'Nerealizovaný %', first: 'descending' },
+    { column: 'realized', label: 'Realizovaný (Kč)', first: 'descending' },
     { column: 'quantity', label: 'Kusy', first: 'descending' },
     { column: 'averageCost', label: 'Průměrná nákupní cena', first: 'descending' },
     { column: 'price', label: 'Cena', first: 'descending' },

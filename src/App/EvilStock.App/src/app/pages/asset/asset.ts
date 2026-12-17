@@ -212,6 +212,7 @@ export class Asset {
   protected readonly formatSignedMoney = formatSignedMoney;
   protected readonly formatPercent = formatPercent;
   protected readonly formatQuantity = formatQuantity;
+  protected readonly unrealizedShare = unrealizedShare;
   protected readonly formatCompact = formatCompact;
   protected readonly formatDay = formatDay;
   protected readonly pieces = pieces;

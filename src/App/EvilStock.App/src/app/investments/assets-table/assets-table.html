@@ -8,8 +8,9 @@
       <th scope="col" class="end price"><button appSortHeader="price">Cena</button></th>
       <th scope="col" class="end"><button appSortHeader="value">Hodnota</button></th>
       <th scope="col" class="share">Podíl</th>
-      <th scope="col" class="end"><button appSortHeader="unrealized">Nerealizovaný</button></th>
-      <th scope="col" class="end"><button appSortHeader="realized">Realizovaný</button></th>
+      <th scope="col" class="end"><button appSortHeader="unrealized">Nerealizovaný (Kč)</button></th>
+      <th scope="col" class="end"><button appSortHeader="unrealizedShare">Nerealizovaný %</button></th>
+      <th scope="col" class="end"><button appSortHeader="realized">Realizovaný (Kč)</button></th>
       <th scope="col" class="toggle"><span class="hidden">Portfolia</span></th>
     </tr>
   </thead>
@@ -49,14 +50,18 @@
         <td class="end unrealized">
           @if (asset.unrealized !== null && asset.unrealized !== undefined) {
             <app-trend appPrivate [value]="asset.unrealized" [text]="formatSignedMoney(asset.unrealized)" />
-            @if (unrealizedShare(asset); as part) {
-              <span class="sub numeric">{{ formatPercent(part) }}</span>
-            }
           } @else {
             <span class="none">–</span>
           }
         </td>
-        <td class="end realized" data-label="Realizovaný">
+        <td class="end unrealized-share">
+          @if (unrealizedShare(asset); as part) {
+            <app-trend [value]="part" [text]="formatPercent(part)" />
+          } @else {
+            <span class="none">–</span>
+          }
+        </td>
+        <td class="end realized" data-label="Realizovaný (Kč)">
           @if (asset.realized !== 0) {
             <app-trend appPrivate [value]="asset.realized" [text]="formatSignedMoney(asset.realized)" />
           } @else {
@@ -103,6 +108,11 @@
             <td class="end unrealized">
               @if (part.unrealized !== null && part.unrealized !== undefined) {
                 <app-trend appPrivate [value]="part.unrealized" [text]="formatSignedMoney(part.unrealized)" />
+              }
+            </td>
+            <td class="end unrealized-share">
+              @if (unrealizedShare(part); as share) {
+                <app-trend [value]="share" [text]="formatPercent(share)" />
               }
             </td>
             <td class="end realized">

@@ -66,6 +66,45 @@ const classic: AccountItem = {
 
 const today = pragueDay(new Date());
 
+function assetPart(portfolioId: string, name: string, quantity: number): AssetPortfolioItem {
+  return {
+    portfolioId,
+    name,
+    platform: 'Portu',
+    account: 'Klasický',
+    quantity,
+    value: quantity * 100,
+    cost: quantity * 80,
+    averageCost: 80,
+    unrealized: quantity * 20,
+    realized: 0,
+    income: 0,
+    profit: quantity * 20,
+  };
+}
+
+function fund(symbol: string, portfolios: AssetPortfolioItem[], unrealized?: number): AssetHoldingItem {
+  const quantity = portfolios.reduce((sum, item) => sum + item.quantity, 0);
+  const gain = unrealized ?? quantity * 20;
+  return {
+    key: `fund-${symbol}`,
+    name: `Fond ${symbol}`,
+    symbol,
+    kind: 'Fund',
+    quantity,
+    price: 100,
+    value: quantity * 80 + gain,
+    cost: quantity * 80,
+    averageCost: 80,
+    unrealized: gain,
+    realized: 0,
+    income: 0,
+    profit: gain,
+    totalProfit: gain,
+    portfolios,
+  };
+}
+
 function portfolio(name: string, dataAsOf: string | null): InvestmentPortfolioItem {
   return {
     portfolioId: name,
@@ -181,6 +220,34 @@ describe('Overview', () => {
     await userEvent.click(within(table).getByRole('button', { name: 'Portfolio' }));
     expect(names()).toEqual(['Dluhopisové', 'Akciové']);
     expect(within(table).getByRole('columnheader', { name: 'Portfolio' }).getAttribute('aria-sort')).toBe('descending');
+  });
+
+  it('sorts the portfolios by the total profit over the invested amount, with none where nothing stays invested', async () => {
+    await setup();
+    await respondHistory(
+      history({
+        portfolios: [
+          { ...portfolio('Akciové', today), invested: 100_000, profit: 20_000 },
+          { ...portfolio('Dluhopisové', today), invested: 50_000, profit: 25_000 },
+          { ...portfolio('Vybrané', today), invested: 0, profit: 5_000 },
+        ],
+      }),
+    );
+    const table = await screen.findByRole('table', { name: 'Portfolia' });
+
+    await userEvent.click(within(table).getByRole('button', { name: 'Zisk celkem %' }));
+
+    const rows = within(table).getAllByRole('row').slice(1);
+    expect(rows.map((row) => within(row).getByRole('rowheader').textContent.trim().split(/\s+/)[0])).toEqual([
+      'Dluhopisové',
+      'Akciové',
+      'Vybrané',
+    ]);
+    expect(rows.map((row) => within(row).getAllByRole('cell')[4].textContent.replace(/\s+/g, ' ').trim())).toEqual([
+      '+50,0 %',
+      '+20,0 %',
+      '–',
+    ]);
   });
 
   it('hides the empty portfolios until switched off and shows each share of the value', async () => {
@@ -831,47 +898,13 @@ describe('Overview', () => {
     const user = userEvent.setup();
 
     await user.click(await screen.findByRole('button', { name: 'Aktiva' }));
-    const part = (portfolioId: string, name: string, quantity: number): AssetPortfolioItem => ({
-      portfolioId,
-      name,
-      platform: 'Portu',
-      account: 'Klasický',
-      quantity,
-      value: quantity * 100,
-      cost: quantity * 80,
-      averageCost: 80,
-      unrealized: quantity * 20,
-      realized: 0,
-      income: 0,
-      profit: quantity * 20,
-    });
-    const asset = (symbol: string, portfolios: AssetPortfolioItem[]): AssetHoldingItem => {
-      const quantity = portfolios.reduce((sum, item) => sum + item.quantity, 0);
-      return {
-        key: `fund-${symbol}`,
-        name: `Fond ${symbol}`,
-        symbol,
-        kind: 'Fund',
-        quantity,
-        price: 100,
-        value: quantity * 100,
-        cost: quantity * 80,
-        averageCost: 80,
-        unrealized: quantity * 20,
-        realized: 0,
-        income: 0,
-        profit: quantity * 20,
-        totalProfit: quantity * 20,
-        portfolios,
-      };
-    };
     const request = await waitFor(() => http.expectOne((candidate) => candidate.url === '/api/asset-holdings'));
     request.flush({
       from: '2026-01-02',
       to: today,
       assets: [
-        asset('VWCE', [part('a', 'Akciové', 3), part('b', 'Dluhopisové', 2)]),
-        asset('OLD', [part('a', 'Akciové', 0)]),
+        fund('VWCE', [assetPart('a', 'Akciové', 3), assetPart('b', 'Dluhopisové', 2)]),
+        fund('OLD', [assetPart('a', 'Akciové', 0)]),
       ],
     });
 
@@ -883,5 +916,27 @@ describe('Overview', () => {
 
     await user.click(within(table).getByRole('button', { name: 'Rozbalit portfolia VWCE' }));
     expect(within(table).getByText('Portu · Dluhopisové')).toBeTruthy();
+  });
+
+  it('sorts the assets by the unrealized profit over the cost of the pieces held', async () => {
+    await setup();
+    await respondHistory();
+    await userEvent.click(await screen.findByRole('button', { name: 'Aktiva' }));
+    const request = await waitFor(() => http.expectOne((candidate) => candidate.url === '/api/asset-holdings'));
+    request.flush({
+      from: '2026-01-02',
+      to: today,
+      assets: [fund('BIG', [assetPart('a', 'Akciové', 100)], 800), fund('SMALL', [assetPart('a', 'Akciové', 10)], 400)],
+    });
+    const table = await screen.findByRole('table', { name: 'Aktiva' });
+
+    await userEvent.click(within(table).getByRole('button', { name: 'Nerealizovaný %' }));
+
+    expect(
+      within(table)
+        .getAllByRole('link')
+        .map((link) => link.textContent.trim()),
+    ).toEqual(['SMALL', 'BIG']);
+    expect(within(table).getByText('+50,0 %')).toBeTruthy();
   });
 });
