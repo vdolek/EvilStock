@@ -63,11 +63,11 @@ export class Tooltip {
           tip.style.setProperty('--tooltip-x', `${String(Math.round(x * ratio) / ratio)}px`);
           tip.style.setProperty('--tooltip-y', `${String(Math.round(y * ratio) / ratio)}px`);
           tip.dataset['tooltipSide'] = placement.split('-')[0];
-          // The middleware gives the arrow's start; the styles place its centre.
-          const half = pointer.offsetWidth / 2;
+          // The middleware gives the start of the arrow's box, unturned; the styles place its centre.
           const { x: arrowX, y: arrowY } = middlewareData.arrow ?? {};
-          if (arrowX !== undefined) tip.style.setProperty('--arrow-x', `${String(arrowX + half)}px`);
-          if (arrowY !== undefined) tip.style.setProperty('--arrow-y', `${String(arrowY + half)}px`);
+          if (arrowX !== undefined) tip.style.setProperty('--arrow-x', `${String(arrowX + pointer.offsetWidth / 2)}px`);
+          if (arrowY !== undefined)
+            tip.style.setProperty('--arrow-y', `${String(arrowY + pointer.offsetHeight / 2)}px`);
         });
       });
       onCleanup(stop);
