@@ -3,6 +3,15 @@ import { Platform } from '../api/generated/model';
 import { CheckTreeNode } from '../ui/check-tree/check-tree';
 import { IconName } from '../ui/icon/icons';
 
+/** The import page of a platform's data. */
+export const sourceLinks: Record<Platform, string> = {
+  [Platform.Portu]: '/import/portu',
+  [Platform.Trading212]: '/import/trading-212',
+  [Platform.Revolut]: '/import/revolut',
+  [Platform.Trezor]: '/import/trezor',
+  [Platform.Ibi]: '/import/employee-shares',
+};
+
 export const platformNames: Record<Platform, string> = {
   [Platform.Portu]: 'Portu',
   [Platform.Trading212]: 'Trading 212',

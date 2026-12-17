@@ -1,4 +1,5 @@
-import { Component, computed, input, model } from '@angular/core';
+import { Component, computed, inject, input, model } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { DataList } from '../../ui/data-list/data-list';
 import { Sort, SortValue, sortRows } from '../../ui/data-list/sort';
 import { SortHeader } from '../../ui/data-list/sort-header';
@@ -8,7 +9,8 @@ import { Icon } from '../../ui/icon/icon';
 import { Private } from '../../ui/private/private';
 import { Share } from '../../ui/share/share';
 import { Trend } from '../../ui/trend/trend';
-import { daysBetween } from '../../investments/period';
+import { InvestmentLinks } from '../investment-links';
+import { daysBetween } from '../period';
 
 /** A row of the overview's table: a portfolio or a tag. */
 export interface Holding {
@@ -43,7 +45,7 @@ const sortValues: Record<string, (holding: Holding) => SortValue> = {
 /** The sortable table of the overview's portfolios or tags, each with its share of the selection's value. */
 @Component({
   selector: 'app-holdings-table',
-  imports: [DataList, Icon, Private, Share, SortHeader, SortSelect, Trend],
+  imports: [DataList, Icon, Private, RouterLink, Share, SortHeader, SortSelect, Trend],
   templateUrl: './holdings-table.html',
   styleUrl: './holdings-table.css',
 })
@@ -58,6 +60,10 @@ export class HoldingsTable {
   /** The end day, against which data are stale. */
   readonly to = input.required<string>();
   readonly sort = model.required<Sort>();
+  /** The address under which each row's detail lies by its id; none leaves the rows without a link. */
+  readonly linkBase = input<string>();
+
+  protected readonly links = inject(InvestmentLinks);
 
   protected readonly rows = computed(() => {
     const sort = this.sort();

@@ -20,7 +20,7 @@ import type { ChartMarkers } from '../../ui/line-chart/markers';
 import { Overview } from './overview';
 import { periodRange } from '../../investments/period';
 import { pragueDay } from '../../ui/calendar/day';
-import { ValueCard } from './value-card';
+import { ValueCard } from '../../investments/value-card/value-card';
 
 /** Stands in for the chart, which needs a canvas. */
 @Component({

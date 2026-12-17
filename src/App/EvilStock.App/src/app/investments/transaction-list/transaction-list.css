@@ -240,12 +240,12 @@ tbody:last-child tr:last-child td {
   display: none;
 }
 
-.asset-link {
+.plain-link {
   color: inherit;
   text-decoration: none;
 }
 
-.asset-link:hover {
+.plain-link:hover {
   color: var(--color-accent-text);
   text-decoration: underline;
 }

@@ -22,8 +22,8 @@ import { Switch } from '../../ui/switch/switch';
 import { Tooltip } from '../../ui/tooltip/tooltip';
 import { Trend } from '../../ui/trend/trend';
 import { monthlyDeposits } from './deposits';
-import { ChartView } from '../../investments/filter';
-import { Period } from '../../investments/period';
+import { ChartView } from '../filter';
+import { Period } from '../period';
 
 function outflowTitle(count: number): string {
   return count === 1 ? 'Výběr' : `${String(count)} ${plural(count, 'výběr', 'výběry', 'výběrů')}`;

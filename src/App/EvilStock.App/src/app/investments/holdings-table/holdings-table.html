@@ -15,13 +15,22 @@
       <th scope="col" class="end">
         <button appSortHeader="dataAsOf" first="ascending">Data k</button>
       </th>
+      @if (linkBase()) {
+        <th scope="col" class="go"><span class="hidden">Detail</span></th>
+      }
     </tr>
   </thead>
   <tbody>
     @for (holding of rows(); track holding.id) {
-      <tr>
+      <tr [class.linked]="linkBase()">
         <th scope="row" class="name">
-          {{ holding.name }}
+          @if (linkBase(); as base) {
+            <a class="row-link" [routerLink]="[base, holding.id]" [queryParams]="links.params()">{{
+              holding.name
+            }}</a>&ngsp;
+          } @else {
+            {{ holding.name }}
+          }
           @if (holding.where; as where) {
             <span class="where">{{ where }}</span>
           }
@@ -51,6 +60,9 @@
             –
           }
         </td>
+        @if (linkBase()) {
+          <td class="go"><app-icon name="chevron-right" /></td>
+        }
       </tr>
     }
   </tbody>
