@@ -888,6 +888,93 @@
         }
       }
     },
+    "/api/projection": {
+      "get": {
+        "tags": [
+          "Projection"
+        ],
+        "summary": "The projection of the selection, chosen as by the investment history, from today to to with\nthe deposits; its history starts at from, or at the selection's first\ntransaction without it.",
+        "operationId": "GetProjection",
+        "parameters": [
+          {
+            "name": "portfolioIds",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
+          {
+            "name": "tagIds",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
+          {
+            "name": "untagged",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "deposits",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/DepositMode"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectionItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/accounts/{accountId}/revolut-imports": {
       "post": {
         "tags": [
@@ -3274,6 +3361,14 @@
           "Blockchain"
         ]
       },
+      "DepositMode": {
+        "enum": [
+          "None",
+          "Average",
+          "Trend"
+        ],
+        "description": "The monthly deposit a projection adds: none, the average of the history, or the trend of the history."
+      },
       "ExchangeCandidateItem": {
         "required": [
           "transactionId",
@@ -4397,6 +4492,169 @@
             ]
           }
         }
+      },
+      "ProjectionBasisItem": {
+        "required": [
+          "from",
+          "to",
+          "months",
+          "shortHistory",
+          "annualReturn",
+          "annualVolatility",
+          "averageMonthlyDeposit",
+          "depositTrendAnnual"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "months": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "shortHistory": {
+            "type": "boolean"
+          },
+          "annualReturn": {
+            "type": "number",
+            "format": "double"
+          },
+          "annualVolatility": {
+            "type": "number",
+            "format": "double"
+          },
+          "averageMonthlyDeposit": {
+            "type": "number",
+            "format": "double"
+          },
+          "depositTrendAnnual": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "description": "The whole months of history the projection comes from, from `From` to `To`; `ShortHistory` below twelve\nof them. Returns as fractions, deposits in CZK."
+      },
+      "ProjectionHistoryItem": {
+        "required": [
+          "day",
+          "value",
+          "invested"
+        ],
+        "type": "object",
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date"
+          },
+          "value": {
+            "type": "number",
+            "format": "double"
+          },
+          "invested": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "description": "The selection at the end of a day of its history, in CZK."
+      },
+      "ProjectionItem": {
+        "required": [
+          "history",
+          "months",
+          "basis"
+        ],
+        "type": "object",
+        "properties": {
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProjectionHistoryItem"
+            },
+            "description": "The end of each month of the history and today."
+          },
+          "months": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProjectionMonthItem"
+            },
+            "description": "The end of each month after today and the last day; none without a basis."
+          },
+          "basis": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "None with fewer than two whole months of history.",
+                "$ref": "#/components/schemas/ProjectionBasisItem"
+              }
+            ]
+          }
+        }
+      },
+      "ProjectionMonthItem": {
+        "required": [
+          "day",
+          "deposit",
+          "invested",
+          "pessimistic",
+          "realistic",
+          "optimistic",
+          "lossProbability"
+        ],
+        "type": "object",
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date"
+          },
+          "deposit": {
+            "type": "number",
+            "format": "double"
+          },
+          "invested": {
+            "type": "number",
+            "format": "double"
+          },
+          "pessimistic": {
+            "$ref": "#/components/schemas/ProjectionScenarioItem"
+          },
+          "realistic": {
+            "$ref": "#/components/schemas/ProjectionScenarioItem"
+          },
+          "optimistic": {
+            "$ref": "#/components/schemas/ProjectionScenarioItem"
+          },
+          "lossProbability": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "description": "The projection at the end of a step, in CZK: the step's deposit, the invested amount, the 10th, 50th and 90th\npercentile of the paths, and the share of paths below the invested amount as a fraction."
+      },
+      "ProjectionScenarioItem": {
+        "required": [
+          "value",
+          "profit"
+        ],
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "number",
+            "format": "double"
+          },
+          "profit": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "description": "A scenario's value and its profit over the invested amount, in CZK."
       },
       "RevolutImportItem": {
         "required": [
@@ -5631,6 +5889,9 @@
     },
     {
       "name": "PriceDownloads"
+    },
+    {
+      "name": "Projection"
     },
     {
       "name": "RevolutImports"
