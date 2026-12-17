@@ -219,10 +219,13 @@ odkáže na Adresy peněženky a stažení nenabízí.
 
 ### Import: zaměstnanecké akcie
 
-Uživatel vybere účet IBI, nebo založí nový v modalu zadáním názvu. Stránka ukazuje počet kusů
-v držení, přidělených a prodaných a seznam zápisů od nejnovějšího: den, druh, kusy a u prodeje
-cenu a poplatek. Nový zápis se zadává v modalu: přidělení nebo prodej, den a počet kusů,
-u prodeje i cena za kus a poplatek v dolarech. Den je předvyplněn dneškem. Zápis jde smazat;
+Uživatel vybere účet, nebo založí nový v modalu. V modalu hledá akcii podle názvu nebo symbolu
+v nabídce výsledků Yahoo Finance, nebo symbol napíše celý. Vybranou akcii aplikace ověří
+a ukáže její název, burzu, měnu a poslední cenu; neověřenou akcii odmítne s důvodem. Název
+účtu se předvyplní názvem firmy. Stránka ukazuje akcii účtu, počet kusů v držení a jejich
+hodnotu a seznam zápisů od nejnovějšího: den, druh, kusy a u prodeje cenu a poplatek. Nový zápis
+se zadává v modalu: přidělení nebo prodej, den a počet kusů, u prodeje i cena za kus a poplatek
+v měně akcie. Den je předvyplněn dneškem. Zápis jde smazat;
 smazání se potvrzuje v modalu. Odmítnutý zápis ukáže důvod a nic neuloží.
 
 ### Import: ceny a kurzy

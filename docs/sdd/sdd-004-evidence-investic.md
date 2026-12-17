@@ -14,7 +14,7 @@ stav ke dni. Výpočet hodnoty a výnosů patří [SDD-005](sdd-005-ukazatele.md
 ### Členění
 
 Investice se člení na platformu, účet a portfolio. Platforma je místo, kde investice leží: Portu,
-Trading 212, Revolut, Trezor a IBI se zaměstnaneckými akciemi. Účet je účet u platformy. Portfolio je
+Trading 212, Revolut, Trezor a zaměstnanecké akcie. Účet je účet u platformy. Portfolio je
 nejmenší celek s vlastními pozicemi a vlastní hotovostí; každá transakce patří právě jednomu.
 
 Platformy zná aplikace předem. Účty zakládá uživatel, import nebo stažení. Portfolio vzniká
@@ -72,8 +72,9 @@ a uživatel nezadal, se neeviduje vůbec.
 
 ### Zaměstnanecké akcie
 
-Přidělení akcií zapisuje uživatel ručně: den a počet kusů. Přidělení je vklad akcií v ceně
-dne. Granty, jejich rozvrh a budoucí přidělení aplikace neeviduje.
+Účet zaměstnaneckých akcií drží akcie jedné firmy, které uživatel určí při jeho založení
+a které se pak nemění. Přidělení akcií zapisuje uživatel ručně: den a počet kusů. Přidělení je
+vklad akcií v ceně dne. Granty, jejich rozvrh a budoucí přidělení aplikace neeviduje.
 
 ### Stav
 
