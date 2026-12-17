@@ -49,7 +49,8 @@ stejnou chvíli. Dividenda se dělí mezi portfolia podle kusů držených v den
 se zapíše každému portfoliu, které akcii drží. Obchod, u kterého Pie určit nejde, zůstane
 v portfoliu Mimo Pies a stažení na něj upozorní. Přiřazení se později samo nemění.
 
-Převod mezi účty Trading 212 je vklad nebo výběr. Událost, kterou aplikace nezná, se neuloží
+Poplatek za převod měny u obchodu je poplatek nákupu nebo prodeje. Převod mezi účty Trading 212
+je vklad nebo výběr. Událost, kterou aplikace nezná, se neuloží
 a každé stažení na ni upozorní. Zůstatek se se zdrojem porovnává za každé portfolio.
 
 ### Revolut
@@ -57,7 +58,7 @@ a každé stažení na ni upozorní. Zůstatek se se zdrojem porovnává za kaž
 Každá mince má v účtu vlastní portfolio pojmenované podle mince. Účet nedrží hotovost: nákup je
 vklad a nákup zároveň, prodej je prodej a výběr. Prodej a nákup ve stejný okamžik je výměna bez
 vkladu a výběru: výnos prodeje se přesune do portfolia koupené mince a zaplatí nákup. Poplatek z nákupu
-se strhává z připsaných mincí; poplatek za odeslání se strhává z mincí navíc a je ztráta. Stake
+se strhává z připsaných mincí a je poplatkem nákupu; poplatek za odeslání se strhává z mincí navíc a je ztráta. Stake
 a unstake množství nemění; odměna je příjem bez vkladu. Odeslání je přesun ven.
 
 Časy výpisu jsou pražské. Mince, kterou platforma přejmenovala, se vede pod novým názvem.
@@ -103,6 +104,9 @@ Aktivum nese symbol, pod kterým ho zdroj cen zná; kde ho zdroj transakcí neuv
 aplikace podle ISIN a měny. Kde zdroj aktivum nevede nebo mu část historie chybí, platí cena
 z vlastních nákupů a prodejů, mezi nimi poslední známá. Kryptoměna, jejíž symbol u zdroje cen
 aplikace nezná, zdroj ceny nemá.
+
+Název aktiva přichází se stahováním cen od zdroje cen; u kryptoměny bez měny kotace. Měna má
+název pevný. Aktivum bez názvu ukazuje místo něj symbol.
 
 ### Stahování
 

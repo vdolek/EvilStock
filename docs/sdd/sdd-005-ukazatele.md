@@ -66,10 +66,30 @@ příchozí tok nese den, portfolio, částku a u spárovaného přesunu zdrojov
 
 ### Pořizovací cena
 
-Pořizovací cena aktiva v portfoliu je průměrná a vede se v korunách. Nákup ji zvýší o zaplacenou
-částku v kurzu dne. Prodej a přesun ven ji sníží poměrně k množství. Aktivum získané jako odměna
+Pořizovací cena aktiva v portfoliu je vážený průměr a vede se v korunách. Nákup ji zvýší
+o zaplacenou částku včetně poplatku v kurzu dne. Vklad aktiva a přidělení akcií ji zvýší o hodnotu
+dne. Prodej a přesun ven ji sníží poměrně k množství. Aktivum získané jako odměna
 nebo dividenda má pořizovací cenu nula. Dělení akcií ji nemění. Výměna aktiva ji přenese
 z odevzdaného aktiva na získané.
+
+### Ukazatele aktiva
+
+Pro aktivum výběru se počítá za každé portfolio a dohromady:
+
+| Ukazatel | Definice |
+| --- | --- |
+| Kusy | Množství ke dni. |
+| Pořizovací cena | Pořizovací cena držených kusů ke dni. |
+| Průměrná nákupní cena | Pořizovací cena dělená kusy. |
+| Nerealizovaný zisk | Hodnota minus pořizovací cena ke dni; v procentech z pořizovací ceny. |
+| Realizovaný zisk | Součet za období: výnos prodeje minus pořizovací cena prodaných kusů. |
+| Výnosy | Součet dividend, navrácení kapitálu a úroků aktiva za období. |
+| Zisk aktiva | Změna nerealizovaného zisku za období plus realizovaný zisk a výnosy. |
+
+Odchod aktiva, který není spárovaným přesunem, a poplatek strhnutý v kusech jsou realizací
+v ceně dne. Úrok patří měně, ve které je vyplacen. Hotovost pořizovací cenu, průměrnou cenu ani
+nerealizovaný a realizovaný zisk nemá. Aktivum sloučené z více portfolií sčítá kusy, pořizovací
+ceny a zisky; jeho cena je hodnota dělená kusy.
 
 ### Přesun
 
@@ -91,6 +111,10 @@ z odevzdaného aktiva na získané.
 - Přesun ve výnosech: pořizovací cena / tržní cena dne. Platí tržní; pořizovací cena by v den
   přesunu vytvořila skok, který výnosem není.
 - Daně: počítat / nepočítat. Platí nepočítat.
+- Pořizovací cena prodaných kusů: vážený průměr / FIFO. Platí vážený průměr; FIFO přijde
+  s daněmi.
+- Zisk aktiva za období: nerealizovaný ke dni / změna za období. Platí změna za období; konec
+  odpovídá dlaždici Zisk.
 
 ## Dopady
 

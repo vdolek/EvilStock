@@ -21,3 +21,4 @@ SDD (software design document) závazně popisuje jednu oblast návrhu EvilStock
 | [005](sdd-005-ukazatele.md) | Ukazatele |
 | [006](sdd-006-zdroje-dat.md) | Zdroje dat |
 | [007](sdd-007-prehled-a-import.md) | Přehled, Import a Nastavení |
+| [008](sdd-008-transakce-a-detaily.md) | Transakce a detaily |
