@@ -101,6 +101,8 @@ Prvek, který se na stránkách opakuje, je komponenta, ne kopie stylu.
   v grafu jsou světlejší než karty a mají šipku k prvku, ke kterému patří. Okénko dne stojí vedle
   čáry dne, vpravo od ní, kde se tam nevejde, vlevo, a kde ani tam, nad místem ukazatele nebo pod
   ním.
+- Text zkrácený výpustkou (…) ukáže celé znění v tooltipu, všude a bez dalšího označení v šabloně;
+  text, který se vejde, tooltip nemá.
 - `app-sheet` — panel, který je na desktopu součástí stránky a na mobilu vyjede od spodního
   okraje přes obsah.
 - `app-busy-overlay` — obal obsahu, který se načítá znovu: starý obsah zůstane zešedlý

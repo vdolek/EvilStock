@@ -81,3 +81,11 @@
   left: 100%;
   transform: rotate(-90deg);
 }
+
+/* A tooltip in the top layer drops the user agent's popover box. */
+.tooltip[popover] {
+  right: auto;
+  bottom: auto;
+  margin: 0;
+  overflow: visible;
+}
