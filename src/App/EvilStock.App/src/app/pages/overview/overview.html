@@ -77,17 +77,17 @@
 
     @if (!history.error() && data()) {
       <app-busy-overlay [busy]="history.isLoading()">
-        @if (selection.assets()) {
+        @if (tableView() === 'assets') {
           <app-assets-card [query]="selection.params()" [total]="lastDay()?.value ?? 0">
             <app-segmented
               cardActions
               label="Tabulka"
               [options]="tableOptions()"
               value="assets"
-              (valueChange)="selection.chooseAssets($event === 'assets')"
+              (valueChange)="selection.chooseTable($event)"
             />
           </app-assets-card>
-        } @else if (tableMode() === 'tags') {
+        } @else if (tableMode() === 'tags' && tableView() === 'groups') {
           <app-card
             heading="Štítky"
             icon="tags"
@@ -101,8 +101,8 @@
               cardActions
               label="Tabulka"
               [options]="tableOptions()"
-              value="groups"
-              (valueChange)="selection.chooseAssets($event === 'assets')"
+              [value]="tableView()"
+              (valueChange)="selection.chooseTable($event)"
             />
             <app-holdings-table
               label="Štítky"
@@ -124,8 +124,8 @@
               cardActions
               label="Tabulka"
               [options]="tableOptions()"
-              value="groups"
-              (valueChange)="selection.chooseAssets($event === 'assets')"
+              [value]="tableView()"
+              (valueChange)="selection.chooseTable($event)"
             />
             @if (portfolioHoldings().length === 0 && emptyCount() > 0) {
               <app-empty-state icon="folders" text="Všechna vybraná portfolia jsou prázdná.">

@@ -116,18 +116,22 @@ Přepínač Přičíst výběry je v pohledech Zisk, Výnos a Vklady skrytý a d
 
 Dlaždice, graf a varování jsou v obou režimech výběru stejné; liší se jen tabulka. V režimu
 Portfolia má tabulka řádek za každé portfolio výběru: portfolio s platformou a účtem, hodnota,
-podíl, investováno, zisk od začátku, časově vážený výnos za období a den dat. Vypínač Skrýt
+podíl, investováno, zisk od začátku v korunách a v procentech z investovaného (při investovaném
+nule nebo méně pomlčka), časově vážený výnos za období a den dat. Vypínač Skrýt
 prázdná skryje portfolia s nulovou hodnotou a ukáže jejich počet; je zapnutý. V režimu Štítky má
 tabulka řádek za každý štítek výběru včetně Bez štítku, bez zaškrtnutí za všechny: název a tytéž
 ukazatele za všechna portfolia štítku dohromady. Den dat štítku je nejstarší den dat jeho
 portfolií. Štítek bez portfolií má nulové částky a den dat pomlčku. Podíl je hodnota řádku dělená
 hodnotou výběru. Tabulka nemá řádek součtu.
 
-Přepínač nad tabulkou volí mezi tabulkou režimu výběru a tabulkou Aktiva a je součástí adresy.
+Přepínač nad tabulkou volí mezi tabulkou režimu výběru a tabulkou Aktiva, v režimu Štítky i
+tabulkou Portfolia s portfolii vybraných štítků; volba je součástí adresy. Přepnutí režimu vrátí
+tabulku Portfolia režimu Štítky na tabulku Štítky.
 Tabulka Aktiva má řádek za každé aktivum výběru, stejné aktivum z více portfolií jedním řádkem:
 aktivum s názvem, druhem a počtem portfolií, kusy, průměrná nákupní cena, cena, hodnota, podíl,
-nerealizovaný zisk v korunách a procentech a realizovaný zisk za období. Řádek jde rozbalit na
-portfolia, která aktivum drží. Volba druhu zúží tabulku na Akcie a ETF, Krypto nebo Hotovost.
+nerealizovaný zisk v korunách, nerealizovaný zisk v procentech a realizovaný zisk za období, každý
+ve vlastním sloupci. Řádek jde rozbalit na portfolia, která aktivum drží, s týmiž sloupci kromě
+ceny a podílu. V úzké kartě tabulka nemá cenu ani podíl. Volba druhu zúží tabulku na Akcie a ETF, Krypto nebo Hotovost.
 Vypínač Skrýt prodaná skryje aktiva s nulovými kusy a ukáže jejich počet; je zapnutý.
 
 Řádek štítku, portfolia i aktiva je odkaz na jeho detail a nese na konci šipku; najetí myší ho
@@ -135,7 +139,7 @@ zvýrazní. Rozbalení aktiva je samostatné tlačítko a stránku neopouští. 
 se šipkou.
 
 Tabulka se řadí kliknutím na záhlaví sloupce; druhé kliknutí pořadí obrátí. Na mobilu se sloupec
-a směr volí nad seznamem. Výchozí je hodnota sestupně, i po přepnutí režimu.
+a směr volí nad seznamem. Výchozí je hodnota sestupně, i po přepnutí režimu nebo tabulky.
 
 Částky jsou v korunách bez haléřů s mezerou mezi tisíci. Procenta mají znaménko a jedno
 desetinné místo, roční výnos dvě. Datum má tvar 8. 12. 2026.

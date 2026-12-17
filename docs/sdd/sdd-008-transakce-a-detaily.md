@@ -66,7 +66,7 @@ Dlaždice: Kusy, Hodnota s podílem na výběru, Průměrná nákupní cena s po
 Nerealizovaný zisk v korunách a procentech, Realizovaný zisk za období s počtem prodejů a Zisk
 celkem za období, menším písmem od začátku. Tabulka Kde je má řádek za každé portfolio výběru,
 které aktivum drží nebo v období prodalo: kusy, průměrná nákupní cena, hodnota, nerealizovaný
-a realizovaný zisk. Pod ní je seznam transakcí aktiva s filtry druhu a odkazem Všechny
+zisk v korunách a v procentech a realizovaný zisk. Pod ní je seznam transakcí aktiva s filtry druhu a odkazem Všechny
 v Transakcích.
 
 ### Detail portfolia

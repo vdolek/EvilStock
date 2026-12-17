@@ -33,11 +33,17 @@ export function isStaleDay(dataAsOf: string | null | undefined, to: string): boo
   return !!dataAsOf && daysBetween(dataAsOf, to) > staleDays;
 }
 
+/** The total profit as a part of the net invested amount; none where nothing stays invested. */
+export function profitShare(holding: Holding): number | undefined {
+  return holding.invested > 0 ? holding.profit / holding.invested : undefined;
+}
+
 const sortValues: Record<string, (holding: Holding) => SortValue> = {
   name: (holding) => holding.name,
   value: (holding) => holding.value,
   invested: (holding) => holding.invested,
   profit: (holding) => holding.profit,
+  profitShare: (holding) => profitShare(holding),
   return: (holding) => holding.timeWeightedReturn,
   dataAsOf: (holding) => holding.dataAsOf,
 };
@@ -64,6 +70,7 @@ export class HoldingsTable {
   readonly linkBase = input<string>();
 
   protected readonly links = inject(InvestmentLinks);
+  protected readonly profitShare = profitShare;
 
   protected readonly rows = computed(() => {
     const sort = this.sort();
@@ -72,7 +79,8 @@ export class HoldingsTable {
   protected readonly sortOptions = computed<SortOption[]>(() => [
     { column: 'value', label: 'Hodnota', first: 'descending' },
     { column: 'invested', label: 'Investováno', first: 'descending' },
-    { column: 'profit', label: 'Zisk celkem', first: 'descending' },
+    { column: 'profit', label: 'Zisk celkem (Kč)', first: 'descending' },
+    { column: 'profitShare', label: 'Zisk celkem %', first: 'descending' },
     { column: 'return', label: `Výnos ${this.periodName()}`, first: 'descending' },
     { column: 'dataAsOf', label: 'Data k', first: 'ascending' },
     { column: 'name', label: this.nameHeading(), first: 'ascending' },

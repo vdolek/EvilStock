@@ -8,7 +8,8 @@
       <th scope="col" class="end"><button appSortHeader="value">Hodnota</button></th>
       <th scope="col" class="share">Podíl</th>
       <th scope="col" class="end"><button appSortHeader="invested">Investováno</button></th>
-      <th scope="col" class="end"><button appSortHeader="profit">Zisk celkem</button></th>
+      <th scope="col" class="end"><button appSortHeader="profit">Zisk celkem (Kč)</button></th>
+      <th scope="col" class="end"><button appSortHeader="profitShare">Zisk celkem %</button></th>
       <th scope="col" class="end">
         <button appSortHeader="return">Výnos {{ periodName() }}</button>
       </th>
@@ -46,6 +47,14 @@
         </td>
         <td class="end profit">
           <app-trend appPrivate [value]="holding.profit" [text]="formatSignedMoney(holding.profit)" />
+        </td>
+        <td class="end profit-share" data-label="Zisk celkem %">
+          @let part = profitShare(holding);
+          @if (part !== undefined) {
+            <app-trend [value]="part" [text]="formatPercent(part)" />
+          } @else {
+            –
+          }
         </td>
         <td class="end return" [attr.data-label]="'Výnos ' + periodName()">
           <app-trend [value]="holding.timeWeightedReturn" [text]="formatPercent(holding.timeWeightedReturn)" />

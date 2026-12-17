@@ -11,9 +11,14 @@ td {
   white-space: nowrap;
 }
 
-/* Where the table is narrow, the price of a piece gives way. */
+thead th {
+  white-space: normal;
+}
+
+/* Where the table is narrow, the price of a piece and the share leave it. */
 @container (max-width: 75rem) {
-  .price {
+  .price,
+  .share {
     display: none;
   }
 }
@@ -53,12 +58,6 @@ td {
   overflow: hidden;
   font-size: var(--font-size-caption);
   text-overflow: ellipsis;
-  color: var(--color-text-muted);
-}
-
-.sub {
-  display: block;
-  font-size: var(--font-size-caption);
   color: var(--color-text-muted);
 }
 
@@ -134,7 +133,7 @@ th.share {
 
   .name {
     grid-column: 1;
-    grid-row: 1 / span 2;
+    grid-row: 1 / span 3;
     align-self: center;
   }
 
@@ -149,19 +148,23 @@ th.share {
     grid-row: 2;
   }
 
+  .unrealized-share {
+    grid-column: 2;
+    grid-row: 3;
+  }
+
   .quantity,
   .average,
   .price,
   .share,
   .realized,
-  .unrealized .sub,
   .open {
     display: none;
   }
 
   .toggle {
     grid-column: 3;
-    grid-row: 1 / span 2;
+    grid-row: 1 / span 3;
     align-self: center;
     width: auto;
   }

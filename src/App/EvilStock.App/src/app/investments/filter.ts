@@ -3,6 +3,11 @@ import { Period, periods } from './period';
 
 export type Mode = 'tags' | 'portfolios';
 
+export const tableViews = ['groups', 'portfolios', 'assets'] as const;
+
+/** What the overview's table lists: the tags or portfolios by the mode, the portfolios in the tag mode, or the assets. */
+export type TableView = (typeof tableViews)[number];
+
 export const chartViews = ['value', 'profit', 'return', 'deposits'] as const;
 
 /** What the overview's chart shows: the value, the profit, the time-weighted return or the deposits by month. */
@@ -23,14 +28,15 @@ export interface Filter {
   chart?: ChartView;
   /** The value chart adds back what left the selection in the period. */
   addOutflows?: boolean;
-  /** The overview's table shows the assets instead of the tags or portfolios. */
-  assets?: boolean;
+  /** The overview's table; none means the tags or portfolios by the mode. */
+  table?: TableView;
 }
 
 export function readFilter(params: ParamMap): Filter {
   const mode = params.get('mode');
   const period = params.get('period');
   const chart = params.get('chart');
+  const table = params.get('table');
   const list = (name: string) => {
     const value = params.get(name);
     return value === null ? undefined : new Set(value.split(',').filter((id) => id !== ''));
@@ -44,7 +50,7 @@ export function readFilter(params: ParamMap): Filter {
     to: period === 'custom' ? (params.get('to') ?? undefined) : undefined,
     chart: chartViews.find((known) => known !== 'value' && known === chart),
     addOutflows: params.get('outflows') === 'added' ? true : undefined,
-    assets: params.get('table') === 'assets' ? true : undefined,
+    table: tableViews.find((known) => known !== 'groups' && known === table),
   };
 }
 
@@ -59,6 +65,6 @@ export function filterParams(filter: Filter): Params {
     to: filter.period === 'custom' ? (filter.to ?? null) : null,
     chart: filter.chart === 'value' ? null : (filter.chart ?? null),
     outflows: filter.addOutflows ? 'added' : null,
-    table: filter.assets ? 'assets' : null,
+    table: filter.table === 'groups' ? null : (filter.table ?? null),
   };
 }
