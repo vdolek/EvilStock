@@ -363,6 +363,8 @@ internal sealed class Trading212Store(
                 Note = transaction.Note,
                 DedupeKey = transaction.DedupeKey,
                 TransferOutTransaction = transaction.TransferOut is { } transferOut ? stored[transferOut] : null,
+                SubjectAssetId = transaction.SubjectTicker is { } ticker ? SubjectAsset(ticker, assetIds, instruments.Assets) : null,
+                Fee = transaction.Fee,
                 RawRecord = raw,
                 Entries = [.. transaction.Entries.Select(entry => new Entry { AssetId = assetIds[entry.Ticker ?? entry.Currency!], Quantity = entry.Quantity })],
             };
@@ -404,6 +406,14 @@ internal sealed class Trading212Store(
             && record.ImportRun.AccountId == accountId
             && record.ImportRun.Deleted == null
             && record.UnstoredWarning != null);
+    }
+
+    /// <summary>
+    /// The asset a dividend's ticker names, or none where the ticker has no asset yet.
+    /// </summary>
+    private static Guid? SubjectAsset(string ticker, Dictionary<string, Guid> assetIds, Dictionary<string, Asset> assets)
+    {
+        return assetIds.TryGetValue(ticker, out var id) ? id : assets.GetValueOrDefault(ticker)?.Id;
     }
 
     /// <summary>

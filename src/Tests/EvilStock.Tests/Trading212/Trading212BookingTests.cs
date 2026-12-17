@@ -118,7 +118,26 @@ public class Trading212BookingTests
     {
         var result = Book(dividends: [Dividend("AAA_US_EQ", "2026-03-10T15:00:00Z", 4)]);
 
-        Assert.That(result.Transactions.Select(static transaction => (transaction.PieId, transaction.Kind)), Is.EqualTo([((long?)null, TransactionKind.Dividend)]));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result.Transactions.Select(static transaction => (transaction.PieId, transaction.Kind)), Is.EqualTo([((long?)null, TransactionKind.Dividend)]));
+            Assert.That(result.Transactions[0].SubjectTicker, Is.EqualTo("AAA_US_EQ"), "a dividend names the instrument it comes from");
+        }
+    }
+
+    [Test]
+    public void ATradesFeeIsWhatTheFillChargedInTheCurrencyOfItsCash()
+    {
+        Trading212Tax[] taxes = [new("CURRENCY_CONVERSION_FEE", "CZK", -1.5m), new("FINRA_FEE", "CZK", -0.25m), new("STAMP_DUTY", "GBP", -0.1m)];
+        var charged = Fill(1, "AAA_US_EQ", "BUY", "2026-03-10T10:00:00Z", 1, 100);
+        charged = charged with { Fill = charged.Fill! with { WalletImpact = new Trading212WalletImpact("CZK", 100, taxes) } };
+
+        var result = Book(orders: [charged, Fill(2, "AAA_US_EQ", "SELL", "2026-03-12T10:00:00Z", -1, 60)]);
+        var fees = result.Transactions
+            .Where(static transaction => transaction.Kind is TransactionKind.Buy or TransactionKind.Sell)
+            .Select(static transaction => transaction.Fee);
+
+        Assert.That(fees, Is.EqualTo(new decimal?[] { 1.75m, null }));
     }
 
     [Test]

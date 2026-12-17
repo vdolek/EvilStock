@@ -10,12 +10,16 @@ public class RevolutBookingTests
     {
         var booking = Book("BTC,Buy,0.001,\"2,000,000.00 CZK\",\"2,000.00 CZK\",30.00 CZK,\"Jan 3, 2024, 6:55:45 PM\"");
 
-        Assert.That(
-            Describe(booking),
-            Is.EqualTo([
-                (TransactionKind.Deposit, new[] { ("CZK", 2000m) }),
-                (TransactionKind.Buy, [("CZK", -2000m), ("BTC", 0.000985m)]),
-            ]));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(
+                Describe(booking),
+                Is.EqualTo([
+                    (TransactionKind.Deposit, new[] { ("CZK", 2000m) }),
+                    (TransactionKind.Buy, [("CZK", -2000m), ("BTC", 0.000985m)]),
+                ]));
+            Assert.That(booking.Transactions.Select(static transaction => transaction.Fee), Is.EqualTo(new decimal?[] { null, 30m }), "the buy carries its fee");
+        }
     }
 
     [Test]
@@ -23,12 +27,16 @@ public class RevolutBookingTests
     {
         var booking = Book("DOGE,Sell,1000,2.00 CZK,\"2,000.00 CZK\",30.00 CZK,\"Feb 1, 2024, 9:05:00 AM\"");
 
-        Assert.That(
-            Describe(booking),
-            Is.EqualTo([
-                (TransactionKind.Sell, new[] { ("DOGE", -1000m), ("CZK", 1970m) }),
-                (TransactionKind.Withdrawal, [("CZK", -1970m)]),
-            ]));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(
+                Describe(booking),
+                Is.EqualTo([
+                    (TransactionKind.Sell, new[] { ("DOGE", -1000m), ("CZK", 1970m) }),
+                    (TransactionKind.Withdrawal, [("CZK", -1970m)]),
+                ]));
+            Assert.That(booking.Transactions.Select(static transaction => transaction.Fee), Is.EqualTo(new decimal?[] { 30m, null }), "the sale carries its fee");
+        }
     }
 
     [Test]
@@ -63,6 +71,7 @@ public class RevolutBookingTests
                     ("XRP", TransactionKind.Buy, [("CZK", -1980m), ("XRP", 99m)]),
                 ]),
                 "the buy pays the sale's proceeds and credits the quantity less its fee's share");
+            Assert.That(booking.Transactions.Select(static transaction => transaction.Fee), Is.EqualTo(new decimal?[] { 20m, null, null, 20.50m }), "the sale and the buy carry their own row's fee");
             Assert.That(transfers[1].TransferOutKey, Is.EqualTo(transfers[0].DedupeKey), "the transfer in pairs with the transfer out");
             Assert.That(booking.Unbooked, Is.Empty);
         }

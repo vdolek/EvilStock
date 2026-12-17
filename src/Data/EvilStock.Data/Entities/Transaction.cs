@@ -43,6 +43,18 @@ public sealed record Transaction
     public Transaction? TransferOutTransaction { get; init; }
 
     /// <summary>
+    /// The asset a dividend or a return of capital comes from.
+    /// </summary>
+    public Guid? SubjectAssetId { get; init; }
+
+    public Asset? SubjectAsset { get; init; }
+
+    /// <summary>
+    /// What the platform charged for a buy or a sale, in the currency of its cash entry.
+    /// </summary>
+    public decimal? Fee { get; init; }
+
+    /// <summary>
     /// The row of the file the transaction was imported from.
     /// </summary>
     public Guid? RawRecordId { get; init; }

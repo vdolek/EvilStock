@@ -87,7 +87,8 @@ public static class Trading212Booking
             key,
             ticker,
             key,
-            [new PlannedEntry(Ticker: null, fill.WalletImpact.Currency, cash), new PlannedEntry(ticker, Currency: null, pieces)]);
+            [new PlannedEntry(Ticker: null, fill.WalletImpact.Currency, cash), new PlannedEntry(ticker, Currency: null, pieces)])
+        { Fee = Fee(fill.WalletImpact) };
 
         if (buy)
             transactions.AddRange(MoveCash(pieId, toPie: true, day, key, ticker, fill.WalletImpact.Currency, -cash));
@@ -98,6 +99,18 @@ public static class Trading212Booking
             transactions.AddRange(MoveCash(pieId, toPie: false, day, key, ticker, fill.WalletImpact.Currency, cash));
 
         holdings.Add(new Trading212Holding(pieId, ticker, day, pieces));
+    }
+
+    /// <summary>
+    /// The fees charged in the currency of the cash; none where the fill names no fee.
+    /// </summary>
+    private static decimal? Fee(Trading212WalletImpact impact)
+    {
+        var fees = impact.Taxes?
+            .Where(tax => string.Equals(tax.Currency, impact.Currency, StringComparison.Ordinal))
+            .Sum(static tax => Math.Abs(tax.Quantity));
+
+        return fees is > 0 ? fees : null;
     }
 
     /// <summary>
@@ -162,7 +175,7 @@ public static class Trading212Booking
 
             foreach (var (pieId, amount) in shares)
             {
-                transactions.Add(new PlannedTransaction(pieId, day, kind, key, ticker, key, [new PlannedEntry(Ticker: null, dividend.Currency, amount)]));
+                transactions.Add(new PlannedTransaction(pieId, day, kind, key, ticker, key, [new PlannedEntry(Ticker: null, dividend.Currency, amount)]) { SubjectTicker = ticker });
                 transactions.AddRange(MoveCash(pieId, toPie: false, day, key, ticker, dividend.Currency, amount));
             }
         }

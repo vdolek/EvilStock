@@ -86,6 +86,27 @@ public class PortuImportServiceTests
     }
 
     [Test]
+    public async Task ADividendNamesTheFundOfAnEarlierFileAndNoneForAFundNotHeld()
+    {
+        var accountId = await this.CreateAccount(Platform.Portu, "Classic");
+
+        await this.Import(accountId, "06.01.2026;Main;Nákup – ABC GY – 2 kusy;ABC GY;IE0000000001;2,0000;;50,0000;-100,00;EUR;;");
+        await this.Import(
+            accountId,
+            "10.02.2026;Main;Dividenda – ABC GY;ABC GY;IE0000000001;;;;0,10;EUR;;",
+            "10.02.2026;Main;Navrácení kapitálu – XYZ GY;XYZ GY;IE0000000002;;;;0,20;EUR;;");
+
+        await using var context = TestDatabase.CreateContext(this.connectionString);
+        var subjects = await context.Transactions
+            .Where(static transaction => transaction.Kind == TransactionKind.Dividend || transaction.Kind == TransactionKind.CapitalReturn)
+            .OrderBy(static transaction => transaction.Kind)
+            .Select(static transaction => transaction.SubjectAsset == null ? null : transaction.SubjectAsset.Symbol)
+            .ToListAsync();
+
+        Assert.That(subjects, Is.EqualTo(["ABC GY", null]));
+    }
+
+    [Test]
     public async Task ARepeatedOrOverlappingUploadAddsOnlyRowsItDidNotBring()
     {
         var accountId = await this.CreateAccount(Platform.Portu, "Classic");

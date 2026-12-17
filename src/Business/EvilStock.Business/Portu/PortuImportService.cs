@@ -154,10 +154,22 @@ internal sealed class PortuImportService(
                 Kind = row.Kind,
                 Note = row.Type,
                 DedupeKey = row.DedupeKey,
+                SubjectAssetId = SubjectAsset(row, assets),
                 RawRecord = new RawRecord { ImportRun = run, Line = row.Line, Content = content },
                 Entries = CreateEntries(row, assets),
             });
         }
+    }
+
+    /// <summary>
+    /// The fund a dividend or a return of capital comes from, or none where the fund is not held.
+    /// </summary>
+    private static Guid? SubjectAsset(PortuRow row, Dictionary<AssetKey, Asset> assets)
+    {
+        if (row.Kind is not (TransactionKind.Dividend or TransactionKind.CapitalReturn) || row.Symbol is null)
+            return null;
+
+        return assets.GetValueOrDefault(new AssetKey(AssetKind.Fund, row.Symbol))?.Id;
     }
 
     /// <summary>
@@ -217,7 +229,11 @@ internal sealed class PortuImportService(
             .DistinctBy(static row => row.Symbol, StringComparer.Ordinal)
             .ToList();
 
-        var symbols = funds.ConvertAll(static row => row.Symbol!);
+        var symbols = funds
+            .Select(static row => row.Symbol!)
+            .Concat(rows.Where(static row => row.Kind is TransactionKind.Dividend or TransactionKind.CapitalReturn && row.Symbol is not null).Select(static row => row.Symbol!))
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
 
         var existing = await dbContext.Assets
             .Where(asset => (asset.Kind == AssetKind.Currency && currencies.Contains(asset.Symbol)) || (asset.Kind == AssetKind.Fund && symbols.Contains(asset.Symbol)))

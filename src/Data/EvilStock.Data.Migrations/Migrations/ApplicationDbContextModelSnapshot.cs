@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261215125048_SourceKeys";
+    public override string LastMigrationId => "20261217105018_TransactionTradeDetails";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -461,6 +461,10 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(80)
                     .HasColumnType("character varying(80)");
 
+                b.Property<decimal?>("Fee")
+                    .HasPrecision(38, 18)
+                    .HasColumnType("numeric(38,18)");
+
                 b.Property<int>("Kind")
                     .HasColumnType("integer");
 
@@ -474,12 +478,17 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid?>("RawRecordId")
                     .HasColumnType("uuid");
 
+                b.Property<Guid?>("SubjectAssetId")
+                    .HasColumnType("uuid");
+
                 b.Property<Guid?>("TransferOutTransactionId")
                     .HasColumnType("uuid");
 
                 b.HasKey("Id");
 
                 b.HasIndex("RawRecordId");
+
+                b.HasIndex("SubjectAssetId");
 
                 b.HasIndex("TransferOutTransactionId")
                     .IsUnique();
@@ -678,6 +687,11 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .WithMany()
                     .HasForeignKey("RawRecordId");
 
+                b.HasOne("EvilBrains.EvilStock.Data.Entities.Asset", "SubjectAsset")
+                    .WithMany()
+                    .HasForeignKey("SubjectAssetId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
                 b.HasOne("EvilBrains.EvilStock.Data.Entities.Transaction", "TransferOutTransaction")
                     .WithMany()
                     .HasForeignKey("TransferOutTransactionId");
@@ -685,6 +699,8 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Portfolio");
 
                 b.Navigation("RawRecord");
+
+                b.Navigation("SubjectAsset");
 
                 b.Navigation("TransferOutTransaction");
             });
