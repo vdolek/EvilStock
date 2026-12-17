@@ -1,4 +1,6 @@
 using EvilBrains.EvilStock.Api.Contract.Auth;
+using EvilBrains.EvilStock.Data;
+using EvilBrains.EvilStock.Tests.Data;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -55,6 +57,7 @@ internal sealed class EvilStockHost(string connectionString, TimeProvider? clock
             settings[key] = value;
 
         builder.ConfigureAppConfiguration(configuration => configuration.AddInMemoryCollection(settings));
+        builder.ConfigureTestServices(static services => services.ConfigureDbContext<ApplicationDbContext>(static options => options.ConfigureWarnings(TestDatabase.IgnoreServiceProviderCount)));
 
         if (clock is not null)
             builder.ConfigureTestServices(services => services.AddSingleton(clock));

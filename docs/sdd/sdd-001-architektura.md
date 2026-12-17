@@ -46,7 +46,7 @@ Kód žije v `src/`, řešení `EvilStock.slnx`:
 Host → Api, Business, Data, Data.Migrations
 App → (HTTP) → Api → Business → Data ← Data.Migrations
 Api, Business → Api.Contract
-Api, Business, Api.Contract, Data → Domain
+Api, Business, Api.Contract, Data, Data.Migrations → Domain
 ```
 
 - Šipka je závislost; jiná neexistuje. Host je kompoziční root a skládá zbytek.

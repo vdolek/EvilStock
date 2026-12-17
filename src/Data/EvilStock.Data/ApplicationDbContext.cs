@@ -55,6 +55,10 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     {
         base.OnModelCreating(modelBuilder);
 
+        // The values keep the declaration order, which is the order the database sorts them in.
+        foreach (var type in DatabaseEnums.Types)
+            modelBuilder.HasPostgresEnum(type.Name, Enum.GetNames(type));
+
         // An asset in use is never deleted with its quote or its entries.
         modelBuilder
             .Entity<Asset>()

@@ -18,8 +18,9 @@ public class EmployeeShareStocksMigrationTests
         await using (var context = TestDatabase.CreateContext(connectionString))
         {
             await context.GetService<IMigrator>().MigrateAsync(Previous);
-            await AddAccount(context, Platform.EmployeeShares, "Shares");
-            await AddAccount(context, Platform.Portu, "Main");
+            // Platform of that migration: Portu 1, EmployeeShares 5.
+            await AddAccount(context, 5, "Shares");
+            await AddAccount(context, 1, "Main");
 
             await context.Database.MigrateAsync();
         }
@@ -29,12 +30,12 @@ public class EmployeeShareStocksMigrationTests
         Assert.That(await check.Accounts.Select(static account => account.Platform).ToListAsync(), Is.EqualTo([Platform.Portu]));
     }
 
-    private static async Task<Guid> AddAccount(DbContext context, Platform platform, string name)
+    private static async Task<Guid> AddAccount(DbContext context, int platform, string name)
     {
         var accountId = Guid.CreateVersion7();
 
         // The schema of the previous migration lacks the stock of an account.
-        await context.Database.ExecuteSqlAsync($"""INSERT INTO "Accounts" ("Id", "Platform", "Name") VALUES ({accountId}, {(int)platform}, {name})""");
+        await context.Database.ExecuteSqlAsync($"""INSERT INTO "Accounts" ("Id", "Platform", "Name") VALUES ({accountId}, {platform}, {name})""");
 
         return accountId;
     }
