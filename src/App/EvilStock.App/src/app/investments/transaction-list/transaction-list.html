@@ -1,0 +1,143 @@
+<table class="list" [attr.aria-label]="label()">
+  <thead>
+    <tr>
+      <th scope="col" class="day">Den</th>
+      <th scope="col" class="kind">Druh</th>
+      @if (showAsset()) {
+        <th scope="col" class="asset">Aktivum</th>
+      }
+      @if (showPortfolio()) {
+        <th scope="col" class="portfolio">Portfolio</th>
+      }
+      <th scope="col" class="end quantity">Kusy</th>
+      @if (!narrow()) {
+        <th scope="col" class="end price">Cena za kus</th>
+      }
+      <th scope="col" class="end amount">Částka</th>
+    </tr>
+  </thead>
+  @for (month of groups(); track month.key) {
+    <tbody>
+      <tr class="month">
+        <th scope="colgroup" [attr.colspan]="columns()">
+          <div class="month-head">
+            <span class="month-title">
+              <app-icon name="calendar-month" />
+              {{ month.title }}
+              <span class="month-count">{{ month.count }}</span>
+            </span>
+            @if (month.totals.length > 0) {
+              <span class="month-totals">
+                @for (total of month.totals; track total.label) {
+                  <span class="month-total">
+                    <app-icon [class]="total.look.tone" [name]="total.look.icon" />
+                    {{ total.label }}
+                    <span class="numeric" appPrivate>{{ total.amount }}</span>
+                  </span>
+                }
+              </span>
+            }
+          </div>
+        </th>
+      </tr>
+      @for (item of month.items; track item.transactionIds.join()) {
+        @let look = kindLooks[item.kind];
+        <tr class="row">
+          <td class="day numeric">{{ formatShortDay(item.day) }}</td>
+          <td class="kind">
+            <span class="kind-mark" [class]="look.tone"><app-icon [name]="look.icon" /></span>
+            <span class="kind-label">{{ look.label }}</span>
+          </td>
+          @if (showAsset()) {
+            <td class="asset">
+              <span class="asset-cell">
+                @if (item.asset; as asset) {
+                  <span class="asset-mark numeric" aria-hidden="true">{{ asset.symbol.slice(0, 4) }}</span>
+                  <span class="asset-names">
+                    <span class="asset-symbol"
+                      ><span class="mobile-kind">{{ look.label }} · </span>{{ asset.symbol }}</span
+                    >
+                    <span class="asset-name">{{ asset.name }}</span>
+                  </span>
+                } @else {
+                  <span class="asset-names">
+                    <span class="asset-symbol"
+                      ><span class="mobile-kind">{{ look.label }}</span></span
+                    >
+                    <span class="none">–</span>
+                  </span>
+                }
+              </span>
+            </td>
+          } @else {
+            <td class="asset mobile-only">
+              <span class="asset-symbol">{{ look.label }}</span>
+            </td>
+          }
+          @if (showPortfolio()) {
+            <td class="portfolio">
+              @if (item.kind === 'Transfer' && item.otherPortfolio) {
+                <span class="where">{{ item.portfolio }}</span>
+                <span class="sub where"><app-icon name="arrow-right" />{{ item.otherPortfolio }}</span>
+              } @else {
+                <span class="where">{{ item.portfolio }}</span>
+                <span class="sub where account"
+                  >{{ item.account }}{{ item.otherAccount ? ' · z ' + item.otherAccount : '' }}</span
+                >
+              }
+            </td>
+          }
+          <td class="end quantity numeric">
+            @if (quantity(item); as quantity) {
+              <span appPrivate>{{ quantity }}</span>
+              @if (item.asset; as asset) {
+                <span class="mobile-unit"> {{ asset.symbol }}</span>
+              }
+              @if (narrow() && item.price !== null && item.price !== undefined) {
+                <span class="sub inline-price">za {{ formatMoney(item.price) }}</span>
+              }
+              @if (item.givenAsset; as given) {
+                <span class="sub"
+                  >za <span appPrivate>{{ formatQuantity(item.givenQuantity ?? 0) }}</span> {{ given.symbol }}</span
+                >
+              }
+            } @else {
+              <span class="none">–</span>
+            }
+          </td>
+          @if (!narrow()) {
+            <td class="end price numeric">
+              @if (item.price !== null && item.price !== undefined) {
+                {{ formatMoney(item.price) }}
+                @if (foreign(item.currencyPrice, item); as price) {
+                  <span class="sub">{{ price }}</span>
+                }
+              } @else {
+                <span class="none">–</span>
+              }
+            </td>
+          }
+          <td class="end amount numeric">
+            <span appPrivate [class]="amountTone(item)">{{ amount(item) }}</span>
+            @if (item.kind === 'Sell' && item.realized !== null && item.realized !== undefined) {
+              <span class="sub"
+                >zisk <app-trend appPrivate [value]="item.realized" [text]="formatSignedMoney(item.realized)"
+              /></span>
+            } @else if (item.fee) {
+              <span class="sub"
+                >poplatek
+                <span appPrivate>{{
+                  item.currency && item.currency !== 'CZK'
+                    ? formatCurrency(item.fee, item.currency)
+                    : formatMoney(item.fee)
+                }}</span></span
+              >
+            } @else if (foreign(item.currencyAmount, item); as foreignAmount) {
+              <span class="sub" appPrivate>{{ foreignAmount }}</span>
+            }
+          </td>
+        </tr>
+      }
+    </tbody>
+  }
+</table>

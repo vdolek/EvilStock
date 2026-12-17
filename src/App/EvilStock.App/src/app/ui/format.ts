@@ -21,6 +21,20 @@ export function formatDay(day: string): string {
   return `${String(date)}. ${String(month)}. ${String(year)}`;
 }
 
+/** A calendar day of the API without its year: `8. 12.`. */
+export function formatShortDay(day: string): string {
+  const [, month, date] = day.split('-').map(Number);
+  return `${String(date)}. ${String(month)}.`;
+}
+
+const monthYear = new Intl.DateTimeFormat('cs-CZ', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+
+/** The month of a calendar day of the API: `Prosinec 2026`. */
+export function formatMonth(day: string): string {
+  const text = monthYear.format(new Date(`${day.slice(0, 7)}-01T00:00:00Z`));
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
 /** The local calendar day of a moment: `8. 12. 2026`. */
 export function formatDate(moment: Date): string {
   return `${String(moment.getDate())}. ${String(moment.getMonth() + 1)}. ${String(moment.getFullYear())}`;
@@ -86,6 +100,13 @@ export function formatQuantity(value: number): string {
 /** Crowns without hellers: `1 486 250 Kč`. */
 export function formatMoney(value: number): string {
   return `${money.format(value)} Kč`;
+}
+
+const currency = new Intl.NumberFormat('cs-CZ', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/** An amount in a currency named by its symbol, with two decimals: `8,40 USD`. */
+export function formatCurrency(value: number, symbol: string): string {
+  return `${currency.format(value)} ${symbol}`;
 }
 
 /** Crowns with a sign: `+274 250 Kč`, `-2 100 Kč`. */

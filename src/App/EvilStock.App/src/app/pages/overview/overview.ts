@@ -91,7 +91,7 @@ const sourceLinks: Record<Platform, string> = {
     ValueCard,
   ],
   templateUrl: './overview.html',
-  styleUrl: './overview.css',
+  styleUrls: ['../../investments/board.css', './overview.css'],
   providers: [Selection],
   host: { '(document:visibilitychange)': 'selection.refreshToday()' },
 })

@@ -1,0 +1,32 @@
+/* The colour of a kind of transaction; a component tints its mark or icon with --tone-color. */
+.kind-buy {
+  --tone-color: var(--color-kind-buy);
+}
+
+.kind-sell {
+  --tone-color: var(--color-kind-sell);
+}
+
+.kind-deposit {
+  --tone-color: var(--color-kind-deposit);
+}
+
+.kind-withdrawal {
+  --tone-color: var(--color-kind-withdrawal);
+}
+
+.kind-income {
+  --tone-color: var(--color-kind-income);
+}
+
+.kind-fee {
+  --tone-color: var(--color-kind-fee);
+}
+
+.kind-neutral {
+  --tone-color: var(--color-kind-neutral);
+}
+
+.kind-vesting {
+  --tone-color: var(--color-kind-vesting);
+}

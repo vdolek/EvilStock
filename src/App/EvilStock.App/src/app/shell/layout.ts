@@ -14,6 +14,7 @@ import { Alert } from '../ui/alert/alert';
 import { Button } from '../ui/button/button';
 import { Icon } from '../ui/icon/icon';
 import { PrivateMode } from '../ui/private/private-mode';
+import { InvestmentLinks, pageActive } from '../investments/investment-links';
 import { type PageData } from './navigation';
 import { Panel } from './panel';
 
@@ -26,6 +27,8 @@ import { Panel } from './panel';
 export class Layout {
   protected readonly signOut = inject(SignOut);
   protected readonly privateMode = inject(PrivateMode);
+  protected readonly links = inject(InvestmentLinks);
+  protected readonly pageActive = pageActive;
   private readonly router = inject(Router);
 
   /** The data of the page shown: the back arrow of the top bar and the width of the content. */

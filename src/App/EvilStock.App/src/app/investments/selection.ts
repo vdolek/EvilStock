@@ -1,4 +1,4 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Params, Router } from '@angular/router';
 import { map } from 'rxjs';
@@ -10,6 +10,7 @@ import { formatCount, plural } from '../ui/format';
 import { ChartView, Filter, Mode, filterParams, readFilter } from './filter';
 import { DayRange, pragueDay } from '../ui/calendar/day';
 import { Period, firstDay, isDay, periodRange } from './period';
+import { InvestmentLinks } from './investment-links';
 import { platformNames, selectionTree } from './selection-tree';
 
 interface Zoom {
@@ -125,6 +126,13 @@ export class Selection {
     const { mode, tags, portfolios, period, from, to } = this.filter();
     return withoutDefaults(filterParams({ mode, tags, portfolios, period, from, to }));
   });
+
+  constructor() {
+    const links = inject(InvestmentLinks);
+    effect(() => {
+      links.params.set(this.linkParams());
+    });
+  }
 
   /** What the chart shows. */
   readonly chart = computed<ChartView>(() => this.filter().chart ?? 'value');

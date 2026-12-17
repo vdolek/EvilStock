@@ -1,0 +1,191 @@
+<div class="page">
+  @if (accounts.error()) {
+    <app-page-header heading="Transakce" />
+    <app-alert tone="error">
+      Transakce se nepodařilo načíst.
+      <button appButton type="button" icon="refresh" variant="ghost" [small]="true" (click)="accounts.reload()">
+        Zkusit znovu
+      </button>
+    </app-alert>
+  } @else if (!accounts.hasValue()) {
+    <app-page-header heading="Transakce" />
+    <app-card><app-spinner text="Načítám transakce…" [block]="true" /></app-card>
+  } @else if (selection.tree().length === 0) {
+    <app-page-header heading="Transakce" />
+    <app-card>
+      <app-empty-state icon="receipt" text="Zatím tu nejsou žádné transakce. Nahrajte export z Portu.">
+        <a appButton variant="primary" icon="upload" routerLink="/import/portu">Nahrát soubor</a>
+      </app-empty-state>
+    </app-card>
+  } @else {
+    <div class="top">
+      <app-page-header heading="Transakce" [subtitle]="selection.description()" />
+      <div class="toolbar">
+        <app-period-picker class="period" [start]="firstTransaction()" />
+        <app-copy-link class="copy" />
+      </div>
+    </div>
+
+    <div class="board">
+      <app-selection-picker />
+
+      <div class="side">
+        @if (list.error()) {
+          <app-alert tone="error">
+            Transakce se nepodařilo načíst.
+            <button appButton type="button" icon="refresh" variant="ghost" [small]="true" (click)="list.reload()">
+              Zkusit znovu
+            </button>
+          </app-alert>
+        } @else if (data(); as data) {
+          @let summary = data.summary;
+          <div class="tiles">
+            <app-stat-tile
+              label="Nakoupeno"
+              [icon]="groupLooks.Buys.icon"
+              [class]="groupLooks.Buys.tone"
+              [amount]="true"
+              [value]="formatMoney(summary.bought)"
+              [detail]="count(summary.buys, 'nákup', 'nákupy', 'nákupů')"
+            />
+            <app-stat-tile
+              label="Prodáno"
+              [icon]="groupLooks.Sells.icon"
+              [class]="groupLooks.Sells.tone"
+              [amount]="true"
+              [value]="formatMoney(summary.sold)"
+              detail="realizovaný zisk"
+              [detailValue]="formatSignedMoney(summary.realized)"
+              [detailTrend]="summary.realized"
+            />
+            <app-stat-tile
+              label="Vklady"
+              [icon]="groupLooks.Deposits.icon"
+              [class]="groupLooks.Deposits.tone"
+              [amount]="true"
+              [value]="formatMoney(summary.deposits)"
+              [detail]="count(groupCount(data, 'Deposits'), 'vklad', 'vklady', 'vkladů')"
+            />
+            <app-stat-tile
+              label="Výběry"
+              [icon]="groupLooks.Withdrawals.icon"
+              [class]="groupLooks.Withdrawals.tone"
+              [amount]="true"
+              [value]="formatMoney(summary.withdrawals)"
+              [detail]="count(groupCount(data, 'Withdrawals'), 'výběr', 'výběry', 'výběrů')"
+            />
+            <app-stat-tile
+              label="Výnosy"
+              [icon]="groupLooks.Income.icon"
+              [class]="groupLooks.Income.tone"
+              [amount]="true"
+              [value]="formatMoney(summary.income)"
+              detail="dividendy, úroky, odměny"
+            />
+            <app-stat-tile
+              label="Poplatky a daně"
+              [icon]="groupLooks.Fees.icon"
+              [class]="groupLooks.Fees.tone"
+              [amount]="true"
+              [value]="formatMoney(summary.fees)"
+              [detail]="count(groupCount(data, 'Fees'), 'transakce', 'transakce', 'transakcí')"
+            />
+          </div>
+
+          <app-card class="list-card" [flush]="true">
+            <div class="filters">
+              <app-chips
+                class="groups"
+                label="Druh transakce"
+                [options]="chips()"
+                [allCount]="allCount()"
+                [value]="checkedGroups()"
+                (valueChange)="chooseGroups($event)"
+              />
+              <div class="filter-line">
+                <app-input-frame class="search" icon="search">
+                  <input
+                    type="search"
+                    aria-label="Hledat aktivum, portfolio nebo poznámku"
+                    placeholder="Hledat aktivum, portfolio nebo poznámku"
+                    maxlength="100"
+                    [value]="searchText()"
+                    (input)="search($event)"
+                  />
+                </app-input-frame>
+                <button
+                  appButton
+                  class="filters-button"
+                  type="button"
+                  icon="adjustments-horizontal"
+                  aria-haspopup="dialog"
+                  (click)="filtersOpen.set(true)"
+                >
+                  Filtr
+                  @if (sheetFilters() > 0) {
+                    <span class="filters-count numeric">{{ sheetFilters() }}</span>
+                  }
+                </button>
+                <app-sheet class="more" heading="Filtr" icon="adjustments-horizontal" [(open)]="filtersOpen">
+                  <div class="more-body">
+                    <app-select class="asset" icon="coins">
+                      <select aria-label="Aktivum" [value]="filter().asset ?? ''" (change)="chooseAsset($event)">
+                        <option value="">Aktivum: vše</option>
+                        @for (asset of data.assets; track asset.key) {
+                          <option [value]="asset.key" [selected]="asset.key === filter().asset">
+                            {{ asset.symbol }} · {{ asset.name }}
+                          </option>
+                        }
+                      </select>
+                    </app-select>
+                    <app-switch class="by-day" [checked]="filter().byDay" (checkedChange)="chooseByDay($event)"
+                      >Seskupit po dnech</app-switch
+                    >
+                  </div>
+                  <button
+                    sheetFooter
+                    appButton
+                    type="button"
+                    variant="primary"
+                    icon="check"
+                    (click)="filtersOpen.set(false)"
+                  >
+                    Hotovo
+                  </button>
+                </app-sheet>
+              </div>
+            </div>
+
+            <app-busy-overlay [busy]="reloading()" text="Načítám transakce…" [flush]="true">
+              @if (items().length > 0) {
+                <app-transaction-list [items]="items()" [months]="data.months" />
+              } @else {
+                <app-empty-state icon="receipt" text="Výběru a filtrům za období neodpovídá žádná transakce." />
+              }
+            </app-busy-overlay>
+
+            @if (data.total > 0) {
+              <div class="more-line">
+                <span class="shown">{{ shown(data.total) }}</span>
+                @if (items().length < data.total) {
+                  <button
+                    appButton
+                    type="button"
+                    icon="chevrons-down"
+                    [small]="true"
+                    [busy]="loadingMore()"
+                    (click)="loadMore()"
+                  >
+                    Načíst další
+                  </button>
+                }
+              </div>
+            }
+          </app-card>
+        } @else {
+          <app-card><app-spinner text="Načítám transakce…" [block]="true" /></app-card>
+        }
+      </div>
+    </div>
+  }
+</div>

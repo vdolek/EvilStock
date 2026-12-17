@@ -22,6 +22,12 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/overview/overview').then((m) => m.Overview),
       },
       {
+        path: 'transactions',
+        title: 'Transakce · EvilStock',
+        data: { wide: true } satisfies PageData,
+        loadComponent: () => import('./pages/transactions/transactions').then((m) => m.Transactions),
+      },
+      {
         path: 'data',
         redirectTo: 'import',
       },
