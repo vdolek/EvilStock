@@ -89,16 +89,16 @@ internal sealed class StockService(ApplicationDbContext dbContext, IYahooClient 
             };
         }
 
-        // An asset priced by the symbol comes first; one of the same symbol is the stock of an earlier account.
         var existing = await dbContext.Assets
-            .Where(asset => asset.Kind == AssetKind.Stock
-                && ((asset.PriceSource == PriceSource.Yahoo && asset.PriceSymbol == stock.Symbol) || asset.Symbol == stock.Symbol))
-            .OrderBy(asset => asset.PriceSymbol == stock.Symbol ? 0 : 1)
-            .ThenBy(static asset => asset.Id)
+            .Where(asset => asset.Kind == AssetKind.Stock && asset.PriceSource == PriceSource.Yahoo && asset.PriceSymbol == stock.Symbol)
+            .OrderBy(static asset => asset.Id)
             .FirstOrDefaultAsync(token);
 
         if (existing is not null)
             return existing;
+
+        if (await dbContext.Assets.AnyAsync(asset => asset.Kind == AssetKind.Stock && asset.Symbol == stock.Symbol, token))
+            return new StockRejection($"Symbol {stock.Symbol} už v evidenci nese jiné aktivum.");
 
         var created = new Asset
         {

@@ -99,6 +99,21 @@ public class StockServiceTests
     }
 
     [Test]
+    public async Task AShareAssetIsRefusedWhenItsSymbolNamesAnAssetNotPricedByIt()
+    {
+        this.yahoo.Charts["AWDFK"] = Chart("CZK", "EQUITY", new DayClose(Friday, 1));
+        await using (var context = TestDatabase.CreateContext(this.connectionString))
+        {
+            context.Assets.Add(new Asset { Id = Guid.CreateVersion7(), Kind = AssetKind.Stock, Symbol = "AWDFK", QuoteAssetId = Asset.CzkId, PriceSource = PriceSource.None });
+            await context.SaveChangesAsync();
+        }
+
+        var result = await this.Run(static async service => await service.ResolveShareAsset("AWDFK", CancellationToken.None));
+
+        Assert.That(result.Value, Is.EqualTo(new StockRejection("Symbol AWDFK už v evidenci nese jiné aktivum.")));
+    }
+
+    [Test]
     public async Task ASearchOffersYahoosStocksOrSaysYahooIsUnavailable()
     {
         this.yahoo.StockOffers["simil"] = [new StockOffer("SMWB", "Similarweb Ltd.", "NYSE")];

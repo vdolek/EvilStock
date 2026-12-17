@@ -8,19 +8,6 @@ public partial class EmployeeShareStocks : Migration
 {
     protected override void Up(MigrationBuilder migrationBuilder)
     {
-        // An IBI account with entries would lose them; one without entries is deleted, its stock was fixed.
-        migrationBuilder.Sql(
-            """
-            DO $$
-            BEGIN
-                IF EXISTS (SELECT 1 FROM "Portfolios" AS p JOIN "Accounts" AS a ON a."Id" = p."AccountId" WHERE a."Platform" = 5) THEN
-                    RAISE EXCEPTION 'An IBI account holds entries; it has no stock to keep them under.';
-                END IF;
-            END
-            $$;
-            DELETE FROM "Accounts" WHERE "Platform" = 5;
-            """);
-
         migrationBuilder.AddColumn<string>(
             name: "Exchange",
             table: "Assets",
@@ -33,6 +20,16 @@ public partial class EmployeeShareStocks : Migration
             table: "Accounts",
             type: "uuid",
             nullable: true);
+
+        // An IBI account with entries held them in the SMWB stock; one without entries has no stock and goes.
+        migrationBuilder.Sql(
+            """
+            UPDATE "Accounts" AS a SET "ShareAssetId" = s."Id"
+            FROM "Assets" AS s
+            WHERE a."Platform" = 5 AND s."Kind" = 3 AND s."Symbol" = 'SMWB'
+                AND EXISTS (SELECT 1 FROM "Portfolios" AS p WHERE p."AccountId" = a."Id");
+            DELETE FROM "Accounts" WHERE "Platform" = 5 AND "ShareAssetId" IS NULL;
+            """);
 
         migrationBuilder.CreateIndex(
             name: "IX_Accounts_ShareAssetId",

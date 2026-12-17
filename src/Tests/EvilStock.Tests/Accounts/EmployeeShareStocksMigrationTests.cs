@@ -3,7 +3,6 @@ using EvilBrains.EvilStock.Tests.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
-using Npgsql;
 
 namespace EvilBrains.EvilStock.Tests.Accounts;
 
@@ -31,16 +30,24 @@ public class EmployeeShareStocksMigrationTests
     }
 
     [Test]
-    public async Task TheMigrationStopsAtAnIbiAccountWithEntries()
+    public async Task TheMigrationGivesAnIbiAccountWithEntriesTheSmwbStock()
     {
         var connectionString = await TestDatabase.CreateDatabase("employee_share_stocks_entries");
+        var assetId = Guid.CreateVersion7();
 
-        await using var context = TestDatabase.CreateContext(connectionString);
-        await context.GetService<IMigrator>().MigrateAsync(Previous);
-        var accountId = await AddAccount(context, Platform.EmployeeShares, "IBI");
-        await context.Database.ExecuteSqlAsync($"""INSERT INTO "Portfolios" ("Id", "AccountId", "Name") VALUES ({Guid.CreateVersion7()}, {accountId}, 'SMWB')""");
+        await using (var context = TestDatabase.CreateContext(connectionString))
+        {
+            await context.GetService<IMigrator>().MigrateAsync(Previous);
+            var accountId = await AddAccount(context, Platform.EmployeeShares, "IBI");
+            await context.Database.ExecuteSqlAsync($"""INSERT INTO "Assets" ("Id", "Kind", "Symbol", "PriceSource", "PriceSymbol") VALUES ({assetId}, {(int)AssetKind.Stock}, 'SMWB', {(int)PriceSource.Yahoo}, 'SMWB')""");
+            await context.Database.ExecuteSqlAsync($"""INSERT INTO "Portfolios" ("Id", "AccountId", "Name") VALUES ({Guid.CreateVersion7()}, {accountId}, 'SMWB')""");
 
-        Assert.That(async () => await context.Database.MigrateAsync(), Throws.InstanceOf<PostgresException>());
+            await context.Database.MigrateAsync();
+        }
+
+        await using var check = TestDatabase.CreateContext(connectionString);
+
+        Assert.That(await check.Accounts.Select(static account => account.ShareAssetId).ToListAsync(), Is.EqualTo(new Guid?[] { assetId }));
     }
 
     private static async Task<Guid> AddAccount(DbContext context, Platform platform, string name)

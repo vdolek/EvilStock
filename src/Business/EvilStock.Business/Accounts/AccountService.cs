@@ -10,6 +10,9 @@ namespace EvilBrains.EvilStock.Business.Accounts;
 
 internal sealed class AccountService(ApplicationDbContext dbContext, IStockService stocks) : IAccountService
 {
+    // A new stock asset saved with the account has a unique index of its own.
+    private const string NameIndex = "IX_Accounts_Platform_Name";
+
     public async Task<IReadOnlyList<AccountItem>> ListAccounts(CancellationToken token)
     {
         // A name is unique within a platform and within an account.
@@ -76,7 +79,7 @@ internal sealed class AccountService(ApplicationDbContext dbContext, IStockServi
         {
             await dbContext.SaveChangesAsync(token);
         }
-        catch (DbUpdateException exception) when (exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        catch (DbUpdateException exception) when (exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: NameIndex })
         {
             return AccountCreateFailure.DuplicateName;
         }
