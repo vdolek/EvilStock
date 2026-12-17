@@ -27,10 +27,30 @@ th.share {
   --icon-size: var(--icon-size-small);
 }
 
+.go {
+  width: 1%;
+  color: var(--color-icon);
+}
+
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
 @media (max-width: 40rem) {
   tbody tr {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+
+  .go {
+    grid-column: 3;
+    grid-row: 1 / span 4;
+    align-self: center;
+    width: auto;
   }
 
   .name {

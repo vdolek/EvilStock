@@ -107,6 +107,7 @@
             <app-holdings-table
               label="Štítky"
               nameHeading="Štítek"
+              linkBase="/tags"
               [holdings]="tagHoldings()"
               [periodName]="periodName()"
               [total]="lastDay()?.value ?? 0"
@@ -134,6 +135,7 @@
               <app-holdings-table
                 label="Portfolia"
                 nameHeading="Portfolio"
+                linkBase="/portfolios"
                 [holdings]="portfolioHoldings()"
                 [periodName]="periodName()"
                 [total]="lastDay()?.value ?? 0"

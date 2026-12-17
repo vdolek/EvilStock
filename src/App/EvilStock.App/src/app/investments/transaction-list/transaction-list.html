@@ -59,7 +59,7 @@
                       @if (asset.kind === currency) {
                         {{ asset.symbol }}
                       } @else {
-                        <a class="asset-link" [routerLink]="['/assets', asset.key]" [queryParams]="links.params()">{{
+                        <a class="plain-link" [routerLink]="['/assets', asset.key]" [queryParams]="links.params()">{{
                           asset.symbol
                         }}</a>
                       }
@@ -83,11 +83,24 @@
           }
           @if (showPortfolio()) {
             <td class="portfolio">
+              <a
+                class="where plain-link"
+                [routerLink]="['/portfolios', item.portfolioId]"
+                [queryParams]="links.params()"
+                >{{ item.portfolio }}</a
+              >
               @if (item.kind === 'Transfer' && item.otherPortfolio) {
-                <span class="where">{{ item.portfolio }}</span>
-                <span class="sub where"><app-icon name="arrow-right" />{{ item.otherPortfolio }}</span>
+                <span class="sub where"
+                  ><app-icon name="arrow-right" />
+                  @if (item.otherPortfolioId; as otherId) {
+                    <a class="plain-link" [routerLink]="['/portfolios', otherId]" [queryParams]="links.params()">{{
+                      item.otherPortfolio
+                    }}</a>
+                  } @else {
+                    {{ item.otherPortfolio }}
+                  }
+                </span>
               } @else {
-                <span class="where">{{ item.portfolio }}</span>
                 <span class="sub where account"
                   >{{ item.account }}{{ item.otherAccount ? ' · z ' + item.otherAccount : '' }}</span
                 >
