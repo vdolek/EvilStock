@@ -23,6 +23,8 @@ export interface Filter {
   chart?: ChartView;
   /** The value chart adds back what left the selection in the period. */
   addOutflows?: boolean;
+  /** The overview's table shows the assets instead of the tags or portfolios. */
+  assets?: boolean;
 }
 
 export function readFilter(params: ParamMap): Filter {
@@ -42,6 +44,7 @@ export function readFilter(params: ParamMap): Filter {
     to: period === 'custom' ? (params.get('to') ?? undefined) : undefined,
     chart: chartViews.find((known) => known !== 'value' && known === chart),
     addOutflows: params.get('outflows') === 'added' ? true : undefined,
+    assets: params.get('table') === 'assets' ? true : undefined,
   };
 }
 
@@ -56,5 +59,6 @@ export function filterParams(filter: Filter): Params {
     to: filter.period === 'custom' ? (filter.to ?? null) : null,
     chart: filter.chart === 'value' ? null : (filter.chart ?? null),
     outflows: filter.addOutflows ? 'added' : null,
+    table: filter.assets ? 'assets' : null,
   };
 }

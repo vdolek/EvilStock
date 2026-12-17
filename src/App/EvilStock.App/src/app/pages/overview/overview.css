@@ -77,3 +77,12 @@
 .count {
   color: var(--color-text-muted);
 }
+
+.asset-kinds {
+  padding: var(--space-3) var(--space-5);
+  border-bottom: var(--border-width) solid var(--color-border);
+}
+
+.assets-error {
+  margin: var(--space-4) var(--space-5);
+}

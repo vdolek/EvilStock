@@ -1,0 +1,109 @@
+<app-sort-select [options]="sortOptions" [(sort)]="sort" />
+<table appDataList [attr.aria-label]="label()" [(sort)]="sort">
+  <thead>
+    <tr>
+      <th scope="col"><button appSortHeader="name" first="ascending">Aktivum</button></th>
+      <th scope="col" class="end"><button appSortHeader="quantity">Kusy</button></th>
+      <th scope="col" class="end"><button appSortHeader="averageCost">Nákupní cena</button></th>
+      <th scope="col" class="end price"><button appSortHeader="price">Cena</button></th>
+      <th scope="col" class="end"><button appSortHeader="value">Hodnota</button></th>
+      <th scope="col" class="share">Podíl</th>
+      <th scope="col" class="end"><button appSortHeader="unrealized">Nerealizovaný</button></th>
+      <th scope="col" class="end"><button appSortHeader="realized">Realizovaný</button></th>
+      <th scope="col" class="toggle"><span class="hidden">Portfolia</span></th>
+    </tr>
+  </thead>
+  <tbody>
+    @for (asset of rows(); track asset.key) {
+      @let opened = open().has(asset.key);
+      <tr class="asset" [class.opened]="opened">
+        <th scope="row" class="name">
+          <span class="mark numeric" aria-hidden="true">{{ asset.symbol.slice(0, 4) }}</span>
+          <span class="names">
+            <span class="symbol">{{ asset.symbol }}</span>
+            <span class="where">{{ asset.name }} · {{ where(asset) }}</span>
+          </span>
+        </th>
+        <td class="end numeric quantity">
+          <span appPrivate>{{ formatQuantity(asset.quantity) }}</span>
+        </td>
+        <td class="end numeric average" data-label="Prům. cena">
+          {{ asset.averageCost !== null && asset.averageCost !== undefined ? formatMoney(asset.averageCost) : '–' }}
+        </td>
+        <td class="end numeric price" data-label="Cena">
+          {{ asset.price !== null && asset.price !== undefined ? formatMoney(asset.price) : '–' }}
+        </td>
+        <td class="end numeric value">
+          <span appPrivate>{{
+            asset.value !== null && asset.value !== undefined ? formatMoney(asset.value) : '–'
+          }}</span>
+        </td>
+        <td class="numeric share" data-label="Podíl"><app-share [value]="share(asset)" /></td>
+        <td class="end unrealized">
+          @if (asset.unrealized !== null && asset.unrealized !== undefined) {
+            <app-trend appPrivate [value]="asset.unrealized" [text]="formatSignedMoney(asset.unrealized)" />
+            @if (unrealizedShare(asset); as part) {
+              <span class="sub numeric">{{ formatPercent(part) }}</span>
+            }
+          } @else {
+            <span class="none">–</span>
+          }
+        </td>
+        <td class="end realized" data-label="Realizovaný">
+          @if (asset.realized !== 0) {
+            <app-trend appPrivate [value]="asset.realized" [text]="formatSignedMoney(asset.realized)" />
+          } @else {
+            <span class="none">–</span>
+          }
+        </td>
+        <td class="toggle">
+          @if (asset.portfolios.length > 1) {
+            <button
+              type="button"
+              class="open"
+              [attr.aria-expanded]="opened"
+              [attr.aria-label]="(opened ? 'Sbalit portfolia ' : 'Rozbalit portfolia ') + asset.symbol"
+              (click)="toggle(asset)"
+            >
+              <app-icon [name]="opened ? 'chevron-up' : 'chevron-down'" />
+            </button>
+          }
+        </td>
+      </tr>
+      @if (opened) {
+        @for (part of asset.portfolios; track part.portfolioId) {
+          <tr class="part">
+            <th scope="row" class="name">
+              <app-icon name="corner-down-right" />
+              <span class="where-part">{{ part.account }} · {{ part.name }}</span>
+            </th>
+            <td class="end numeric quantity">
+              <span appPrivate>{{ formatQuantity(part.quantity) }}</span>
+            </td>
+            <td class="end numeric average" data-label="Prům. cena">
+              {{ part.averageCost !== null && part.averageCost !== undefined ? formatMoney(part.averageCost) : '–' }}
+            </td>
+            <td class="price"></td>
+            <td class="end numeric value">
+              <span appPrivate>{{
+                part.value !== null && part.value !== undefined ? formatMoney(part.value) : '–'
+              }}</span>
+            </td>
+            <td class="share"></td>
+            <td class="end unrealized">
+              @if (part.unrealized !== null && part.unrealized !== undefined) {
+                <app-trend appPrivate [value]="part.unrealized" [text]="formatSignedMoney(part.unrealized)" />
+              }
+            </td>
+            <td class="end realized">
+              @if (part.realized !== 0) {
+                <app-trend appPrivate [value]="part.realized" [text]="formatSignedMoney(part.realized)" />
+              }
+            </td>
+            <td class="toggle"></td>
+          </tr>
+        }
+      }
+    }
+  </tbody>
+</table>
