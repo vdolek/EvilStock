@@ -42,7 +42,7 @@ export function parseQuantity(text: string): number | undefined {
   return quantity >= 1 && quantity <= maxQuantity ? quantity : undefined;
 }
 
-/** An amount in dollars with a decimal comma or point and at most 6 decimals, or undefined. */
+/** An amount in the stock's currency with a decimal comma or point and at most 6 decimals, or undefined. */
 export function parseDollars(text: string): number | undefined {
   const amount = text.replace(/\s/g, '').replace(',', '.');
   if (!/^\d+(?:\.\d+)?$/.test(amount)) return undefined;
@@ -51,7 +51,7 @@ export function parseDollars(text: string): number | undefined {
   return Number(amount) <= maxQuantity ? Number(amount) : undefined;
 }
 
-/** An amount parsed by `parseDollars` in exact millionths of a dollar, or undefined. */
+/** An amount parsed by `parseDollars` in exact millionths of the currency, or undefined. */
 export function dollarMicros(text: string): bigint | undefined {
   if (parseDollars(text) === undefined) return undefined;
   const [whole = '0', fraction = ''] = text.replace(/\s/g, '').replace(',', '.').split('.');
@@ -88,6 +88,8 @@ export class ShareEntryDialog {
   readonly accountId = input.required<string>();
   /** The account as its subtitle names it. */
   readonly accountName = input.required<string>();
+  /** The currency the stock is quoted in, of the sale price and fee. */
+  readonly currency = input.required<string>();
   /** The shares the account holds; none while they load. */
   readonly held = input<number>();
   /** After an entry the server saved, or one it may have saved. */
@@ -206,7 +208,7 @@ const unknownOutcome: Refusal = {
 
 /** Messages of the fields a 400 answer names. */
 const fieldMessages: Readonly<Record<string, string>> = {
-  accountId: 'Účet není účet IBI.',
+  accountId: 'Účet není účet zaměstnaneckých akcií.',
   Day: dayMessage,
   PricePerShare: priceMessage,
   Fee: `${feeAboveProceedsMessage} ${feeMessage}`,

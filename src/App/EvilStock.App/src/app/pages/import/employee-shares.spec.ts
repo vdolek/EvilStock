@@ -7,15 +7,20 @@ import type { AccountItem, ShareEntriesItem } from '../../api/generated/model';
 import { EmployeeShares } from './employee-shares';
 import { dollarMicros, parseDollars } from './share-entry-dialog';
 
-const ibi: AccountItem = {
+const account: AccountItem = {
   id: '0193a000-0000-7000-8000-000000000005',
   platform: 'EmployeeShares',
   name: 'Zaměstnavatel',
   portfolios: [],
+  share: { symbol: 'SHARE.DE', name: 'Share AG', exchange: 'XETRA', currency: 'EUR' },
 };
 
 const entries: ShareEntriesItem = {
   held: 20,
+  price: 12,
+  priceDay: '2026-10-20',
+  rate: 24.5,
+  value: 5880,
   entries: [
     {
       id: '0193a000-0000-7000-8000-000000000031',
@@ -36,7 +41,7 @@ const entries: ShareEntriesItem = {
   ],
 };
 
-const entriesUrl = `/api/accounts/${ibi.id}/share-entries`;
+const entriesUrl = `/api/accounts/${account.id}/share-entries`;
 
 async function respond(method: string, url: string, body: unknown, status = 200) {
   const controller = TestBed.inject(HttpTestingController);
@@ -51,7 +56,7 @@ async function setup() {
     providers: [provideHttpClient(), provideHttpClientTesting()],
     on: { changed },
   });
-  await respond('GET', '/api/accounts', [ibi]);
+  await respond('GET', '/api/accounts', [account]);
   await respond('GET', entriesUrl, entries);
   return changed;
 }
@@ -71,10 +76,86 @@ describe('EmployeeShares', () => {
     TestBed.inject(HttpTestingController).verify();
   });
 
-  it('renders the entries of the first IBI account', async () => {
+  it('renders the stock, its value and the entries of the first account', async () => {
     await setup();
 
     expect(await screen.findByRole('table', { name: 'Zápisy' })).toBeTruthy();
+    expect(screen.getByText('5 880 Kč')).toBeTruthy();
+    expect(screen.getByText('Cena 12,00 EUR · kurz ČNB 24,50')).toBeTruthy();
+  });
+
+  it('finds a stock, verifies it, fills the name and creates the account with its symbol', async () => {
+    await setup();
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: 'Nový účet zaměstnaneckých akcií' }));
+    const dialog = screen.getByRole('dialog', { name: 'Nový účet zaměstnaneckých akcií' });
+    await user.type(within(dialog).getByRole('combobox', { name: /^Akcie/ }), 'acme');
+    await respond('GET', '/api/stocks?query=acme', [
+      { symbol: 'ACME', name: 'Acme Corp.', exchange: 'NYSE' },
+      { symbol: 'ACM.F', name: 'Acme Corp.', exchange: 'Frankfurt' },
+    ]);
+    await user.keyboard('{ArrowDown}{Enter}');
+    await respond('GET', '/api/stocks/ACM.F', {
+      symbol: 'ACM.F',
+      name: 'Acme Corp.',
+      exchange: 'Frankfurt',
+      currency: 'EUR',
+      price: 7.5,
+      priceDay: '2026-12-16',
+      heldIn: [],
+    });
+
+    expect(await within(dialog).findByText('Ověřeno u Yahoo')).toBeTruthy();
+    expect(within(dialog).getByLabelText(/^Název účtu/)).toHaveProperty('value', 'Acme Corp.');
+
+    await user.click(within(dialog).getByRole('button', { name: 'Založit účet' }));
+    const created = await respond(
+      'POST',
+      '/api/accounts',
+      { ...account, id: '0193a000-0000-7000-8000-000000000006' },
+      201,
+    );
+    await respond('GET', '/api/accounts', [account]);
+
+    expect(created.request.body).toEqual({ platform: 'EmployeeShares', name: 'Acme Corp.', shareSymbol: 'ACM.F' });
+  });
+
+  it('verifies the typed symbol when Enter comes before the search of the new text', async () => {
+    await setup();
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: 'Nový účet zaměstnaneckých akcií' }));
+    const dialog = screen.getByRole('dialog', { name: 'Nový účet zaměstnaneckých akcií' });
+    const box = within(dialog).getByRole('combobox', { name: /^Akcie/ });
+    await user.type(box, 'sap');
+    await respond('GET', '/api/stocks?query=sap', [{ symbol: 'SAP', name: 'SAP SE', exchange: 'NYSE' }]);
+    await within(dialog).findByRole('option');
+    await user.type(box, '.de{Enter}');
+
+    await respond('GET', '/api/stocks/SAP.DE', { title: 'Not found' }, 404);
+    expect(await within(dialog).findByText('Yahoo akcii SAP.DE nezná nebo k ní nemá ceny.')).toBeTruthy();
+  });
+
+  it('says why Yahoo refused a typed symbol and keeps the account uncreated', async () => {
+    await setup();
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: 'Nový účet zaměstnaneckých akcií' }));
+    const dialog = screen.getByRole('dialog', { name: 'Nový účet zaměstnaneckých akcií' });
+    await user.type(within(dialog).getByRole('combobox', { name: /^Akcie/ }), 'x{Enter}');
+    await respond(
+      'GET',
+      '/api/stocks/X',
+      {
+        title: 'The stock cannot be held',
+        detail: 'X se obchoduje v GBP. Zatím jdou jen akcie v korunách, eurech a dolarech.',
+      },
+      422,
+    );
+
+    expect(await within(dialog).findByText(/X se obchoduje v GBP/)).toBeTruthy();
+    expect(within(dialog).getByRole('button', { name: 'Založit účet' })).toHaveProperty('disabled', true);
   });
 
   it('records a sale with a decimal comma, reloads the entries and announces the change', async () => {
@@ -88,7 +169,7 @@ describe('EmployeeShares', () => {
     await user.type(screen.getByLabelText(/^Poplatek/), '1,25');
     await user.click(screen.getByRole('button', { name: 'Zapsat prodej' }));
 
-    const sale = await respond('POST', `/api/accounts/${ibi.id}/share-sales`, entries.entries[0], 201);
+    const sale = await respond('POST', `/api/accounts/${account.id}/share-sales`, entries.entries[0], 201);
     await respond('GET', entriesUrl, entries);
 
     expect(screen.queryByRole('dialog')).toBeNull();
@@ -121,7 +202,7 @@ describe('EmployeeShares', () => {
     await user.click(screen.getByRole('button', { name: 'Zapsat prodej' }));
     await respond(
       'POST',
-      `/api/accounts/${ibi.id}/share-sales`,
+      `/api/accounts/${account.id}/share-sales`,
       {
         title: 'The account would hold fewer than no shares',
         detail: 'K 14. 12. 2026 je v držení 20 ks, prodat 250 ks nejde.',
@@ -142,7 +223,7 @@ describe('EmployeeShares', () => {
     await user.click(screen.getByRole('button', { name: 'Zapsat přidělení' }));
     const controller = TestBed.inject(HttpTestingController);
     const request = await waitFor(() =>
-      controller.expectOne({ method: 'POST', url: `/api/accounts/${ibi.id}/share-vestings` }),
+      controller.expectOne({ method: 'POST', url: `/api/accounts/${account.id}/share-vestings` }),
     );
     request.error(new ProgressEvent('error'));
     await respond('GET', entriesUrl, entries);

@@ -1,12 +1,12 @@
 <app-card heading="Zaměstnanecké akcie" icon="briefcase" subtitle="Ruční zápis přidělení a prodejů akcií">
   <div class="toolbar">
     <app-select class="account-select" icon="wallet">
-      <select aria-label="Účet" [disabled]="ibiAccounts().length === 0" (change)="choose($event)">
-        @if (ibiAccounts().length === 0) {
+      <select aria-label="Účet" [disabled]="shareAccounts().length === 0" (change)="choose($event)">
+        @if (shareAccounts().length === 0) {
           <option value="">Nejdřív založte účet</option>
         }
-        @for (item of ibiAccounts(); track item.id) {
-          <option [value]="item.id" [selected]="item.id === account()?.id">{{ accountLabel(item) }}</option>
+        @for (item of shareAccounts(); track item.id) {
+          <option [value]="item.id" [selected]="item.id === account()?.id">{{ item.name }}</option>
         }
       </select>
     </app-select>
@@ -14,7 +14,7 @@
       appButton
       type="button"
       icon="plus"
-      aria-label="Nový účet IBI"
+      aria-label="Nový účet zaměstnaneckých akcií"
       aria-haspopup="dialog"
       [collapseOnMobile]="true"
       (click)="addingAccount.set(true)"
@@ -43,15 +43,39 @@
     </app-alert>
   }
 
-  @if (entries.hasValue() && entries.value(); as shares) {
-    <app-stat-tile
-      class="held"
-      label="V držení"
-      [amount]="true"
-      [value]="formatCount(shares.held) + ' ks'"
-      detail="Similarweb · SMWB"
-      [compact]="true"
-    />
+  @if (account()?.share; as share) {
+    <app-stock-strip
+      class="stock"
+      [symbol]="share.symbol"
+      [name]="share.name"
+      [exchange]="share.exchange"
+      [currency]="share.currency"
+      [price]="entries.hasValue() ? (entries.value()?.price ?? undefined) : undefined"
+      [priceDay]="entries.hasValue() ? (entries.value()?.priceDay ?? undefined) : undefined"
+    >
+      <app-badge tone="success">Ověřeno u Yahoo</app-badge>
+    </app-stock-strip>
+
+    @if (entries.hasValue() && entries.value(); as shares) {
+      <div class="tiles">
+        <app-stat-tile
+          label="V držení"
+          icon="coins"
+          [amount]="true"
+          [value]="formatCount(shares.held) + ' ks'"
+          detail="Akcie účtu se po založení nemění"
+          [compact]="true"
+        />
+        <app-stat-tile
+          label="Hodnota"
+          icon="pig-money"
+          [amount]="true"
+          [value]="value(shares)"
+          [detail]="valueDetail(shares, share.currency)"
+          [compact]="true"
+        />
+      </div>
+    }
   }
 
   <div class="list-header">
@@ -100,12 +124,16 @@
                 </td>
                 <td class="price end numeric">
                   @if (entry.kind !== vesting) {
-                    <span appPrivate>{{ dollars(entry.pricePerShare) }}</span><span class="unit">/ks</span>
+                    <span appPrivate>{{ amount(entry.pricePerShare, account()?.share?.currency) }}</span><span
+                      class="unit"
+                      >/ks</span
+                    >
                   }
                 </td>
                 <td class="fee end numeric">
                   @if (entry.kind !== vesting) {
-                    <span class="unit">poplatek </span><span appPrivate>{{ dollars(entry.fee) }}</span>
+                    <span class="unit">poplatek </span
+                    ><span appPrivate>{{ amount(entry.fee, account()?.share?.currency) }}</span>
                   }
                 </td>
                 <td class="actions">
@@ -129,18 +157,13 @@
   }
 </app-card>
 
-<app-new-account-dialog
-  placeholder="Např. Zaměstnavatel"
-  platformName="IBI"
-  [platform]="ibi"
-  [(open)]="addingAccount"
-  (created)="accountCreated($event)"
-/>
+<app-share-account-dialog [(open)]="addingAccount" (created)="accountCreated($event)" />
 
 @if (account(); as account) {
   <app-share-entry-dialog
     [accountId]="account.id"
-    [accountName]="accountLabel(account)"
+    [accountName]="entryTitle(account)"
+    [currency]="account.share?.currency ?? ''"
     [held]="entries.hasValue() ? entries.value()?.held : undefined"
     [(open)]="entering"
     (changed)="entered($event)"

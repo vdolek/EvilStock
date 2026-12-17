@@ -1,0 +1,182 @@
+<app-dialog
+  icon="wallet"
+  heading="Nový účet zaměstnaneckých akcií"
+  [open]="open()"
+  (openChange)="close($event)"
+  [busy]="form().submitting()"
+>
+  <span dialogSubtitle>Jeden účet drží akcie jedné firmy</span>
+  @if (open()) {
+    <form id="share-account-form" class="fields" [formRoot]="form">
+      @let current = state();
+      <div class="stock-field">
+        <span class="label" id="share-stock-label">Akcie <span class="required" aria-hidden="true">*</span></span>
+        @switch (current.step) {
+          @case ('verifying') {
+            <div class="checking">
+              <app-spinner [text]="'Ověřuji ' + current.symbol + ' u Yahoo…'" />
+            </div>
+          }
+          @case ('verified') {
+            <app-stock-strip
+              [symbol]="current.stock.symbol"
+              [name]="current.stock.name"
+              [exchange]="current.stock.exchange"
+              [currency]="current.stock.currency"
+              [price]="current.stock.price"
+              [priceDay]="current.stock.priceDay"
+            >
+              @if (holders().length > 0) {
+                <app-badge tone="info" icon="link">Už v evidenci</app-badge>
+              } @else {
+                <app-badge tone="success">Ověřeno u Yahoo</app-badge>
+              }
+              <button appButton type="button" variant="ghost" icon="pencil" [small]="true" (click)="change()">
+                Změnit
+              </button>
+            </app-stock-strip>
+            <p class="note">
+              @if (holders().length > 0) {
+                Aktivum {{ current.stock.symbol }} už drží {{ holders().join(', ') }}.
+              }
+              Ceny bere aplikace z Yahoo Finance pod kódem {{ current.stock.symbol }}. Cena za kus a poplatek prodeje se
+              zapisují v {{ current.stock.currency }}.
+            </p>
+          }
+          @default {
+            <app-input-frame icon="search">
+              <input
+                id="share-stock"
+                type="text"
+                role="combobox"
+                autocomplete="off"
+                placeholder="Název firmy nebo kód, třeba SAP.DE"
+                aria-labelledby="share-stock-label"
+                aria-autocomplete="list"
+                aria-controls="share-stock-offers"
+                [attr.aria-expanded]="offers().length > 0"
+                [attr.aria-activedescendant]="offers().length > 0 ? 'share-stock-offer-' + active() : null"
+                [attr.aria-invalid]="current.step === 'refused'"
+                [attr.aria-describedby]="current.step === 'refused' ? 'share-stock-message' : null"
+                [maxLength]="64"
+                [value]="query()"
+                (input)="type($event)"
+                (keydown)="keydown($event)"
+              />
+              @if (searching()) {
+                <app-spinner inputEnd />
+              } @else if (query() !== '') {
+                <button
+                  inputEnd
+                  appButton
+                  type="button"
+                  variant="ghost"
+                  icon="x"
+                  [small]="true"
+                  [iconOnly]="true"
+                  aria-label="Vymazat hledání"
+                  (click)="clear()"
+                ></button>
+              }
+            </app-input-frame>
+            @if (current.step === 'refused') {
+              <p class="error" id="share-stock-message"><app-icon name="alert-circle" />{{ current.message }}</p>
+            }
+            @if (answer(); as answer) {
+              @if ('unavailable' in answer) {
+                <div class="panel empty">
+                  <app-icon name="plug-x" />
+                  <span>{{ unavailableMessage }}</span>
+                  <button appButton type="button" variant="ghost" icon="refresh" [small]="true" (click)="retry()">
+                    Zkusit znovu
+                  </button>
+                </div>
+              } @else if (answer.offers.length === 0) {
+                <div class="panel empty">
+                  <app-icon name="search-off" />
+                  <span
+                    >Yahoo pro „{{ answer.query }}“ nic nenašlo. Zkuste název firmy, nebo kód i s burzou, třeba
+                    SAP.DE.</span
+                  >
+                </div>
+              } @else {
+                <div class="panel">
+                  <ul id="share-stock-offers" role="listbox" aria-label="Nalezené akcie">
+                    @for (offer of answer.offers; track offer.symbol; let index = $index) {
+                      <li
+                        role="option"
+                        tabindex="-1"
+                        [id]="'share-stock-offer-' + index"
+                        [attr.aria-selected]="index === active()"
+                        [class.active]="index === active()"
+                        (mousedown)="$event.preventDefault()"
+                        (mouseenter)="active.set(index)"
+                        (click)="choose(offer.symbol)"
+                        (keydown.enter)="choose(offer.symbol)"
+                      >
+                        <span class="mark" aria-hidden="true">{{ offer.symbol.split('.')[0].slice(0, 4) }}</span>
+                        <span class="offer">
+                          <app-highlight class="offer-name" [text]="offer.name" [query]="answer.query" />
+                          <span class="offer-where">
+                            <span class="symbol">{{ offer.symbol }}</span>
+                            @if (offer.exchange) {
+                              · {{ offer.exchange }}
+                            }
+                          </span>
+                        </span>
+                        <span class="kind">Akcie</span>
+                      </li>
+                    }
+                  </ul>
+                  <p class="panel-footer">
+                    <span><app-icon name="world" />Výsledky hledání Yahoo Finance</span>
+                    <span class="keys" aria-hidden="true">↑↓ vybrat · ↵ potvrdit</span>
+                  </p>
+                </div>
+              }
+            }
+          }
+        }
+      </div>
+
+      <app-field
+        for="share-account-name"
+        label="Název účtu"
+        hint="Předvyplní se názvem firmy, jde přepsat."
+        [required]="true"
+        [error]="form.name().touched() && form.name().invalid() ? form.name().errors()[0]?.message : undefined"
+      >
+        <app-input-frame icon="wallet">
+          <input
+            id="share-account-name"
+            type="text"
+            autocomplete="off"
+            placeholder="Např. Zaměstnavatel"
+            [formField]="form.name"
+            [attr.aria-invalid]="form.name().touched() && form.name().invalid()"
+            aria-describedby="share-account-name-message"
+          />
+        </app-input-frame>
+      </app-field>
+
+      @if (refused(); as reason) {
+        <app-alert tone="error"><strong>Účet nejde založit.</strong> {{ reason }}</app-alert>
+      }
+    </form>
+  }
+  <button dialogActions appButton type="button" icon="x" [disabled]="form().submitting()" (click)="open.set(false)">
+    Zrušit
+  </button>
+  <button
+    dialogActions
+    appButton
+    type="submit"
+    form="share-account-form"
+    variant="primary"
+    icon="plus"
+    [busy]="form().submitting()"
+    [disabled]="form().submitting() || verified() === undefined"
+  >
+    Založit účet
+  </button>
+</app-dialog>

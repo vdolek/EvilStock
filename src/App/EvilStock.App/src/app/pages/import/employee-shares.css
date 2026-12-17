@@ -14,9 +14,16 @@
 }
 
 .loaded,
-.held {
+.stock {
   display: flex;
   margin-top: var(--space-4);
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin-top: var(--space-3);
 }
 
 .unit {
@@ -100,6 +107,10 @@
 @media (max-width: 40rem) {
   .account-select {
     flex-basis: 100%;
+  }
+
+  .tiles {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .day {

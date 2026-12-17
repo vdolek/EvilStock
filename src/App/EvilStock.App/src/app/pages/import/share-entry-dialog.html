@@ -82,7 +82,7 @@
                   form.price().touched() && form.price().invalid() ? 'shares-price-message' : null
                 "
               />
-              <span inputEnd class="unit">USD</span>
+              <span inputEnd class="unit">{{ currency() }}</span>
             </app-input-frame>
           </app-field>
 
@@ -103,7 +103,7 @@
                 [attr.aria-invalid]="form.fee().touched() && form.fee().invalid()"
                 [attr.aria-describedby]="form.fee().touched() && form.fee().invalid() ? 'shares-fee-message' : null"
               />
-              <span inputEnd class="unit">USD</span>
+              <span inputEnd class="unit">{{ currency() }}</span>
             </app-input-frame>
           </app-field>
         }
