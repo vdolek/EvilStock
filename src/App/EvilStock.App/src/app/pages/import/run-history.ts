@@ -132,6 +132,11 @@ export class RunHistory {
     this.names.reload();
   }
 
+  /** Names the runs by the accounts as they are now. */
+  reloadNames(): void {
+    this.names.reload();
+  }
+
   protected confirm(run: ImportRunItem): void {
     this.deleteFailed.set(false);
     this.confirming.set(run);

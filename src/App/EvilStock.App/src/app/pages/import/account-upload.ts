@@ -146,6 +146,8 @@ export class AccountUpload {
 
   /** After every upload that reached the server. */
   readonly uploaded = output();
+  /** After the user created an account. */
+  readonly accountAdded = output();
 
   protected readonly options = computed<readonly SegmentedOption<UploadSource>[]>(() =>
     this.sources().map((value) => ({ value, label: sourceTexts[value].label })),
@@ -216,6 +218,7 @@ export class AccountUpload {
   protected accountCreated(account: AccountItem): void {
     this.accounts.reload();
     this.form.accountId().value.set(account.id);
+    this.accountAdded.emit();
   }
 
   /** Sends the files to the chosen source. */

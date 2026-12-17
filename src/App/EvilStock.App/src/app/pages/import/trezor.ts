@@ -19,7 +19,12 @@ import { WalletDownload } from './wallet-download';
       [crumbs]="crumbs"
     />
     <app-columns>
-      <app-account-upload main [sources]="['AnyCoin', 'Trezor']" (uploaded)="runs.reload(); prices.refresh()" />
+      <app-account-upload
+        main
+        [sources]="['AnyCoin', 'Trezor']"
+        (uploaded)="runs.reload(); prices.refresh()"
+        (accountAdded)="runs.reloadNames()"
+      />
       <app-wallet-download side (downloaded)="runs.reload(); prices.refresh()" />
       <app-price-sources side #prices />
     </app-columns>

@@ -13,6 +13,7 @@ import { formatCount, plural } from '../../ui/format';
 import { Icon } from '../../ui/icon/icon';
 import { PageHeader } from '../../ui/page-header/page-header';
 import { Spinner } from '../../ui/spinner/spinner';
+import { PortfolioNames } from '../../investments/names';
 import { selectionTree } from '../../investments/selection-tree';
 import { settingsCrumbs } from './crumbs';
 import { TagDialog, type TagEdit } from './tag-dialog';
@@ -37,9 +38,12 @@ export class Tags {
     this.accounts.hasValue() ? selectionTree(this.accounts.value()) : undefined,
   );
   private readonly portfolioNames = computed(() => {
+    const accounts = this.accounts.hasValue() ? this.accounts.value() : [];
+    const shown = new PortfolioNames(accounts);
     const names = new Map<string, string>();
-    for (const account of this.accounts.hasValue() ? this.accounts.value() : [])
-      for (const portfolio of account.portfolios) names.set(portfolio.id, portfolio.name);
+    for (const account of accounts)
+      for (const portfolio of account.portfolios)
+        names.set(portfolio.id, shown.portfolio(account.platform, account.name, portfolio.name).name);
     return names;
   });
   /** The portfolios no tag holds. */

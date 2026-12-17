@@ -18,7 +18,12 @@ import { RunHistory } from './run-history';
       [crumbs]="crumbs"
     />
     <app-columns>
-      <app-account-upload main [sources]="['Portu']" (uploaded)="runs.reload(); prices.refresh()" />
+      <app-account-upload
+        main
+        [sources]="['Portu']"
+        (uploaded)="runs.reload(); prices.refresh()"
+        (accountAdded)="runs.reloadNames()"
+      />
       <app-price-sources side #prices />
     </app-columns>
     <app-run-history #runs [sources]="sources" (deleted)="prices.reload()" />
