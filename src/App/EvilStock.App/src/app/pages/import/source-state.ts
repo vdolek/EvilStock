@@ -2,7 +2,7 @@ import type { SourceStatusItem } from '../../api/generated/model';
 import { ImportOutcome, ImportPage } from '../../api/generated/model';
 import type { BadgeTone } from '../../ui/badge/badge';
 import type { IconName } from '../../ui/icon/icons';
-import { daysBetween } from '../overview/period';
+import { daysBetween } from '../../investments/period';
 
 /** A source's data older than this many days before today are stale. */
 export const staleDays = 7;

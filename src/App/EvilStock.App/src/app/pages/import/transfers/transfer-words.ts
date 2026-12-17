@@ -5,7 +5,7 @@ import { TransactionKind } from '../../../api/generated/model';
 import type { BadgeTone } from '../../../ui/badge/badge';
 import type { IconName } from '../../../ui/icon/icons';
 import { formatMoney, formatQuantity } from '../../../ui/format';
-import { platformNames } from '../../overview/selection-tree';
+import { platformNames } from '../../../investments/selection-tree';
 
 /** One request on a transfer at a time; after success it stays busy until the transfers reload. */
 export class TransferDecision {

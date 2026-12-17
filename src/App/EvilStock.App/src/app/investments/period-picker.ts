@@ -1,18 +1,18 @@
 import { Component, inject, input } from '@angular/core';
-import { DateRangeInput } from '../../ui/date-range-input/date-range-input';
-import { Segmented, SegmentedOption } from '../../ui/segmented/segmented';
+import { DateRangeInput } from '../ui/date-range-input/date-range-input';
+import { Segmented, SegmentedOption } from '../ui/segmented/segmented';
 import { Period, firstDay, periodRange } from './period';
 import { Selection } from './selection';
 
-/** The overview's period, with the field of a custom range. */
+/** The period of an investment page, with the field of a custom range. */
 @Component({
-  selector: 'app-overview-period',
+  selector: 'app-period-picker',
   imports: [DateRangeInput, Segmented],
-  templateUrl: './overview-period.html',
-  styleUrl: './overview-period.css',
+  templateUrl: './period-picker.html',
+  styleUrl: './period-picker.css',
   host: { role: 'group', 'aria-label': 'Období' },
 })
-export class OverviewPeriod {
+export class PeriodPicker {
   protected readonly selection = inject(Selection);
 
   /** The first transaction of the selection, where a custom period after "Od začátku" and its calendar start. */

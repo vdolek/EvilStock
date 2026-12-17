@@ -8,7 +8,7 @@ export const chartViews = ['value', 'profit', 'return', 'deposits'] as const;
 /** What the overview's chart shows: the value, the profit, the time-weighted return or the deposits by month. */
 export type ChartView = (typeof chartViews)[number];
 
-/** The overview's selection as its address holds it; a missing part is the default. */
+/** The selection of an investment page as its address holds it; a missing part is the default. */
 export interface Filter {
   mode?: Mode;
   /** The checked tags; none checked selects every portfolio. */
