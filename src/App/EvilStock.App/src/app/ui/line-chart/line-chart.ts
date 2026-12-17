@@ -20,6 +20,11 @@ import { ChartMarkers, MarkerGroup, groupMarkers } from './markers';
 /** Markers closer than this, in pixels, are drawn as one. */
 const markerGap = 22;
 
+/** The strip's height and the space of the day labels under it, in pixels. */
+const stripHeight = 44;
+const stripGap = 14;
+const dayLabelsHeight = 24;
+
 /** The colour of an area: the value, the profit or the return; of a bar: the deposits or the outflows. */
 export type ChartTone = 'value' | 'profit' | 'return' | 'deposits' | 'outflows';
 
@@ -36,9 +41,23 @@ const toneTokens: Record<ChartTone, readonly [line: string, area: string, areaEn
  * chart at its first value. */
 export interface ChartSeries {
   name: string;
-  values: readonly number[];
+  /** None where the day has no value. */
+  values: readonly (number | null)[];
   kind: 'area' | 'faint' | 'step' | 'bar' | 'level';
   tone?: ChartTone;
+}
+
+/** A trade on a day: a triangle at its value, pointing up for a buy and down for a sale. */
+export interface ChartPoint {
+  index: number;
+  value: number;
+  up: boolean;
+}
+
+/** Values of each day drawn stepped and filled in a low band under the chart, such as the pieces held. */
+export interface ChartStrip {
+  name: string;
+  values: readonly number[];
 }
 
 /** The days a column of a bar chart stands for; a part of its month is drawn hatched. */
@@ -77,6 +96,7 @@ function escape(text: string): string {
     '[class.marked]': 'markers() !== undefined',
     '[class.amounts]': 'amounts()',
     '[class.selectable]': 'selectable()',
+    '[class.stripped]': 'strip() !== undefined',
     '(pointerdown)': 'startRange($event)',
     '(pointermove)': 'moveRange($event)',
     '(pointerup)': 'endRange($event)',
@@ -105,6 +125,10 @@ export class LineChart {
   readonly markers = input<ChartMarkers>();
   /** Each value stands for these days instead of one: the chart draws columns, `days` holds their first days. */
   readonly columns = input<readonly ChartColumn[]>();
+  /** Trades marked on the chart. */
+  readonly points = input<readonly ChartPoint[]>();
+  /** A band under the chart that shares its days. */
+  readonly strip = input<ChartStrip>();
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly chart = signal<EChartsType | undefined>(undefined);
@@ -380,12 +404,41 @@ export class LineChart {
     const formatDay = this.formatDay();
     const formatAxis = this.formatAxis();
     const columns = this.columns();
+    const strip = this.strip();
     const valueClass = this.amounts() ? 'chart-value private-value' : 'chart-value';
+    const xAxis = {
+      type: 'category' as const,
+      data: [...days],
+      boundaryGap: columns !== undefined,
+      axisLine: { show: false },
+      axisTick: { show: false },
+      axisLabel: {
+        interval: (index: number) => (labels[index] ?? '') !== '',
+        formatter: (_: string, index: number) => labels[index] ?? '',
+        color: token('--color-text-muted'),
+        fontFamily: font,
+        hideOverlap: true,
+      },
+    };
+    const yAxis = {
+      type: 'value' as const,
+      scale: !columns,
+      splitNumber: 4,
+      splitLine: { lineStyle: { color: token('--color-divider') } },
+      axisLabel: { formatter: formatAxis, color: token('--color-text-muted'), fontFamily: numeric },
+    };
+    // The strip's grid lines up with the chart's: both start where the widest label of the value axis ends.
+    const left = strip ? this.axisWidth(formatAxis, numeric) : 0;
 
     chart.setOption(
       {
         animation: false,
-        grid: { left: 0, right: 8, top: 8, bottom: 0, containLabel: true },
+        grid: strip
+          ? [
+              { left, right: 8, top: 8, bottom: stripHeight + stripGap + dayLabelsHeight },
+              { left, right: 8, bottom: dayLabelsHeight, height: stripHeight },
+            ]
+          : { left: 0, right: 8, top: 8, bottom: 0, containLabel: true },
         textStyle: { fontFamily: font },
         tooltip: {
           trigger: 'axis',
@@ -411,125 +464,176 @@ export class LineChart {
             return `<div class="chart-tooltip"><span class="chart-day">${escape(formatDay(day))}</span>${rows}</div>`;
           },
         },
-        xAxis: {
-          type: 'category',
-          data: [...days],
-          boundaryGap: columns !== undefined,
-          axisLine: { show: false },
-          axisTick: { show: false },
-          axisLabel: {
-            interval: (index: number) => (labels[index] ?? '') !== '',
-            formatter: (_: string, index: number) => labels[index] ?? '',
-            color: token('--color-text-muted'),
-            fontFamily: font,
-            hideOverlap: true,
-          },
-        },
-        yAxis: {
-          type: 'value',
-          scale: !columns,
-          splitNumber: 4,
-          splitLine: { lineStyle: { color: token('--color-divider') } },
-          axisLabel: { formatter: formatAxis, color: token('--color-text-muted'), fontFamily: numeric },
-        },
-        series: this.series().map((series, index) => {
-          const [line, area, areaEnd] = toneTokens[series.tone ?? 'value'];
-          if (series.kind === 'bar')
-            return {
-              type: 'bar',
-              name: series.name,
-              stack: 'columns',
-              barWidth: '64%',
-              data: series.values.map((value, column) => ({
-                value,
-                itemStyle: {
-                  color: token(line),
-                  borderRadius: value < 0 ? [0, 0, 3, 3] : [3, 3, 0, 0],
-                  decal: columns?.[column]?.partial
-                    ? {
-                        color: token('--color-chart-hatch'),
-                        dashArrayX: [1, 0],
-                        dashArrayY: [3, 4],
-                        rotation: -Math.PI / 4,
-                      }
-                    : undefined,
-                },
-              })),
-            };
-          if (series.kind === 'level')
-            return {
-              type: 'line',
-              name: series.name,
-              data: [],
-              markLine: {
-                silent: true,
-                symbol: 'none',
-                label: { show: false },
-                lineStyle: { color: token('--color-text-secondary'), type: [5, 4], width: 1.5 },
-                data: [{ yAxis: series.values[0] ?? 0 }],
-              },
-            };
-          const zero =
-            index === 0 && this.zeroLine()
-              ? {
-                  markLine: {
-                    silent: true,
-                    symbol: 'none',
-                    label: { show: false },
-                    lineStyle: { color: token('--color-chart-zero'), type: 'solid', width: 1 },
-                    data: [{ yAxis: 0 }],
+        xAxis: strip
+          ? [
+              { ...xAxis, axisLabel: { ...xAxis.axisLabel, show: false } },
+              { ...xAxis, gridIndex: 1 },
+            ]
+          : xAxis,
+        yAxis: strip
+          ? [yAxis, { type: 'value', gridIndex: 1, min: 0, show: false, splitLine: { show: false } }]
+          : yAxis,
+        axisPointer: { link: [{ xAxisIndex: 'all' }] },
+        series: [
+          ...this.series().map((series, index) => {
+            const [line, area, areaEnd] = toneTokens[series.tone ?? 'value'];
+            if (series.kind === 'bar')
+              return {
+                type: 'bar',
+                name: series.name,
+                stack: 'columns',
+                barWidth: '64%',
+                data: series.values.map((value, column) => ({
+                  value,
+                  itemStyle: {
+                    color: token(line),
+                    borderRadius: (value ?? 0) < 0 ? [0, 0, 3, 3] : [3, 3, 0, 0],
+                    decal: columns?.[column]?.partial
+                      ? {
+                          color: token('--color-chart-hatch'),
+                          dashArrayX: [1, 0],
+                          dashArrayY: [3, 4],
+                          rotation: -Math.PI / 4,
+                        }
+                      : undefined,
                   },
-                }
-              : {};
-          if (series.kind === 'faint')
-            return {
-              type: 'line',
-              name: series.name,
-              data: [...series.values],
-              showSymbol: false,
-              symbolSize: 7,
-              lineStyle: { color: token(line), width: 1.4, opacity: 0.35 },
-              itemStyle: { color: token(line), borderColor: token('--color-background') },
-              ...zero,
-            };
-          return series.kind === 'area'
-            ? {
+                })),
+              };
+            if (series.kind === 'level')
+              return {
+                type: 'line',
+                name: series.name,
+                data: [],
+                markLine: {
+                  silent: true,
+                  symbol: 'none',
+                  label: { show: false },
+                  lineStyle: { color: token('--color-text-secondary'), type: [5, 4], width: 1.5 },
+                  data: [{ yAxis: series.values[0] ?? 0 }],
+                },
+              };
+            const zero =
+              index === 0 && this.zeroLine()
+                ? {
+                    markLine: {
+                      silent: true,
+                      symbol: 'none',
+                      label: { show: false },
+                      lineStyle: { color: token('--color-chart-zero'), type: 'solid', width: 1 },
+                      data: [{ yAxis: 0 }],
+                    },
+                  }
+                : {};
+            if (series.kind === 'faint')
+              return {
                 type: 'line',
                 name: series.name,
                 data: [...series.values],
-                showSymbol: false,
-                symbolSize: 9,
-                lineStyle: { color: token(line), width: 2 },
-                itemStyle: { color: token(line), borderColor: token('--color-background') },
-                areaStyle: {
-                  color: {
-                    type: 'linear',
-                    x: 0,
-                    y: 0,
-                    x2: 0,
-                    y2: 1,
-                    colorStops: [
-                      { offset: 0, color: token(area) },
-                      { offset: 1, color: token(areaEnd) },
-                    ],
-                  },
-                },
-                ...zero,
-              }
-            : {
-                type: 'line',
-                name: series.name,
-                data: [...series.values],
-                step: 'end',
                 showSymbol: false,
                 symbolSize: 7,
-                lineStyle: { color: token('--color-text-muted'), width: 1.6, type: [4, 4] },
-                itemStyle: { color: token('--color-text-muted'), borderColor: token('--color-background') },
+                lineStyle: { color: token(line), width: 1.4, opacity: 0.35 },
+                itemStyle: { color: token(line), borderColor: token('--color-background') },
                 ...zero,
               };
-        }),
+            return series.kind === 'area'
+              ? {
+                  type: 'line',
+                  name: series.name,
+                  data: [...series.values],
+                  showSymbol: false,
+                  symbolSize: 9,
+                  lineStyle: { color: token(line), width: 2 },
+                  itemStyle: { color: token(line), borderColor: token('--color-background') },
+                  areaStyle: {
+                    color: {
+                      type: 'linear',
+                      x: 0,
+                      y: 0,
+                      x2: 0,
+                      y2: 1,
+                      colorStops: [
+                        { offset: 0, color: token(area) },
+                        { offset: 1, color: token(areaEnd) },
+                      ],
+                    },
+                  },
+                  ...zero,
+                }
+              : {
+                  type: 'line',
+                  name: series.name,
+                  data: [...series.values],
+                  step: 'end',
+                  showSymbol: false,
+                  symbolSize: 7,
+                  lineStyle: { color: token('--color-text-muted'), width: 1.6, type: [4, 4] },
+                  itemStyle: { color: token('--color-text-muted'), borderColor: token('--color-background') },
+                  ...zero,
+                };
+          }),
+          ...this.extraSeries(token),
+        ],
       },
       { notMerge: true },
     );
+  }
+
+  /** The trades and the strip. */
+  private extraSeries(token: (name: string) => string): object[] {
+    const points = this.points() ?? [];
+    const strip = this.strip();
+    return [
+      ...(points.length > 0
+        ? [
+            {
+              type: 'scatter',
+              name: 'Obchody',
+              silent: true,
+              z: 5,
+              symbol: 'triangle',
+              symbolSize: 10,
+              data: points.map((point) => ({
+                value: [point.index, point.value],
+                symbolRotate: point.up ? 0 : 180,
+                itemStyle: {
+                  color: token(point.up ? '--color-kind-buy' : '--color-kind-sell'),
+                  borderColor: token('--color-background'),
+                  borderWidth: 1,
+                },
+              })),
+            },
+          ]
+        : []),
+      ...(strip
+        ? [
+            {
+              type: 'line',
+              name: strip.name,
+              xAxisIndex: 1,
+              yAxisIndex: 1,
+              step: 'end',
+              showSymbol: false,
+              data: [...strip.values],
+              lineStyle: { color: token('--color-chart-profit'), width: 1.2 },
+              itemStyle: { color: token('--color-chart-profit') },
+              areaStyle: { color: token('--color-chart-profit-area') },
+            },
+          ]
+        : []),
+    ];
+  }
+
+  /** The width of the widest label the value axis can show, with its gap. */
+  private axisWidth(formatAxis: (value: number) => string, numeric: string): number {
+    const values = this.series()
+      .flatMap((series) => series.values)
+      .filter((value): value is number => value !== null);
+    const max = Math.max(0, ...values);
+    const min = Math.min(0, ...values);
+    const context = this.host.ownerDocument.createElement('canvas').getContext('2d');
+    if (!context) return 64;
+    context.font = `12px ${numeric}`;
+    const widths = [min, max, max * 1.25, min * 1.25].map((value) => context.measureText(formatAxis(value)).width);
+    return Math.ceil(Math.max(...widths)) + 12;
   }
 }

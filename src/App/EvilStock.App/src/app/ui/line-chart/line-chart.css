@@ -5,6 +5,10 @@ app-line-chart {
   height: var(--chart-height);
 }
 
+app-line-chart.stripped {
+  height: calc(var(--chart-height) + var(--chart-strip-height));
+}
+
 app-line-chart .chart-plot {
   flex: 1;
   min-height: 0;
