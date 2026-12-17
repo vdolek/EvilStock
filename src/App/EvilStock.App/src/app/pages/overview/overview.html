@@ -202,7 +202,50 @@
 
     @if (!history.error() && data()) {
       <app-busy-overlay [busy]="history.isLoading()">
-        @if (tableMode() === 'tags') {
+        @if (selection.assets()) {
+          <app-card heading="Aktiva" icon="coins" [subtitle]="assetCount()" [flush]="true">
+            <app-switch cardActions [(checked)]="hideSold">
+              Skrýt prodaná <span class="count">({{ soldCount() }})</span>
+            </app-switch>
+            <app-segmented
+              cardActions
+              label="Tabulka"
+              [options]="tableOptions()"
+              value="assets"
+              (valueChange)="selection.chooseAssets($event === 'assets')"
+            />
+            <app-chips
+              class="asset-kinds"
+              label="Druh aktiva"
+              [options]="assetKindChips()"
+              [allCount]="allAssets().length"
+              [(value)]="assetKinds"
+            />
+            @if (holdings.error()) {
+              <app-alert class="assets-error" tone="error">
+                Aktiva se nepodařilo načíst.
+                <button
+                  appButton
+                  type="button"
+                  icon="refresh"
+                  variant="ghost"
+                  [small]="true"
+                  (click)="holdings.reload()"
+                >
+                  Zkusit znovu
+                </button>
+              </app-alert>
+            } @else if (!assetData()) {
+              <app-spinner text="Počítám aktiva…" [block]="true" />
+            } @else if (shownAssets().length === 0) {
+              <app-empty-state icon="coins" text="Výběru a filtru neodpovídá žádné aktivum." />
+            } @else {
+              <app-busy-overlay [busy]="holdings.isLoading()" [flush]="true">
+                <app-assets-table [assets]="shownAssets()" [total]="lastDay()?.value ?? 0" [(sort)]="assetSort" />
+              </app-busy-overlay>
+            }
+          </app-card>
+        } @else if (tableMode() === 'tags') {
           <app-card
             heading="Štítky"
             icon="tags"
@@ -212,6 +255,13 @@
             <a cardActions appButton variant="ghost" icon="pencil" [small]="true" routerLink="/settings/tags">
               Upravit štítky
             </a>
+            <app-segmented
+              cardActions
+              label="Tabulka"
+              [options]="tableOptions()"
+              value="groups"
+              (valueChange)="selection.chooseAssets($event === 'assets')"
+            />
             <app-holdings-table
               label="Štítky"
               nameHeading="Štítek"
@@ -227,6 +277,13 @@
             <app-switch cardActions [(checked)]="hideEmpty">
               Skrýt prázdná <span class="count">({{ emptyCount() }})</span>
             </app-switch>
+            <app-segmented
+              cardActions
+              label="Tabulka"
+              [options]="tableOptions()"
+              value="groups"
+              (valueChange)="selection.chooseAssets($event === 'assets')"
+            />
             @if (portfolioHoldings().length === 0 && emptyCount() > 0) {
               <app-empty-state icon="folders" text="Všechna vybraná portfolia jsou prázdná.">
                 <button appButton type="button" icon="eye" (click)="hideEmpty.set(false)">Ukázat prázdná</button>

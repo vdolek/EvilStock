@@ -5,11 +5,15 @@ import { RouterLink } from '@angular/router';
 import { firstValueFrom, interval } from 'rxjs';
 import {
   PriceDownloadsService,
+  getAssetHoldingsResource,
   getInvestmentHistoryResource,
   getPriceDownloadStateResource,
 } from '../../api/generated';
-import type { InvestmentHistoryItem } from '../../api/generated/model';
-import { Platform } from '../../api/generated/model';
+import type { AssetHoldingItem, AssetHoldingsItem, InvestmentHistoryItem } from '../../api/generated/model';
+import { AssetKind, Platform } from '../../api/generated/model';
+import { AssetsTable } from '../../investments/assets-table/assets-table';
+import { ChipOption, Chips } from '../../ui/chips/chips';
+import { Segmented, SegmentedOption } from '../../ui/segmented/segmented';
 import { Alert } from '../../ui/alert/alert';
 import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
@@ -57,6 +61,25 @@ const isEmpty = (holding: Holding) => Math.round(holding.value) === 0;
 
 const defaultSort: Sort = { column: 'value', direction: 'descending' };
 
+/** The kinds of assets the table filters by. */
+type AssetGroup = 'securities' | 'crypto' | 'cash';
+
+const assetGroups: Record<AssetKind, AssetGroup> = {
+  [AssetKind.Stock]: 'securities',
+  [AssetKind.Fund]: 'securities',
+  [AssetKind.Crypto]: 'crypto',
+  [AssetKind.Currency]: 'cash',
+};
+
+const assetGroupChips: readonly ChipOption<AssetGroup>[] = [
+  { value: 'securities', label: 'Akcie a ETF', icon: 'chart-candle' },
+  { value: 'crypto', label: 'Krypto', icon: 'coin' },
+  { value: 'cash', label: 'Hotovost', icon: 'wallet' },
+];
+
+/** An asset of which no piece is held. */
+const isSold = (asset: AssetHoldingItem) => Math.abs(asset.quantity) < 1e-9;
+
 interface StaleAccount {
   text: string;
   link: string;
@@ -74,6 +97,8 @@ const sourceLinks: Record<Platform, string> = {
   selector: 'app-overview',
   imports: [
     Alert,
+    AssetsTable,
+    Chips,
     CopyLink,
     BusyOverlay,
     Button,
@@ -85,6 +110,7 @@ const sourceLinks: Record<Platform, string> = {
     SelectionPicker,
     PageHeader,
     RouterLink,
+    Segmented,
     Spinner,
     StatTile,
     Switch,
@@ -157,6 +183,43 @@ export class Overview {
       : `${formatCount(shown)} z ${formatCount(all)} ${selected}`;
   });
   protected readonly lastDay = computed(() => this.data()?.days.at(-1));
+
+  /** The table switch: the tags or portfolios, by the mode, or the assets. */
+  protected readonly tableOptions = computed<SegmentedOption<'groups' | 'assets'>[]>(() => [
+    this.tableMode() === 'tags'
+      ? { value: 'groups', label: 'Štítky', icon: 'tags' }
+      : { value: 'groups', label: 'Portfolia', icon: 'folders' },
+    { value: 'assets', label: 'Aktiva', icon: 'coins' },
+  ]);
+  protected readonly holdings = getAssetHoldingsResource(
+    computed(() => (this.selection.assets() ? this.selection.params() : undefined)),
+  );
+  /** The assets; the last ones stay while the next ones load. */
+  protected readonly assetData = linkedSignal<AssetHoldingsItem | undefined, AssetHoldingsItem | undefined>({
+    source: () => (this.holdings.hasValue() ? this.holdings.value() : undefined),
+    computation: (value, previous) => value ?? previous?.value,
+  });
+  protected readonly allAssets = computed(() => this.assetData()?.assets ?? []);
+  protected readonly hideSold = signal(true);
+  protected readonly soldCount = computed(() => this.allAssets().filter(isSold).length);
+  protected readonly assetKinds = signal<ReadonlySet<AssetGroup>>(new Set());
+  protected readonly assetSort = signal<Sort>(defaultSort);
+  protected readonly assetKindChips = computed(() =>
+    assetGroupChips.map((chip) => ({
+      ...chip,
+      count: this.allAssets().filter((asset) => assetGroups[asset.kind] === chip.value).length,
+    })),
+  );
+  protected readonly shownAssets = computed(() => {
+    const kinds = this.assetKinds();
+    return this.allAssets().filter(
+      (asset) => !(this.hideSold() && isSold(asset)) && (kinds.size === 0 || kinds.has(assetGroups[asset.kind])),
+    );
+  });
+  protected readonly assetCount = computed(() => {
+    const count = this.shownAssets().length;
+    return `${formatCount(count)} ${plural(count, 'aktivum', 'aktiva', 'aktiv')}, nákupní cena jako vážený průměr`;
+  });
   /** The last day of the history shown, which staleness is judged against. */
   protected readonly shownTo = computed(() => this.data()?.period.to ?? this.selection.to());
   protected readonly downloading = signal(false);

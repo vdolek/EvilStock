@@ -6,6 +6,8 @@ import { Router, provideRouter } from '@angular/router';
 import { render, screen, waitFor, within } from '@testing-library/angular';
 import { userEvent } from '@testing-library/user-event';
 import type {
+  AssetHoldingItem,
+  AssetPortfolioItem,
   InvestmentTagItem,
   TagItem,
   AccountItem,
@@ -775,4 +777,63 @@ describe('Overview', () => {
     await respondHistory();
     expect(screen.queryByText(/Stahuji ceny nově nahraných transakcí/)).toBeNull();
   }, 10_000);
+  it('shows the assets on the switch, hides the sold ones until switched off and opens one into its portfolios', async () => {
+    await setup();
+    await respondHistory();
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: 'Aktiva' }));
+    const part = (portfolioId: string, name: string, quantity: number): AssetPortfolioItem => ({
+      portfolioId,
+      name,
+      platform: 'Portu',
+      account: 'Klasický',
+      quantity,
+      value: quantity * 100,
+      cost: quantity * 80,
+      averageCost: 80,
+      unrealized: quantity * 20,
+      realized: 0,
+      income: 0,
+      profit: quantity * 20,
+    });
+    const asset = (symbol: string, portfolios: AssetPortfolioItem[]): AssetHoldingItem => {
+      const quantity = portfolios.reduce((sum, item) => sum + item.quantity, 0);
+      return {
+        key: `fund-${symbol}`,
+        name: `Fond ${symbol}`,
+        symbol,
+        kind: 'Fund',
+        quantity,
+        price: 100,
+        value: quantity * 100,
+        cost: quantity * 80,
+        averageCost: 80,
+        unrealized: quantity * 20,
+        realized: 0,
+        income: 0,
+        profit: quantity * 20,
+        totalProfit: quantity * 20,
+        portfolios,
+      };
+    };
+    const request = await waitFor(() => http.expectOne((candidate) => candidate.url === '/api/asset-holdings'));
+    request.flush({
+      from: '2026-01-02',
+      to: today,
+      assets: [
+        asset('VWCE', [part('a', 'Akciové', 3), part('b', 'Dluhopisové', 2)]),
+        asset('OLD', [part('a', 'Akciové', 0)]),
+      ],
+    });
+
+    const table = await screen.findByRole('table', { name: 'Aktiva' });
+    expect(TestBed.inject(Router).url).toBe('/?table=assets');
+    expect(within(table).queryByRole('rowheader', { name: /Fond OLD/ })).toBeNull();
+    await user.click(screen.getByRole('switch', { name: 'Skrýt prodaná (1)' }));
+    expect(within(table).getByRole('rowheader', { name: /Fond OLD/ })).toBeTruthy();
+
+    await user.click(within(table).getByRole('button', { name: 'Rozbalit portfolia VWCE' }));
+    expect(within(table).getByText('Klasický · Dluhopisové')).toBeTruthy();
+  });
 });

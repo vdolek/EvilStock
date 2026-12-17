@@ -137,6 +137,7 @@ export class Selection {
   /** What the chart shows. */
   readonly chart = computed<ChartView>(() => this.filter().chart ?? 'value');
   readonly addOutflows = computed(() => this.filter().addOutflows ?? false);
+  readonly assets = computed(() => this.filter().assets ?? false);
 
   /** The selection's summary on the page and in its button. */
   readonly summary = computed(() => this.summaryOf(this.mode(), this.checked()));
@@ -220,6 +221,10 @@ export class Selection {
 
   chooseAddOutflows(added: boolean): void {
     this.update({ addOutflows: added || undefined });
+  }
+
+  chooseAssets(assets: boolean): void {
+    this.update({ assets: assets || undefined });
   }
 
   /** A custom period starts at `start`, where the period before it started. */
