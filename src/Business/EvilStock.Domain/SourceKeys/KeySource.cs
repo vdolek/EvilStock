@@ -5,10 +5,10 @@ namespace EvilBrains.EvilStock.Domain.SourceKeys;
 /// </summary>
 public enum KeySource
 {
-    Trading212 = 1,
+    Trading212,
 
     /// <summary>
     /// The node BNB Smart Chain is read from.
     /// </summary>
-    NodeReal = 2,
+    NodeReal,
 }

@@ -2,36 +2,36 @@ namespace EvilBrains.EvilStock.Domain.Investments;
 
 public enum TransactionKind
 {
-    Deposit = 1,
+    Deposit,
 
-    Withdrawal = 2,
+    Withdrawal,
 
-    Buy = 3,
+    Buy,
 
-    Sell = 4,
+    Sell,
 
-    CurrencyExchange = 5,
+    CurrencyExchange,
 
-    Dividend = 6,
+    Dividend,
 
-    CapitalReturn = 7,
+    CapitalReturn,
 
-    Fee = 8,
+    Fee,
 
-    TransferOut = 9,
+    TransferOut,
 
-    TransferIn = 10,
+    TransferIn,
 
-    Interest = 11,
+    Interest,
 
-    StockSplit = 12,
+    StockSplit,
 
-    Reward = 13,
+    Reward,
 
-    Exchange = 14,
+    Exchange,
 
     /// <summary>
     /// Employee shares released to the holder; a deposit of the shares at their value of the day.
     /// </summary>
-    Vesting = 15,
+    Vesting,
 }

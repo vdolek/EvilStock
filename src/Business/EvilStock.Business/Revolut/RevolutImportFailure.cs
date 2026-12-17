@@ -2,7 +2,7 @@ namespace EvilBrains.EvilStock.Business.Revolut;
 
 public enum RevolutImportFailure
 {
-    AccountNotFound = 0,
+    AccountNotFound,
 
-    NotRevolutAccount = 1,
+    NotRevolutAccount,
 }

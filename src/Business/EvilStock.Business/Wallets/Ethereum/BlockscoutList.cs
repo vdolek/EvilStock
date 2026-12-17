@@ -2,9 +2,9 @@ namespace EvilBrains.EvilStock.Business.Wallets.Ethereum;
 
 internal enum BlockscoutList
 {
-    Transactions = 1,
+    Transactions,
 
-    InternalTransactions = 2,
+    InternalTransactions,
 
-    TokenTransfers = 3,
+    TokenTransfers,
 }

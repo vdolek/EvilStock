@@ -36,7 +36,7 @@ public class MigrationTests
         foreach (var hour in new[] { 10, 9, 8 })
         {
             await context.Database.ExecuteSqlAsync(
-                $"""INSERT INTO "ImportRuns" ("Id", "Source", "Started", "Finished", "Outcome", "NewRows") VALUES ({Guid.CreateVersion7()}, 1, {new DateTime(2026, 12, 1, hour, 0, 0, DateTimeKind.Utc)}, {new DateTime(2026, 12, 1, hour, 0, 0, DateTimeKind.Utc)}, 0, 0)""");
+                $"""INSERT INTO "ImportRuns" ("Id", "Source", "Started", "Finished", "Outcome", "NewRows") VALUES ({Guid.CreateVersion7()}, 1, {new DateTime(2026, 12, 1, hour, 0, 0, DateTimeKind.Utc)}, {new DateTime(2026, 12, 1, hour, 0, 0, DateTimeKind.Utc)}, 1, 0)""");
         }
 
         await migrator.MigrateAsync();

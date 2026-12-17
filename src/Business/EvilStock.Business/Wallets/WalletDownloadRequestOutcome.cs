@@ -2,7 +2,7 @@ namespace EvilBrains.EvilStock.Business.Wallets;
 
 public enum WalletDownloadRequestOutcome
 {
-    Requested = 0,
+    Requested,
 
-    NoAddresses = 1,
+    NoAddresses,
 }

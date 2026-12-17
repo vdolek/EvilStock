@@ -2,25 +2,25 @@ namespace EvilBrains.EvilStock.Business.SourceKeys;
 
 public enum SourceKeySaveOutcome
 {
-    Saved = 1,
+    Saved,
 
     /// <summary>
     /// The key has a shape the source never issues.
     /// </summary>
-    Invalid = 2,
+    Invalid,
 
     /// <summary>
     /// The source refused the key.
     /// </summary>
-    Rejected = 3,
+    Rejected,
 
     /// <summary>
     /// The source could not tell: unreachable, slow or answering otherwise.
     /// </summary>
-    Unreachable = 4,
+    Unreachable,
 
     /// <summary>
     /// The deployment has no key to encrypt it with.
     /// </summary>
-    NoEncryptionKey = 5,
+    NoEncryptionKey,
 }

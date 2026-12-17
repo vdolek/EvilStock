@@ -2,25 +2,25 @@ namespace EvilBrains.EvilStock.Business.Shares;
 
 public enum ShareEntryFailure
 {
-    AccountNotFound = 0,
+    AccountNotFound,
 
-    NotEmployeeSharesAccount = 1,
+    NotEmployeeSharesAccount,
 
-    EntryNotFound = 2,
+    EntryNotFound,
 
     /// <summary>
     /// The day lies before the first day of the evidence or after today.
     /// </summary>
-    DayOutOfRange = 3,
+    DayOutOfRange,
 
-    PriceTooPrecise = 4,
+    PriceTooPrecise,
 
-    FeeTooPrecise = 5,
+    FeeTooPrecise,
 
-    FeeNotBelowProceeds = 6,
+    FeeNotBelowProceeds,
 
     /// <summary>
     /// The account would hold more shares than one entry may add.
     /// </summary>
-    HoldingAboveLimit = 7,
+    HoldingAboveLimit,
 }

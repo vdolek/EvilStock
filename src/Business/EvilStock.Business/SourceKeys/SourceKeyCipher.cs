@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using EvilBrains.EvilStock.Domain.SourceKeys;
 using Microsoft.Extensions.Options;
@@ -62,7 +63,7 @@ internal sealed class SourceKeyCipher(IOptions<SourceKeyOptions> options) : ISou
 
     private static byte[] Associated(KeySource source)
     {
-        return BitConverter.GetBytes((int)source);
+        return Encoding.UTF8.GetBytes(source.ToString());
     }
 
     private byte[] Key()

@@ -2,22 +2,22 @@ namespace EvilBrains.EvilStock.Domain.Investments;
 
 public enum DataSource
 {
-    Cnb = 1,
+    Cnb,
 
-    Yahoo = 2,
+    Yahoo,
 
-    Portu = 3,
+    Portu,
 
-    Trading212 = 4,
+    Trading212,
 
-    Revolut = 5,
+    Revolut,
 
-    Trezor = 6,
+    Trezor,
 
-    AnyCoin = 7,
+    AnyCoin,
 
     /// <summary>
     /// The transactions of a Trezor account read from its public addresses.
     /// </summary>
-    Blockchain = 8,
+    Blockchain,
 }

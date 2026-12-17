@@ -2,17 +2,17 @@ namespace EvilBrains.EvilStock.Domain.Revolut;
 
 public enum RevolutRowType
 {
-    Buy = 1,
+    Buy,
 
-    Sell = 2,
+    Sell,
 
-    Send = 3,
+    Send,
 
-    Stake = 4,
+    Stake,
 
-    Unstake = 5,
+    Unstake,
 
-    StakingReward = 6,
+    StakingReward,
 
-    LearnReward = 7,
+    LearnReward,
 }

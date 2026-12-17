@@ -117,7 +117,7 @@ internal sealed class SourceKeyService(
         // One statement, so two saves at once leave the later key instead of a failure.
         await dbContext.Database.ExecuteSqlAsync(
             $"""
-            INSERT INTO "SourceKeys" ("Source", "Secret", "Hint", "Saved") VALUES ({(int)source}, {encrypted}, {hint}, {saved})
+            INSERT INTO "SourceKeys" ("Source", "Secret", "Hint", "Saved") VALUES ({source}, {encrypted}, {hint}, {saved})
             ON CONFLICT ("Source") DO UPDATE SET "Secret" = excluded."Secret", "Hint" = excluded."Hint", "Saved" = excluded."Saved"
             """,
             token);

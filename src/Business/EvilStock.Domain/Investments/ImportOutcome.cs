@@ -2,12 +2,12 @@ namespace EvilBrains.EvilStock.Domain.Investments;
 
 public enum ImportOutcome
 {
-    Succeeded = 1,
+    Succeeded,
 
     /// <summary>
     /// Done, except for what the warnings name.
     /// </summary>
-    SucceededWithWarnings = 2,
+    SucceededWithWarnings,
 
-    Failed = 3,
+    Failed,
 }

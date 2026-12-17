@@ -2,7 +2,7 @@ namespace EvilBrains.EvilStock.Business.Auth;
 
 public enum LoginFailure
 {
-    InvalidCredentials = 0,
+    InvalidCredentials,
 
-    LockedOut = 1,
+    LockedOut,
 }

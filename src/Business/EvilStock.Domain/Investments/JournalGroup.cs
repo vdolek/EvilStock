@@ -5,19 +5,19 @@ namespace EvilBrains.EvilStock.Domain.Investments;
 /// </summary>
 public enum JournalGroup
 {
-    Buys = 1,
+    Buys,
 
-    Sells = 2,
+    Sells,
 
-    Deposits = 3,
+    Deposits,
 
-    Withdrawals = 4,
+    Withdrawals,
 
-    Income = 5,
+    Income,
 
-    Fees = 6,
+    Fees,
 
-    Transfers = 7,
+    Transfers,
 
-    Other = 8,
+    Other,
 }

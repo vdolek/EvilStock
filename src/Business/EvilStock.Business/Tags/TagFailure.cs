@@ -2,11 +2,11 @@ namespace EvilBrains.EvilStock.Business.Tags;
 
 public enum TagFailure
 {
-    TagNotFound = 0,
+    TagNotFound,
 
-    InvalidName = 1,
+    InvalidName,
 
-    DuplicateName = 2,
+    DuplicateName,
 
-    PortfolioNotFound = 3,
+    PortfolioNotFound,
 }

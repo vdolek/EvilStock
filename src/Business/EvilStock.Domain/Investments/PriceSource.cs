@@ -2,9 +2,9 @@ namespace EvilBrains.EvilStock.Domain.Investments;
 
 public enum PriceSource
 {
-    None = 0,
+    None,
 
-    Cnb = 1,
+    Cnb,
 
-    Yahoo = 2,
+    Yahoo,
 }

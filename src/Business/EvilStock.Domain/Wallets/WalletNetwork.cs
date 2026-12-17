@@ -5,13 +5,13 @@ namespace EvilBrains.EvilStock.Domain.Wallets;
 /// </summary>
 public enum WalletNetwork
 {
-    Bitcoin = 1,
+    Bitcoin,
 
-    Ethereum = 2,
+    Ethereum,
 
-    BnbSmartChain = 3,
+    BnbSmartChain,
 
-    Solana = 4,
+    Solana,
 
-    Xrp = 5,
+    Xrp,
 }

@@ -2,14 +2,14 @@ namespace EvilBrains.EvilStock.Business.SourceKeys;
 
 public enum SourceKeyCheckOutcome
 {
-    Accepted = 1,
+    Accepted,
 
-    Rejected = 2,
+    Rejected,
 
-    Unreachable = 3,
+    Unreachable,
 
     /// <summary>
     /// No key is saved, or it cannot be decrypted.
     /// </summary>
-    NotSet = 4,
+    NotSet,
 }

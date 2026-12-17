@@ -2,9 +2,9 @@ namespace EvilBrains.EvilStock.Business.ImportRuns;
 
 public enum ImportRunDeleteOutcome
 {
-    Deleted = 0,
+    Deleted,
 
-    NotFound = 1,
+    NotFound,
 
-    NotDeletable = 2,
+    NotDeletable,
 }
