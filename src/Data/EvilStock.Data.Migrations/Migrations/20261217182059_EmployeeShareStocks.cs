@@ -21,14 +21,10 @@ public partial class EmployeeShareStocks : Migration
             type: "uuid",
             nullable: true);
 
-        // An IBI account with entries held them in the SMWB stock; one without entries has no stock and goes.
+        // An employee shares account without entries has no stock and goes.
         migrationBuilder.Sql(
             """
-            UPDATE "Accounts" AS a SET "ShareAssetId" = s."Id"
-            FROM "Assets" AS s
-            WHERE a."Platform" = 5 AND s."Kind" = 3 AND s."Symbol" = 'SMWB'
-                AND EXISTS (SELECT 1 FROM "Portfolios" AS p WHERE p."AccountId" = a."Id");
-            DELETE FROM "Accounts" AS a WHERE a."Platform" = 5 AND a."ShareAssetId" IS NULL
+            DELETE FROM "Accounts" AS a WHERE a."Platform" = 5
                 AND NOT EXISTS (SELECT 1 FROM "Portfolios" AS p WHERE p."AccountId" = a."Id");
             """);
 

@@ -86,12 +86,12 @@ public class AccountServiceTests
     [Test]
     public async Task AnEmployeeSharesAccountTakesItsVerifiedStock()
     {
-        this.yahoo.Charts["SMWB"] = new PriceChart("USD", [new DayClose(new DateOnly(2026, 5, 29), 8.5m)], Splits: [], Name: "Similarweb Ltd.", Exchange: "NYSE", InstrumentType: "EQUITY");
+        this.yahoo.Charts["ACME"] = new PriceChart("USD", [new DayClose(new DateOnly(2026, 5, 29), 8.5m)], Splits: [], Name: "Acme Corp.", Exchange: "NYSE", InstrumentType: "EQUITY");
         this.yahoo.Charts["SHEL.L"] = new PriceChart("GBP", [new DayClose(new DateOnly(2026, 5, 29), 27.4m)], Splits: [], Name: "Shell plc", Exchange: "LSE", InstrumentType: "EQUITY");
 
-        var created = await this.Create(Platform.EmployeeShares, "Similarweb", " smwb ");
+        var created = await this.Create(Platform.EmployeeShares, "Acme", " acme ");
         var missing = await this.Create(Platform.EmployeeShares, "None");
-        var notAllowed = await this.Create(Platform.Portu, "Main", "SMWB");
+        var notAllowed = await this.Create(Platform.Portu, "Main", "ACME");
         var unknown = await this.Create(Platform.EmployeeShares, "Unknown", "NOPE");
         var pounds = await this.Create(Platform.EmployeeShares, "Shell", "SHEL.L");
 
@@ -100,7 +100,7 @@ public class AccountServiceTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(((AccountItem)created.Value).Share, Is.EqualTo(new AccountShareItem { Symbol = "SMWB", Name = "Similarweb Ltd.", Exchange = "NYSE", Currency = "USD" }));
+            Assert.That(((AccountItem)created.Value).Share, Is.EqualTo(new AccountShareItem { Symbol = "ACME", Name = "Acme Corp.", Exchange = "NYSE", Currency = "USD" }));
             Assert.That(listed.Single().Share, Is.EqualTo(((AccountItem)created.Value).Share));
             Assert.That(missing.Value, Is.EqualTo(AccountCreateFailure.ShareMissing));
             Assert.That(notAllowed.Value, Is.EqualTo(AccountCreateFailure.ShareNotAllowed));
