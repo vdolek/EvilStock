@@ -192,7 +192,7 @@ internal sealed class SelectionTotals(InvestmentLedger ledger, IReadOnlySet<Guid
     /// </summary>
     private Flows Book(BookedTransaction booked, bool inRange)
     {
-        var (transaction, market, costMoved, dust, otherPortfolioId, priced) = booked;
+        var (transaction, market, costMoved, dust, otherPortfolioId, priced, _) = booked;
 
         if (transaction.Kind == TransactionKind.StockSplit || !portfolioIds.Contains(transaction.PortfolioId) || dust)
             return new Flows(0, 0, 0);

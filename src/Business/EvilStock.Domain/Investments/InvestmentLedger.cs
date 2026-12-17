@@ -31,6 +31,8 @@ internal sealed class InvestmentLedger
 
     private readonly List<HistoryTransaction> transactions;
 
+    private readonly Guid[] portfolioIds;
+
     private readonly Dictionary<Guid, int> portfolioIndex;
 
     private readonly Dictionary<Guid, Guid> transferOutPortfolios;
@@ -43,6 +45,11 @@ internal sealed class InvestmentLedger
     private readonly decimal[][] quantities;
 
     private readonly decimal[][] costs;
+
+    // The profit realized and the income received by each portfolio on each asset since the first transaction.
+    private readonly decimal[][] realized;
+
+    private readonly decimal[][] income;
 
     // The assets each portfolio books, in asset order.
     private readonly int[][] portfolioAssets;
@@ -81,9 +88,14 @@ internal sealed class InvestmentLedger
 
         this.transactions = Booked(trimmed, to);
 
-        this.portfolioIndex = this.transactions
-            .Select(static transaction => transaction.PortfolioId)
-            .Distinct()
+        this.portfolioIds =
+        [
+            .. this.transactions
+                .Select(static transaction => transaction.PortfolioId)
+                .Distinct(),
+        ];
+
+        this.portfolioIndex = this.portfolioIds
             .Select(static (portfolioId, index) => (portfolioId, index))
             .ToDictionary(static pair => pair.portfolioId, static pair => pair.index);
 
@@ -101,6 +113,8 @@ internal sealed class InvestmentLedger
 
         this.quantities = [.. this.portfolioIndex.Select(_ => new decimal[assets.Count])];
         this.costs = [.. this.portfolioIndex.Select(_ => new decimal[assets.Count])];
+        this.realized = [.. this.portfolioIndex.Select(_ => new decimal[assets.Count])];
+        this.income = [.. this.portfolioIndex.Select(_ => new decimal[assets.Count])];
         this.portfolioAssets = this.PortfolioAssets();
         this.values = new decimal[this.portfolioIndex.Count];
         this.unpriced = [.. this.portfolioIndex.Select(static _ => new List<int>())];
@@ -164,6 +178,43 @@ internal sealed class InvestmentLedger
         return this.assets[asset].Id;
     }
 
+    public int? IndexOf(Guid assetId)
+    {
+        return this.assetIndex.TryGetValue(assetId, out var asset) ? asset : null;
+    }
+
+    public HistoryAsset Asset(int asset)
+    {
+        return this.assets[asset];
+    }
+
+    public Guid PortfolioId(int portfolio)
+    {
+        return this.portfolioIds[portfolio];
+    }
+
+    /// <summary>
+    /// The assets the portfolio's transactions move or earn on, in asset order.
+    /// </summary>
+    public IReadOnlyList<int> Assets(int portfolio)
+    {
+        return this.portfolioAssets[portfolio];
+    }
+
+    /// <summary>
+    /// What the portfolio holds of the asset at the end of the last booked day; a cost, a realized profit or an income
+    /// of cash is zero.
+    /// </summary>
+    public HoldingState Holding(int portfolio, int asset)
+    {
+        return new HoldingState(
+            this.quantities[portfolio][asset],
+            this.costs[portfolio][asset],
+            this.czkPrices[asset],
+            this.realized[portfolio][asset],
+            this.income[portfolio][asset]);
+    }
+
     /// <summary>
     /// Books the day's transactions after its prices; answers each transaction as booked, in booked order.
     /// </summary>
@@ -212,15 +263,17 @@ internal sealed class InvestmentLedger
     {
         if (transaction.Kind == TransactionKind.StockSplit)
         {
-            this.Split(transaction);
+            var split = this.Split(transaction);
 
-            return new BookedTransaction(transaction, Market: 0, CostMoved: 0, Dust: false, OtherPortfolioId: null, Priced: true);
+            return new BookedTransaction(transaction, Market: 0, CostMoved: 0, Dust: false, OtherPortfolioId: null, Priced: true, split);
         }
 
         var pairedTransferOutId = this.PairedTransferOutId(transaction);
 
         var dust = transaction.Kind == TransactionKind.TransferIn && pairedTransferOutId is null && this.Dust(transaction);
-        var (market, costMoved) = this.BookEntries(transaction, pairedTransferOutId, dust);
+        var (market, costMoved, entries) = this.BookEntries(transaction, pairedTransferOutId, dust);
+
+        this.BookIncome(transaction);
 
         var otherPortfolioId = transaction.Kind switch
         {
@@ -234,7 +287,7 @@ internal sealed class InvestmentLedger
 
         var transfer = transaction.Kind is TransactionKind.TransferOut or TransactionKind.TransferIn;
 
-        return new BookedTransaction(transaction, market, costMoved, dust, otherPortfolioId, !transfer || this.Priced(transaction));
+        return new BookedTransaction(transaction, market, costMoved, dust, otherPortfolioId, !transfer || this.Priced(transaction), entries);
     }
 
     private Guid? PairedTransferOutId(HistoryTransaction transaction)
@@ -249,12 +302,50 @@ internal sealed class InvestmentLedger
     /// <summary>
     /// Moves the quantities; a split moves no value and keeps the cost.
     /// </summary>
-    private void Split(HistoryTransaction transaction)
+    private List<BookedEntry> Split(HistoryTransaction transaction)
     {
         var quantity = this.quantities[this.portfolioIndex[transaction.PortfolioId]];
+        var entries = new List<BookedEntry>(transaction.Entries.Count);
 
         foreach (var entry in transaction.Entries)
-            quantity[this.assetIndex[entry.AssetId]] += entry.Quantity;
+        {
+            var asset = this.assetIndex[entry.AssetId];
+
+            quantity[asset] += entry.Quantity;
+            entries.Add(new BookedEntry(asset, entry.Quantity, Market: 0, Cost: 0, Realized: 0));
+        }
+
+        return entries;
+    }
+
+    /// <summary>
+    /// A dividend or a return of capital is income of the asset it comes from, interest of its currency, in the value of
+    /// the day of the cash.
+    /// </summary>
+    private void BookIncome(HistoryTransaction transaction)
+    {
+        var earned = this.income[this.portfolioIndex[transaction.PortfolioId]];
+
+        if (transaction.Kind is TransactionKind.Dividend or TransactionKind.CapitalReturn)
+        {
+            if (transaction.SubjectAssetId is { } subjectAssetId && this.assetIndex.TryGetValue(subjectAssetId, out var subject))
+                earned[subject] += this.CashValue(transaction);
+        }
+        else if (transaction.Kind == TransactionKind.Interest)
+        {
+            foreach (var entry in transaction.Entries.Where(entry => this.cash[this.assetIndex[entry.AssetId]]))
+                earned[this.assetIndex[entry.AssetId]] += entry.Quantity * (this.czkPrices[this.assetIndex[entry.AssetId]] ?? 0);
+        }
+    }
+
+    /// <summary>
+    /// The signed value of the day of the transaction's cash.
+    /// </summary>
+    private decimal CashValue(HistoryTransaction transaction)
+    {
+        return transaction.Entries
+            .Where(entry => this.cash[this.assetIndex[entry.AssetId]])
+            .Sum(entry => entry.Quantity * (this.czkPrices[this.assetIndex[entry.AssetId]] ?? 0));
     }
 
     private bool Priced(HistoryTransaction transaction)
@@ -281,31 +372,29 @@ internal sealed class InvestmentLedger
     {
         var portfolio = this.portfolioIndex[transaction.PortfolioId];
         var quantity = this.quantities[portfolio];
-        var cost = this.costs[portfolio];
 
         var transferred = pairedTransferOutId is { } transferOutId ? this.transferredCosts.GetValueOrDefault(transferOutId) : null;
         var brought = transferred is null ? null : this.Brought(transaction, transferred);
-        var taken = transaction.Kind == TransactionKind.TransferOut && this.transferIns.ContainsKey(transaction.Id)
-            ? new Dictionary<int, decimal>()
-            : null;
+        var paired = transaction.Kind == TransactionKind.TransferOut && this.transferIns.ContainsKey(transaction.Id);
+        var taken = paired ? new Dictionary<int, decimal>() : null;
 
-        decimal market = 0;
-        decimal costMoved = 0;
         decimal costGiven = 0;
+
+        var realizes = Realizes(transaction.Kind, paired);
+        var proceeds = this.SaleProceeds(transaction);
+        var entries = new List<BookedEntry>(transaction.Entries.Count);
 
         // What goes away first, so an exchange knows the cost it gave.
         foreach (var entry in transaction.Entries.OrderBy(static entry => entry.Quantity))
         {
             var asset = this.assetIndex[entry.AssetId];
-
             var entryMarket = Math.Abs(entry.Quantity) * (this.czkPrices[asset] ?? 0);
-
-            market += entryMarket;
+            decimal entryCost = 0;
+            decimal entryRealized = 0;
 
             if (this.cash[asset])
             {
                 // Cash carries no cost; it moves at its value of the day.
-                costMoved += entryMarket;
                 costGiven += entry.Quantity < 0 ? entryMarket : 0;
 
                 if (entry.Quantity < 0)
@@ -313,30 +402,72 @@ internal sealed class InvestmentLedger
             }
             else if (entry.Quantity < 0)
             {
-                var held = quantity[asset];
-                var share = held > -entry.Quantity ? cost[asset] * -entry.Quantity / held : cost[asset];
+                (var share, entryRealized) = this.Take(portfolio, asset, -entry.Quantity, realizes ? proceeds ?? entryMarket : null);
 
-                cost[asset] -= share;
-                costMoved += share;
                 costGiven += share;
-
+                entryCost = -share;
                 taken?[asset] = taken.GetValueOrDefault(asset) + share;
             }
             else if (entry.Quantity > 0)
             {
                 var added = this.AddedCost(transaction, entryMarket, costGiven, brought?.GetValueOrDefault(asset, entryMarket) ?? (dust ? 0 : entryMarket));
 
-                cost[asset] += added;
-                costMoved += added;
+                this.costs[portfolio][asset] += added;
+                entryCost = added;
             }
 
             quantity[asset] += entry.Quantity;
+            entries.Add(new BookedEntry(asset, entry.Quantity, entryMarket, entryCost, entryRealized));
         }
 
         if (taken is not null)
             this.transferredCosts[transaction.Id] = taken;
 
-        return new BookedEntries(market, costMoved);
+        return new BookedEntries(
+            entries.Sum(static entry => entry.Market),
+            entries.Sum(entry => this.cash[entry.Asset] ? entry.Market : Math.Abs(entry.Cost)),
+            entries);
+    }
+
+    /// <summary>
+    /// What leaves the records realizes its profit; a paired transfer out does not.
+    /// </summary>
+    private static bool Realizes(TransactionKind kind, bool paired)
+    {
+        return kind is TransactionKind.Sell or TransactionKind.Withdrawal or TransactionKind.Fee
+            || (kind == TransactionKind.TransferOut && !paired);
+    }
+
+    /// <summary>
+    /// Takes the cost the pieces carry; where they leave the records at <paramref name="realizedAt"/>, realizes the
+    /// difference.
+    /// </summary>
+    private TakenCost Take(int portfolio, int asset, decimal pieces, decimal? realizedAt)
+    {
+        var share = AverageCost.Share(this.costs[portfolio][asset], this.quantities[portfolio][asset], pieces);
+
+        this.costs[portfolio][asset] -= share;
+
+        if (realizedAt is not { } at)
+            return new TakenCost(share, 0);
+
+        this.realized[portfolio][asset] += at - share;
+
+        return new TakenCost(share, at - share);
+    }
+
+    /// <summary>
+    /// What a sale of one asset received, at its value of the day; none for another transaction, which realizes at the
+    /// value of the day of what it gives.
+    /// </summary>
+    private decimal? SaleProceeds(HistoryTransaction transaction)
+    {
+        if (transaction.Kind != TransactionKind.Sell || transaction.Entries.Where(entry => entry.Quantity < 0 && !this.cash[this.assetIndex[entry.AssetId]]).Take(2).Count() != 1)
+            return null;
+
+        return transaction.Entries
+            .Where(entry => entry.Quantity > 0 && this.cash[this.assetIndex[entry.AssetId]])
+            .Sum(entry => entry.Quantity * (this.czkPrices[this.assetIndex[entry.AssetId]] ?? 0));
     }
 
     /// <summary>
@@ -550,7 +681,7 @@ internal sealed class InvestmentLedger
     }
 
     /// <summary>
-    /// The assets each portfolio's booked transactions move, in asset order.
+    /// The assets each portfolio's booked transactions move or earn on, in asset order.
     /// </summary>
     private int[][] PortfolioAssets()
     {
@@ -558,8 +689,13 @@ internal sealed class InvestmentLedger
 
         foreach (var transaction in this.transactions)
         {
+            var portfolio = booked[this.portfolioIndex[transaction.PortfolioId]];
+
             foreach (var entry in transaction.Entries)
-                booked[this.portfolioIndex[transaction.PortfolioId]].Add(this.assetIndex[entry.AssetId]);
+                portfolio.Add(this.assetIndex[entry.AssetId]);
+
+            if (transaction.SubjectAssetId is { } subjectAssetId && this.assetIndex.TryGetValue(subjectAssetId, out var subject))
+                portfolio.Add(subject);
         }
 
         return [.. booked.Select(static assets => assets.ToArray())];
@@ -593,7 +729,12 @@ internal sealed class InvestmentLedger
     }
 
     /// <summary>
-    /// The market value of the entries in CZK and the cost a transfer carried with them.
+    /// The cost taken pieces carried and the profit they realized.
     /// </summary>
-    private readonly record struct BookedEntries(decimal Market, decimal CostMoved);
+    private readonly record struct TakenCost(decimal Share, decimal Realized);
+
+    /// <summary>
+    /// The market value of the entries in CZK, the cost a transfer carried with them, and each entry as booked.
+    /// </summary>
+    private readonly record struct BookedEntries(decimal Market, decimal CostMoved, List<BookedEntry> Entries);
 }
