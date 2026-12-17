@@ -1,5 +1,15 @@
 export type Period = 'start' | 'year' | 'months12' | 'months3' | 'month' | 'custom';
 
+/** A period in words after an amount: `zisk od začátku`. */
+export const periodNames: Record<Period, string> = {
+  start: 'od začátku',
+  year: 'letos',
+  months12: 'za 12 měsíců',
+  months3: 'za 3 měsíce',
+  month: 'za měsíc',
+  custom: 'za období',
+};
+
 export const periods: readonly Period[] = ['start', 'year', 'months12', 'months3', 'month', 'custom'];
 
 /** The query range: no `from` starts at the selection's first transaction. */

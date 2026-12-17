@@ -8,7 +8,7 @@ import { Icon } from '../../ui/icon/icon';
 import { Private } from '../../ui/private/private';
 import { Share } from '../../ui/share/share';
 import { Trend } from '../../ui/trend/trend';
-import { daysBetween } from '../../investments/period';
+import { daysBetween } from '../period';
 
 /** A row of the overview's table: a portfolio or a tag. */
 export interface Holding {
