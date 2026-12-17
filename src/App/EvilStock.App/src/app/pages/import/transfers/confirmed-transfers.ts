@@ -14,7 +14,8 @@ import { keptPage } from '../../../ui/pager/kept-page';
 import { PagedList } from '../../../ui/pager/paged-list';
 import { Private } from '../../../ui/private/private';
 import { Spinner } from '../../../ui/spinner/spinner';
-import { TransferDecision, direction, formatAmount, formatValue, placeOf } from './transfer-words';
+import { TransferDecision, direction, formatAmount, formatValue, nameOf, placeOf } from './transfer-words';
+import { ShownNames } from '../../../investments/names';
 
 /** The transfers the user decided about, by pages; a decision can be taken back. */
 @Component({
@@ -41,7 +42,15 @@ export class ConfirmedTransfers {
   protected readonly decision = new TransferDecision();
 
   protected readonly direction = direction;
-  protected readonly placeOf = placeOf;
+  private readonly names = inject(ShownNames);
+
+  protected placeOf(side: Parameters<typeof placeOf>[0]): string {
+    return placeOf(side, this.names.value());
+  }
+
+  protected nameOf(side: Parameters<typeof nameOf>[0]): string {
+    return nameOf(side, this.names.value());
+  }
   protected readonly formatDay = formatDay;
   protected readonly formatAmount = formatAmount;
   protected readonly formatValue = formatValue;

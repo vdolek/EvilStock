@@ -11,7 +11,9 @@ import { Icon } from '../../ui/icon/icon';
 import { formatCount, formatDateTime, formatTime, plural } from '../../ui/format';
 import { Spinner } from '../../ui/spinner/spinner';
 import { followPendingDownload } from './pending-download';
-import { outcomeLabel, runNote } from './run-labels';
+import { outcomeLabel, runNote, sourceLabel } from './run-labels';
+import type { ImportRunItem } from '../../api/generated/model';
+import { ShownNames } from '../../investments/names';
 import { RunNote } from './run-note';
 
 type RequestOutcome = 'not-configured' | 'failed';
@@ -26,6 +28,7 @@ const awaitMilliseconds = 3 * 60_000;
 
 @Component({
   selector: 'app-trading212-download',
+  providers: [ShownNames],
   imports: [Alert, Badge, Button, Card, Icon, RouterLink, RunNote, Spinner],
   templateUrl: './trading212-download.html',
   styleUrl: './trading212-download.css',
@@ -37,6 +40,7 @@ export class Trading212Download {
   readonly downloaded = output();
 
   protected readonly state = getTrading212DownloadStateResource();
+  private readonly names = inject(ShownNames);
   protected readonly requesting = signal(false);
   protected readonly outcome = signal<RequestOutcome | undefined>(undefined);
   /** A requested download not yet seen to end: until a newer run, as any instance may take it. */
@@ -88,5 +92,9 @@ export class Trading212Download {
     } finally {
       this.requesting.set(false);
     }
+  }
+
+  protected sourceLabel(run: ImportRunItem): string {
+    return sourceLabel(run, this.names.value());
   }
 }

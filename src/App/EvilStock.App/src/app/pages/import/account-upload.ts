@@ -1,3 +1,4 @@
+import { PortfolioNames } from '../../investments/names';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   Component,
@@ -160,12 +161,23 @@ export class AccountUpload {
     ),
   );
 
+  /** The platform's only account needs no choice; the card names it. */
+  protected readonly soleAccount = computed(() => {
+    const accounts = this.sourceAccounts();
+    return accounts.length === 1 ? accounts[0] : undefined;
+  });
+  protected readonly subtitle = computed(() => {
+    const sole = this.soleAccount();
+    return sole ? `Do účtu ${sole.name}` : this.text().subtitle;
+  });
+  private readonly names = computed(() => new PortfolioNames(this.accounts.hasValue() ? this.accounts.value() : []));
+
   protected readonly maxFileBytes = maxFileBytes;
   protected readonly maxFiles = computed(() => (this.source() === 'Trezor' ? maxTrezorFiles : 1));
   protected readonly upload = signal<Upload | undefined>(undefined);
   protected readonly addingAccount = signal(false);
 
-  private readonly accountSelect = viewChild.required<ElementRef<HTMLSelectElement>>('accountSelect');
+  private readonly accountSelect = viewChild<ElementRef<HTMLSelectElement>>('accountSelect');
 
   private readonly model = signal<UploadForm>({ accountId: '', files: [] });
 
@@ -263,14 +275,14 @@ export class AccountUpload {
     // The open dialog makes the page inert until it is gone.
     afterNextRender(
       () => {
-        this.accountSelect().nativeElement.focus();
+        this.accountSelect()?.nativeElement.focus();
       },
       { injector: this.injector },
     );
   }
 
   protected accountLabel(account: AccountItem): string {
-    return `${this.platformName()} · ${account.name}`;
+    return this.names().account(account.platform, account.name);
   }
 
   private accountName(accountId: string): string {

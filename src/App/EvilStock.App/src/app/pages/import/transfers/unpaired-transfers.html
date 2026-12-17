@@ -38,7 +38,7 @@
               <tr>
                 <td class="day numeric">{{ formatDay(transfer.day) }}</td>
                 <th scope="row" class="side">
-                  <span [id]="'transfer-' + transfer.transactionId">{{ transfer.portfolio }}</span>
+                  <span [id]="'transfer-' + transfer.transactionId">{{ nameOf(transfer) }}</span>
                   <span class="place">{{ placeOf(transfer) }}</span>
                 </th>
                 <td class="direction">
@@ -114,7 +114,7 @@
 <app-dialog heading="Je to výměna" icon="arrows-exchange" [(open)]="dialogOpen" [busy]="decision.busy()">
   <span dialogSubtitle>
     @if (exchanging(); as transfer) {
-      Odchod <span appPrivate>{{ formatAmount(transfer.quantity, transfer.symbol) }}</span> · {{ transfer.portfolio }} ·
+      Odchod <span appPrivate>{{ formatAmount(transfer.quantity, transfer.symbol) }}</span> · {{ nameOf(transfer) }} ·
       {{ formatDay(transfer.day) }}
     }
   </span>

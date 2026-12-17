@@ -11,7 +11,8 @@ import { ChartView, Filter, Mode, filterParams, readFilter } from './filter';
 import { DayRange, pragueDay } from '../ui/calendar/day';
 import { Period, firstDay, isDay, periodRange } from './period';
 import { InvestmentLinks } from './investment-links';
-import { platformNames, selectionTree } from './selection-tree';
+import { PortfolioNames, platformNames } from './names';
+import { selectionTree } from './selection-tree';
 
 interface Zoom {
   readonly back: Pick<Filter, 'period' | 'from' | 'to'>;
@@ -40,6 +41,7 @@ export class Selection {
   readonly accounts = listAccountsResource();
   private readonly accountList = computed(() => (this.accounts.hasValue() ? this.accounts.value() : []));
   readonly tree = computed(() => selectionTree(this.accountList()));
+  readonly names = computed(() => new PortfolioNames(this.accountList()));
   readonly allIds = computed(() => leafIds(this.tree()));
   /** The platform of each portfolio. */
   readonly platforms = computed(

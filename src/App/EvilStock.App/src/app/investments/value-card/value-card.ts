@@ -1,4 +1,4 @@
-import { Component, computed, input, output } from '@angular/core';
+import { Component, computed, inject, input, output } from '@angular/core';
 import type { InvestmentHistoryItem } from '../../api/generated/model';
 import { EmptyState } from '../../ui/empty-state/empty-state';
 import {
@@ -24,6 +24,7 @@ import { Trend } from '../../ui/trend/trend';
 import { monthlyDeposits } from './deposits';
 import { ChartView } from '../filter';
 import { Period } from '../period';
+import { Selection } from '../selection';
 
 function outflowTitle(count: number): string {
   return count === 1 ? 'Výběr' : `${String(count)} ${plural(count, 'výběr', 'výběry', 'výběrů')}`;
@@ -104,6 +105,8 @@ const chartLabels: Record<ChartView, string> = {
   host: { role: 'region', 'aria-label': 'Vývoj' },
 })
 export class ValueCard {
+  private readonly selection = inject(Selection);
+
   readonly history = input.required<InvestmentHistoryItem>();
   readonly period = input.required<Period>();
   /** The period in words, such as "od začátku". */
@@ -123,7 +126,13 @@ export class ValueCard {
   protected readonly last = computed(() => this.history().days.at(-1));
   protected readonly deposits = computed(() => {
     const history = this.history();
-    return monthlyDeposits(history.period.from, history.period.to, history.inflows, history.outflows);
+    return monthlyDeposits(
+      history.period.from,
+      history.period.to,
+      history.inflows,
+      history.outflows,
+      this.selection.names(),
+    );
   });
   /** The months of the deposits' chart; none in the other views. */
   protected readonly columns = computed<ChartColumn[] | undefined>(() =>
@@ -243,13 +252,14 @@ export class ValueCard {
   protected readonly markers = computed<ChartMarkers>(() => {
     const history = this.history();
     const days = this.days();
+    const names = this.selection.names();
     const items =
       this.view() === 'value'
         ? history.outflows.map((outflow) => ({
             index: days.indexOf(outflow.day),
-            label: outflow.targetPortfolio
-              ? `Převod na ${outflow.targetAccount ?? ''} · ${outflow.targetPortfolio}`
-              : `${outflow.account} · ${outflow.portfolio}`,
+            label: outflow.targetPortfolioId
+              ? `Převod na ${names.ofId(outflow.targetPortfolioId)?.short ?? outflow.targetPortfolio ?? ''}`
+              : (names.ofId(outflow.portfolioId)?.short ?? `${outflow.account} · ${outflow.portfolio}`),
             amount: outflow.amount,
           }))
         : [];

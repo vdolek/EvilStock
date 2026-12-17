@@ -1,3 +1,4 @@
+import type { PortfolioNames } from '../names';
 import type { InvestmentInflowItem, InvestmentOutflowItem } from '../../api/generated/model';
 
 /** A transfer into the selection from one portfolio within a month. */
@@ -41,6 +42,7 @@ export function monthlyDeposits(
   to: string,
   inflows: readonly InvestmentInflowItem[],
   outflows: readonly InvestmentOutflowItem[],
+  names: PortfolioNames,
 ): MonthlyDeposits {
   const months: DepositMonth[] = [];
   let length = 0;
@@ -62,8 +64,10 @@ export function monthlyDeposits(
     const target = monthOf(inflow.day);
     if (!target) continue;
     target.deposits += inflow.amount;
-    if (!inflow.sourcePortfolio) continue;
-    const label = `Převod z ${inflow.sourceAccount ?? ''} · ${inflow.sourcePortfolio}`;
+    if (!inflow.sourcePortfolioId) continue;
+    const source =
+      names.ofId(inflow.sourcePortfolioId)?.short ?? `${inflow.sourceAccount ?? ''} · ${inflow.sourcePortfolio ?? ''}`;
+    const label = `Převod z ${source}`;
     const transfer = target.transfers.find((known) => known.label === label);
     if (transfer) transfer.amount += inflow.amount;
     else target.transfers.push({ label, amount: inflow.amount });

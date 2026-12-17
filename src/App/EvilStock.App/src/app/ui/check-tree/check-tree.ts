@@ -8,6 +8,8 @@ export interface CheckTreeNode {
   id: string;
   label: string;
   icon: IconName;
+  /** A name the row does not show but a search finds it by. */
+  also?: string;
   /** A short text at the right end of the row, such as a count. */
   detail?: string;
   children?: readonly CheckTreeNode[];
@@ -39,12 +41,12 @@ export function toggle(nodes: readonly CheckTreeNode[], checked: ReadonlySet<str
   return next;
 }
 
-/** The nodes whose label, or an ancestor's label, holds `query`, ignoring case and accents, with their ancestors. */
+/** The nodes whose label or hidden name, or an ancestor's, holds `query`, ignoring case and accents, with their ancestors. */
 export function filterNodes(nodes: readonly CheckTreeNode[], query: string): readonly CheckTreeNode[] {
   const wanted = fold(query.trim());
   if (!wanted) return nodes;
   return nodes.flatMap((node) => {
-    if (fold(node.label).includes(wanted)) return [node];
+    if (fold(node.label).includes(wanted) || (node.also && fold(node.also).includes(wanted))) return [node];
     const children = node.children ? filterNodes(node.children, query) : [];
     return children.length > 0 ? [{ ...node, children }] : [];
   });

@@ -115,6 +115,7 @@ internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, T
                         Day = inflow.Day,
                         Portfolio = names[inflow.PortfolioId].Name,
                         Account = names[inflow.PortfolioId].Account,
+                        SourcePortfolioId = inflow.SourcePortfolioId,
                         SourcePortfolio = inflow.SourcePortfolioId is { } source ? names[source].Name : null,
                         SourceAccount = inflow.SourcePortfolioId is { } sourceAccount ? names[sourceAccount].Account : null,
                         Amount = Koruna(inflow.Amount),
@@ -126,8 +127,10 @@ internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, T
                     .Select(outflow => new InvestmentOutflowItem
                     {
                         Day = outflow.Day,
+                        PortfolioId = outflow.PortfolioId,
                         Portfolio = names[outflow.PortfolioId].Name,
                         Account = names[outflow.PortfolioId].Account,
+                        TargetPortfolioId = outflow.TargetPortfolioId,
                         TargetPortfolio = outflow.TargetPortfolioId is { } target ? names[target].Name : null,
                         TargetAccount = outflow.TargetPortfolioId is { } targetAccount ? names[targetAccount].Account : null,
                         Amount = Koruna(outflow.Amount),

@@ -151,8 +151,6 @@ describe('WalletAddresses', () => {
     ).flush([]);
 
     expect(await screen.findByText('Účet už neexistuje.')).toBeTruthy();
-    await waitFor(() => {
-      expect(screen.getByLabelText<HTMLSelectElement>(/^Účet/).value).toBe(other.id);
-    });
+    expect(await screen.findByText('Jiný', { selector: 'strong' })).toBeTruthy();
   });
 });

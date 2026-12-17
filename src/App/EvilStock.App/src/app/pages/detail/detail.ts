@@ -9,7 +9,7 @@ import { Holding, HoldingsTable } from '../../investments/holdings-table/holding
 import { periodNames } from '../../investments/period';
 import { PeriodPicker } from '../../investments/period-picker';
 import { Selection, untaggedId, untaggedName } from '../../investments/selection';
-import { platformNames } from '../../investments/selection-tree';
+import { platformNames } from '../../investments/names';
 import { TransactionCard } from '../../investments/transaction-card/transaction-card';
 import { Alert } from '../../ui/alert/alert';
 import { BusyOverlay } from '../../ui/busy-overlay/busy-overlay';
@@ -77,10 +77,14 @@ export class Detail {
       if (!account || !portfolio) return undefined;
       const platform = platformNames[account.platform];
       const ofPlatform = accounts.filter((item) => item.platform === account.platform);
+      const names = this.selection.names();
+      const shown = names.portfolio(account.platform, account.name, portfolio.name);
+      const accountShown =
+        !names.hidesAccount(account.platform) && !names.joinsPortfolio(account.platform, account.name);
       return {
-        heading: portfolio.name,
+        heading: shown.name,
         icon: 'folder',
-        subtitle: `${platform} · ${account.name}`,
+        subtitle: shown.where,
         crumbs: [
           { label: 'Přehled', link: '/', queryParams: overview },
           {
@@ -88,7 +92,9 @@ export class Detail {
             link: '/',
             queryParams: this.portfoliosParams(ofPlatform.flatMap((item) => item.portfolios)),
           },
-          { label: account.name, link: '/', queryParams: this.portfoliosParams(account.portfolios) },
+          ...(accountShown
+            ? [{ label: account.name, link: '/', queryParams: this.portfoliosParams(account.portfolios) }]
+            : []),
         ],
         scope: { portfolioIds: [portfolioId] },
         transactions: { mode: 'portfolios', checked: new Set([portfolioId]) },
@@ -160,11 +166,10 @@ export class Detail {
   });
 
   protected readonly portfolios = computed(() =>
-    (this.data()?.portfolios ?? []).map((portfolio): Holding => ({
-      ...portfolio,
-      id: portfolio.portfolioId,
-      where: `${platformNames[portfolio.platform]} · ${portfolio.account}`,
-    })),
+    (this.data()?.portfolios ?? []).map((portfolio): Holding => {
+      const shown = this.selection.names().portfolio(portfolio.platform, portfolio.account, portfolio.name);
+      return { ...portfolio, id: portfolio.portfolioId, name: shown.name, where: shown.where };
+    }),
   );
   protected readonly sort = signal<Sort>({ column: 'value', direction: 'descending' });
   protected readonly total = computed(() => this.data()?.days.at(-1)?.value ?? 0);

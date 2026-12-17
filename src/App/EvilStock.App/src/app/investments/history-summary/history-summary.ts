@@ -19,7 +19,7 @@ import { StatTile } from '../../ui/stat-tile/stat-tile';
 import { isStaleDay } from '../holdings-table/holdings-table';
 import { periodNames } from '../period';
 import { Selection } from '../selection';
-import { platformNames, sourceLinks } from '../selection-tree';
+import { sourceLinks } from '../selection-tree';
 import { ValueCard } from '../value-card/value-card';
 
 interface StaleAccount {
@@ -73,7 +73,7 @@ export class HistorySummary {
     for (const portfolio of history.portfolios) {
       if (portfolio.dataAsOf && isStaleDay(portfolio.dataAsOf, history.period.to))
         accounts.set(`${portfolio.platform}:${portfolio.account}`, {
-          text: `${platformNames[portfolio.platform]} · ${portfolio.account} má data jen k ${formatDay(portfolio.dataAsOf)}.`,
+          text: `${this.selection.names().account(portfolio.platform, portfolio.account)} má data jen k ${formatDay(portfolio.dataAsOf)}.`,
           link: sourceLinks[portfolio.platform],
         });
     }

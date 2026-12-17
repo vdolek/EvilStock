@@ -1,11 +1,11 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, effect, inject, model, output, signal, untracked } from '@angular/core';
+import { Component, computed, effect, inject, input, model, output, signal, untracked } from '@angular/core';
 import { form, FormField, FormRoot, maxLength, required, validate } from '@angular/forms/signals';
 import { firstValueFrom } from 'rxjs';
 import { AccountsService, StocksService } from '../../api/generated';
 import type { AccountItem, StockItem, StockOfferItem } from '../../api/generated/model';
 import { Platform } from '../../api/generated/model';
-import { platformNames } from '../../investments/selection-tree';
+import { PortfolioNames } from '../../investments/names';
 import { Alert } from '../../ui/alert/alert';
 import { Badge } from '../../ui/badge/badge';
 import { Button } from '../../ui/button/button';
@@ -80,9 +80,11 @@ export class ShareAccountDialog {
     const state = this.state();
     return state.step === 'verified' ? state.stock : undefined;
   });
-  /** The portfolios already holding the verified stock, as `Trading 212 · Invest`. */
+  /** The names of the accounts as shown. */
+  readonly names = input.required<PortfolioNames>();
+  /** The accounts already holding the verified stock, as `Portu · Klasický`. */
   protected readonly holders = computed(() =>
-    (this.verified()?.heldIn ?? []).map((holder) => `${platformNames[holder.platform]} · ${holder.account}`),
+    (this.verified()?.heldIn ?? []).map((holder) => this.names().account(holder.platform, holder.account)),
   );
 
   private searchTimer: ReturnType<typeof setTimeout> | undefined;

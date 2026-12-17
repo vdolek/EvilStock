@@ -11,7 +11,8 @@ import { InputFrame } from '../ui/input-frame/input-frame';
 import { Segmented, SegmentedOption } from '../ui/segmented/segmented';
 import { Mode } from './filter';
 import { Selection, portfolioCount } from './selection';
-import { platformIcons, platformNames } from './selection-tree';
+import { platformNames } from './names';
+import { platformIcons } from './selection-tree';
 
 /**
  * The panel of the selection: a search, the tags or the tree of portfolios to check, the selected

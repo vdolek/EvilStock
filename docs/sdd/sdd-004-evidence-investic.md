@@ -20,6 +20,11 @@ nejmenší celek s vlastními pozicemi a vlastní hotovostí; každá transakce 
 Platformy zná aplikace předem. Účty zakládá uživatel, import nebo stažení. Portfolio vzniká
 s prvními daty, která do něj patří.
 
+Zobrazení vynechává úroveň, která nic nerozlišuje. Platforma s jediným účtem účet nejmenuje:
+jinde se píše Platforma · účet, tady jen platforma. Účet s jediným portfoliem se ukazuje jako
+jeden řádek s názvem účtu a portfolio se nejmenuje. Počítá se každý účet platformy, i bez
+portfolia. Hledání najde i nejmenovaný účet a portfolio.
+
 ### Aktiva
 
 Aktivum je akcie, fond, kryptoměna nebo měna. Hotovost je aktivum v dané měně a portfolio jí

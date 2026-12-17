@@ -17,7 +17,6 @@ import { periodNames } from '../../investments/period';
 import { PeriodPicker } from '../../investments/period-picker';
 import { Selection, untaggedId, untaggedName } from '../../investments/selection';
 import { SelectionPicker } from '../../investments/selection-picker';
-import { platformNames } from '../../investments/selection-tree';
 import { Alert } from '../../ui/alert/alert';
 import { BusyOverlay } from '../../ui/busy-overlay/busy-overlay';
 import { Button } from '../../ui/button/button';
@@ -106,11 +105,10 @@ export class Overview {
   );
   protected readonly hideEmpty = signal(true);
   private readonly allPortfolios = computed(() =>
-    (this.data()?.portfolios ?? []).map((portfolio): Holding => ({
-      ...portfolio,
-      id: portfolio.portfolioId,
-      where: `${platformNames[portfolio.platform]} · ${portfolio.account}`,
-    })),
+    (this.data()?.portfolios ?? []).map((portfolio): Holding => {
+      const shown = this.selection.names().portfolio(portfolio.platform, portfolio.account, portfolio.name);
+      return { ...portfolio, id: portfolio.portfolioId, name: shown.name, where: shown.where };
+    }),
   );
   protected readonly emptyCount = computed(() => this.allPortfolios().filter(isEmpty).length);
   protected readonly portfolioHoldings = computed(() =>

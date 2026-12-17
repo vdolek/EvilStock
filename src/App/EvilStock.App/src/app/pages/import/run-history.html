@@ -60,7 +60,7 @@
                 <td class="rows end numeric">{{ formatCount(run.newRows) }}</td>
                 <td class="note">
                   @if (runNote(run)) {
-                    <app-run-note [run]="run" />
+                    <app-run-note [run]="run" [label]="sourceLabel(run)" />
                   }
                 </td>
                 <td class="actions">

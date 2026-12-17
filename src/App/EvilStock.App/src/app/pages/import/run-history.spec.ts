@@ -3,11 +3,16 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { render, screen, waitFor, within } from '@testing-library/angular';
 import { userEvent } from '@testing-library/user-event';
-import type { DataSource, ImportRunItem, ImportRunPageItem } from '../../api/generated/model';
-import { crypto, respond, run, runsPage, runsUrl, trading212Run, walletRun } from './fixtures';
+import type { AccountItem, DataSource, ImportRunItem, ImportRunPageItem } from '../../api/generated/model';
+import { classic, crypto, respond, run, runsPage, runsUrl, trading212Run, walletRun } from './fixtures';
 import { RunHistory } from './run-history';
 
-async function setup(sources: DataSource[], runs: ImportRunItem[] | ImportRunPageItem, automatic = false) {
+async function setup(
+  sources: DataSource[],
+  runs: ImportRunItem[] | ImportRunPageItem,
+  automatic = false,
+  accounts: AccountItem[] = [],
+) {
   const deleted = vi.fn();
   await render(RunHistory, {
     inputs: { sources, automatic },
@@ -15,6 +20,7 @@ async function setup(sources: DataSource[], runs: ImportRunItem[] | ImportRunPag
     providers: [provideHttpClient(), provideHttpClientTesting()],
   });
   await respond('GET', runsUrl(sources, automatic), Array.isArray(runs) ? runsPage(runs) : runs);
+  await respond('GET', '/api/accounts', accounts);
   return deleted;
 }
 
@@ -28,6 +34,14 @@ describe('RunHistory', () => {
 
     const table = await screen.findByRole('table', { name: 'Historie běhů' });
     expect(within(table).getByRole('rowheader', { name: 'Portu · Klasický' })).toBeTruthy();
+    expect(within(table).getByRole('rowheader', { name: 'Trading 212 · Invest' })).toBeTruthy();
+  });
+
+  it('leaves out the account of a platform that has no other', async () => {
+    await setup(['Portu', 'Trading212'], [run, trading212Run], false, [classic]);
+
+    const table = await screen.findByRole('table', { name: 'Historie běhů' });
+    expect(within(table).getByRole('rowheader', { name: 'Portu' })).toBeTruthy();
     expect(within(table).getByRole('rowheader', { name: 'Trading 212 · Invest' })).toBeTruthy();
   });
 

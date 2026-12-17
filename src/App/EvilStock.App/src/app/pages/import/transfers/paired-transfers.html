@@ -48,7 +48,7 @@
                     </span>
                     <app-icon name="arrow-right" />
                     <span class="side">
-                      <span [id]="'paired-' + transfer.transactionId">{{ transfer.to.portfolio }}</span>
+                      <span [id]="'paired-' + transfer.transactionId">{{ nameOf(transfer.to) }}</span>
                       <span class="place">{{ placeOf(transfer.to) }}</span>
                     </span>
                   </span>

@@ -12,6 +12,8 @@ public sealed record InvestmentInflowItem
 
     public required string Account { get; init; }
 
+    public Guid? SourcePortfolioId { get; init; }
+
     public string? SourcePortfolio { get; init; }
 
     public string? SourceAccount { get; init; }

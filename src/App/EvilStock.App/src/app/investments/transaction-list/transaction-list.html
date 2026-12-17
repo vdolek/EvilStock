@@ -87,22 +87,24 @@
                 class="where plain-link"
                 [routerLink]="['/portfolios', item.portfolioId]"
                 [queryParams]="links.params()"
-                >{{ item.portfolio }}</a
+                >{{
+                  item.kind === 'Transfer' && item.otherPortfolio ? portfolioOf(item).short : portfolioOf(item).name
+                }}</a
               >
               @if (item.kind === 'Transfer' && item.otherPortfolio) {
                 <span class="sub where"
                   ><app-icon name="arrow-right" />
                   @if (item.otherPortfolioId; as otherId) {
                     <a class="plain-link" [routerLink]="['/portfolios', otherId]" [queryParams]="links.params()">{{
-                      item.otherPortfolio
+                      otherOf(item)
                     }}</a>
                   } @else {
-                    {{ item.otherPortfolio }}
+                    {{ otherOf(item) }}
                   }
                 </span>
               } @else {
                 <span class="sub where account"
-                  >{{ item.account }}{{ item.otherAccount ? ' · z ' + item.otherAccount : '' }}</span
+                  >{{ portfolioOf(item).context }}{{ item.otherAccount ? ' · z ' + item.otherAccount : '' }}</span
                 >
               }
             </td>

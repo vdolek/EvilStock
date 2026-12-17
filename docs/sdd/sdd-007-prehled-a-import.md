@@ -44,7 +44,8 @@ výběru s počtem vybraných portfolií po platformách.
 
 V režimu Portfolia má panel strom platforma, účet, portfolio se zaškrtávátky. Zaškrtnutí
 platformy nebo účtu zaškrtne vše pod ním; platforma a účet ukazují, že je pod nimi zaškrtnuta
-jen část, a platforma počet zaškrtnutých portfolií z celku.
+jen část, a platforma počet zaškrtnutých portfolií z celku. Úrovně, které nic nerozlišují,
+strom vynechává podle členění v [SDD-004](sdd-004-evidence-investic.md).
 
 Hledání v panelu zúží seznam na řádky, které hledaný text obsahují, a text v nich zvýrazní;
 u portfolií zůstávají vidět nadřazené řádky. Nerozlišuje velká a malá písmena ani háčky a čárky
@@ -189,6 +190,9 @@ jako Smazáno a smazat jde pak předchozí běh účtu. Smazané stažení přin
 Stažení cen a kurzů smazat nejde.
 
 ### Import: nahrání souboru
+
+Kde je jen jeden účet, výběr účtu se nenabízí a stránka ten účet jen jmenuje; platí to pro
+všechna nahrávání a zápisy. Nový účet jde založit i tak.
 
 Portu a Revolut se nahrávají na své stránce, export AnyCoinu a export z Trezor Suite na stránce
 Trezor; předvolen je AnyCoin. Uživatel vybere účet zdroje, nebo založí nový v modalu zadáním

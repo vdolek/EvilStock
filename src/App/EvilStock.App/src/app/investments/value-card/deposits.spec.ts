@@ -1,19 +1,32 @@
+import { PortfolioNames } from '../names';
 import { monthlyDeposits } from './deposits';
 
-const inflow = (day: string, amount: number, sourcePortfolio?: string) => ({
+const krypto = '0193a000-0000-7000-8000-000000000301';
+const names = new PortfolioNames([
+  { id: 'a1', platform: 'Revolut', name: 'Krypto', portfolios: [{ id: krypto, name: 'DOT' }] },
+]);
+
+const inflow = (day: string, amount: number, fromKrypto = false) => ({
   day,
   portfolio: 'Akcie',
   account: 'Portu',
-  sourcePortfolio: sourcePortfolio ?? null,
-  sourceAccount: sourcePortfolio ? 'Revolut' : null,
+  sourcePortfolioId: fromKrypto ? krypto : null,
+  sourcePortfolio: fromKrypto ? 'DOT' : null,
+  sourceAccount: fromKrypto ? 'Krypto' : null,
   amount,
 });
 
-const outflow = (day: string, amount: number) => ({ day, portfolio: 'Akcie', account: 'Portu', amount });
+const outflow = (day: string, amount: number) => ({
+  day,
+  portfolioId: 'p1',
+  portfolio: 'Akcie',
+  account: 'Portu',
+  amount,
+});
 
 describe('monthlyDeposits', () => {
   it('cuts the period into months, the first and the last partial', () => {
-    const result = monthlyDeposits('2026-01-15', '2026-03-10', [], []);
+    const result = monthlyDeposits('2026-01-15', '2026-03-10', [], [], names);
 
     expect(result.months.map(({ from, to, partial }) => [from, to, partial])).toEqual([
       ['2026-01-15', '2026-01-31', true],
@@ -29,10 +42,11 @@ describe('monthlyDeposits', () => {
       [
         inflow('2025-12-03', 1000),
         inflow('2026-01-05', 500),
-        inflow('2026-01-20', 300, 'Krypto'),
-        inflow('2026-01-21', 200, 'Krypto'),
+        inflow('2026-01-20', 300, true),
+        inflow('2026-01-21', 200, true),
       ],
       [outflow('2026-02-14', 700)],
+      names,
     );
 
     expect(result.months.map(({ deposits, withdrawals, transfers }) => [deposits, withdrawals, transfers])).toEqual([
@@ -45,7 +59,7 @@ describe('monthlyDeposits', () => {
   });
 
   it('crosses the end of a year', () => {
-    const result = monthlyDeposits('2025-11-30', '2026-01-01', [], []);
+    const result = monthlyDeposits('2025-11-30', '2026-01-01', [], [], names);
 
     expect(result.months.map(({ from }) => from)).toEqual(['2025-11-30', '2025-12-01', '2026-01-01']);
   });

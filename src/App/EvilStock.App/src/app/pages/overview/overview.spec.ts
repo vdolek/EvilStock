@@ -222,12 +222,11 @@ describe('Overview', () => {
 
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: 'Rozbalit Portu' }));
-    await user.click(screen.getByRole('button', { name: 'Rozbalit Klasický' }));
     await user.click(screen.getByRole('checkbox', { name: 'Dluhopisové' }));
 
     const request = await historyRequest();
     expect(request.params.getAll('portfolioIds')).toEqual(['0193a000-0000-7000-8000-000000000102']);
-    expect(screen.getByRole('checkbox', { name: 'Klasický' })).toHaveProperty('indeterminate', true);
+    expect(screen.getByRole('checkbox', { name: 'Portu' })).toHaveProperty('indeterminate', true);
     expect(TestBed.inject(Router).url).toBe('/?mode=portfolios&portfolios=0193a000-0000-7000-8000-000000000102');
   });
 
@@ -252,7 +251,7 @@ describe('Overview', () => {
     await user.type(search, 'DLUH');
     expect(screen.getByRole('checkbox', { name: 'Dluhopisové' })).toHaveProperty('checked', false);
     expect(screen.queryByRole('checkbox', { name: 'Akciové' })).toBeNull();
-    expect(screen.getByRole('checkbox', { name: 'Klasický' })).toHaveProperty('indeterminate', true);
+    expect(screen.getByRole('checkbox', { name: 'Portu' })).toHaveProperty('indeterminate', true);
 
     await user.type(search, 'xyz');
     expect(screen.getByText('Hledání „DLUHxyz“ nic nenašlo.')).toBeTruthy();
@@ -348,8 +347,7 @@ describe('Overview', () => {
       await user.click(opener);
       const sheet = screen.getByRole('dialog', { name: 'Výběr' });
       await user.click(within(sheet).getByRole('button', { name: 'Portfolia' }));
-      await user.click(within(sheet).getByRole('button', { name: 'Rozbalit Portu' }));
-      await user.click(within(sheet).getByRole('checkbox', { name: 'Klasický' }));
+      await user.click(within(sheet).getByRole('checkbox', { name: 'Portu' }));
       http.expectNone((request) => request.url === '/api/investment-history');
       const apply = within(sheet).getAllByRole('button', { name: 'Použít', hidden: true }).at(-1);
       if (!apply) throw new Error('The sheet applies its draft.');
@@ -491,12 +489,21 @@ describe('Overview', () => {
         day: '2026-02-03',
         account: 'Klasický',
         portfolio: 'Akciové',
+        sourcePortfolioId: '0193a000-0000-7000-8000-000000000301',
         sourceAccount: 'Revolut',
         sourcePortfolio: 'Krypto',
         amount: 1_500,
       },
     ];
-    const outflows = [{ day: '2026-03-05', account: 'Klasický', portfolio: 'Akciové', amount: 400 }];
+    const outflows = [
+      {
+        day: '2026-03-05',
+        portfolioId: '0193a000-0000-7000-8000-000000000101',
+        account: 'Klasický',
+        portfolio: 'Akciové',
+        amount: 400,
+      },
+    ];
     await respondHistory(history({ period, inflows, outflows }));
     const user = userEvent.setup();
     const lines = () => within(screen.getByRole('list', { name: 'Řady grafu' })).getAllByRole('listitem');
@@ -544,19 +551,33 @@ describe('Overview', () => {
   });
 
   it('marks what left the selection under the value chart only', async () => {
-    await setup();
+    const crypto: AccountItem = {
+      id: '0193a000-0000-7000-8000-000000000003',
+      platform: 'Revolut',
+      name: 'Krypto',
+      portfolios: [{ id: '0193a000-0000-7000-8000-000000000301', name: 'DOT' }],
+    };
+    await setup([classic, crypto]);
     const days = [
       { ...history().days[0], day: '2026-01-02' },
       { ...history().days[0], day: '2026-01-05' },
     ];
     const outflows = [
-      { day: '2026-01-02', account: 'Klasický', portfolio: 'Akciové', amount: 1_000 },
+      {
+        day: '2026-01-02',
+        portfolioId: '0193a000-0000-7000-8000-000000000101',
+        account: 'Klasický',
+        portfolio: 'Akciové',
+        amount: 1_000,
+      },
       {
         day: '2026-01-05',
+        portfolioId: '0193a000-0000-7000-8000-000000000102',
         account: 'Klasický',
         portfolio: 'Dluhopisové',
-        targetAccount: 'Revolut',
-        targetPortfolio: 'Krypto',
+        targetPortfolioId: '0193a000-0000-7000-8000-000000000301',
+        targetAccount: 'Krypto',
+        targetPortfolio: 'DOT',
         amount: 2_500,
       },
     ];
@@ -567,7 +588,7 @@ describe('Overview', () => {
         .map((mark) => mark.textContent.trim().replace(/\s+/g, ' '));
 
     await waitFor(() => {
-      expect(marks()).toEqual(['0 Klasický · Akciové 1 000 Kč', '1 Převod na Revolut · Krypto 2 500 Kč']);
+      expect(marks()).toEqual(['0 Portu · Akciové 1 000 Kč', '1 Převod na Revolut · Krypto 2 500 Kč']);
     });
     expect(screen.getByRole('list', { name: '2 výběry' })).toBeTruthy();
     await userEvent.click(screen.getByRole('button', { name: 'Zisk' }));
@@ -723,7 +744,7 @@ describe('Overview', () => {
       history({ portfolios: [portfolio('Akciové', '2000-01-03'), portfolio('Dluhopisové', '2000-01-03')] }),
     );
 
-    expect(await screen.findAllByText('Portu · Klasický má data jen k 3. 1. 2000.')).toHaveLength(1);
+    expect(await screen.findAllByText('Portu má data jen k 3. 1. 2000.')).toHaveLength(1);
     expect(screen.getByRole('link', { name: 'Do Importu' }).getAttribute('href')).toBe('/import/portu');
   });
 
@@ -834,6 +855,6 @@ describe('Overview', () => {
     expect(within(table).getByRole('rowheader', { name: /Fond OLD/ })).toBeTruthy();
 
     await user.click(within(table).getByRole('button', { name: 'Rozbalit portfolia VWCE' }));
-    expect(within(table).getByText('Klasický · Dluhopisové')).toBeTruthy();
+    expect(within(table).getByText('Portu · Dluhopisové')).toBeTruthy();
   });
 });

@@ -180,7 +180,7 @@
           <tbody>
             @for (part of holding.portfolios; track part.portfolioId) {
               <tr>
-                <th scope="row" class="name">{{ part.account }} · {{ part.name }}</th>
+                <th scope="row" class="name">{{ partName(part) }}</th>
                 <td class="end numeric" data-label="Kusy">
                   <span appPrivate>{{ formatQuantity(part.quantity) }}</span>
                 </td>
