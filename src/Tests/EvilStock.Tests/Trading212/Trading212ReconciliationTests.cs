@@ -25,7 +25,7 @@ public class Trading212ReconciliationTests
 
         Assert.That(
             Compare(balances, piesRead: true),
-            Is.EqualTo(["Growth, AAA_US_EQ: v evidenci 2, v Trading 212 2.5", "Mimo Pies, CZK: v evidenci 149, v Trading 212 150"]));
+            Is.EqualTo(["Growth, AAA_US_EQ: v evidenci 2, v Trading 212 2.5", "Hotovost, CZK: v evidenci 149, v Trading 212 150"]));
     }
 
     [Test]
@@ -38,6 +38,6 @@ public class Trading212ReconciliationTests
 
     private static List<string> Compare(Trading212Balance[] balances, bool piesRead)
     {
-        return Trading212Reconciliation.Compare(new Trading212ReconciliationInput(balances, piesRead ? [Pie] : [], piesRead, Positions, Summary, "Mimo Pies"));
+        return Trading212Reconciliation.Compare(new Trading212ReconciliationInput(balances, piesRead ? [Pie] : [], piesRead, Positions, Summary, "Hotovost"));
     }
 }

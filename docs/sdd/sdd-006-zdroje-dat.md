@@ -40,14 +40,15 @@ a páruje se sám. Dividenda se eviduje po zdanění. Řádky nenesou čas.
 Aplikace čte historii jednoho účtu: obchody, dividendy, vklady, výběry, úroky a poplatky. Klíč
 k API zadává uživatel v Nastavení; stačí mu oprávnění ke čtení.
 
-Každý Pie je portfolio a nese jeho název. Portfolio Mimo Pies drží hotovost celého účtu a vše, co
-v žádném Pie není. Portfolio Pie drží jen cenné papíry: nákup do něj přesune peníze z portfolia
-Mimo Pies, prodej a dividenda je přesunou zpět.
+Každý Pie je portfolio a nese jeho název. Akcie koupená mimo Pies má vlastní portfolio pojmenované
+názvem a tickerem akcie, například „Apple (AAPL)“. Portfolio Hotovost drží hotovost celého účtu.
+Portfolio Pie nebo akcie drží jen cenné papíry: nákup do něj přesune peníze z portfolia Hotovost,
+prodej a dividenda je přesunou zpět. Akcie, kterou portfolio Hotovost už drží, v něm zůstane.
 
 Zdroj u obchodu Pie neuvádí. Aplikace ho určí podle složení Pies a podle obchodů provedených ve
 stejnou chvíli. Dividenda se dělí mezi portfolia podle kusů držených v den výplaty. Dělení akcií
-se zapíše každému portfoliu, které akcii drží. Obchod, u kterého Pie určit nejde, zůstane
-v portfoliu Mimo Pies a stažení na něj upozorní. Přiřazení se později samo nemění.
+se zapíše každému portfoliu, které akcii drží. Obchod akcie, kterou drží Pie, u kterého Pie určit
+nejde, připadne portfoliu akcie a stažení na něj upozorní. Přiřazení se později samo nemění.
 
 Poplatek za převod měny u obchodu je poplatek nákupu nebo prodeje. Převod mezi účty Trading 212
 je vklad nebo výběr. Událost, kterou aplikace nezná, se neuloží
@@ -153,8 +154,10 @@ uložit nejde a zdroj se nestahuje. Z proměnných prostředí se klíče zdroj�
   klíče žádný zdroj nedává.
 - Nákup z AnyCoinu: vlastní účet, na kterém mince čeká / vklad ke dni příchodu do peněženky.
   Platí vklad ke dni příchodu.
-- Hotovost v Pie: v portfoliu Pie / v portfoliu Mimo Pies. Platí Mimo Pies; pohyby hotovosti
+- Hotovost v Pie: v portfoliu Pie / v portfoliu Hotovost. Platí Hotovost; pohyby hotovosti
   mezi účtem a Pie zdroj nevrací.
+- Akcie mimo Pies: v portfoliu Hotovost / jedno portfolio všech akcií / portfolio každé akcie.
+  Platí portfolio každé akcie; portfolio je to, co uživatel kupuje.
 - Neznámá událost při stažení: zastavit stažení / upozornit a pokračovat. Platí upozornit.
 - Klíče zdrojů: tajemství nasazení / v databázi zašifrované. Platí databáze; klíč se mění bez
   nového nasazení a v nasazení zůstává jen šifrovací klíč.

@@ -24,6 +24,10 @@ internal sealed class Trading212Store(
     // London quotes in pence; the asset is priced in pounds.
     private const string Pence = "GBX";
 
+    private const string StockPrefix = "stock:";
+
+    private List<Trading212TradableInstrument>? listed;
+
     public async Task<Account?> FindAccount(string name, CancellationToken token)
     {
         return await dbContext.Accounts
@@ -163,7 +167,39 @@ internal sealed class Trading212Store(
             Compositions(read.Pies, holdings),
             holdings,
             await this.ListSplits(tickersByAsset, known, token),
-            unsupported));
+            unsupported,
+            account is null ? [] : await this.ListCashHeld(portfolios, tickersByAsset, token)));
+    }
+
+    /// <summary>
+    /// The instruments the read names that the cash portfolio holds.
+    /// </summary>
+    private async Task<HashSet<string>> ListCashHeld(List<PortfolioRow> portfolios, Dictionary<Guid, string> tickersByAsset, CancellationToken token)
+    {
+        if (this.CashPortfolio(portfolios) is not { } cash)
+            return [];
+
+        var assetIds = tickersByAsset.Keys.ToList();
+
+        var held = await dbContext.Entries
+            .Where(entry => entry.Transaction!.PortfolioId == cash.Id && assetIds.Contains(entry.AssetId))
+            .GroupBy(static entry => entry.AssetId)
+            .Where(static group => group.Sum(static entry => entry.Quantity) != 0)
+            .Select(static group => group.Key)
+            .ToListAsync(token);
+
+        return held
+            .Select(id => tickersByAsset[id])
+            .ToHashSet(StringComparer.Ordinal);
+    }
+
+    /// <summary>
+    /// The portfolio without an external id, the one named as the cash portfolio first.
+    /// </summary>
+    private PortfolioRow? CashPortfolio(List<PortfolioRow> portfolios)
+    {
+        return portfolios.Find(portfolio => portfolio.ExternalId is null && string.Equals(portfolio.Name, options.Value.CashPortfolioName, StringComparison.Ordinal))
+            ?? portfolios.Find(static portfolio => portfolio.ExternalId is null);
     }
 
     /// <summary>
@@ -276,8 +312,7 @@ internal sealed class Trading212Store(
         if (missing.Count == 0)
             return [];
 
-        var listed = await client.ListInstruments(token);
-        var types = listed
+        var types = (await this.ListInstruments(token))
             .Where(instrument => missing.Contains(instrument.Ticker))
             .DistinctBy(static instrument => instrument.Ticker, StringComparer.Ordinal)
             .ToDictionary(static instrument => instrument.Ticker, static instrument => instrument.Type, StringComparer.Ordinal);
@@ -291,6 +326,14 @@ internal sealed class Trading212Store(
                 _ => null,
             },
             StringComparer.Ordinal);
+    }
+
+    /// <summary>
+    /// The instruments the source lists, read once per download.
+    /// </summary>
+    private async Task<List<Trading212TradableInstrument>> ListInstruments(CancellationToken token)
+    {
+        return this.listed ??= await client.ListInstruments(token);
     }
 
     private async Task<List<PortfolioRow>> ListPortfolios(Guid accountId, CancellationToken token)
@@ -364,7 +407,7 @@ internal sealed class Trading212Store(
         CancellationToken token)
     {
         var planned = booking.Transactions;
-        var portfolioIds = this.ResolvePortfolios(accountId, planned, read.Pies, portfolios);
+        var portfolioIds = await this.ResolvePortfolios(accountId, planned, read.Pies, portfolios, token);
         var assetIds = await this.ResolveAssets(planned, instruments, token);
         var raws = RawItems(read);
         var records = new Dictionary<string, RawRecord>(StringComparer.Ordinal);
@@ -373,7 +416,7 @@ internal sealed class Trading212Store(
         foreach (var transaction in planned)
         {
             // A split comes from the stored splits; its record holds what was booked, so a delete takes it back.
-            var rawKey = transaction.RawKey ?? string.Create(CultureInfo.InvariantCulture, $"{transaction.DedupeKey}:{transaction.PieId}");
+            var rawKey = transaction.RawKey ?? string.Create(CultureInfo.InvariantCulture, $"{transaction.DedupeKey}:{transaction.PieId}{transaction.Stock}");
 
             if (!records.TryGetValue(rawKey, out var raw))
             {
@@ -385,7 +428,7 @@ internal sealed class Trading212Store(
 
             var entity = new Transaction
             {
-                PortfolioId = portfolioIds[transaction.PieId ?? -1],
+                PortfolioId = portfolioIds[ExternalIdOf(transaction) ?? ""],
                 Day = transaction.Day,
                 Kind = transaction.Kind,
                 Note = transaction.Note,
@@ -458,41 +501,67 @@ internal sealed class Trading212Store(
     }
 
     /// <summary>
-    /// The portfolio of each Pie the transactions name, keyed by its id, and the one outside Pies under -1; a missing
-    /// one is created under its Pie's name.
+    /// The portfolio of each Pie and of each stock outside Pies the transactions name, keyed by its external id, and the
+    /// cash portfolio under an empty key; a missing one is created, a Pie's under its name, a stock's under its name and
+    /// ticker.
     /// </summary>
-    private Dictionary<long, Guid> ResolvePortfolios(Guid accountId, IReadOnlyList<PlannedTransaction> planned, IReadOnlyList<Trading212PieDetail>? pies, List<PortfolioRow> portfolios)
+    private async Task<Dictionary<string, Guid>> ResolvePortfolios(Guid accountId, IReadOnlyList<PlannedTransaction> planned, IReadOnlyList<Trading212PieDetail>? pies, List<PortfolioRow> portfolios, CancellationToken token)
     {
         var settings = options.Value;
-        var ids = new Dictionary<long, Guid>();
+        var ids = new Dictionary<string, Guid>(StringComparer.Ordinal);
         var names = portfolios
             .Select(static portfolio => portfolio.Name)
             .Append(settings.CashPortfolioName)
             .ToHashSet(StringComparer.Ordinal);
 
-        foreach (var pieId in planned.Select(static transaction => transaction.PieId ?? -1).Distinct())
+        foreach (var externalId in planned.Select(ExternalIdOf).Distinct(StringComparer.Ordinal))
         {
-            var externalId = pieId == -1 ? null : pieId.ToString(CultureInfo.InvariantCulture);
-
-            if (portfolios.Find(portfolio => string.Equals(portfolio.ExternalId, externalId, StringComparison.Ordinal) && (externalId is not null || string.Equals(portfolio.Name, settings.CashPortfolioName, StringComparison.Ordinal))) is { } existing)
+            if ((externalId is null ? this.CashPortfolio(portfolios) : portfolios.Find(portfolio => string.Equals(portfolio.ExternalId, externalId, StringComparison.Ordinal))) is { } existing)
             {
-                ids[pieId] = existing.Id;
+                ids[externalId ?? ""] = existing.Id;
 
                 continue;
             }
 
-            var name = externalId is null
-                ? settings.CashPortfolioName
-                : UniqueName(pies?.FirstOrDefault(pie => pie.Settings.Id == pieId)?.Settings.Name, pieId, names);
+            var name = externalId switch
+            {
+                null => settings.CashPortfolioName,
+                _ when PieIdOf(externalId) is { } pieId => UniqueName(pies?.FirstOrDefault(pie => pie.Settings.Id == pieId)?.Settings.Name, externalId, names),
+                _ => await this.StockName(externalId[StockPrefix.Length..], names, token),
+            };
 
             var portfolio = new Portfolio { AccountId = accountId, Name = name, ExternalId = externalId };
 
             dbContext.Portfolios.Add(portfolio);
             names.Add(name);
-            ids[pieId] = portfolio.Id;
+            ids[externalId ?? ""] = portfolio.Id;
         }
 
         return ids;
+    }
+
+    /// <summary>
+    /// The name of a stock's portfolio: the stock's name and the ticker of its exchange, else its ticker in the source.
+    /// </summary>
+    private async Task<string> StockName(string ticker, HashSet<string> taken, CancellationToken token)
+    {
+        var instrument = (await this.ListInstruments(token)).Find(instrument => string.Equals(instrument.Ticker, ticker, StringComparison.Ordinal));
+        var name = instrument is { Name: { } stockName, ShortName: { } shortName } ? $"{stockName.Trim()} ({shortName.Trim()})" : ticker;
+
+        return UniqueName(name, ticker, taken);
+    }
+
+    /// <summary>
+    /// The external id of the portfolio a transaction goes to; none for the cash portfolio.
+    /// </summary>
+    private static string? ExternalIdOf(PlannedTransaction transaction)
+    {
+        return transaction switch
+        {
+            { PieId: { } pieId } => pieId.ToString(CultureInfo.InvariantCulture),
+            { Stock: { } stock } => StockPrefix + stock,
+            _ => null,
+        };
     }
 
     /// <summary>
@@ -516,7 +585,7 @@ internal sealed class Trading212Store(
 
             names.Remove(portfolio.Name);
 
-            var name = UniqueName(pie.Settings.Name, pieId, names);
+            var name = UniqueName(pie.Settings.Name, pieId.ToString(CultureInfo.InvariantCulture), names);
 
             names.Add(name);
 
@@ -527,12 +596,12 @@ internal sealed class Trading212Store(
     }
 
     /// <summary>
-    /// The Pie's name, or with its id where another portfolio of the account carries it or it is no name.
+    /// The name, or with the id where another portfolio of the account carries it or it is no name.
     /// </summary>
-    private static string UniqueName(string? pieName, long pieId, HashSet<string> taken)
+    private static string UniqueName(string? sourceName, string id, HashSet<string> taken)
     {
-        var name = pieName is null ? null : InvestmentName.ParseOrDefault(pieName);
-        var suffix = string.Create(CultureInfo.InvariantCulture, $" ({pieId})");
+        var name = sourceName is null ? null : InvestmentName.ParseOrDefault(sourceName);
+        var suffix = $" ({id})";
 
         if (name is not null && !taken.Contains(name))
             return name;
@@ -606,9 +675,12 @@ internal sealed class Trading212Store(
         return ids;
     }
 
+    /// <summary>
+    /// The Pie of a portfolio; none for the cash portfolio and a stock's.
+    /// </summary>
     private static long? PieIdOf(string? externalId)
     {
-        return externalId is null ? null : long.Parse(externalId, CultureInfo.InvariantCulture);
+        return externalId?.StartsWith(StockPrefix, StringComparison.Ordinal) != false ? null : long.Parse(externalId, CultureInfo.InvariantCulture);
     }
 
     private sealed record PortfolioRow(Guid Id, string Name, string? ExternalId);

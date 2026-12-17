@@ -57,7 +57,7 @@ public class Trading212BookingTests
     }
 
     [Test]
-    public void AnInstrumentOfAGroupWithoutAPieGoesToItsOnlyPieOrOutsidePies()
+    public void AnInstrumentOfAGroupWithoutAPieGoesToItsOnlyPieOrToItsStock()
     {
         Trading212OrderItem[] orders =
         [
@@ -72,8 +72,46 @@ public class Trading212BookingTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(Trades(result), Is.EqualTo([("AAA_US_EQ", (long?)Growth), ("CCC_US_EQ", Income), ("SHARED_US_EQ", null), ("ZZZ_US_EQ", null)]));
-            Assert.That(result.Warnings, Has.Count.EqualTo(2));
+            Assert.That(
+                result.Transactions.Where(static transaction => transaction.Kind == TransactionKind.Buy).Select(static transaction => transaction.Stock),
+                Is.EqualTo([null, null, "SHARED_US_EQ", "ZZZ_US_EQ"]));
+            Assert.That(result.Warnings, Has.Count.EqualTo(1), "only a stock some Pie holds is a warning");
         }
+    }
+
+    [Test]
+    public void AStockOutsidePiesMovesItsCashFromTheCashPortfolioAndItsDividendBack()
+    {
+        var result = Book(
+            orders: [Fill(1, "ZZZ_US_EQ", "BUY", "2026-03-10T10:00:00Z", 2, 100)],
+            dividends: [Dividend("ZZZ_US_EQ", "2026-03-20T15:00:00Z", 4)]);
+
+        (string?, TransactionKind, decimal)[] expected =
+        [
+            (null, TransactionKind.TransferOut, -100m),
+            ("ZZZ_US_EQ", TransactionKind.TransferIn, 100m),
+            ("ZZZ_US_EQ", TransactionKind.Buy, -100m),
+            ("ZZZ_US_EQ", TransactionKind.Dividend, 4m),
+            ("ZZZ_US_EQ", TransactionKind.TransferOut, -4m),
+            (null, TransactionKind.TransferIn, 4m),
+        ];
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result.Transactions.Select(static transaction => (transaction.Stock, transaction.Kind, transaction.Entries[0].Quantity)), Is.EqualTo(expected));
+            Assert.That(result.Transactions.Select(static transaction => transaction.PieId), Is.All.Null);
+            Assert.That(result.Transactions.Select(static transaction => transaction.DedupeKey).Distinct().Count(), Is.EqualTo(4), "each cash move pairs under its own key");
+        }
+    }
+
+    [Test]
+    public void AStockTheCashPortfolioHoldsStaysThereWithoutCashMoves()
+    {
+        var result = Book(orders: [Fill(1, "ZZZ_US_EQ", "SELL", "2026-03-10T10:00:00Z", -2, 100)], cashHeld: ["ZZZ_US_EQ"]);
+
+        Assert.That(
+            result.Transactions.Select(static transaction => (transaction.PieId, transaction.Stock, transaction.Kind)),
+            Is.EqualTo([((long?)null, (string?)null, TransactionKind.Sell)]));
     }
 
     [Test]
@@ -114,13 +152,13 @@ public class Trading212BookingTests
     }
 
     [Test]
-    public void ADividendNobodyHoldsGoesOutsidePies()
+    public void ADividendNobodyHoldsGoesToTheCashPortfolio()
     {
         var result = Book(dividends: [Dividend("AAA_US_EQ", "2026-03-10T15:00:00Z", 4)]);
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.Transactions.Select(static transaction => (transaction.PieId, transaction.Kind)), Is.EqualTo([((long?)null, TransactionKind.Dividend)]));
+            Assert.That(result.Transactions.Select(static transaction => (transaction.PieId, transaction.Stock, transaction.Kind)), Is.EqualTo([((long?)null, (string?)null, TransactionKind.Dividend)]));
             Assert.That(result.Transactions[0].SubjectTicker, Is.EqualTo("AAA_US_EQ"), "a dividend names the instrument it comes from");
         }
     }
@@ -242,7 +280,8 @@ public class Trading212BookingTests
         IReadOnlyList<Trading212Holding>? holdings = null,
         IReadOnlyList<Trading212Split>? splits = null,
         IReadOnlyList<string>? unsupported = null,
-        IReadOnlyList<Trading212PieComposition>? pies = null)
+        IReadOnlyList<Trading212PieComposition>? pies = null,
+        IReadOnlyList<string>? cashHeld = null)
     {
         return Trading212Booking.Book(new Trading212BookingInput(
             orders ?? [],
@@ -252,7 +291,8 @@ public class Trading212BookingTests
             pies ?? Pies,
             holdings ?? [],
             splits ?? [],
-            (unsupported ?? []).ToHashSet(StringComparer.Ordinal)));
+            (unsupported ?? []).ToHashSet(StringComparer.Ordinal),
+            (cashHeld ?? []).ToHashSet(StringComparer.Ordinal)));
     }
 
     private static Trading212PieComposition[] TwinPies(decimal olderOwns, decimal newerOwns)
