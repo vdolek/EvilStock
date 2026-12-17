@@ -50,6 +50,9 @@
   --color-kind-fee: #ff7a87;
   --color-kind-neutral: #8d97a8;
   --color-kind-vesting: #a99bff;
+  --color-scenario-pessimistic: #f59e42;
+  --color-scenario-realistic: #e7ecf3;
+  --color-scenario-optimistic: #2fd08a;
   --color-chart-hatch: rgb(0 0 0 / 40%);
   --color-backdrop: rgb(0 0 0 / 60%);
   --color-on-accent: #ffffff;

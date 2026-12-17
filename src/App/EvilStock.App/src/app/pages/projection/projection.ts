@@ -1,0 +1,176 @@
+import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { getProjectionResource } from '../../api/generated';
+import type { ProjectionItem } from '../../api/generated/model';
+import { CopyLink } from '../../investments/copy-link';
+import { firstDay } from '../../investments/period';
+import { Selection } from '../../investments/selection';
+import { SelectionPicker } from '../../investments/selection-picker';
+import { Alert } from '../../ui/alert/alert';
+import { BusyOverlay } from '../../ui/busy-overlay/busy-overlay';
+import { Button } from '../../ui/button/button';
+import { monthOf } from '../../ui/calendar/day';
+import { Card } from '../../ui/card/card';
+import { DataList } from '../../ui/data-list/data-list';
+import { DateRangeInput } from '../../ui/date-range-input/date-range-input';
+import { EmptyState } from '../../ui/empty-state/empty-state';
+import {
+  formatCount,
+  formatDay,
+  formatMoney,
+  formatPercent,
+  formatShare,
+  formatSignedMoney,
+  plural,
+} from '../../ui/format';
+import { Help } from '../../ui/help/help';
+import { Icon } from '../../ui/icon/icon';
+import { PageHeader } from '../../ui/page-header/page-header';
+import { Private } from '../../ui/private/private';
+import { Segmented, SegmentedOption } from '../../ui/segmented/segmented';
+import { Spinner } from '../../ui/spinner/spinner';
+import { StatTile } from '../../ui/stat-tile/stat-tile';
+import { Trend } from '../../ui/trend/trend';
+import { Horizon } from './horizon';
+import { Deposits, ProjectionState } from './projection-state';
+import { yearRows } from './year-rows';
+
+export type Scenario = 'pessimistic' | 'realistic' | 'optimistic';
+
+const horizonOptions: readonly SegmentedOption<Horizon>[] = [
+  { value: '5', label: '+5 let' },
+  { value: '10', label: '+10 let' },
+  { value: '20', label: '+20 let' },
+  { value: 'custom', label: 'Vlastní' },
+];
+
+const depositOptions: readonly SegmentedOption<Deposits>[] = [
+  { value: 'none', label: 'Bez vkladů', icon: 'ban' },
+  { value: 'average', label: 'Jako dosud · průměr', shortLabel: 'Průměr', icon: 'equal' },
+  { value: 'trend', label: 'Jako dosud · trend', shortLabel: 'Trend', icon: 'trending-up' },
+];
+
+const scenarioOptions: readonly SegmentedOption<Scenario>[] = [
+  { value: 'pessimistic', label: 'Pesimistický' },
+  { value: 'realistic', label: 'Realistický' },
+  { value: 'optimistic', label: 'Optimistický' },
+];
+
+/** A count of months as years and months: `4 roky 9 měsíců`. */
+export function formatMonths(months: number): string {
+  const years = Math.floor(months / 12);
+  const rest = months % 12;
+  const parts = [
+    years > 0 ? `${formatCount(years)} ${plural(years, 'rok', 'roky', 'let')}` : '',
+    rest > 0 || years === 0 ? `${formatCount(rest)} ${plural(rest, 'měsíc', 'měsíce', 'měsíců')}` : '',
+  ];
+  return parts.filter((part) => part !== '').join(' ');
+}
+
+@Component({
+  selector: 'app-projection',
+  imports: [
+    Alert,
+    BusyOverlay,
+    Button,
+    Card,
+    CopyLink,
+    DataList,
+    DateRangeInput,
+    EmptyState,
+    Help,
+    Icon,
+    PageHeader,
+    Private,
+    RouterLink,
+    Segmented,
+    SelectionPicker,
+    Spinner,
+    StatTile,
+    Trend,
+  ],
+  templateUrl: './projection.html',
+  styleUrls: ['../../investments/board.css', './projection.css'],
+  providers: [Selection, ProjectionState],
+  host: { '(document:visibilitychange)': 'selection.refreshToday()' },
+})
+export class Projection {
+  protected readonly selection = inject(Selection);
+  protected readonly state = inject(ProjectionState);
+  protected readonly accounts = this.selection.accounts;
+
+  protected readonly projection = getProjectionResource(this.state.params);
+  /** The projection with the start it was asked for; the last one stays while the next one loads or the range is invalid. */
+  private readonly shown = linkedSignal<
+    { value?: ProjectionItem; waiting: boolean; from?: string },
+    { item: ProjectionItem; from?: string } | undefined
+  >({
+    source: () => ({
+      value: this.projection.hasValue() ? this.projection.value() : undefined,
+      waiting: this.projection.isLoading() || this.state.rangeError() !== undefined,
+      from: this.state.params()?.from,
+    }),
+    computation: (source, previous) => {
+      if (source.waiting) return previous?.value;
+      return source.value && { item: source.value, from: source.from };
+    },
+  });
+  protected readonly data = computed(() => this.shown()?.item);
+  /** The month of the selection's first transaction, known from the last projection that started there. */
+  protected readonly firstMonth = linkedSignal<{ item: ProjectionItem; from?: string } | undefined, string | undefined>(
+    {
+      source: this.shown,
+      computation: (shown, previous) => {
+        const first = shown?.item.history[0];
+        return shown && !shown.from && first ? monthOf(first.day) : previous?.value;
+      },
+    },
+  );
+  /** The first day of the history shown. */
+  protected readonly start = computed(() => this.state.range().from ?? this.firstMonth());
+  /** The last projected month: the end of the range. */
+  protected readonly end = computed(() => this.data()?.months.at(-1));
+  protected readonly rows = computed(() => yearRows(this.data()?.months ?? []));
+
+  protected readonly subtitle = computed(() => {
+    const start = this.start();
+    const history = start ? ` · historie ${formatDay(start)} – ${formatDay(this.selection.today())}` : '';
+    return `${this.selection.description()}${history} · projekce do ${formatDay(this.state.range().to)}`;
+  });
+
+  /** The deposit of the first whole month after today. */
+  protected readonly nextDeposit = computed(() => {
+    const months = this.data()?.months ?? [];
+    const thisMonth = this.selection.today().slice(0, 7);
+    return (months.find((month) => !month.day.startsWith(thisMonth)) ?? months.at(0))?.deposit ?? 0;
+  });
+
+  protected readonly scenario = signal<Scenario>('realistic');
+
+  protected readonly horizonOptions = horizonOptions;
+  protected readonly depositOptions = depositOptions;
+  protected readonly scenarioOptions = scenarioOptions;
+  protected readonly firstDay = firstDay;
+  protected readonly formatDay = formatDay;
+  protected readonly formatMoney = formatMoney;
+  protected readonly formatSignedMoney = formatSignedMoney;
+  protected readonly formatPercent = formatPercent;
+  protected readonly formatShare = formatShare;
+  protected readonly formatMonths = formatMonths;
+
+  protected readonly help = {
+    pessimistic: 'Hodnota na konci období, pod kterou skončí 10 % simulací. Zisk je hodnota minus vložená částka.',
+    realistic: 'Medián simulací: polovina skončí na konci období výš, polovina níž.',
+    optimistic: 'Hodnota na konci období, nad kterou skončí 10 % simulací.',
+    invested: 'Dnešní investovaná částka plus vklady do konce období podle volby Další vklady.',
+    loss: 'Podíl simulací, ve kterých je hodnota na konci období nižší než vložená částka.',
+    annualReturn: 'Střední roční výnos z měsíčních časově vážených výnosů celých měsíců historie.',
+    volatility: 'Jak moc měsíční výnosy historie kolísají, přepočteno na rok.',
+    trend: 'O kolik za rok rostou měsíční vklady podle přímky proložené vklady celých měsíců historie.',
+  };
+
+  /** The day of a row: the end of a year as its year on a phone. */
+  protected yearEnd(day: string): boolean {
+    return day.endsWith('-12-31');
+  }
+}

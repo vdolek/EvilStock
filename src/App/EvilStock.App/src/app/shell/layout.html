@@ -53,6 +53,14 @@
     [routerLinkActiveOptions]="pageActive"
     ><app-icon name="receipt" />Transakce</a
   >
+  <a
+    routerLink="/projection"
+    [queryParams]="links.params()"
+    routerLinkActive="active"
+    ariaCurrentWhenActive="page"
+    [routerLinkActiveOptions]="pageActive"
+    ><app-icon name="trending-up" />Projekce</a
+  >
   <a routerLink="/import" routerLinkActive="active" ariaCurrentWhenActive="page"
     ><app-icon name="database-import" />Import</a
   >

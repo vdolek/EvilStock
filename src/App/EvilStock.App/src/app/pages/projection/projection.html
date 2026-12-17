@@ -1,0 +1,279 @@
+<div class="page">
+  @if (accounts.error()) {
+    <app-page-header heading="Projekce" />
+    <app-alert tone="error">
+      Projekci se nepodařilo načíst.
+      <button appButton type="button" icon="refresh" variant="ghost" [small]="true" (click)="accounts.reload()">
+        Zkusit znovu
+      </button>
+    </app-alert>
+  } @else if (!accounts.hasValue()) {
+    <app-page-header heading="Projekce" />
+    <app-card><app-spinner text="Načítám projekci…" [block]="true" /></app-card>
+  } @else if (selection.tree().length === 0) {
+    <app-page-header heading="Projekce" />
+    <app-card>
+      <app-empty-state icon="trending-up" text="Zatím tu nejsou žádné transakce. Nahrajte export z Portu.">
+        <a appButton variant="primary" icon="upload" routerLink="/import/portu">Nahrát soubor</a>
+      </app-empty-state>
+    </app-card>
+  } @else {
+    <div class="top">
+      <app-page-header heading="Projekce" [subtitle]="subtitle()" />
+      <div class="toolbar">
+        <div class="horizon" role="group" aria-label="Období projekce">
+          <app-date-range-input
+            class="range"
+            label="Období projekce"
+            [from]="start() ?? ''"
+            [to]="state.range().to"
+            [min]="firstMonth() ?? firstDay"
+            [max]="state.latest()"
+            [error]="state.rangeError()"
+            (rangeChange)="state.chooseRange($event)"
+          />
+          <div class="presets">
+            <span class="from-start">Od začátku</span>
+            <app-segmented
+              label="Předvolba období"
+              [options]="horizonOptions"
+              [value]="state.horizon()"
+              (valueChange)="state.chooseHorizon($event)"
+            />
+          </div>
+        </div>
+        <app-copy-link class="copy" />
+      </div>
+    </div>
+
+    <div class="board">
+      <app-selection-picker />
+
+      <div class="side">
+        @if (projection.error()) {
+          <app-alert tone="error">
+            Projekci se nepodařilo spočítat.
+            <button appButton type="button" icon="refresh" variant="ghost" [small]="true" (click)="projection.reload()">
+              Zkusit znovu
+            </button>
+          </app-alert>
+        } @else if (data(); as data) {
+          @if (data.basis; as basis) {
+            <app-busy-overlay class="body" [busy]="projection.isLoading()" text="Přepočítávám projekci…" [fill]="true">
+              <div class="result">
+                @if (basis.shortHistory) {
+                  <app-alert tone="warning">
+                    <p>
+                      Historie má jen <strong>{{ formatMonths(basis.months) }}</strong>. Výnos a volatilita z tak
+                      krátkého období jsou velmi nejisté; delší historie dá spolehlivější odhad.
+                    </p>
+                  </app-alert>
+                }
+
+                @if (end(); as end) {
+                  <section class="tiles" aria-label="Konec období">
+                    <app-stat-tile
+                      class="tile-pessimistic scenario-pessimistic"
+                      label="Pesimistický"
+                      note="10 %"
+                      icon="trending-down"
+                      [edge]="true"
+                      [help]="help.pessimistic"
+                      [amount]="true"
+                      [value]="formatMoney(end.pessimistic.value)"
+                      detail="zisk"
+                      [detailValue]="formatSignedMoney(end.pessimistic.profit)"
+                      [detailTrend]="end.pessimistic.profit"
+                    />
+                    <app-stat-tile
+                      class="tile-realistic scenario-realistic"
+                      label="Realistický"
+                      note="medián"
+                      icon="chart-line"
+                      [edge]="true"
+                      [help]="help.realistic"
+                      [amount]="true"
+                      [value]="formatMoney(end.realistic.value)"
+                      detail="zisk"
+                      [detailValue]="formatSignedMoney(end.realistic.profit)"
+                      [detailTrend]="end.realistic.profit"
+                    />
+                    <app-stat-tile
+                      class="tile-optimistic scenario-optimistic"
+                      label="Optimistický"
+                      note="90 %"
+                      icon="trending-up"
+                      [edge]="true"
+                      [help]="help.optimistic"
+                      [amount]="true"
+                      [value]="formatMoney(end.optimistic.value)"
+                      detail="zisk"
+                      [detailValue]="formatSignedMoney(end.optimistic.profit)"
+                      [detailTrend]="end.optimistic.profit"
+                    />
+                    <app-stat-tile
+                      class="tile-invested"
+                      label="Vloženo"
+                      icon="pig-money"
+                      [help]="help.invested"
+                      [amount]="true"
+                      [value]="formatMoney(end.invested)"
+                      [detail]="'k ' + formatDay(end.day)"
+                    />
+                    <app-stat-tile
+                      class="tile-loss"
+                      label="Pravděpodobnost ztráty"
+                      icon="alert-triangle"
+                      [help]="help.loss"
+                      [value]="formatShare(end.lossProbability)"
+                      detail="hodnota pod vloženou částkou"
+                    />
+                  </section>
+                }
+
+                <app-card class="outlook">
+                  <div class="deposits">
+                    <span class="deposits-label"><app-icon name="pig-money" />Další vklady</span>
+                    <app-segmented
+                      label="Další vklady"
+                      [options]="depositOptions"
+                      [value]="state.deposits()"
+                      (valueChange)="state.chooseDeposits($event)"
+                    />
+                    <span class="deposit-note">
+                      @switch (state.deposits()) {
+                        @case ('none') {
+                          žádné další vklady
+                        }
+                        @case ('average') {
+                          každý měsíc
+                          <span class="numeric" appPrivate>{{ formatMoney(basis.averageMonthlyDeposit) }}</span>
+                        }
+                        @case ('trend') {
+                          od <span class="numeric" appPrivate>{{ formatMoney(nextDeposit()) }}</span> měsíčně, ročně
+                          <span class="numeric" appPrivate>{{ formatSignedMoney(basis.depositTrendAnnual) }}</span>
+                        }
+                      }
+                    </span>
+                  </div>
+                  <!-- The chart of the history and the scenarios comes in its own change. -->
+                </app-card>
+
+                <app-card
+                  heading="Z čeho projekce vychází"
+                  icon="math-function"
+                  subtitle="Geometrický Brownův pohyb · 10 000 simulací · scénáře jsou 10., 50. a 90. percentil"
+                >
+                  <dl class="basis">
+                    <div>
+                      <dt>Historie</dt>
+                      <dd class="figure">{{ formatMonths(basis.months) }}</dd>
+                      <dd class="numeric">{{ formatDay(basis.from) }} – {{ formatDay(basis.to) }}</dd>
+                    </div>
+                    <div>
+                      <dt>Roční výnos (medián)<app-help heading="Roční výnos" [text]="help.annualReturn" /></dt>
+                      <dd class="figure numeric">{{ formatPercent(basis.annualReturn) }}</dd>
+                      <dd>z časově váženého výnosu</dd>
+                    </div>
+                    <div>
+                      <dt>Roční volatilita<app-help heading="Roční volatilita" [text]="help.volatility" /></dt>
+                      <dd class="figure numeric">{{ formatShare(basis.annualVolatility) }}</dd>
+                      <dd>směrodatná odchylka výnosu</dd>
+                    </div>
+                    <div>
+                      <dt>Průměrný měsíční vklad</dt>
+                      <dd class="figure numeric" appPrivate>{{ formatMoney(basis.averageMonthlyDeposit) }}</dd>
+                      <dd>jen vklady, bez výběrů</dd>
+                    </div>
+                    <div>
+                      <dt>Trend vkladů<app-help heading="Trend vkladů" [text]="help.trend" /></dt>
+                      <dd class="figure numeric">
+                        <span appPrivate>{{ formatSignedMoney(basis.depositTrendAnnual) }}</span> / rok
+                      </dd>
+                      <dd>lineární regrese po měsících</dd>
+                    </div>
+                  </dl>
+                </app-card>
+
+                <app-card
+                  heading="Po letech"
+                  icon="table"
+                  subtitle="Hodnota ve scénáři, pod ní zisk proti vložené částce"
+                  [flush]="true"
+                >
+                  <app-segmented
+                    cardActions
+                    class="scenario-switch"
+                    label="Scénář"
+                    [options]="scenarioOptions"
+                    [(value)]="scenario"
+                  />
+                  <div class="years" [attr.data-scenario]="scenario()">
+                    <table appDataList aria-label="Po letech">
+                      <thead>
+                        <tr>
+                          <th scope="col">Konec roku</th>
+                          <th scope="col" class="end">Vloženo</th>
+                          @for (option of scenarioOptions; track option.value) {
+                            <th scope="col" class="end" [class]="option.value + ' scenario-' + option.value">
+                              <span class="tone">{{ option.label }}</span>
+                            </th>
+                          }
+                          <th scope="col" class="end">Pravděpodobnost ztráty</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        @for (month of rows(); track month.day) {
+                          <tr>
+                            <th scope="row" class="day numeric">
+                              @if (yearEnd(month.day)) {
+                                <span class="year-day">31. 12.</span> {{ month.day.slice(0, 4) }}
+                              } @else {
+                                {{ formatDay(month.day) }}
+                              }
+                            </th>
+                            <td class="end numeric invested" data-label="vloženo">
+                              <span appPrivate>{{ formatMoney(month.invested) }}</span>
+                            </td>
+                            @for (option of scenarioOptions; track option.value) {
+                              @let outcome = month[option.value];
+                              <td class="end" [class]="option.value">
+                                <span class="value numeric" appPrivate>{{ formatMoney(outcome.value) }}</span>
+                                <app-trend
+                                  class="profit"
+                                  appPrivate
+                                  [value]="outcome.profit"
+                                  [text]="formatSignedMoney(outcome.profit)"
+                                />
+                              </td>
+                            }
+                            <td class="end numeric loss" data-label="ztráta">
+                              {{ formatShare(month.lossProbability) }}
+                            </td>
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  </div>
+                </app-card>
+              </div>
+            </app-busy-overlay>
+          } @else {
+            <app-card>
+              <app-empty-state
+                icon="calendar"
+                text="Historie výběru nestačí. Projekce potřebuje aspoň 2 celé měsíce historie."
+              />
+            </app-card>
+          }
+        } @else if (state.rangeError()) {
+          <app-card>
+            <app-empty-state icon="calendar" text="Upravte období a projekce se spočítá." />
+          </app-card>
+        } @else {
+          <app-card><app-spinner text="Počítám projekci…" [block]="true" /></app-card>
+        }
+      </div>
+    </div>
+  }
+</div>

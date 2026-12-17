@@ -19,6 +19,14 @@
     [routerLinkActiveOptions]="pageActive"
     ><app-icon name="receipt" />Transakce</a
   >
+  <a
+    routerLink="/projection"
+    [queryParams]="links.params()"
+    routerLinkActive="active"
+    ariaCurrentWhenActive="page"
+    [routerLinkActiveOptions]="pageActive"
+    ><app-icon name="trending-up" />Projekce</a
+  >
   <h2 class="group" id="panel-import">Import</h2>
   <ul aria-labelledby="panel-import">
     <li>

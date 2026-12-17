@@ -1,4 +1,4 @@
-/* The colour of a kind of transaction; a component tints its mark or icon with --tone-color. */
+/* The colour of a kind of transaction or a scenario; a component tints its mark or icon with --tone-color. */
 .kind-buy {
   --tone-color: var(--color-kind-buy);
 }
@@ -29,4 +29,16 @@
 
 .kind-vesting {
   --tone-color: var(--color-kind-vesting);
+}
+
+.scenario-pessimistic {
+  --tone-color: var(--color-scenario-pessimistic);
+}
+
+.scenario-realistic {
+  --tone-color: var(--color-scenario-realistic);
+}
+
+.scenario-optimistic {
+  --tone-color: var(--color-scenario-optimistic);
 }
