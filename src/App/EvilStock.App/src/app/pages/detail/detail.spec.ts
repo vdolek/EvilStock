@@ -36,6 +36,12 @@ const classic: AccountItem = {
     { id: '0193a000-0000-7000-8000-000000000102', name: 'Dluhopisové' },
   ],
 };
+const dip: AccountItem = {
+  id: '0193a000-0000-7000-8000-000000000002',
+  platform: 'Portu',
+  name: 'DIP',
+  portfolios: [{ id: '0193a000-0000-7000-8000-000000000103', name: 'Penzijní' }],
+};
 const stocks: TagItem = { id: '0193a000-0000-7000-8000-000000000901', name: 'Akcie', portfolioIds: [portfolioId] };
 
 const today = pragueDay(new Date());
@@ -103,7 +109,7 @@ async function setup(inputs: { portfolioId?: string; tagId?: string }, address: 
   });
   http = TestBed.inject(HttpTestingController);
   await TestBed.inject(Router).navigateByUrl(address);
-  (await waitFor(() => http.expectOne('/api/accounts'))).flush([classic]);
+  (await waitFor(() => http.expectOne('/api/accounts'))).flush([classic, dip]);
   (await waitFor(() => http.expectOne('/api/tags'))).flush([stocks]);
 }
 

@@ -2,6 +2,7 @@ import type { ImportRunItem } from '../../api/generated/model';
 import { DataSource, ImportOutcome } from '../../api/generated/model';
 import type { BadgeTone } from '../../ui/badge/badge';
 import type { IconName } from '../../ui/icon/icons';
+import type { PortfolioNames } from '../../investments/names';
 
 export interface OutcomeLabel {
   tone: BadgeTone;
@@ -27,24 +28,26 @@ export function outcomeLabel(run: ImportRunItem): OutcomeLabel {
   }
 }
 
-export function sourceLabel(run: ImportRunItem): string {
+/** The source of a run with its account; a platform's only account goes unnamed. */
+export function sourceLabel(run: ImportRunItem, names?: PortfolioNames): string {
+  const account = run.accountId && names?.hidesAccountOf(run.accountId) ? undefined : run.accountName;
   switch (run.source) {
     case DataSource.Cnb:
       return 'ČNB';
     case DataSource.Yahoo:
       return 'Yahoo Finance';
     case DataSource.Portu:
-      return run.accountName ? `Portu · ${run.accountName}` : 'Portu';
+      return account ? `Portu · ${account}` : 'Portu';
     case DataSource.Trading212:
-      return run.accountName ? `Trading 212 · ${run.accountName}` : 'Trading 212';
+      return account ? `Trading 212 · ${account}` : 'Trading 212';
     case DataSource.Revolut:
-      return run.accountName ? `Revolut · ${run.accountName}` : 'Revolut';
+      return account ? `Revolut · ${account}` : 'Revolut';
     case DataSource.Trezor:
-      return run.accountName ? `Trezor · ${run.accountName}` : 'Trezor';
+      return account ? `Trezor · ${account}` : 'Trezor';
     case DataSource.Blockchain:
-      return run.accountName ? `Blockchain · ${run.accountName}` : 'Blockchain';
+      return account ? `Blockchain · ${account}` : 'Blockchain';
     case DataSource.AnyCoin:
-      return run.accountName ? `AnyCoin · ${run.accountName}` : 'AnyCoin';
+      return account ? `AnyCoin · ${account}` : 'AnyCoin';
   }
 }
 

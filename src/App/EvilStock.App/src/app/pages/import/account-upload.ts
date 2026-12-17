@@ -1,3 +1,4 @@
+import { PortfolioNames } from '../../investments/names';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   Component,
@@ -145,6 +146,8 @@ export class AccountUpload {
 
   /** After every upload that reached the server. */
   readonly uploaded = output();
+  /** After the user created an account. */
+  readonly accountAdded = output();
 
   protected readonly options = computed<readonly SegmentedOption<UploadSource>[]>(() =>
     this.sources().map((value) => ({ value, label: sourceTexts[value].label })),
@@ -160,12 +163,23 @@ export class AccountUpload {
     ),
   );
 
+  /** The platform's only account needs no choice; the card names it. */
+  protected readonly soleAccount = computed(() => {
+    const accounts = this.sourceAccounts();
+    return accounts.length === 1 ? accounts[0] : undefined;
+  });
+  protected readonly subtitle = computed(() => {
+    const sole = this.soleAccount();
+    return sole ? `Do účtu ${sole.name}` : this.text().subtitle;
+  });
+  private readonly names = computed(() => new PortfolioNames(this.accounts.hasValue() ? this.accounts.value() : []));
+
   protected readonly maxFileBytes = maxFileBytes;
   protected readonly maxFiles = computed(() => (this.source() === 'Trezor' ? maxTrezorFiles : 1));
   protected readonly upload = signal<Upload | undefined>(undefined);
   protected readonly addingAccount = signal(false);
 
-  private readonly accountSelect = viewChild.required<ElementRef<HTMLSelectElement>>('accountSelect');
+  private readonly accountSelect = viewChild<ElementRef<HTMLSelectElement>>('accountSelect');
 
   private readonly model = signal<UploadForm>({ accountId: '', files: [] });
 
@@ -204,6 +218,7 @@ export class AccountUpload {
   protected accountCreated(account: AccountItem): void {
     this.accounts.reload();
     this.form.accountId().value.set(account.id);
+    this.accountAdded.emit();
   }
 
   /** Sends the files to the chosen source. */
@@ -263,14 +278,14 @@ export class AccountUpload {
     // The open dialog makes the page inert until it is gone.
     afterNextRender(
       () => {
-        this.accountSelect().nativeElement.focus();
+        this.accountSelect()?.nativeElement.focus();
       },
       { injector: this.injector },
     );
   }
 
   protected accountLabel(account: AccountItem): string {
-    return `${this.platformName()} · ${account.name}`;
+    return this.names().account(account.platform, account.name);
   }
 
   private accountName(accountId: string): string {

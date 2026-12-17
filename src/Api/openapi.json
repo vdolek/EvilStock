@@ -3621,6 +3621,13 @@
           "account": {
             "type": "string"
           },
+          "sourcePortfolioId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
           "sourcePortfolio": {
             "type": [
               "null",
@@ -3643,6 +3650,7 @@
       "InvestmentOutflowItem": {
         "required": [
           "day",
+          "portfolioId",
           "portfolio",
           "account",
           "amount"
@@ -3653,11 +3661,22 @@
             "type": "string",
             "format": "date"
           },
+          "portfolioId": {
+            "type": "string",
+            "format": "uuid"
+          },
           "portfolio": {
             "type": "string"
           },
           "account": {
             "type": "string"
+          },
+          "targetPortfolioId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           },
           "targetPortfolio": {
             "type": [

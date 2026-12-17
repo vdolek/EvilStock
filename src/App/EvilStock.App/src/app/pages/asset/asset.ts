@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { getAssetDetailResource } from '../../api/generated';
-import type { AssetDetailItem, AssetHoldingItem, AssetTradeItem } from '../../api/generated/model';
+import type { AssetDetailItem, AssetHoldingItem, AssetPortfolioItem, AssetTradeItem } from '../../api/generated/model';
 import { AssetKind, JournalKind } from '../../api/generated/model';
 import { assetKindNames, unrealizedShare } from '../../investments/assets-table/assets-table';
 import { CopyLink } from '../../investments/copy-link';
@@ -218,6 +218,11 @@ export class Asset {
   protected readonly money = money;
   protected readonly signed = signed;
   protected readonly kindIcons = kindIcons;
+
+  /** The portfolio of a row unfolded from an asset. */
+  protected partName(part: AssetPortfolioItem): string {
+    return this.selection.names().portfolio(part.platform, part.account, part.name).short;
+  }
 
   protected subtitle(data: AssetDetailItem): string {
     const count = data.holding.portfolios.length;

@@ -4,12 +4,12 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { render, screen, waitFor } from '@testing-library/angular';
 import { userEvent } from '@testing-library/user-event';
-import { chooseFile, classic, imported, respond, state, runsPage, runsUrl } from './fixtures';
+import { chooseFile, classic, imported, respond, respondAll, state, runsPage, runsUrl } from './fixtures';
 import { Portu } from './portu';
 
 async function setup() {
   await render(Portu, { providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])] });
-  await respond('GET', '/api/accounts', [classic]);
+  await respondAll('/api/accounts', [classic]);
   await respond('GET', '/api/price-downloads', state);
   await respond('GET', runsUrl(['Portu']), runsPage([]));
 }
@@ -33,6 +33,7 @@ describe('Portu', () => {
     await userEvent.setup().click(screen.getByRole('button', { name: 'Nahrát' }));
     await respond('POST', `/api/accounts/${classic.id}/portu-imports`, imported, 201);
     await respond('GET', runsUrl(['Portu']), runsPage([]));
+    await respond('GET', '/api/accounts', [classic]);
     await respond('GET', '/api/price-downloads', { ...state, pending: true });
 
     expect(await screen.findByText(/Stahuji ceny nově nahraných transakcí/)).toBeTruthy();

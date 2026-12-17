@@ -5,7 +5,7 @@ import { TransactionKind } from '../../../api/generated/model';
 import type { BadgeTone } from '../../../ui/badge/badge';
 import type { IconName } from '../../../ui/icon/icons';
 import { formatMoney, formatQuantity } from '../../../ui/format';
-import { platformNames } from '../../../investments/selection-tree';
+import type { PortfolioNames } from '../../../investments/names';
 
 /** One request on a transfer at a time; after success it stays busy until the transfers reload. */
 export class TransferDecision {
@@ -38,9 +38,20 @@ export function direction(kind: TransactionKind): Direction {
     : { text: 'Příchod', tone: 'success', icon: 'arrow-down-right' };
 }
 
-/** The platform and the account under a portfolio's name. */
-export function placeOf(side: { platform: Platform; account: string }): string {
-  return `${platformNames[side.platform]} · ${side.account}`;
+interface Side {
+  platform: Platform;
+  account: string;
+  portfolio: string;
+}
+
+/** The portfolio's name as shown. */
+export function nameOf(side: Side, names: PortfolioNames): string {
+  return names.portfolio(side.platform, side.account, side.portfolio).name;
+}
+
+/** Where the portfolio lives, under its name. */
+export function placeOf(side: Side, names: PortfolioNames): string {
+  return names.portfolio(side.platform, side.account, side.portfolio).where;
 }
 
 /** A quantity moved: koruny as money, a coin or a share with its symbol. */

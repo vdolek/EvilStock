@@ -1,4 +1,4 @@
-import { Component, computed, linkedSignal, signal } from '@angular/core';
+import { Component, inject, computed, linkedSignal, signal } from '@angular/core';
 import { listPairedTransfersResource } from '../../../api/generated';
 import type { PairedTransferItem } from '../../../api/generated/model';
 import { Alert } from '../../../ui/alert/alert';
@@ -12,7 +12,8 @@ import { keptPage } from '../../../ui/pager/kept-page';
 import { PagedList } from '../../../ui/pager/paged-list';
 import { Private } from '../../../ui/private/private';
 import { Spinner } from '../../../ui/spinner/spinner';
-import { formatAmount, formatValue, placeOf } from './transfer-words';
+import { formatAmount, formatValue, nameOf, placeOf } from './transfer-words';
+import { ShownNames } from '../../../investments/names';
 
 /** The transfers the application paired by itself and the arrivals of AnyCoin purchases, by pages; read only. */
 @Component({
@@ -32,7 +33,15 @@ export class PairedTransfers {
   protected readonly loading = this.resource.isLoading;
   protected readonly loadFailed = computed(() => this.resource.error() !== undefined);
 
-  protected readonly placeOf = placeOf;
+  private readonly names = inject(ShownNames);
+
+  protected placeOf(side: Parameters<typeof placeOf>[0]): string {
+    return placeOf(side, this.names.value());
+  }
+
+  protected nameOf(side: Parameters<typeof nameOf>[0]): string {
+    return nameOf(side, this.names.value());
+  }
   protected readonly formatDay = formatDay;
   protected readonly formatAmount = formatAmount;
   protected readonly formatValue = formatValue;
@@ -47,6 +56,6 @@ export class PairedTransfers {
   }
 
   protected fromName(transfer: PairedTransferItem): string {
-    return transfer.paid == null ? transfer.from.portfolio : `Nákup ${transfer.symbol}`;
+    return transfer.paid == null ? this.nameOf(transfer.from) : `Nákup ${transfer.symbol}`;
   }
 }

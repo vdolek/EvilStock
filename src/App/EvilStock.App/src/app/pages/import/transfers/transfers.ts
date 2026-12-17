@@ -8,12 +8,14 @@ import { SourceStatuses } from '../source-statuses';
 import { ConfirmedTransfers } from './confirmed-transfers';
 import { PairedTransfers } from './paired-transfers';
 import { UnpairedTransfers } from './unpaired-transfers';
+import { ShownNames } from '../../../investments/names';
 
 type TransferList = 'unpaired' | 'confirmed' | 'paired';
 
 /** The three lists of transfers; a phone shows one of them at a time. */
 @Component({
   selector: 'app-transfers',
+  providers: [ShownNames],
   imports: [Badge, ConfirmedTransfers, PageHeader, PairedTransfers, Segmented, UnpairedTransfers],
   templateUrl: './transfers.html',
   styleUrl: './transfers.css',

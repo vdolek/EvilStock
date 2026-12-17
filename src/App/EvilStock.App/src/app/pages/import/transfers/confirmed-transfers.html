@@ -40,7 +40,7 @@
               <tr>
                 <td class="day numeric">{{ formatDay(transfer.day) }}</td>
                 <th scope="row" class="side">
-                  <span [id]="'confirmed-' + transfer.transactionId">{{ transfer.portfolio }}</span>
+                  <span [id]="'confirmed-' + transfer.transactionId">{{ nameOf(transfer) }}</span>
                   <span class="place">{{ placeOf(transfer) }}</span>
                 </th>
                 <td class="direction">

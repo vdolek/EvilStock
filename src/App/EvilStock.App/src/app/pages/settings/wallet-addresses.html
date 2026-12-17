@@ -1,15 +1,21 @@
 <app-card heading="Adresy peněženky" icon="wallet" subtitle="Veřejné adresy, ze kterých se čte Trezor">
   <div class="toolbar">
-    <app-select class="account-select" icon="wallet">
-      <select aria-label="Účet" [disabled]="trezorAccounts().length === 0" (change)="choose($event)">
-        @if (trezorAccounts().length === 0) {
-          <option value="">Nejdřív založte účet</option>
-        }
-        @for (item of trezorAccounts(); track item.id) {
-          <option [value]="item.id" [selected]="item.id === account()?.id">{{ accountLabel(item) }}</option>
-        }
-      </select>
-    </app-select>
+    @if (trezorAccounts().length === 1) {
+      <p class="account-select sole">
+        <app-icon name="wallet" />Účet <strong>{{ account()?.name }}</strong>
+      </p>
+    } @else {
+      <app-select class="account-select" icon="wallet">
+        <select aria-label="Účet" [disabled]="trezorAccounts().length === 0" (change)="choose($event)">
+          @if (trezorAccounts().length === 0) {
+            <option value="">Nejdřív založte účet</option>
+          }
+          @for (item of trezorAccounts(); track item.id) {
+            <option [value]="item.id" [selected]="item.id === account()?.id">{{ accountLabel(item) }}</option>
+          }
+        </select>
+      </app-select>
+    }
     <button
       appButton
       type="button"

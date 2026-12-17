@@ -25,12 +25,12 @@ const shares: TagItem = {
 
 let http: HttpTestingController | undefined;
 
-async function setup(tags: TagItem[] = [shares]) {
+async function setup(tags: TagItem[] = [shares], accounts: AccountItem[] = [portu]) {
   await render(Tags, { providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])] });
   http = TestBed.inject(HttpTestingController);
   const controller = http;
   (await waitFor(() => controller.expectOne({ method: 'GET', url: '/api/tags' }))).flush(tags);
-  (await waitFor(() => controller.expectOne({ method: 'GET', url: '/api/accounts' }))).flush([portu]);
+  (await waitFor(() => controller.expectOne({ method: 'GET', url: '/api/accounts' }))).flush(accounts);
   return controller;
 }
 
@@ -52,6 +52,20 @@ describe('Tags', () => {
     expect(within(table).getByRole('rowheader', { name: 'Akcie' })).toBeTruthy();
     expect(await within(table).findByText('Akciové')).toBeTruthy();
     expect(screen.getByText('Bez štítku zůstává 1 portfolio: Dluhopisové.')).toBeTruthy();
+  });
+
+  it('names the only portfolio of an account by the account', async () => {
+    const dip: AccountItem = {
+      id: '0193a000-0000-7000-8000-000000000002',
+      platform: 'Portu',
+      name: 'DIP',
+      portfolios: [{ id: '0193a000-0000-7000-8000-000000000021', name: 'Penzijní' }],
+    };
+    await setup([{ ...shares, portfolioIds: [...shares.portfolioIds, dip.portfolios[0].id] }], [portu, dip]);
+
+    const table = screen.getByRole('table', { name: 'Štítky' });
+    expect(await within(table).findByText(/DIP/)).toBeTruthy();
+    expect(within(table).queryByText(/Penzijní/)).toBeNull();
   });
 
   it('creates a tag with its portfolios and reports a duplicate name at its field', async () => {

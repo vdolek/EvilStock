@@ -18,12 +18,13 @@ test('the overview shows an uploaded portfolio, its chart and a selection narrow
 }) => {
   const id = crypto.randomUUID().slice(0, 8);
   const portfolio = `Portfolio ${id}`;
-  await uploadNewAccount(page, `E2E ${id}`, portfolio);
+  const shown = `E2E ${id}`;
+  await uploadNewAccount(page, shown, portfolio);
   await expect(page.getByRole('dialog', { name: 'Import je hotový' })).toBeVisible();
 
   await page.goto('/?mode=portfolios');
   const table = page.getByRole('table', { name: 'Portfolia' });
-  await expect(table.getByRole('row', { name: new RegExp(portfolio) })).toContainText('10 000 Kč');
+  await expect(table.getByRole('row', { name: new RegExp(shown) })).toContainText('10 000 Kč');
   await expect(
     page
       .getByRole('img', { name: /Graf hodnoty/ })
@@ -33,7 +34,7 @@ test('the overview shows an uploaded portfolio, its chart and a selection narrow
 
   await openSelection(page, isMobile);
   await page.getByRole('searchbox', { name: 'Hledat portfolio nebo účet' }).fill(portfolio);
-  await page.getByRole('checkbox', { name: portfolio }).check();
+  await page.getByRole('checkbox', { name: shown }).check();
   await applySelection(page, isMobile);
   await expect(page).toHaveURL(/portfolios=/);
   const narrowed = page.getByText(/^1 z \d+ portfoli[aí] · Portu$/).first();
@@ -41,7 +42,7 @@ test('the overview shows an uploaded portfolio, its chart and a selection narrow
 
   await page.reload();
   await expect(narrowed).toBeVisible();
-  await expect(table.getByRole('row', { name: new RegExp(portfolio) })).toBeVisible();
+  await expect(table.getByRole('row', { name: new RegExp(shown) })).toBeVisible();
   await openSelection(page, isMobile);
   await page.getByRole('button', { name: 'Zrušit filtr' }).click();
   await applySelection(page, isMobile);
@@ -51,8 +52,9 @@ test('the overview shows an uploaded portfolio, its chart and a selection narrow
 test('a tag made in Settings groups its portfolio on the overview', async ({ page, isMobile }) => {
   const id = crypto.randomUUID().slice(0, 8);
   const portfolio = `Portfolio ${id}`;
+  const shown = `E2E ${id}`;
   const tag = `Štítek ${id}`;
-  await uploadNewAccount(page, `E2E ${id}`, portfolio);
+  await uploadNewAccount(page, shown, portfolio);
   await expect(page.getByRole('dialog', { name: 'Import je hotový' })).toBeVisible();
 
   await page.goto('/settings/tags');
@@ -60,9 +62,9 @@ test('a tag made in Settings groups its portfolio on the overview', async ({ pag
   const dialog = page.getByRole('dialog', { name: 'Nový štítek' });
   await dialog.getByRole('textbox', { name: /Název/ }).fill(tag);
   await dialog.getByRole('searchbox', { name: 'Hledat portfolio' }).fill(portfolio);
-  await dialog.getByRole('checkbox', { name: portfolio }).check();
+  await dialog.getByRole('checkbox', { name: shown }).check();
   await dialog.getByRole('button', { name: 'Uložit' }).click();
-  await expect(page.getByRole('row', { name: new RegExp(tag) })).toContainText(portfolio);
+  await expect(page.getByRole('row', { name: new RegExp(tag) })).toContainText(shown);
 
   await page.goto('/');
   const table = page.getByRole('table', { name: 'Štítky' });

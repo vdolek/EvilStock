@@ -18,6 +18,7 @@ import { Spinner } from '../../ui/spinner/spinner';
 import { Switch } from '../../ui/switch/switch';
 import { isUpload, outcomeLabel, runNote, sourceLabel } from './run-labels';
 import { RunNote } from './run-note';
+import { ShownNames } from '../../investments/names';
 
 interface Removed {
   icon: IconName;
@@ -32,6 +33,7 @@ interface Removed {
  */
 @Component({
   selector: 'app-run-history',
+  providers: [ShownNames],
   imports: [Alert, Badge, Button, Card, DataList, Dialog, EmptyState, Icon, PagedList, RunNote, Spinner, Switch],
   templateUrl: './run-history.html',
   styleUrl: './run-history.css',
@@ -107,7 +109,11 @@ export class RunHistory {
   private readonly importRuns = inject(ImportRunsService);
 
   protected readonly outcomeLabel = outcomeLabel;
-  protected readonly sourceLabel = sourceLabel;
+  private readonly names = inject(ShownNames);
+
+  protected sourceLabel(run: ImportRunItem): string {
+    return sourceLabel(run, this.names.value());
+  }
   protected readonly runNote = runNote;
   protected readonly formatCount = formatCount;
   protected readonly formatDateTime = formatDateTime;
@@ -123,6 +129,12 @@ export class RunHistory {
   reload(): void {
     this.deleteFailed.set(false);
     this.allRuns.reload();
+    this.names.reload();
+  }
+
+  /** Names the runs by the accounts as they are now. */
+  reloadNames(): void {
+    this.names.reload();
   }
 
   protected confirm(run: ImportRunItem): void {

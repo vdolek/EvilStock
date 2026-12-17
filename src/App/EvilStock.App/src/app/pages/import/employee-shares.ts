@@ -3,6 +3,7 @@ import { firstValueFrom } from 'rxjs';
 import { ShareEntriesService, listAccountsResource, listShareEntriesResource } from '../../api/generated';
 import type { AccountItem, ShareEntriesItem, ShareEntryItem } from '../../api/generated/model';
 import { Platform, ShareEntryKind } from '../../api/generated/model';
+import { PortfolioNames } from '../../investments/names';
 import { Alert } from '../../ui/alert/alert';
 import { Badge } from '../../ui/badge/badge';
 import { Button } from '../../ui/button/button';
@@ -55,6 +56,7 @@ export class EmployeeShares {
       (account) => account.platform === Platform.EmployeeShares,
     ),
   );
+  protected readonly names = computed(() => new PortfolioNames(this.accounts.hasValue() ? this.accounts.value() : []));
   private readonly chosen = signal<string | undefined>(undefined);
   /** The chosen account while it exists, else the first. */
   protected readonly account = computed(() => {

@@ -87,6 +87,7 @@ async function setup(unpaired = [sent, received], confirmed: ConfirmedTransferIt
   await respond('GET', pairedUrl, pairedPage);
   await respondAll('/api/transfers/unpaired?page=1&pageSize=1', unpairedPage(unpaired));
   await respondAll('/api/source-statuses', []);
+  await respondAll('/api/accounts', []);
 }
 
 /** The reload of every list and of the navigation after a decision. */

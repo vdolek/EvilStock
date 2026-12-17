@@ -1,4 +1,18 @@
-<app-card heading="Nahrát soubor" icon="upload" [subtitle]="text().subtitle">
+<app-card heading="Nahrát soubor" icon="upload" [subtitle]="subtitle()">
+  @if (soleAccount()) {
+    <button
+      cardActions
+      appButton
+      type="button"
+      icon="plus"
+      variant="ghost"
+      [small]="true"
+      aria-haspopup="dialog"
+      (click)="addingAccount.set(true)"
+    >
+      Nový účet
+    </button>
+  }
   <div class="fields">
     @if (options().length > 1) {
       <app-segmented
@@ -10,46 +24,48 @@
       />
     }
 
-    <app-field
-      for="upload-account"
-      label="Účet"
-      [required]="true"
-      [error]="
-        form.accountId().touched() && form.accountId().invalid() ? form.accountId().errors()[0]?.message : undefined
-      "
-    >
-      <div class="account">
-        <app-select class="account-select" icon="wallet">
-          <select
-            #accountSelect
-            id="upload-account"
-            [formField]="form.accountId"
-            [attr.aria-invalid]="form.accountId().touched() && form.accountId().invalid()"
-            [attr.aria-describedby]="
-              form.accountId().touched() && form.accountId().invalid() ? 'upload-account-message' : null
-            "
+    @if (!soleAccount()) {
+      <app-field
+        for="upload-account"
+        label="Účet"
+        [required]="true"
+        [error]="
+          form.accountId().touched() && form.accountId().invalid() ? form.accountId().errors()[0]?.message : undefined
+        "
+      >
+        <div class="account">
+          <app-select class="account-select" icon="wallet">
+            <select
+              #accountSelect
+              id="upload-account"
+              [formField]="form.accountId"
+              [attr.aria-invalid]="form.accountId().touched() && form.accountId().invalid()"
+              [attr.aria-describedby]="
+                form.accountId().touched() && form.accountId().invalid() ? 'upload-account-message' : null
+              "
+            >
+              @if (sourceAccounts().length === 0) {
+                <option value="">Nejdřív založte účet</option>
+              }
+              @for (account of sourceAccounts(); track account.id) {
+                <option [value]="account.id">{{ accountLabel(account) }}</option>
+              }
+            </select>
+          </app-select>
+          <button
+            appButton
+            type="button"
+            icon="plus"
+            aria-label="Nový účet"
+            [collapseOnMobile]="true"
+            aria-haspopup="dialog"
+            (click)="addingAccount.set(true)"
           >
-            @if (sourceAccounts().length === 0) {
-              <option value="">Nejdřív založte účet</option>
-            }
-            @for (account of sourceAccounts(); track account.id) {
-              <option [value]="account.id">{{ accountLabel(account) }}</option>
-            }
-          </select>
-        </app-select>
-        <button
-          appButton
-          type="button"
-          icon="plus"
-          aria-label="Nový účet"
-          [collapseOnMobile]="true"
-          aria-haspopup="dialog"
-          (click)="addingAccount.set(true)"
-        >
-          <span class="collapsible">Nový účet</span>
-        </button>
-      </div>
-    </app-field>
+            <span class="collapsible">Nový účet</span>
+          </button>
+        </div>
+      </app-field>
+    }
 
     @if (accounts.error()) {
       <app-alert tone="error">

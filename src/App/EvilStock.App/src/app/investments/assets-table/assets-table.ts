@@ -1,8 +1,8 @@
-import { Component, computed, input, model, signal } from '@angular/core';
+import { Component, computed, inject, input, model, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { Params } from '@angular/router';
 import { AssetKind } from '../../api/generated/model';
-import type { AssetHoldingItem } from '../../api/generated/model';
+import type { AssetHoldingItem, AssetPortfolioItem } from '../../api/generated/model';
 import { DataList } from '../../ui/data-list/data-list';
 import { Sort, SortValue, sortRows } from '../../ui/data-list/sort';
 import { SortHeader } from '../../ui/data-list/sort-header';
@@ -12,6 +12,7 @@ import { Icon } from '../../ui/icon/icon';
 import { Private } from '../../ui/private/private';
 import { Share } from '../../ui/share/share';
 import { Trend } from '../../ui/trend/trend';
+import { Selection } from '../selection';
 
 export const assetKindNames: Record<AssetKind, string> = {
   [AssetKind.Stock]: 'Akcie',
@@ -48,6 +49,8 @@ export function unrealizedShare(asset: { unrealized?: number | null; cost?: numb
   styleUrl: './assets-table.css',
 })
 export class AssetsTable {
+  private readonly selection = inject(Selection);
+
   readonly assets = input.required<readonly AssetHoldingItem[]>();
   readonly label = input('Aktiva');
   /** The selection's value, the whole of each share. */
@@ -86,6 +89,11 @@ export class AssetsTable {
 
   protected share(asset: AssetHoldingItem): number {
     return this.total() > 0 && asset.value ? asset.value / this.total() : 0;
+  }
+
+  /** The portfolio of a row unfolded from an asset. */
+  protected partName(part: AssetPortfolioItem): string {
+    return this.selection.names().portfolio(part.platform, part.account, part.name).short;
   }
 
   protected where(asset: AssetHoldingItem): string {

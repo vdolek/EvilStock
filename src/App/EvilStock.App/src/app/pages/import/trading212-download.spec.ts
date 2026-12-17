@@ -5,7 +5,7 @@ import { provideRouter } from '@angular/router';
 import { render, screen, waitFor, within } from '@testing-library/angular';
 import { userEvent } from '@testing-library/user-event';
 import type { Trading212DownloadStateItem } from '../../api/generated/model';
-import { respond, trading212Off, trading212On, trading212Run } from './fixtures';
+import { respond, respondAll, trading212Off, trading212On, trading212Run } from './fixtures';
 import { Trading212Download } from './trading212-download';
 
 async function setup(state: Trading212DownloadStateItem) {
@@ -15,6 +15,7 @@ async function setup(state: Trading212DownloadStateItem) {
     providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
   });
   await respond('GET', '/api/trading212-downloads', state);
+  await respondAll('/api/accounts', []);
   await waitFor(() => {
     expect(screen.queryByText(/^Načítám/)).toBeNull();
   });

@@ -85,7 +85,7 @@
           <tr class="part">
             <th scope="row" class="name">
               <app-icon name="corner-down-right" />
-              <span class="where-part">{{ part.account }} · {{ part.name }}</span>
+              <span class="where-part">{{ partName(part) }}</span>
             </th>
             <td class="end numeric quantity">
               <span appPrivate>{{ formatQuantity(part.quantity) }}</span>

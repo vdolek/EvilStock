@@ -28,6 +28,15 @@ async function setup(sources: UploadSource[], accounts: AccountItem[] = [classic
   return uploaded;
 }
 
+const family: AccountItem = { ...wallet, id: '0193a000-0000-7000-8000-000000000005', name: 'Rodina' };
+
+/** The card names the platform's only account in place of a choice. */
+async function soleAccount(name: string) {
+  const card = screen.getByRole('region', { name: 'Nahrát soubor' });
+  expect(await within(card).findByText(`Do účtu ${name}`)).toBeTruthy();
+  expect(within(card).queryByRole('combobox', { name: /Účet/ })).toBeNull();
+}
+
 /** The account select of the upload card. */
 function uploadAccount() {
   return within(screen.getByRole('region', { name: 'Nahrát soubor' })).getByRole<HTMLSelectElement>('combobox', {
@@ -47,8 +56,9 @@ describe('AccountUpload', () => {
     expect(screen.queryByRole('button', { name: 'Výpis Revolut' })).toBeNull();
   });
 
-  it('uploads the file to the chosen account and shows the result', async () => {
+  it('uploads the file to the only account and shows the result', async () => {
     const uploaded = await setup(['Portu']);
+    await soleAccount('Klasický');
     await chooseFile();
 
     await userEvent.setup().click(screen.getByRole('button', { name: 'Nahrát' }));
@@ -56,7 +66,7 @@ describe('AccountUpload', () => {
 
     expect((upload.request.body as FormData).get('file')).toBeInstanceOf(File);
     const result = await screen.findByRole('dialog');
-    expect(within(result).getByText(/Data účtu Portu · Klasický jsou k/)).toBeTruthy();
+    expect(within(result).getByText(/Data účtu Portu jsou k/)).toBeTruthy();
     expect(within(result).getByText('3 přesuny spárovány', { exact: false })).toBeTruthy();
     expect(within(result).getByText('14. 3. 2025: převod CZK z Akciové do DIP')).toBeTruthy();
     expect(within(result).getByText(/Fond XYZW nemá zdroj ceny/)).toBeTruthy();
@@ -66,16 +76,13 @@ describe('AccountUpload', () => {
   it('uploads a Revolut statement to the Revolut account and shows its rows', async () => {
     await setup(['Revolut'], [classic, crypto]);
 
-    await waitFor(() => {
-      expect(uploadAccount().value).toBe(crypto.id);
-    });
-    expect(screen.queryByRole('option', { name: /Portu/ })).toBeNull();
+    await soleAccount('Krypto');
     await chooseFile(new File(['Symbol,Type'], 'revolut.csv', { type: 'text/csv' }));
     await userEvent.setup().click(screen.getByRole('button', { name: 'Nahrát' }));
     await respond('POST', `/api/accounts/${crypto.id}/revolut-imports`, revolutImported, 201);
 
     const result = await screen.findByRole('dialog');
-    expect(within(result).getByText(/Data účtu Revolut · Krypto jsou k/)).toBeTruthy();
+    expect(within(result).getByText(/Data účtu Revolut jsou k/)).toBeTruthy();
     expect(within(result).getByText('Nové řádky')).toBeTruthy();
     expect(within(result).getByText(/Mince XYZ nemá zdroj ceny/)).toBeTruthy();
   });
@@ -85,9 +92,7 @@ describe('AccountUpload', () => {
     const user = userEvent.setup();
 
     await user.click(screen.getByRole('button', { name: 'Trezor Suite' }));
-    await waitFor(() => {
-      expect(uploadAccount().value).toBe(wallet.id);
-    });
+    await soleAccount('Peněženka');
     await user.upload(screen.getByLabelText(/Vybrat soubory/), [
       new File(['Timestamp'], 'bitcoin.csv', { lastModified: 1 }),
       new File(['Timestamp'], 'ethereum.csv', { type: 'text/csv' }),
@@ -105,7 +110,7 @@ describe('AccountUpload', () => {
     expect(sent).toEqual(['bitcoin.csv', 'solana.csv']);
     const result = await screen.findByRole('dialog');
     expect(within(result).getByText('Soubory uloženy.')).toBeTruthy();
-    expect(within(result).getByText(/Data účtu Trezor · Peněženka jsou k/)).toBeTruthy();
+    expect(within(result).getByText(/Data účtu Trezor jsou k/)).toBeTruthy();
     expect(within(result).getAllByText(/: příchod BTC do BTC/)).toHaveLength(5);
     expect(within(result).getByText('a další 2')).toBeTruthy();
     expect(within(result).getByText('Tokeny ABC a DEF nemají zdroj ceny a neuložily se.')).toBeTruthy();
@@ -134,35 +139,35 @@ describe('AccountUpload', () => {
     await setup(['AnyCoin', 'Trezor'], [wallet]);
     const user = userEvent.setup();
 
-    await waitFor(() => {
-      expect(uploadAccount().value).toBe(wallet.id);
-    });
+    await soleAccount('Peněženka');
     await chooseFile(new File(['UID,DATE'], 'anycoin.csv', { type: 'text/csv' }));
     await user.click(screen.getByRole('button', { name: 'Nahrát' }));
     await respond('POST', `/api/accounts/${wallet.id}/anycoin-imports`, anyCoinImported, 201);
 
     const result = await screen.findByRole('dialog');
-    expect(within(result).getByText(/k účtu Trezor · Peněženka/)).toBeTruthy();
+    expect(within(result).getByText(/k účtu Trezor\./)).toBeTruthy();
     expect(within(result).queryByText(/Data účtu/)).toBeNull();
     expect(within(result).getByText(/1 nákup čeká na příchod do peněženky/)).toBeTruthy();
     expect(within(result).getByText('9. 12. 2026: ETH')).toBeTruthy();
   });
 
   it('closes the result and keeps the chosen account', async () => {
-    await setup(['AnyCoin', 'Trezor'], [wallet]);
+    await setup(['AnyCoin', 'Trezor'], [wallet, family]);
     const user = userEvent.setup();
     await waitFor(() => {
       expect(uploadAccount().value).toBe(wallet.id);
     });
+    expect(screen.getByRole('option', { name: 'Trezor · Rodina' })).toBeTruthy();
+    await user.selectOptions(uploadAccount(), family.id);
     await chooseFile(new File(['UID,DATE'], 'anycoin.csv', { type: 'text/csv' }));
     await user.click(screen.getByRole('button', { name: 'Nahrát' }));
-    await respond('POST', `/api/accounts/${wallet.id}/anycoin-imports`, anyCoinImported, 201);
+    await respond('POST', `/api/accounts/${family.id}/anycoin-imports`, anyCoinImported, 201);
     await screen.findByRole('dialog');
 
     await user.click(screen.getByRole('button', { name: 'Hotovo' }));
 
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(uploadAccount().value).toBe(wallet.id);
+    expect(uploadAccount().value).toBe(family.id);
   });
 
   it('shows the reason of a refused file', async () => {
@@ -210,14 +215,13 @@ describe('AccountUpload', () => {
     await respond('GET', '/api/accounts', [dip]);
 
     expect(create.request.body).toEqual({ platform: 'Portu', name: 'DIP' });
-    await waitFor(() => {
-      expect(uploadAccount().value).toBe(dip.id);
-    });
+    await soleAccount('DIP');
   });
 
   it('says that a duplicate account name exists', async () => {
     await setup(['Portu']);
     const user = userEvent.setup();
+    await soleAccount('Klasický');
 
     await user.click(screen.getByRole('button', { name: 'Nový účet' }));
     await user.type(screen.getByLabelText(/^Název účtu/), 'Klasický');

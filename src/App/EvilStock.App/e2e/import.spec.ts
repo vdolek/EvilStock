@@ -8,10 +8,11 @@ test('an uploaded export of a new account shows its result and its row in the ru
   await uploadNewAccount(page, account, `Portfolio ${id}`);
 
   const result = page.getByRole('dialog', { name: 'Import je hotový' });
-  await expect(result.getByText(`Data účtu Portu · ${account} jsou k`)).toBeVisible();
+  // Portu names the account once it has more than one.
+  await expect(result.getByText(new RegExp(`Data účtu Portu( · ${account})? jsou k`))).toBeVisible();
 
   const runs = page.getByRole('table', { name: 'Historie běhů' });
-  await expect(runs.getByRole('row', { name: new RegExp(`Portu · ${account}`) })).toContainText('V pořádku');
+  await expect(runs.getByRole('row', { name: new RegExp(`Portu( · ${account})?`) }).first()).toContainText('V pořádku');
 });
 
 test('an unknown path shows the not-found page', async ({ page }) => {

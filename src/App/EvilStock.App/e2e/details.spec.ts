@@ -7,18 +7,19 @@ test('a portfolio row opens its detail, its asset opens the asset detail and the
 }) => {
   const id = crypto.randomUUID().slice(0, 8);
   const portfolio = `Portfolio ${id}`;
-  await uploadNewAccount(page, `E2E ${id}`, portfolio);
+  const shown = `E2E ${id}`;
+  await uploadNewAccount(page, shown, portfolio);
   await expect(page.getByRole('dialog', { name: 'Import je hotový' })).toBeVisible();
 
   await page.goto('/?mode=portfolios&period=months12');
-  await page.getByRole('table', { name: 'Portfolia' }).getByRole('link', { name: portfolio }).click();
+  await page.getByRole('table', { name: 'Portfolia' }).getByRole('link', { name: shown }).click();
   await expect(page).toHaveURL(/\/portfolios\/[0-9a-f-]+\?mode=portfolios&period=months12$/);
-  await expect(page.getByRole('heading', { level: 1, name: portfolio })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: shown })).toBeVisible();
   await expect(page.getByRole('table', { name: 'Transakce portfolia' })).toContainText('Nákup');
 
   await page.getByRole('table', { name: 'Aktiva portfolia' }).getByRole('link', { name: /XYZ/ }).click();
   await expect(page).toHaveURL(/\/assets\/[^?]+\?mode=portfolios&period=months12$/);
-  await expect(page.getByRole('table', { name: /^Portfolia s / })).toContainText(portfolio);
+  await expect(page.getByRole('table', { name: /^Portfolia s / })).toContainText(shown);
 
   if (isMobile) await page.getByRole('link', { name: 'Zpět' }).click();
   else

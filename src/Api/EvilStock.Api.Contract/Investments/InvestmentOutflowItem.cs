@@ -8,9 +8,13 @@ public sealed record InvestmentOutflowItem
 {
     public required DateOnly Day { get; init; }
 
+    public required Guid PortfolioId { get; init; }
+
     public required string Portfolio { get; init; }
 
     public required string Account { get; init; }
+
+    public Guid? TargetPortfolioId { get; init; }
 
     public string? TargetPortfolio { get; init; }
 

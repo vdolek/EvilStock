@@ -16,6 +16,8 @@ import { Icon } from '../../ui/icon/icon';
 import { Private } from '../../ui/private/private';
 import { Trend } from '../../ui/trend/trend';
 import { InvestmentLinks } from '../investment-links';
+import { PortfolioName } from '../names';
+import { Selection } from '../selection';
 import { groupLooks, isCash, kindLooks } from '../journal';
 
 interface Month {
@@ -70,6 +72,17 @@ export class TransactionList {
   readonly showPortfolio = input(true);
 
   protected readonly links = inject(InvestmentLinks);
+  private readonly selection = inject(Selection);
+
+  /** The row's portfolio as shown; a transfer names both sides with their accounts or platforms. */
+  protected portfolioOf(item: TransactionItem): PortfolioName {
+    return this.selection.names().portfolio(item.platform, item.account, item.portfolio);
+  }
+
+  protected otherOf(item: TransactionItem): string {
+    const other = item.otherPortfolioId ? this.selection.names().ofId(item.otherPortfolioId) : undefined;
+    return other?.short ?? item.otherPortfolio ?? '';
+  }
   protected readonly currency = AssetKind.Currency;
 
   protected readonly kindLooks = kindLooks;

@@ -98,7 +98,7 @@ describe('Asset', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Bitcoin' })).toBeTruthy();
     expect(screen.getByText('25,0 % výběru')).toBeTruthy();
     const portfolios = screen.getByRole('table', { name: 'Portfolia s BTC' });
-    expect(within(portfolios).getByRole('rowheader', { name: 'Hlavní · Krypto' })).toBeTruthy();
+    expect(within(portfolios).getByRole('rowheader', { name: 'Revolut · Hlavní' })).toBeTruthy();
 
     const transactions = await waitFor(() => http.expectOne((request) => request.url === '/api/transactions'));
     expect(transactions.request.params.get('assetKey')).toBe('crypto-BTC');
