@@ -23,7 +23,7 @@ import { Tooltip } from '../../ui/tooltip/tooltip';
 import { Trend } from '../../ui/trend/trend';
 import { monthlyDeposits } from './deposits';
 import { ChartView } from '../filter';
-import { Period } from '../period';
+import { Period, zoomBackLabels } from '../period';
 import { Selection } from '../selection';
 
 function outflowTitle(count: number): string {
@@ -37,15 +37,6 @@ const periodTitles: Record<Period, string> = {
   months3: '3 měsíce',
   month: 'měsíc',
   custom: 'vlastní období',
-};
-
-const backLabels: Record<Period, string> = {
-  start: 'Zpět na celé období',
-  year: 'Zpět na letošek',
-  months12: 'Zpět na 12 měsíců',
-  months3: 'Zpět na 3 měsíce',
-  month: 'Zpět na měsíc',
-  custom: 'Zpět na předchozí období',
 };
 
 const viewOptions: readonly SegmentedOption<ChartView>[] = [
@@ -273,7 +264,7 @@ export class ValueCard {
   protected readonly viewOptions = viewOptions;
   protected readonly outflowsHelp =
     'Čára hodnoty se zvedne o vše, co od začátku období odešlo z výběru (výběry a převody do portfolií mimo výběr), čára investované částky o investovanou částku, která s tím odešla. Výběr pak v grafu neudělá propad a zisk zůstane stejný. Velké číslo a dlaždice ukazují dál skutečnou hodnotu.';
-  protected readonly backLabels = backLabels;
+  protected readonly backLabels = zoomBackLabels;
 
   protected readonly formatDay = formatDay;
   protected readonly formatMoney = formatMoney;

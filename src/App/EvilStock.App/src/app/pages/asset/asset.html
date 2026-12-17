@@ -76,7 +76,21 @@
                 }
               }
             </div>
-            <span class="range numeric">{{ formatDay(data.from) }} – {{ formatDay(data.to) }}</span>
+            <span class="range">
+              <span class="days numeric">{{ formatDay(data.from) }} – {{ formatDay(data.to) }}</span>
+              @if (selection.zoom()?.back?.period; as back) {
+                <button
+                  appButton
+                  type="button"
+                  variant="ghost"
+                  icon="zoom-reset"
+                  [small]="true"
+                  (click)="selection.zoomOut()"
+                >
+                  {{ zoomBackLabels[back] }}
+                </button>
+              }
+            </span>
             <div class="legend" aria-hidden="true">
               @switch (view()) {
                 @case ('price') {
@@ -106,6 +120,8 @@
               [tooltip]="tooltip()"
               [points]="points()"
               [strip]="strip()"
+              [selectable]="data.days.length > 1"
+              (selectRange)="selection.zoomTo($event.from, $event.to)"
             />
           } @else {
             <app-empty-state icon="chart-area-line" text="V tomto období tu aktivum nebylo." />

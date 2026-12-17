@@ -60,7 +60,8 @@ průměrné nákupní ceny a se značkami nákupů ▲ a prodejů ▼ na čáře
 držených kusů. Značka pod ukazatelem nebo prstem ukáže den, portfolio, kusy, cenu, částku a
 u prodeje realizovaný zisk. Hodnota je hodnota držených kusů, Zisk je zisk aktiva od
 začátku období. Velké číslo ukazuje v Ceně cenu ke dni a změnu ceny za období, v Hodnotě
-hodnotu a kusy, v Zisku zisk za období a výnosy.
+hodnotu a kusy, v Zisku zisk za období a výnosy. Tažením myší v grafu se přiblíží úsek dní jako na
+Přehledu, i s tlačítkem Zpět.
 
 Dlaždice: Kusy, Hodnota s podílem na výběru, Průměrná nákupní cena s pořizovací cenou,
 Nerealizovaný zisk v korunách a procentech, Realizovaný zisk za období s počtem prodejů a Zisk

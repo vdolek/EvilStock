@@ -10,6 +10,16 @@ export const periodNames: Record<Period, string> = {
   custom: 'za období',
 };
 
+/** The button that leaves a zoom into the chart, by the period chosen before it. */
+export const zoomBackLabels: Record<Period, string> = {
+  start: 'Zpět na celé období',
+  year: 'Zpět na letošek',
+  months12: 'Zpět na 12 měsíců',
+  months3: 'Zpět na 3 měsíce',
+  month: 'Zpět na měsíc',
+  custom: 'Zpět na předchozí období',
+};
+
 export const periods: readonly Period[] = ['start', 'year', 'months12', 'months3', 'month', 'custom'];
 
 /** The query range: no `from` starts at the selection's first transaction. */
