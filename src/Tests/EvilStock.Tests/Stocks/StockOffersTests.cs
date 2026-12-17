@@ -10,18 +10,18 @@ public class StockOffersTests
     {
         var response = new YahooSearchResponse(
         [
-            new YahooSearchQuote("SMWB", QuoteType: "EQUITY", LongName: "Similarweb Ltd.", ShortName: "Similarweb", ExchDisp: "NYSE"),
-            new YahooSearchQuote("SMWB", QuoteType: "EQUITY", LongName: "Similarweb Ltd.", ExchDisp: "NYSE"),
-            new YahooSearchQuote("SMWB-USD", QuoteType: "CRYPTOCURRENCY", LongName: "Coin", ExchDisp: "CCC"),
-            new YahooSearchQuote("63X.F", QuoteType: "EQUITY", ShortName: "  SimilarWeb Ltd.   R ", ExchDisp: "Frankfurt"),
+            new YahooSearchQuote("ACME", QuoteType: "EQUITY", LongName: "Acme Corp.", ShortName: "Acme", ExchDisp: "NYSE"),
+            new YahooSearchQuote("ACME", QuoteType: "EQUITY", LongName: "Acme Corp.", ExchDisp: "NYSE"),
+            new YahooSearchQuote("ACME-USD", QuoteType: "CRYPTOCURRENCY", LongName: "Coin", ExchDisp: "CCC"),
+            new YahooSearchQuote("ACM.F", QuoteType: "EQUITY", ShortName: "  AcmeCorp Ltd.   R ", ExchDisp: "Frankfurt"),
             new YahooSearchQuote("BAD SYMBOL", QuoteType: "EQUITY", LongName: "Bad"),
             new YahooSearchQuote("NONAME", QuoteType: "EQUITY"),
         ]);
 
         StockOffer[] expected =
         [
-            new StockOffer("SMWB", "Similarweb Ltd.", "NYSE"),
-            new StockOffer("63X.F", "SimilarWeb Ltd.   R", "Frankfurt"),
+            new StockOffer("ACME", "Acme Corp.", "NYSE"),
+            new StockOffer("ACM.F", "AcmeCorp Ltd.   R", "Frankfurt"),
             new StockOffer("NONAME", "NONAME", Exchange: null),
         ];
 
@@ -36,13 +36,13 @@ public class StockOffersTests
         Assert.That(StockOffers.Read(response), Has.Count.EqualTo(StockOffers.MaxCount));
     }
 
-    [TestCase(" smwb ", "SMWB")]
+    [TestCase(" acme ", "ACME")]
     [TestCase("brk-b", "BRK-B")]
     [TestCase("^gspc", "^GSPC")]
-    [TestCase("63x.f", "63X.F")]
+    [TestCase("acm.f", "ACM.F")]
     [TestCase("", null)]
-    [TestCase("SMWB X", null)]
-    [TestCase("SMWB/", null)]
+    [TestCase("ACME X", null)]
+    [TestCase("ACME/", null)]
     [TestCase("..", null)]
     [TestCase("-X", null)]
     [TestCase("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456", null)]

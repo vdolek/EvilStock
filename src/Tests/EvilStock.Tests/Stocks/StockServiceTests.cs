@@ -101,30 +101,30 @@ public class StockServiceTests
     [Test]
     public async Task AShareAssetIsRefusedWhenItsSymbolNamesAnAssetNotPricedByIt()
     {
-        this.yahoo.Charts["AWDFK"] = Chart("CZK", "EQUITY", new DayClose(Friday, 1));
+        this.yahoo.Charts["OLDCO"] = Chart("CZK", "EQUITY", new DayClose(Friday, 1));
         await using (var context = TestDatabase.CreateContext(this.connectionString))
         {
-            context.Assets.Add(new Asset { Id = Guid.CreateVersion7(), Kind = AssetKind.Stock, Symbol = "AWDFK", QuoteAssetId = Asset.CzkId, PriceSource = PriceSource.None });
+            context.Assets.Add(new Asset { Id = Guid.CreateVersion7(), Kind = AssetKind.Stock, Symbol = "OLDCO", QuoteAssetId = Asset.CzkId, PriceSource = PriceSource.None });
             await context.SaveChangesAsync();
         }
 
-        var result = await this.Run(static async service => await service.ResolveShareAsset("AWDFK", CancellationToken.None));
+        var result = await this.Run(static async service => await service.ResolveShareAsset("OLDCO", CancellationToken.None));
 
-        Assert.That(result.Value, Is.EqualTo(new StockRejection("Symbol AWDFK už v evidenci nese jiné aktivum.")));
+        Assert.That(result.Value, Is.EqualTo(new StockRejection("Symbol OLDCO už v evidenci nese jiné aktivum.")));
     }
 
     [Test]
     public async Task ASearchOffersYahoosStocksOrSaysYahooIsUnavailable()
     {
-        this.yahoo.StockOffers["simil"] = [new StockOffer("SMWB", "Similarweb Ltd.", "NYSE")];
+        this.yahoo.StockOffers["acme"] = [new StockOffer("ACME", "Acme Corp.", "NYSE")];
         this.yahoo.Failures["down"] = new HttpRequestException("Timeout");
 
-        var offers = await this.Run(static async service => await service.SearchStocks(" simil ", CancellationToken.None));
+        var offers = await this.Run(static async service => await service.SearchStocks(" acme ", CancellationToken.None));
         var down = await this.Run(static async service => await service.SearchStocks("down", CancellationToken.None));
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That((IReadOnlyList<StockOfferItem>)offers.Value, Is.EqualTo([new StockOfferItem { Symbol = "SMWB", Name = "Similarweb Ltd.", Exchange = "NYSE" }]));
+            Assert.That((IReadOnlyList<StockOfferItem>)offers.Value, Is.EqualTo([new StockOfferItem { Symbol = "ACME", Name = "Acme Corp.", Exchange = "NYSE" }]));
             Assert.That(down.Value, Is.EqualTo(StockFailure.SourceUnavailable));
         }
     }
