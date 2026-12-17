@@ -4172,6 +4172,13 @@
           },
           "name": {
             "type": "string"
+          },
+          "coinName": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The name of the coin whose symbol names the crypto portfolio; none where the price source gave no name."
           }
         }
       },

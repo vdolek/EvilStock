@@ -30,14 +30,18 @@ export class PortfolioNames {
   private readonly portfolioCounts = new Map<string, number>();
   private readonly accountPlatforms = new Map<string, Platform>();
   private readonly byId = new Map<string, { platform: Platform; account: string; portfolio: string }>();
+  private readonly coinNames = new Map<string, string>();
 
   constructor(accounts: readonly AccountItem[]) {
     for (const account of accounts) {
       this.accountCounts.set(account.platform, (this.accountCounts.get(account.platform) ?? 0) + 1);
       this.accountPlatforms.set(account.id, account.platform);
       this.portfolioCounts.set(key(account.platform, account.name), account.portfolios.length);
-      for (const portfolio of account.portfolios)
+      for (const portfolio of account.portfolios) {
         this.byId.set(portfolio.id, { platform: account.platform, account: account.name, portfolio: portfolio.name });
+        if (portfolio.coinName)
+          this.coinNames.set(key(account.platform, account.name, portfolio.name), portfolio.coinName);
+      }
     }
   }
 
@@ -62,9 +66,15 @@ export class PortfolioNames {
     return this.hidesAccount(platform) ? platformNames[platform] : `${platformNames[platform]} · ${account}`;
   }
 
+  /** The portfolio's own name; a coin portfolio's with the coin's name before the symbol. */
+  label(platform: Platform, account: string, portfolio: string): string {
+    const coin = this.coinNames.get(key(platform, account, portfolio));
+    return coin ? `${coin} (${portfolio})` : portfolio;
+  }
+
   portfolio(platform: Platform, account: string, portfolio: string): PortfolioName {
     const joined = this.joinsPortfolio(platform, account);
-    const name = joined ? account : portfolio;
+    const name = joined ? account : this.label(platform, account, portfolio);
     const context = joined || this.hidesAccount(platform) ? platformNames[platform] : account;
     const where = joined ? platformNames[platform] : this.account(platform, account);
     return { name, where, context, short: `${context} · ${name}` };
@@ -77,8 +87,8 @@ export class PortfolioNames {
   }
 }
 
-function key(platform: Platform, account: string): string {
-  return `${platform}:${account}`;
+function key(platform: Platform, account: string, portfolio?: string): string {
+  return portfolio === undefined ? `${platform}:${account}` : `${platform}:${account}:${portfolio}`;
 }
 
 /** The names as shown, from the accounts the server lists; `reload` follows a change of the accounts. */

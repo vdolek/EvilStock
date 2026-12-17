@@ -34,13 +34,17 @@ export function selectionTree(accounts: readonly AccountItem[]): CheckTreeNode[]
     const children = held.flatMap((account): CheckTreeNode[] => {
       const [only] = account.portfolios;
       if (account.portfolios.length === 1)
-        return [{ id: only.id, label: account.name, icon: 'folder', also: only.name }];
-      const portfolios = account.portfolios.map((portfolio): CheckTreeNode => ({
-        id: portfolio.id,
-        label: portfolio.name,
-        icon: 'folder',
-        ...(hideAccount ? { also: account.name } : {}),
-      }));
+        return [
+          { id: only.id, label: account.name, icon: 'folder', also: names.label(platform, account.name, only.name) },
+        ];
+      const portfolios = account.portfolios
+        .map((portfolio): CheckTreeNode => ({
+          id: portfolio.id,
+          label: names.label(platform, account.name, portfolio.name),
+          icon: 'folder',
+          ...(hideAccount ? { also: account.name } : {}),
+        }))
+        .sort((a, b) => a.label.localeCompare(b.label, 'cs'));
       return hideAccount
         ? portfolios
         : [{ id: `account:${account.id}`, label: account.name, icon: 'wallet', children: portfolios }];
