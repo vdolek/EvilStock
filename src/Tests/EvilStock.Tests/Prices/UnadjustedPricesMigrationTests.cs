@@ -14,14 +14,16 @@ public class UnadjustedPricesMigrationTests
     {
         var connectionString = await TestDatabase.CreateDatabase("unadjusted_prices");
         var day = new DateOnly(2026, 3, 10);
-        var fund = new Asset { Kind = AssetKind.Fund, Symbol = "FUND GY", QuoteAssetId = Asset.EurId, PriceSource = PriceSource.Yahoo, PriceSymbol = "FUND.DE" };
+        var fundId = Guid.CreateVersion7();
 
         await using (var context = TestDatabase.CreateContext(connectionString))
         {
             await context.GetService<IMigrator>().MigrateAsync("20261209195455_ImportRunDelete");
 
-            context.Assets.Add(fund);
-            context.Prices.AddRange(new Price { Asset = fund, Day = day, Close = 50 }, new Price { AssetId = Asset.EurId, Day = day, Close = 25 });
+            // The schema of that migration lacks columns the current model of an asset has.
+            await context.Database.ExecuteSqlAsync(
+                $"""INSERT INTO "Assets" ("Id", "Kind", "Symbol", "QuoteAssetId", "PriceSource", "PriceSymbol") VALUES ({fundId}, {(int)AssetKind.Fund}, 'FUND GY', {Asset.EurId}, {(int)PriceSource.Yahoo}, 'FUND.DE')""");
+            context.Prices.AddRange(new Price { AssetId = fundId, Day = day, Close = 50 }, new Price { AssetId = Asset.EurId, Day = day, Close = 25 });
             await context.SaveChangesAsync();
 
             await context.Database.MigrateAsync();

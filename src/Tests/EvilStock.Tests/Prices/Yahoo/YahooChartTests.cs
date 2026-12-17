@@ -106,6 +106,17 @@ public class YahooChartTests
         }
     }
 
+    [TestCase("ETF", "Example World UCITS ETF USD", "Example World", "Example World UCITS ETF USD")]
+    [TestCase("EQUITY", " ", "Example Corp", "Example Corp")]
+    [TestCase("CRYPTOCURRENCY", "Example Coin USD", "Example Coin USD", "Example Coin")]
+    [TestCase("EQUITY", null, null, null)]
+    public void TheNameIsTheLongOneOrTheShortOneAndACoinsDropsItsQuoteCurrency(string type, string? longName, string? shortName, string? name)
+    {
+        var chart = YahooChart.Read(Response(new YahooChartMeta("USD", 0, InstrumentType: type, LongName: longName, ShortName: shortName), [1767686400], [10]));
+
+        Assert.That(chart.Name, Is.EqualTo(name));
+    }
+
     private static YahooChartResponse Response(YahooChartMeta meta, long[] timestamps, decimal?[] closes)
     {
         return new YahooChartResponse(new YahooChartBody([new YahooChartResult(meta, new YahooIndicators([new YahooQuote(closes)]), timestamps)]));

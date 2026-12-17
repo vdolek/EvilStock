@@ -1,3 +1,5 @@
+using EvilBrains.EvilStock.Domain.Investments;
+
 namespace EvilBrains.EvilStock.Domain.Prices.Yahoo;
 
 public static class YahooChart
@@ -5,6 +7,8 @@ public static class YahooChart
     private const decimal MaxClose = 1_000_000_000_000m;
 
     private const decimal MaxRatio = 1_000_000m;
+
+    private const string Cryptocurrency = "CRYPTOCURRENCY";
 
     // The scale of a stored close.
     private const int MaxPlaces = 18;
@@ -16,6 +20,7 @@ public static class YahooChart
     /// A bar's day is its timestamp in the exchange's time zone, or at its current offset where the zone is unknown;
     /// a day keeps its last bar. The close is unadjusted for dividends and for the splits of the range, and rounded to six
     /// places past its leading zeros; a bar without a close is left out. A hundredth of a currency becomes the currency.
+    /// The name is the long name, or the short one; a coin's drops the currency it is quoted in.
     /// Throws a <see cref="FormatException"/> on a close that is no price, a split that is no ratio or a currency that is
     /// no code.
     /// </summary>
@@ -69,7 +74,18 @@ public static class YahooChart
             closes[day] = value;
         }
 
-        return new PriceChart(code, [.. closes.Select(static close => new DayClose(close.Key, close.Value))], splits);
+        return new PriceChart(code, [.. closes.Select(static close => new DayClose(close.Key, close.Value))], splits, Name(result.Meta));
+    }
+
+    private static string? Name(YahooChartMeta meta)
+    {
+        var name = (string.IsNullOrWhiteSpace(meta.LongName) ? meta.ShortName : meta.LongName)?.Trim();
+        var quoted = " " + meta.Currency;
+
+        if (name is not null && string.Equals(meta.InstrumentType, Cryptocurrency, StringComparison.Ordinal) && name.EndsWith(quoted, StringComparison.Ordinal))
+            name = name[..^quoted.Length].TrimEnd();
+
+        return AssetNames.ParseOrDefault(name);
     }
 
     private static DateOnly Day(long timestamp, TimeZoneInfo zone)
