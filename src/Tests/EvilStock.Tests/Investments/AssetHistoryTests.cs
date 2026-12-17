@@ -35,10 +35,30 @@ public class AssetHistoryTests
                 set.Days.Select(static day => (day.Price, day.Quantity, day.AverageCost, day.Value, day.Profit)),
                 Is.EqualTo([((decimal?)110m, 4m, (decimal?)100m, (decimal?)440m, (decimal?)40m), (120m, 2m, 100m, 240m, 80m)]),
                 "the profit counts from the price of the day before the range, the sale's realized part included");
-            Assert.That(set.Trades.Select(static trade => (trade.Kind, trade.Quantity, trade.Price, trade.Realized)), Is.EqualTo([(TransactionKind.Sell, 2m, 120m, 40m)]), "a buy before the range is no trade of it");
+            Assert.That(set.Trades.Select(static trade => (trade.Kind, trade.Quantity, trade.Price, trade.Realized)), Is.EqualTo([(JournalKind.Sell, 2m, 120m, 40m)]), "a buy before the range is no trade of it");
             Assert.That(set.Holding?.Quantity, Is.EqualTo(2m));
             Assert.That(set.SelectionValue, Is.EqualTo(1080m));
         }
+    }
+
+    [Test]
+    public void APaymentPairedWithPiecesIsABuyAndASaleIsWorthTheCashItLeft()
+    {
+        var payment = Transaction("2026-01-05", TransactionKind.TransferOut, (Czk, -400));
+        HistoryTransaction[] transactions =
+        [
+            Transaction("2026-01-05", TransactionKind.Deposit, (Czk, 1000)),
+            payment,
+            Transaction("2026-01-05", TransactionKind.TransferIn, (Fund, 4)) with { TransferOutTransactionId = payment.Id },
+            Transaction("2026-01-06", TransactionKind.Sell, (Fund, -2), (Czk, 240), (Czk, -10)),
+        ];
+
+        var set = AssetHistory.Calculate(Assets, [Price("2026-01-05", 100), Price("2026-01-06", 120)], transactions, new HashSet<Guid> { Main }, "isin-IE0000000001", from: null, Day("2026-01-06"));
+
+        Assert.That(
+            set.Trades.Select(static trade => (trade.Kind, trade.Quantity, trade.Price, trade.Amount)),
+            Is.EqualTo([(JournalKind.Buy, 4m, 100m, 400m), (JournalKind.Sell, 2m, 115m, 230m)]),
+            "the trades are the buys and sales of the transaction list");
     }
 
     [Test]
