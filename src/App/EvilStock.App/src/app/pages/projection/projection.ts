@@ -3,7 +3,7 @@ import { RouterLink } from '@angular/router';
 import { getProjectionResource } from '../../api/generated';
 import type { ProjectionItem } from '../../api/generated/model';
 import { CopyLink } from '../../investments/copy-link';
-import { firstDay } from '../../investments/period';
+import { daysBetween, firstDay } from '../../investments/period';
 import { Selection } from '../../investments/selection';
 import { SelectionPicker } from '../../investments/selection-picker';
 import { Alert } from '../../ui/alert/alert';
@@ -25,6 +25,7 @@ import {
 } from '../../ui/format';
 import { Help } from '../../ui/help/help';
 import { Icon } from '../../ui/icon/icon';
+import { lastDayOf } from '../../ui/month-calendar/months';
 import { PageHeader } from '../../ui/page-header/page-header';
 import { Private } from '../../ui/private/private';
 import { Segmented, SegmentedOption } from '../../ui/segmented/segmented';
@@ -138,11 +139,18 @@ export class Projection {
     return `${this.selection.description()}${history} · projekce do ${formatDay(this.state.range().to)}`;
   });
 
-  /** The deposit of the first whole month after today. */
+  /** The deposit of the first whole month after today, or of the first month scaled back from its part. */
   protected readonly nextDeposit = computed(() => {
     const months = this.data()?.months ?? [];
-    const thisMonth = this.selection.today().slice(0, 7);
-    return (months.find((month) => !month.day.startsWith(thisMonth)) ?? months.at(0))?.deposit ?? 0;
+    const today = this.selection.today();
+    const thisMonth = today.slice(0, 7);
+    const whole = months.find((month) => !month.day.startsWith(thisMonth) && month.day === lastDayOf(month.day));
+    if (whole) return whole.deposit;
+    const first = months.at(0);
+    if (!first) return 0;
+    // A step deposits its share of the month's days.
+    const share = daysBetween(today, first.day) / Number(lastDayOf(first.day).slice(8));
+    return share > 0 ? first.deposit / share : first.deposit;
   });
 
   protected readonly scenario = signal<Scenario>('realistic');

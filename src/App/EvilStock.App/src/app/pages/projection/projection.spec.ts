@@ -5,7 +5,9 @@ import { Router, provideRouter } from '@angular/router';
 import { render, screen, waitFor } from '@testing-library/angular';
 import { userEvent } from '@testing-library/user-event';
 import type { AccountItem, ProjectionBasisItem, ProjectionItem, ProjectionMonthItem } from '../../api/generated/model';
+import { daysBetween } from '../../investments/period';
 import { addMonths, pragueDay } from '../../ui/calendar/day';
+import { formatMoney } from '../../ui/format';
 import { lastDayOf } from '../../ui/month-calendar/months';
 import { Projection, formatMonths } from './projection';
 
@@ -121,6 +123,15 @@ describe('Projection', () => {
 
     expect(await screen.findByText(/Projekce potřebuje aspoň 2 celé měsíce historie/)).toBeTruthy();
     expect(screen.queryByRole('table', { name: 'Po letech' })).toBeNull();
+  });
+
+  it('shows the trend deposit of a whole month when the range has only a part of the next one', async () => {
+    const end = lastDayOf(today) === today ? lastDayOf(addMonths(today, 1)) : lastDayOf(today);
+    const share = daysBetween(today, end) / Number(end.slice(8));
+    await setup(`/?horizon=custom&until=${end}&deposits=trend`);
+    await respond(projection({ months: [{ ...month(end, 450_000), deposit: 30_000 * share }] }));
+
+    expect((await screen.findByText(/měsíčně, ročně/)).textContent).toContain(formatMoney(30_000));
   });
 
   it('asks nothing for a custom start that is not a day and says why', async () => {
