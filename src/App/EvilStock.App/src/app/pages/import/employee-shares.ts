@@ -11,7 +11,7 @@ import { Card } from '../../ui/card/card';
 import { DataList } from '../../ui/data-list/data-list';
 import { Dialog } from '../../ui/dialog/dialog';
 import { EmptyState } from '../../ui/empty-state/empty-state';
-import { formatCount, formatCurrencyUnitPrice, formatDay, formatMoney, plural } from '../../ui/format';
+import { formatCount, formatCurrency, formatCurrencyUnitPrice, formatDay, formatMoney, plural } from '../../ui/format';
 import { Icon } from '../../ui/icon/icon';
 import { Private } from '../../ui/private/private';
 import { Select } from '../../ui/select/select';
@@ -20,7 +20,6 @@ import { ShareAccountDialog } from './share-account-dialog';
 import { detailOf, ShareEntryDialog } from './share-entry-dialog';
 import { StockStrip } from './stock-strip';
 
-const amounts = new Intl.NumberFormat('cs-CZ', { minimumFractionDigits: 2, maximumFractionDigits: 6 });
 const rates = new Intl.NumberFormat('cs-CZ', { minimumFractionDigits: 2, maximumFractionDigits: 3 });
 
 @Component({
@@ -148,7 +147,7 @@ export class EmployeeShares {
   }
 
   protected amount(amount: number | null | undefined, currency: string | undefined): string {
-    return amount === null || amount === undefined ? '' : `${amounts.format(amount)} ${currency ?? ''}`.trimEnd();
+    return amount === null || amount === undefined ? '' : formatCurrency(amount, currency ?? '').trimEnd();
   }
 
   protected readonly formatCount = formatCount;

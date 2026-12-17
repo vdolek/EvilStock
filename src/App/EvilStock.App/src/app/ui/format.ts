@@ -64,35 +64,29 @@ export function plural(count: number, one: string, few: string, many: string): s
   return many;
 }
 
-const money = new Intl.NumberFormat('cs-CZ', { maximumFractionDigits: 0 });
-const signedMoney = new Intl.NumberFormat('cs-CZ', { maximumFractionDigits: 0, signDisplay: 'exceptZero' });
-const percent = new Intl.NumberFormat('cs-CZ', {
-  style: 'percent',
-  minimumFractionDigits: 1,
-  maximumFractionDigits: 1,
-  signDisplay: 'exceptZero',
-});
-const share = new Intl.NumberFormat('cs-CZ', {
-  style: 'percent',
-  minimumFractionDigits: 1,
-  maximumFractionDigits: 1,
-});
-const annualPercent = new Intl.NumberFormat('cs-CZ', {
-  style: 'percent',
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-  signDisplay: 'exceptZero',
-});
-const axisPercent = new Intl.NumberFormat('cs-CZ', {
-  style: 'percent',
-  maximumFractionDigits: 2,
-  signDisplay: 'exceptZero',
-});
-const compact = new Intl.NumberFormat('cs-CZ', { notation: 'compact', maximumFractionDigits: 1 });
+// Below a size a number keeps significant digits instead of decimals; a nonzero number never shows as zero.
+// A smaller remainder of a calculation is zero.
+const noise = 1e-9;
 
-const fourDigits = new Intl.NumberFormat('cs-CZ', { maximumSignificantDigits: 4 });
-const quantity = new Intl.NumberFormat('cs-CZ', { maximumFractionDigits: 4 });
-const exactQuantity = new Intl.NumberFormat('cs-CZ', { maximumSignificantDigits: 15 });
+function number(options: Intl.NumberFormatOptions): Intl.NumberFormat {
+  return new Intl.NumberFormat('cs-CZ', options);
+}
+
+const money = number({ maximumFractionDigits: 0 });
+const hellers = number({ minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const twoDigits = number({ maximumSignificantDigits: 2 });
+const fourDigits = number({ maximumSignificantDigits: 4 });
+const quantity = number({ maximumFractionDigits: 4 });
+const exactQuantity = number({ maximumSignificantDigits: 15 });
+
+/** Crowns from 100 Kč, hellers below where there are any, two significant digits below a heller. */
+function crowns(value: number): string {
+  const size = Math.abs(value);
+  if (size < noise) return money.format(0);
+  if (size >= 100) return money.format(value);
+  if (size < 0.01) return twoDigits.format(value);
+  return Math.round(value * 100) % 100 === 0 ? money.format(value) : hellers.format(value);
+}
 
 /** A quantity of an asset to four decimals, below one to four significant digits: `12,1235`, `0,002581`. */
 export function formatQuantity(value: number): string {
@@ -104,21 +98,26 @@ export function formatExactQuantity(value: number): string {
   return exactQuantity.format(value);
 }
 
+/** Crowns from 100 Kč, hellers below where there are any: `1 486 250 Kč`, `49 Kč`, `0,40 Kč`, `0,0012 Kč`. */
+export function formatMoney(value: number): string {
+  return `${crowns(value)} Kč`;
+}
+
+/** Crowns with a sign, rounded as `formatMoney`: `+274 250 Kč`, `-2 100 Kč`, `+1,23 Kč`. */
+export function formatSignedMoney(value: number): string {
+  const text = crowns(value);
+  return `${value > 0 && text !== '0' ? '+' : ''}${text} Kč`;
+}
+
 /** A price of one piece in crowns, whole crowns or four significant digits: `1 451 Kč`, `84,37 Kč`, `0,4012 Kč`. */
 export function formatUnitPrice(value: number): string {
   return `${(Math.abs(value) < 1000 ? fourDigits : money).format(value)} Kč`;
 }
 
-/** Crowns without hellers: `1 486 250 Kč`. */
-export function formatMoney(value: number): string {
-  return `${money.format(value)} Kč`;
-}
-
-const currency = new Intl.NumberFormat('cs-CZ', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-
-/** An amount in a currency named by its symbol, with two decimals: `8,40 USD`. */
+/** An amount in a currency named by its symbol, two decimals, below a cent two significant digits: `8,40 USD`. */
 export function formatCurrency(value: number, symbol: string): string {
-  return `${currency.format(value)} ${symbol}`;
+  const size = Math.abs(value);
+  return `${(size >= noise && size < 0.01 ? twoDigits : hellers).format(size < noise ? 0 : value)} ${symbol}`;
 }
 
 /** A price of one piece in a currency, two decimals or four significant digits: `60,82 EUR`, `0,4012 USD`. */
@@ -128,24 +127,34 @@ export function formatCurrencyUnitPrice(value: number, symbol: string): string {
   return decimals > 2 ? `${precise} ${symbol}` : formatCurrency(value, symbol);
 }
 
-/** Crowns with a sign: `+274 250 Kč`, `-2 100 Kč`. */
-export function formatSignedMoney(value: number): string {
-  return `${signedMoney.format(value)} Kč`;
+const percentOptions: Intl.NumberFormatOptions = { style: 'percent', signDisplay: 'exceptZero' };
+const percent = number({ ...percentOptions, minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const share = number({ style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const smallPercent = number({ ...percentOptions, maximumSignificantDigits: 2 });
+const smallShare = number({ style: 'percent', maximumSignificantDigits: 2 });
+const annualPercent = number({ ...percentOptions, minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const axisPercent = number({ ...percentOptions, maximumFractionDigits: 2 });
+const compact = number({ notation: 'compact', maximumFractionDigits: 1 });
+
+/** A fraction below `limit` but not zero: it keeps significant digits instead of decimals. */
+function small(value: number, limit: number): boolean {
+  const size = Math.abs(value);
+  return size >= noise && size < limit;
 }
 
-/** A fraction as a percentage with a sign and one decimal: `+11,2 %`. */
+/** A fraction as a percentage with a sign and one decimal, below 1 % two significant digits: `+11,2 %`, `+0,042 %`. */
 export function formatPercent(value: number): string {
-  return percent.format(value);
+  return (small(value, 0.01) ? smallPercent : percent).format(Math.abs(value) < noise ? 0 : value);
 }
 
-/** A part of a whole as a percentage with one decimal and no sign: `46,1 %`. */
+/** A part of a whole as a percentage with one decimal and no sign, below 1 % two significant digits: `46,1 %`. */
 export function formatShare(value: number): string {
-  return share.format(value);
+  return (small(value, 0.01) ? smallShare : share).format(Math.abs(value) < noise ? 0 : value);
 }
 
-/** An annual return with a sign and two decimals: `+9,41 % ročně`. */
+/** An annual return with a sign and two decimals, below 0,01 % two significant digits: `+9,41 % ročně`. */
 export function formatAnnualPercent(value: number): string {
-  return `${annualPercent.format(value)} ročně`;
+  return `${(small(value, 0.0001) ? smallPercent : annualPercent).format(Math.abs(value) < noise ? 0 : value)} ročně`;
 }
 
 /** A percentage with a sign and at most two decimals for a chart axis: `+50 %`, `+0,4 %`. */
