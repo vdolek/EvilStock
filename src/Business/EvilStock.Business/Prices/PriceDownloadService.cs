@@ -303,6 +303,7 @@ internal sealed class PriceDownloadService(
 
             newRows += await this.SavePrices(target.AssetId, [.. chart.Closes.Where(close => close.Day >= target.From && close.Day <= today)], token);
             await this.SaveSplits(target.AssetId, chart.Splits, token);
+            await this.SaveName(target.AssetId, chart.Name, token);
             succeeded++;
         }
 
@@ -343,6 +344,19 @@ internal sealed class PriceDownloadService(
         warnings.Add($"{target.Symbol}: Yahoo symbol v {target.QuoteSymbol} nenašlo");
 
         return null;
+    }
+
+    /// <summary>
+    /// Keeps the name the source gives; an answer without one leaves the stored name.
+    /// </summary>
+    private async Task SaveName(Guid assetId, string? name, CancellationToken token)
+    {
+        if (name is null)
+            return;
+
+        await dbContext.Assets
+            .Where(asset => asset.Id == assetId && asset.Name != name)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(static asset => asset.Name, name), token);
     }
 
     /// <summary>

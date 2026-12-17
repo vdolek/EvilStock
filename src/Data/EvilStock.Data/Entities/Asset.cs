@@ -29,6 +29,12 @@ public sealed record Asset
     [MaxLength(12)]
     public string? Isin { get; init; }
 
+    /// <summary>
+    /// The name the price source gives the asset.
+    /// </summary>
+    [MaxLength(AssetNames.MaxLength)]
+    public string? Name { get; init; }
+
     public Guid? QuoteAssetId { get; init; }
 
     public Asset? QuoteAsset { get; init; }

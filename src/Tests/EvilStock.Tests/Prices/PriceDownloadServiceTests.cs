@@ -68,6 +68,7 @@ public class PriceDownloadServiceTests
         await context.ImportRuns.ExecuteDeleteAsync();
         await context.Transactions.Where(static transaction => transaction.Entries.Any(static entry => entry.Asset!.Kind == AssetKind.Stock)).ExecuteDeleteAsync();
         await context.Assets.Where(static asset => asset.Kind == AssetKind.Stock).ExecuteDeleteAsync();
+        await context.Assets.ExecuteUpdateAsync(static setters => setters.SetProperty(static asset => asset.Name, (string?)null));
 
         this.cnb = new FakeCnbClient();
         this.cnb.Rates.AddRange(Enumerable.Range(0, 11).Select(static day => new CnbRate("EUR", new DateOnly(2026, 3, 1).AddDays(day), 25)));
@@ -117,6 +118,24 @@ public class PriceDownloadServiceTests
             Assert.That(close, Is.EqualTo(51m));
             Assert.That(item.Sources.Single(static source => source.Source == DataSource.Yahoo).NewRows, Is.Zero, "the days were stored before");
         }
+    }
+
+    [Test]
+    public async Task TheNameTheSourceGivesIsKeptAndAnAnswerWithoutOneLeavesIt()
+    {
+        this.yahoo.Charts[FundSymbol] = Chart("EUR", 50) with { Name = "Example Euro Stocks UCITS ETF" };
+        await this.Download();
+
+        this.yahoo.Charts[FundSymbol] = Chart("EUR", 51);
+        await this.Download();
+
+        await using var context = TestDatabase.CreateContext(this.connectionString);
+        var name = await context.Assets
+            .Where(asset => asset.Id == this.fundId)
+            .Select(static asset => asset.Name)
+            .SingleAsync();
+
+        Assert.That(name, Is.EqualTo("Example Euro Stocks UCITS ETF"));
     }
 
     [Test]
