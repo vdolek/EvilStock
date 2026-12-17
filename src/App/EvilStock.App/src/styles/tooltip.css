@@ -8,13 +8,13 @@
   gap: var(--space-1);
   max-width: var(--tooltip-width);
   padding: var(--space-3);
-  border: var(--border-width) solid var(--color-border-strong);
+  border: var(--border-width) solid var(--color-tooltip-border);
   border-radius: var(--radius-control);
-  background: var(--color-surface-raised);
-  box-shadow: var(--shadow-card);
+  background: var(--color-tooltip);
+  box-shadow: var(--shadow-tooltip);
   font-size: var(--font-size-caption);
   line-height: var(--line-height);
-  color: var(--color-text-secondary);
+  color: var(--color-tooltip-text);
   pointer-events: none;
 }
 
@@ -25,5 +25,59 @@
 .tooltip strong {
   font-size: var(--font-size-label);
   font-weight: var(--font-weight-semibold);
-  color: var(--color-text);
+  color: var(--color-tooltip-heading);
+}
+
+/* The arrow towards the element: a triangle whose base sits on the popup's border at --arrow-x or --arrow-y. It is
+   drawn pointing down and turned to the side facing the element. Its fill, moved up by --tooltip-arrow-edge, leaves an
+   edge as thick as the border along both slopes and covers the border under the base. */
+.tooltip-arrow {
+  position: absolute;
+  width: calc(2 * var(--tooltip-arrow));
+  height: calc(var(--tooltip-arrow) + var(--border-width));
+  margin-left: calc(-1 * var(--tooltip-arrow));
+  transform-origin: 50% 0;
+}
+
+.tooltip-arrow::before,
+.tooltip-arrow::after {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  content: '';
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+
+.tooltip-arrow::before {
+  background: var(--color-tooltip-border);
+}
+
+.tooltip-arrow::after {
+  top: calc(-1 * var(--tooltip-arrow-edge));
+  background: var(--color-tooltip);
+}
+
+[data-tooltip-side='top'] .tooltip-arrow {
+  top: 100%;
+  left: var(--arrow-x, 50%);
+}
+
+[data-tooltip-side='bottom'] .tooltip-arrow {
+  top: 0;
+  left: var(--arrow-x, 50%);
+  transform: rotate(180deg);
+}
+
+[data-tooltip-side='right'] .tooltip-arrow {
+  top: var(--arrow-y, 50%);
+  left: 0;
+  transform: rotate(90deg);
+}
+
+[data-tooltip-side='left'] .tooltip-arrow {
+  top: var(--arrow-y, 50%);
+  left: 100%;
+  transform: rotate(-90deg);
 }

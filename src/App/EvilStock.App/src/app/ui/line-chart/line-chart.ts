@@ -16,6 +16,16 @@ import { axisLabels, columnLabels } from './axis';
 import { DayRange } from '../calendar/day';
 import { RangeDrag, columnRange } from './range';
 import { ChartMarkers, MarkerGroup, groupMarkers } from './markers';
+import { placeTooltip } from './tooltip-place';
+
+/** The space between the day's line and its popup, in pixels, which the popup's arrow almost fills. */
+const tooltipGap = 10;
+
+/** The sizes ECharts gives a popup's position: of its content and of the chart. */
+interface TooltipSize {
+  contentSize: [number, number];
+  viewSize: [number, number];
+}
 
 /** Markers closer than this, in pixels, are drawn as one. */
 const markerGap = 22;
@@ -341,6 +351,7 @@ export class LineChart {
     const tip = document.createElement('div');
     tip.className = 'chart-marker-tip';
     tip.setAttribute('aria-hidden', 'true');
+    tip.dataset['tooltipSide'] = 'top';
     tip.style.setProperty('--marker-x', `${String(group.x)}px`);
     const cell = (className: string, text: string) => {
       const span = document.createElement('span');
@@ -361,6 +372,7 @@ export class LineChart {
       );
     }
     if (zoomable && this.selectable()) tip.append(cell('chart-hint', 'Kliknutím přiblížíte'));
+    tip.append(cell('tooltip-arrow', ''));
     const guide = document.createElement('span');
     guide.className = 'chart-marker-guide';
     guide.setAttribute('aria-hidden', 'true');
@@ -370,6 +382,8 @@ export class LineChart {
     const width = tip.offsetWidth;
     const left = Math.min(Math.max(group.x - width / 2, 0), Math.max(this.host.clientWidth - width, 0));
     tip.style.setProperty('--tip-left', `${String(left)}px`);
+    // The arrow's offset counts from inside the popup's border.
+    tip.style.setProperty('--arrow-x', `${String(group.x - left - tip.clientLeft)}px`);
     this.tip = tip;
     this.shownGroup = button;
     button.classList.add('shown');
@@ -443,9 +457,12 @@ export class LineChart {
         tooltip: {
           trigger: 'axis',
           confine: true,
-          backgroundColor: token('--color-surface-raised'),
-          borderColor: token('--color-border-strong'),
+          backgroundColor: token('--color-tooltip'),
+          borderColor: token('--color-tooltip-border'),
           padding: 0,
+          extraCssText: `border-radius: ${token('--radius-small')}; box-shadow: ${token('--shadow-tooltip')};`,
+          position: (pointer: number[], params: unknown, dom: unknown, rect: unknown, size: TooltipSize) =>
+            this.positionTooltip(chart, pointer, params, dom, size),
           axisPointer: columns
             ? { type: 'shadow', shadowStyle: { color: token('--color-chart-column') } }
             : { type: 'line', lineStyle: { color: token('--color-border-dashed'), type: 'solid' } },
@@ -461,7 +478,7 @@ export class LineChart {
                 return `<span class="chart-label">${escape(row.label)}</span><span class="${valueClass}${tone}">${escape(row.text)}</span>`;
               })
               .join('');
-            return `<div class="chart-tooltip"><span class="chart-day">${escape(formatDay(day))}</span>${rows}</div>`;
+            return `<div class="chart-tooltip"><span class="chart-day">${escape(formatDay(day))}</span>${rows}<span class="tooltip-arrow"></span></div>`;
           },
         },
         xAxis: strip
@@ -576,6 +593,36 @@ export class LineChart {
       },
       { notMerge: true },
     );
+  }
+
+  /** Puts the day's popup beside the line of the day the pointer is at, its arrow at the day's point of the first line. */
+  private positionTooltip(
+    chart: EChartsType,
+    [pointerX, pointerY]: number[],
+    params: unknown,
+    dom: unknown,
+    { contentSize, viewSize }: TooltipSize,
+  ): [number, number] {
+    const index = Array.isArray(params) ? (params[0] as { dataIndex?: number } | undefined)?.dataIndex : undefined;
+    const lineX = index === undefined ? pointerX : chart.convertToPixel({ gridIndex: 0 }, [index, 0])[0];
+    const value =
+      index === undefined
+        ? undefined
+        : this.series().find(
+            (series) => series.kind !== 'bar' && series.kind !== 'level' && series.values[index] != null,
+          )?.values[index];
+    const pointY = value == null ? pointerY : chart.convertToPixel({ gridIndex: 0 }, [index ?? 0, value])[1];
+    const place = placeTooltip(lineX, pointY, contentSize, viewSize, tooltipGap);
+    if (dom instanceof HTMLElement) {
+      dom.dataset['tooltipSide'] = place.side;
+      const vertical = place.side === 'left' || place.side === 'right';
+      // The arrow's offset counts from inside the popup's border.
+      const border = vertical ? dom.clientTop : dom.clientLeft;
+      dom.style.setProperty(vertical ? '--arrow-y' : '--arrow-x', `${String(place.arrow - border)}px`);
+    }
+    // Whole device pixels keep the border sharp where the arrow meets it.
+    const ratio = this.host.ownerDocument.defaultView?.devicePixelRatio ?? 1;
+    return [Math.round(place.x * ratio) / ratio, Math.round(place.y * ratio) / ratio];
   }
 
   /** The trades and the strip. */

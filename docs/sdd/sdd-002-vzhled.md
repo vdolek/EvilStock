@@ -97,7 +97,10 @@ Prvek, který se na stránkách opakuje, je komponenta, ne kopie stylu.
   spodního okraje přes celou šířku.
 - `app-popover` — plovoucí panel ukotvený k tlačítku, které ho otevírá.
 - `appTooltip` — krátké vysvětlení u prvku; ukáže se najetím myši, fokusem i dotykem a zavře ho
-  Esc nebo dotyk jinam. `app-help` je ikona informace, která ho nese.
+  Esc nebo dotyk jinam. `app-help` je ikona informace, která ho nese. Tooltip i okénka dne a značky
+  v grafu jsou světlejší než karty a mají šipku k prvku, ke kterému patří. Okénko dne stojí vedle
+  čáry dne, vpravo od ní, kde se tam nevejde, vlevo, a kde ani tam, nad místem ukazatele nebo pod
+  ním.
 - `app-sheet` — panel, který je na desktopu součástí stránky a na mobilu vyjede od spodního
   okraje přes obsah.
 - `app-busy-overlay` — obal obsahu, který se načítá znovu: starý obsah zůstane zešedlý

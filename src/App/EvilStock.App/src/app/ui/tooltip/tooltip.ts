@@ -1,11 +1,11 @@
 import { DOCUMENT, DestroyRef, Directive, ElementRef, afterRenderEffect, inject, input, signal } from '@angular/core';
-import { autoUpdate, computePosition, flip, offset, shift } from '@floating-ui/dom';
+import { arrow, autoUpdate, computePosition, flip, offset, shift } from '@floating-ui/dom';
 
 let nextTooltipId = 0;
 
 /**
- * A short explanation of its element: shows on hover, focus and a press, closes on leaving, Esc or a press
- * elsewhere. The element names it as its description. The styles are in `src/styles/tooltip.css`.
+ * A short explanation of its element with an arrow towards it: shows on hover, focus and a press, closes on leaving,
+ * Esc or a press elsewhere. The element names it as its description. The styles are in `src/styles/tooltip.css`.
  */
 @Directive({
   selector: '[appTooltip]',
@@ -35,6 +35,9 @@ export class Tooltip {
     tip.className = 'tooltip';
     tip.setAttribute('role', 'tooltip');
     tip.hidden = true;
+    const pointer = document.createElement('span');
+    pointer.className = 'tooltip-arrow';
+    pointer.setAttribute('aria-hidden', 'true');
     document.body.append(tip);
     inject(DestroyRef).onDestroy(() => {
       tip.remove();
@@ -45,6 +48,7 @@ export class Tooltip {
       tip.replaceChildren(
         ...(heading ? [Object.assign(document.createElement('strong'), { textContent: heading })] : []),
         Object.assign(document.createElement('span'), { textContent: this.text() }),
+        pointer,
       );
       tip.hidden = !this.open();
       if (!this.open()) return;
@@ -52,10 +56,18 @@ export class Tooltip {
         void computePosition(this.host, tip, {
           strategy: 'fixed',
           placement: 'top',
-          middleware: [offset(8), flip(), shift({ padding: 8 })],
-        }).then(({ x, y }) => {
-          tip.style.setProperty('--tooltip-x', `${String(x)}px`);
-          tip.style.setProperty('--tooltip-y', `${String(y)}px`);
+          middleware: [offset(10), flip(), shift({ padding: 8 }), arrow({ element: pointer, padding: 8 })],
+        }).then(({ x, y, placement, middlewareData }) => {
+          // Whole device pixels keep the border sharp where the arrow meets it.
+          const ratio = document.defaultView?.devicePixelRatio ?? 1;
+          tip.style.setProperty('--tooltip-x', `${String(Math.round(x * ratio) / ratio)}px`);
+          tip.style.setProperty('--tooltip-y', `${String(Math.round(y * ratio) / ratio)}px`);
+          tip.dataset['tooltipSide'] = placement.split('-')[0];
+          // The middleware gives the start of the arrow's box, unturned; the styles place its centre.
+          const { x: arrowX, y: arrowY } = middlewareData.arrow ?? {};
+          if (arrowX !== undefined) tip.style.setProperty('--arrow-x', `${String(arrowX + pointer.offsetWidth / 2)}px`);
+          if (arrowY !== undefined)
+            tip.style.setProperty('--arrow-y', `${String(arrowY + pointer.offsetHeight / 2)}px`);
         });
       });
       onCleanup(stop);
