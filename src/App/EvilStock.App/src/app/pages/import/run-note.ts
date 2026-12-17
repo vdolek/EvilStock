@@ -2,32 +2,25 @@ import { Component, computed, input, signal } from '@angular/core';
 import type { ImportRunItem } from '../../api/generated/model';
 import { Button } from '../../ui/button/button';
 import { Dialog } from '../../ui/dialog/dialog';
+import { Icon } from '../../ui/icon/icon';
 import { formatDateTime, plural } from '../../ui/format';
 import { moreWarnings, runNote, sourceLabel } from './run-labels';
 
 /** The note of a run; a run with more warnings offers all of them in a dialog. */
 @Component({
   selector: 'app-run-note',
-  imports: [Button, Dialog],
+  imports: [Button, Dialog, Icon],
   template: `
     {{ note() }}
     @if (more() > 0) {
-      <button
-        appButton
-        class="more"
-        type="button"
-        variant="ghost"
-        icon="list-details"
-        [small]="true"
-        (click)="open.set(true)"
-      >
+      <button class="more" type="button" (click)="open.set(true)">
         a {{ more() }} {{ plural(more(), 'další', 'další', 'dalších') }}
       </button>
       <app-dialog heading="Varování běhu" icon="alert-triangle" [(open)]="open">
         <span dialogSubtitle>{{ sourceLabel(run()) }} · {{ formatDateTime(run().started) }}</span>
         <ul class="warnings" aria-label="Varování">
           @for (warning of run().warnings; track $index) {
-            <li>{{ warning }}</li>
+            <li><app-icon name="alert-triangle" />{{ warning }}</li>
           }
         </ul>
         <button dialogActions appButton type="button" icon="x" (click)="open.set(false)">Zavřít</button>

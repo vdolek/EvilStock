@@ -1,10 +1,18 @@
 .more {
-  min-height: 0;
-  margin-left: var(--space-1);
-  padding: 0 var(--space-1);
-  font-size: inherit;
+  display: inline;
+  margin: 0 0 0 0.25em;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
   color: var(--color-accent-text);
-  vertical-align: baseline;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.more:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
 }
 
 /* The dialog stays usable while a list around it is busy. */
@@ -19,5 +27,19 @@ app-dialog {
   flex-direction: column;
   gap: var(--space-2);
   margin: 0;
-  padding-left: var(--space-5);
+  padding: 0;
+  list-style: none;
+  color: var(--color-warning-text);
+}
+
+.warnings li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.warnings app-icon {
+  flex: none;
+  margin-top: 0.15em;
+  color: var(--color-warning);
 }
