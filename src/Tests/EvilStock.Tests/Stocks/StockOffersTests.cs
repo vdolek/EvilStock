@@ -43,6 +43,8 @@ public class StockOffersTests
     [TestCase("", null)]
     [TestCase("SMWB X", null)]
     [TestCase("SMWB/", null)]
+    [TestCase("..", null)]
+    [TestCase("-X", null)]
     [TestCase("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456", null)]
     public void ASymbolIsTrimmedInCapitalsAndHoldsOnlyItsCharacters(string symbol, string? expected)
     {

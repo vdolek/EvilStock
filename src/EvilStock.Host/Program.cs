@@ -80,8 +80,10 @@ var refreshWindow = new FixedWindowRateLimiterOptions { PermitLimit = 60, Window
 var authWindow = new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1) };
 // A save or check of a source key calls the source.
 var sourceKeyWindow = new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1) };
+// A stock search or check calls Yahoo, which blocks an address that asks too often.
+var stockWindow = new FixedWindowRateLimiterOptions { PermitLimit = 60, Window = TimeSpan.FromMinutes(1) };
 
-// Only the /api/auth calls and the writes of source keys; nothing else, probes included.
+// Only the /api/auth calls, the writes of source keys and the stock calls; nothing else, probes included.
 builder.Services.AddRateLimiter(
     options =>
     {
@@ -109,6 +111,9 @@ builder.Services.AddRateLimiter(
 
                 if (!HttpMethods.IsGet(context.Request.Method) && path.StartsWithSegments("/" + SourceKeysController.Path, StringComparison.OrdinalIgnoreCase))
                     return RateLimitPartition.GetFixedWindowLimiter("source-keys|" + address, _ => sourceKeyWindow);
+
+                if (path.StartsWithSegments("/" + StocksController.Path, StringComparison.OrdinalIgnoreCase))
+                    return RateLimitPartition.GetFixedWindowLimiter("stocks|" + address, _ => stockWindow);
 
                 return RateLimitPartition.GetNoLimiter("unlimited");
             });

@@ -9,9 +9,11 @@ using Microsoft.AspNetCore.Mvc;
 namespace EvilBrains.EvilStock.Api.Controllers;
 
 [ApiController]
-[Route("api/stocks")]
+[Route(Path)]
 public class StocksController : ControllerBase
 {
+    public const string Path = "api/stocks";
+
     /// <summary>
     /// The stocks Yahoo Finance offers for a name or a symbol, at most eight.
     /// </summary>

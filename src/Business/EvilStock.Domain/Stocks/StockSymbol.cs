@@ -9,7 +9,7 @@ public static class StockSymbol
 
     /// <summary>
     /// The trimmed symbol in capitals, or <see langword="null"/> when it is empty, holds anything but letters, digits
-    /// and <c>. - ^ =</c> or is longer than <see cref="MaxLength"/>.
+    /// and <c>. - ^ =</c>, starts with anything but a letter, a digit or <c>^</c> or is longer than <see cref="MaxLength"/>.
     /// </summary>
     public static string? ParseOrDefault(string? symbol)
     {
@@ -18,6 +18,9 @@ public static class StockSymbol
             .ToUpperInvariant();
 
         if (trimmed is null or { Length: 0 or > MaxLength })
+            return null;
+
+        if (!char.IsAsciiLetterOrDigit(trimmed[0]) && trimmed[0] != '^')
             return null;
 
         return trimmed.All(static character => char.IsAsciiLetterOrDigit(character) || character is '.' or '-' or '^' or '=') ? trimmed : null;

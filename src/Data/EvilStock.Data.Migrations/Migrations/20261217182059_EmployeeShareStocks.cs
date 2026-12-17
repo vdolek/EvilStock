@@ -28,7 +28,8 @@ public partial class EmployeeShareStocks : Migration
             FROM "Assets" AS s
             WHERE a."Platform" = 5 AND s."Kind" = 3 AND s."Symbol" = 'SMWB'
                 AND EXISTS (SELECT 1 FROM "Portfolios" AS p WHERE p."AccountId" = a."Id");
-            DELETE FROM "Accounts" WHERE "Platform" = 5 AND "ShareAssetId" IS NULL;
+            DELETE FROM "Accounts" AS a WHERE a."Platform" = 5 AND a."ShareAssetId" IS NULL
+                AND NOT EXISTS (SELECT 1 FROM "Portfolios" AS p WHERE p."AccountId" = a."Id");
             """);
 
         migrationBuilder.CreateIndex(
