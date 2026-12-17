@@ -73,6 +73,22 @@ describe('RunHistory', () => {
     expect(within(row).getByText('Řádek 214: Neznámý typ transakce.')).toBeTruthy();
   });
 
+  it('lists every warning of a run in a dialog', async () => {
+    await setup(['Blockchain'], [walletRun]);
+
+    const row = within(await screen.findByRole('table', { name: 'Historie běhů' })).getByRole('row', {
+      name: /Blockchain · Hlavní/,
+    });
+    await userEvent.click(within(row).getByRole('button', { name: 'a 1 další' }));
+
+    const dialog = screen.getByRole('dialog', { name: 'Varování běhu' });
+    expect(
+      within(within(dialog).getByRole('list', { name: 'Varování' }))
+        .getAllByRole('listitem')
+        .map((item) => item.textContent.trim()),
+    ).toEqual(walletRun.warnings);
+  });
+
   it('lists a failed wallet download as Selhalo with its reason', async () => {
     const failed: ImportRunItem = {
       ...walletRun,

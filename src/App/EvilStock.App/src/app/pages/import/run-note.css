@@ -1,0 +1,47 @@
+.more {
+  display: inline;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  vertical-align: top;
+  color: var(--color-accent-text);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.more:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+/* Out of the note's line; the dialog stays usable while a list around it is busy. */
+app-dialog {
+  position: absolute;
+  pointer-events: auto;
+  font-size: var(--font-size-body);
+  color: var(--color-text);
+}
+
+.warnings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--color-warning-text);
+}
+
+.warnings li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.warnings app-icon {
+  flex: none;
+  margin-block: calc((1lh - var(--icon-size)) / 2);
+  color: var(--color-warning);
+}

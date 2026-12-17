@@ -23,9 +23,9 @@
               outcomeLabel(run).text
             }}</app-badge>
           </div>
-          @if (runNote(run); as note) {
+          @if (runNote(run)) {
             <p class="note" [class.problem]="run.outcome !== 'Succeeded'">
-              <app-icon name="alert-triangle" />{{ note }}
+              <app-icon name="alert-triangle" /><app-run-note [run]="run" />
             </p>
           }
         } @else {

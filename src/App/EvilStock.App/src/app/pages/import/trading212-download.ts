@@ -12,6 +12,7 @@ import { formatCount, formatDateTime, formatTime, plural } from '../../ui/format
 import { Spinner } from '../../ui/spinner/spinner';
 import { followPendingDownload } from './pending-download';
 import { outcomeLabel, runNote } from './run-labels';
+import { RunNote } from './run-note';
 
 type RequestOutcome = 'not-configured' | 'failed';
 
@@ -25,7 +26,7 @@ const awaitMilliseconds = 3 * 60_000;
 
 @Component({
   selector: 'app-trading212-download',
-  imports: [Alert, Badge, Button, Card, Icon, RouterLink, Spinner],
+  imports: [Alert, Badge, Button, Card, Icon, RouterLink, RunNote, Spinner],
   templateUrl: './trading212-download.html',
   styleUrl: './trading212-download.css',
 })

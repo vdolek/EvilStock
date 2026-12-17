@@ -17,6 +17,7 @@ import { PagedList } from '../../ui/pager/paged-list';
 import { Spinner } from '../../ui/spinner/spinner';
 import { Switch } from '../../ui/switch/switch';
 import { isUpload, outcomeLabel, runNote, sourceLabel } from './run-labels';
+import { RunNote } from './run-note';
 
 interface Removed {
   icon: IconName;
@@ -31,7 +32,7 @@ interface Removed {
  */
 @Component({
   selector: 'app-run-history',
-  imports: [Alert, Badge, Button, Card, DataList, Dialog, EmptyState, Icon, PagedList, Spinner, Switch],
+  imports: [Alert, Badge, Button, Card, DataList, Dialog, EmptyState, Icon, PagedList, RunNote, Spinner, Switch],
   templateUrl: './run-history.html',
   styleUrl: './run-history.css',
 })
