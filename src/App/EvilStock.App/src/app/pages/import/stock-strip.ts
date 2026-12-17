@@ -39,7 +39,7 @@ export class StockStrip {
   readonly price = input<number>();
   readonly priceDay = input<string>();
 
-  protected readonly mark = computed(() => this.symbol().slice(0, 4));
+  protected readonly mark = computed(() => (this.symbol().split('.')[0] ?? '').slice(0, 4));
   protected readonly formatCurrency = formatCurrency;
   protected readonly formatDay = formatDay;
 }

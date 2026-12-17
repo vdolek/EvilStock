@@ -114,7 +114,7 @@
                         (click)="choose(offer.symbol)"
                         (keydown.enter)="choose(offer.symbol)"
                       >
-                        <span class="mark" aria-hidden="true">{{ offer.symbol.slice(0, 4) }}</span>
+                        <span class="mark" aria-hidden="true">{{ offer.symbol.split('.')[0].slice(0, 4) }}</span>
                         <span class="offer">
                           <app-highlight class="offer-name" [text]="offer.name" [query]="answer.query" />
                           <span class="offer-where">

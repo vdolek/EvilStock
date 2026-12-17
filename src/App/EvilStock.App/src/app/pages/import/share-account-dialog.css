@@ -98,7 +98,7 @@ li {
 }
 
 li.active {
-  background: var(--color-accent-soft);
+  background: var(--color-chip-fill);
 }
 
 .mark {
@@ -109,7 +109,7 @@ li.active {
   height: 2rem;
   border: var(--border-width) solid var(--color-accent-line);
   border-radius: var(--radius-mark);
-  background: var(--color-accent-soft);
+  background: var(--color-chip-fill);
   font-family: var(--font-family-numeric);
   font-size: var(--font-size-tiny);
   font-weight: var(--font-weight-bold);

@@ -16,7 +16,7 @@
   height: 2.625rem;
   border: var(--border-width) solid var(--color-accent-line);
   border-radius: var(--radius-mark);
-  background: var(--color-accent-soft);
+  background: var(--color-chip-fill);
   font-family: var(--font-family-numeric);
   font-size: var(--font-size-tiny);
   font-weight: var(--font-weight-bold);
@@ -38,6 +38,7 @@
 }
 
 .symbol {
+  margin-left: var(--space-2);
   font-family: var(--font-family-numeric);
   font-size: var(--font-size-caption);
   color: var(--color-accent-text);

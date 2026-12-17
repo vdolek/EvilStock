@@ -12,7 +12,7 @@ import { PriceSources } from './price-sources';
     <app-page-header
       heading="Zaměstnanecké akcie"
       icon="briefcase"
-      subtitle="Granty a přidělené akcie se zapisují ručně"
+      subtitle="Akcie zaměstnavatele se zapisují ručně"
       [crumbs]="crumbs"
     />
     <app-columns>
