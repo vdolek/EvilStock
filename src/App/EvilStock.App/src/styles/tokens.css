@@ -76,6 +76,11 @@
   --color-warning-background: #2a2210;
   --color-warning-border: #5a4718;
   --color-warning-text: #f8d58c;
+  --color-tooltip: #283143;
+  --color-tooltip-border: #46526a;
+  --color-tooltip-heading: #ffffff;
+  --color-tooltip-text: #d3d9e3;
+  --color-tooltip-label: #a9b3c3;
   --color-info: #5ab0ff;
   --color-info-background: #0f1e33;
   --color-info-border: #1f3d66;
@@ -184,6 +189,7 @@
   --share-text-width: 6ch;
   --popover-width: 25rem;
   --tooltip-width: 19rem;
+  --tooltip-arrow: 0.75rem;
   --warning-min-width: 20rem;
   --help-size: 1.25rem;
   --popover-height: 32rem;
@@ -200,4 +206,5 @@
   --range-field-width: 17rem;
 
   --shadow-card: 0 24px 60px rgb(0 0 0 / 45%);
+  --shadow-tooltip: 0 12px 32px rgb(0 0 0 / 60%);
 }

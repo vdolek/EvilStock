@@ -8,13 +8,13 @@
   gap: var(--space-1);
   max-width: var(--tooltip-width);
   padding: var(--space-3);
-  border: var(--border-width) solid var(--color-border-strong);
+  border: var(--border-width) solid var(--color-tooltip-border);
   border-radius: var(--radius-control);
-  background: var(--color-surface-raised);
-  box-shadow: var(--shadow-card);
+  background: var(--color-tooltip);
+  box-shadow: var(--shadow-tooltip);
   font-size: var(--font-size-caption);
   line-height: var(--line-height);
-  color: var(--color-text-secondary);
+  color: var(--color-tooltip-text);
   pointer-events: none;
 }
 
@@ -25,5 +25,49 @@
 .tooltip strong {
   font-size: var(--font-size-label);
   font-weight: var(--font-weight-semibold);
-  color: var(--color-text);
+  color: var(--color-tooltip-heading);
+}
+
+/* The arrow towards the element: its centre at --arrow-x or --arrow-y, on the side facing the element. */
+.tooltip-arrow {
+  position: absolute;
+  width: var(--tooltip-arrow);
+  height: var(--tooltip-arrow);
+  border: 0 solid var(--color-tooltip-border);
+  background: var(--color-tooltip);
+  transform: rotate(45deg);
+}
+
+[data-tooltip-side='top'] .tooltip-arrow,
+[data-tooltip-side='bottom'] .tooltip-arrow {
+  left: calc(var(--arrow-x, 50%) - var(--tooltip-arrow) / 2);
+}
+
+[data-tooltip-side='left'] .tooltip-arrow,
+[data-tooltip-side='right'] .tooltip-arrow {
+  top: calc(var(--arrow-y, 50%) - var(--tooltip-arrow) / 2);
+}
+
+[data-tooltip-side='top'] .tooltip-arrow {
+  bottom: calc(var(--tooltip-arrow) / -2 - var(--border-width) / 2);
+  border-right-width: var(--border-width);
+  border-bottom-width: var(--border-width);
+}
+
+[data-tooltip-side='bottom'] .tooltip-arrow {
+  top: calc(var(--tooltip-arrow) / -2 - var(--border-width) / 2);
+  border-top-width: var(--border-width);
+  border-left-width: var(--border-width);
+}
+
+[data-tooltip-side='right'] .tooltip-arrow {
+  left: calc(var(--tooltip-arrow) / -2 - var(--border-width) / 2);
+  border-bottom-width: var(--border-width);
+  border-left-width: var(--border-width);
+}
+
+[data-tooltip-side='left'] .tooltip-arrow {
+  right: calc(var(--tooltip-arrow) / -2 - var(--border-width) / 2);
+  border-top-width: var(--border-width);
+  border-right-width: var(--border-width);
 }
