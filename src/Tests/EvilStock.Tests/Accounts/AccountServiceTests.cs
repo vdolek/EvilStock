@@ -31,7 +31,7 @@ public class AccountServiceTests
         await using var context = TestDatabase.CreateContext(this.connectionString);
         await context.Accounts.ExecuteDeleteAsync();
         await context.Assets
-            .Where(static asset => asset.Kind == AssetKind.Stock)
+            .Where(static asset => asset.Kind == AssetKind.Stock || asset.Kind == AssetKind.Crypto)
             .ExecuteDeleteAsync();
     }
 
@@ -84,6 +84,34 @@ public class AccountServiceTests
     }
 
     [Test]
+    public async Task ACoinPortfolioCarriesTheNameOfItsCoin()
+    {
+        await using (var context = TestDatabase.CreateContext(this.connectionString))
+        {
+            var bitcoin = new Asset { Kind = AssetKind.Crypto, Symbol = "BTC", Name = "Bitcoin", QuoteAssetId = Asset.UsdId, PriceSource = PriceSource.Yahoo };
+            var unnamed = new Asset { Kind = AssetKind.Crypto, Symbol = "XYZ", QuoteAssetId = Asset.UsdId, PriceSource = PriceSource.Yahoo };
+            var wallet = new Account { Platform = Platform.Trezor, Name = "Wallet" };
+            var main = new Account { Platform = Platform.Portu, Name = "Main" };
+
+            context.Assets.AddRange(bitcoin, unnamed);
+            context.Transactions.AddRange(
+                Bought(new Portfolio { Account = wallet, Name = "BTC" }, bitcoin.Id),
+                Bought(new Portfolio { Account = wallet, Name = "XYZ" }, unnamed.Id),
+                Bought(new Portfolio { Account = main, Name = "BTC" }, Asset.EurId));
+            await context.SaveChangesAsync();
+        }
+
+        await using var listContext = TestDatabase.CreateContext(this.connectionString);
+        var items = await new AccountService(listContext, new StockService(listContext, new FakeYahooClient(), new FixedClock(Now))).ListAccounts(CancellationToken.None);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(items.Single(static item => item.Platform == Platform.Trezor).Portfolios.Select(static portfolio => (portfolio.Name, portfolio.CoinName)), Is.EqualTo([("BTC", "Bitcoin"), ("XYZ", null)]), "a coin without a stored name has none");
+            Assert.That(items.Single(static item => item.Platform == Platform.Portu).Portfolios.Single().CoinName, Is.Null, "a portfolio named like a coin it does not hold has no coin name");
+        }
+    }
+
+    [Test]
     public async Task AnEmployeeSharesAccountTakesItsVerifiedStock()
     {
         this.yahoo.Charts["ACME"] = new PriceChart("USD", [new DayClose(new DateOnly(2026, 5, 29), 8.5m)], Splits: [], Name: "Acme Corp.", Exchange: "NYSE", InstrumentType: "EQUITY");
@@ -116,5 +144,16 @@ public class AccountServiceTests
         var service = new AccountService(context, new StockService(context, this.yahoo, new FixedClock(Now)));
 
         return await service.CreateAccount(new AccountCreate { Platform = platform, Name = name, ShareSymbol = shareSymbol }, CancellationToken.None);
+    }
+
+    private static Transaction Bought(Portfolio portfolio, Guid assetId)
+    {
+        return new Transaction
+        {
+            Portfolio = portfolio,
+            Day = new DateOnly(2026, 5, 29),
+            Kind = TransactionKind.Buy,
+            Entries = [new Entry { AssetId = assetId, Quantity = 1 }],
+        };
     }
 }

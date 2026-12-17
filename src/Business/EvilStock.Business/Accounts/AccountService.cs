@@ -19,7 +19,7 @@ internal sealed class AccountService(ApplicationDbContext dbContext, IStockServi
         return await dbContext.Accounts
             .OrderBy(static account => account.Platform)
             .ThenBy(static account => account.Name)
-            .Select(static account => new AccountItem
+            .Select(account => new AccountItem
             {
                 Id = account.Id,
                 Platform = account.Platform,
@@ -35,7 +35,15 @@ internal sealed class AccountService(ApplicationDbContext dbContext, IStockServi
                     },
                 Portfolios = account.Portfolios
                     .OrderBy(static portfolio => portfolio.Name)
-                    .Select(static portfolio => new PortfolioItem { Id = portfolio.Id, Name = portfolio.Name })
+                    .Select(portfolio => new PortfolioItem
+                    {
+                        Id = portfolio.Id,
+                        Name = portfolio.Name,
+                        CoinName = dbContext.Entries
+                            .Where(entry => entry.Transaction!.PortfolioId == portfolio.Id && entry.Asset!.Kind == AssetKind.Crypto && entry.Asset.Symbol == portfolio.Name)
+                            .Select(static entry => entry.Asset!.Name)
+                            .FirstOrDefault(),
+                    })
                     .ToList(),
             })
             .ToListAsync(token);
