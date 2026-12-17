@@ -23,7 +23,10 @@ s prvními daty, která do něj patří.
 ### Aktiva
 
 Aktivum je akcie, fond, kryptoměna nebo měna. Hotovost je aktivum v dané měně a portfolio jí
-může držet víc měn najednou. Aktivum má měnu, ve které se oceňuje, a zdroj ceny.
+může držet víc měn najednou. Aktivum má symbol, název, měnu, ve které se oceňuje, a zdroj ceny.
+
+Stejné aktivum z různých zdrojů je jedno aktivum pro zobrazení: akcie a fond podle ISIN,
+kryptoměna a měna podle symbolu, akcie a fond bez ISIN podle druhu a symbolu.
 
 ### Transakce
 
@@ -31,6 +34,9 @@ Transakce je jedna událost v jednom portfoliu. Mění množství jednoho nebo v
 ubere hotovost a přidá kusy. Druhy: vklad, výběr, nákup, prodej, směna měny, výměna aktiva,
 dividenda, navrácení kapitálu, úrok, odměna, poplatek, daň, přesun ven, přesun dovnitř,
 přidělení akcií, dělení akcií a oprava. Dělení akcií mění jen počet kusů aktiva.
+
+Nákup nese poplatek, který za něj platforma strhla, pokud ho zdroj uvádí. Dividenda a navrácení
+kapitálu nesou aktivum, ze kterého plynou.
 
 Transakce patří dni podle pražského času; obě strany přesunu patří dni té dřívější. Stav se
 vyhodnocuje ke konci dne; pořadí transakcí uvnitř dne ho nemění. Transakce vzniká importem, stažením
@@ -93,6 +99,9 @@ Historie portfolia sahá k jeho první transakci.
 - Podvodné příchody: neevidovat / evidovat skrytě. Platí skrytě; zůstatek sedí se zdrojem.
 - Párování přesunu mezi účty: navrhnout a nechat potvrdit / spárovat samo. Platí samo, když je
   dvojice jediná možná; zbylý přesun potvrdí uživatel jako vklad, výběr nebo výměnu.
+
+- Sloučení aktiv: nikdy / podle ISIN a symbolu. Platí podle ISIN a symbolu; tentýž fond u dvou
+  platforem je jeden řádek.
 
 ## Dopady
 

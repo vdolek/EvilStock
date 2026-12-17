@@ -7,7 +7,8 @@
 ## Rozsah
 
 Co ukazují stránky Přehled, Import a Nastavení, v jakých stavech a jak se ovládají. Výpočet
-ukazatelů patří [SDD-005](sdd-005-ukazatele.md), nahrávání a stahování
+ukazatelů patří [SDD-005](sdd-005-ukazatele.md), stránka Transakce a detaily
+[SDD-008](sdd-008-transakce-a-detaily.md), nahrávání a stahování
 [SDD-006](sdd-006-zdroje-dat.md), přihlášení a změna hesla [SDD-003](sdd-003-prihlaseni.md),
 vzhled, komponenty a soukromý režim [SDD-002](sdd-002-vzhled.md).
 
@@ -15,7 +16,8 @@ vzhled, komponenty a soukromý režim [SDD-002](sdd-002-vzhled.md).
 
 ### Navigace
 
-Aplikace má Přehled, Import a Nastavení. Přehled je úvodní stránka. Import má podstránky Stav
+Aplikace má Přehled, Transakce, Import a Nastavení, v tomto pořadí i v dolním menu na mobilu.
+Přehled je úvodní stránka. Import má podstránky Stav
 zdrojů, Portu, Trading 212, Revolut, Trezor, Zaměstnanecké akcie, Ceny a kurzy a Přesuny.
 Nastavení má podstránky Štítky, Připojení, Adresy peněženky a Účet.
 
@@ -119,6 +121,17 @@ tabulka řádek za každý štítek výběru včetně Bez štítku, bez zaškrtn
 ukazatele za všechna portfolia štítku dohromady. Den dat štítku je nejstarší den dat jeho
 portfolií. Štítek bez portfolií má nulové částky a den dat pomlčku. Podíl je hodnota řádku dělená
 hodnotou výběru. Tabulka nemá řádek součtu.
+
+Přepínač nad tabulkou volí mezi tabulkou režimu výběru a tabulkou Aktiva a je součástí adresy.
+Tabulka Aktiva má řádek za každé aktivum výběru, stejné aktivum z více portfolií jedním řádkem:
+aktivum s názvem, druhem a počtem portfolií, kusy, průměrná nákupní cena, cena, hodnota, podíl,
+nerealizovaný zisk v korunách a procentech a realizovaný zisk za období. Řádek jde rozbalit na
+portfolia, která aktivum drží. Volba druhu zúží tabulku na Akcie a ETF, Krypto nebo Hotovost.
+Vypínač Skrýt prodaná skryje aktiva s nulovými kusy a ukáže jejich počet; je zapnutý.
+
+Řádek štítku, portfolia i aktiva je odkaz na jeho detail a nese na konci šipku; najetí myší ho
+zvýrazní. Rozbalení aktiva je samostatné tlačítko a stránku neopouští. Na mobilu je řádek karta
+se šipkou.
 
 Tabulka se řadí kliknutím na záhlaví sloupce; druhé kliknutí pořadí obrátí. Na mobilu se sloupec
 a směr volí nad seznamem. Výchozí je hodnota sestupně, i po přepnutí režimu.
@@ -306,6 +319,8 @@ Stránka ukazuje přihlášeného uživatele, vypínač soukromého režimu a zm
 - Výběr úseku v grafu: na všech zařízeních / jen myší. Platí jen myší; dotyk v grafu ukazuje
   hodnoty dne.
 - Klíče zdrojů: v nasazení / v Nastavení. Platí Nastavení.
+- Aktiva na Přehledu: vlastní stránka / přepínač tabulky. Platí přepínač; výběr, období, graf
+  a dlaždice zůstávají.
 
 ## Dopady
 
