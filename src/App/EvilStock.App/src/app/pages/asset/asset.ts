@@ -8,6 +8,7 @@ import { assetKindNames, unrealizedShare } from '../../investments/assets-table/
 import { CopyLink } from '../../investments/copy-link';
 import { kindLooks } from '../../investments/journal';
 import { PeriodPicker } from '../../investments/period-picker';
+import { zoomBackLabels } from '../../investments/period';
 import { Selection } from '../../investments/selection';
 import { TransactionCard } from '../../investments/transaction-card/transaction-card';
 import { Alert } from '../../ui/alert/alert';
@@ -214,6 +215,7 @@ export class Asset {
   protected readonly formatQuantity = formatQuantity;
   protected readonly unrealizedShare = unrealizedShare;
   protected readonly formatCompact = formatCompact;
+  protected readonly zoomBackLabels = zoomBackLabels;
   protected readonly formatDay = formatDay;
   protected readonly pieces = pieces;
   protected readonly money = money;
