@@ -1,5 +1,6 @@
 using System.Text.Json;
 using EvilBrains.EvilStock.Business.ImportRuns;
+using EvilBrains.EvilStock.Business.Prices;
 using EvilBrains.EvilStock.Data;
 using EvilBrains.EvilStock.Data.Entities;
 using EvilBrains.EvilStock.Domain.Investments;
@@ -17,6 +18,7 @@ internal sealed class Trading212Store(
     ApplicationDbContext dbContext,
     ITrading212Client client,
     IOptions<Trading212Options> options,
+    IOptions<DownloadOptions> downloads,
     ImportRunRecorder runs)
 {
     // London quotes in pence; the asset is priced in pounds.
@@ -108,18 +110,28 @@ internal sealed class Trading212Store(
     }
 
     /// <summary>
-    /// Whether the account holds an asset created after the last price download from Yahoo, which finds its splits.
+    /// Whether the account holds an asset without prices from Yahoo that no price download has reached yet; the price
+    /// download stores its splits with its prices.
     /// </summary>
     private async Task<bool> AwaitsSplits(Guid accountId, CancellationToken token)
     {
-        var checkedUntil = await dbContext.ImportRuns
-            .Where(static run => run.Source == DataSource.Yahoo && run.Outcome != ImportOutcome.Failed)
+        if (!downloads.Value.Enabled)
+            return false;
+
+        // A price download starts with its run of ČNB and lists its assets after it; its run of Yahoo is saved last.
+        var lastYahoo = await dbContext.ImportRuns
+            .Where(static run => run.Source == DataSource.Yahoo)
+            .MaxAsync(static run => (DateTime?)run.Started, token);
+
+        var reachedUntil = await dbContext.ImportRuns
+            .Where(run => run.Source == DataSource.Cnb && run.Started <= lastYahoo)
             .MaxAsync(static run => (DateTime?)run.Started, token);
 
         return await dbContext.Entries.AnyAsync(
             entry => entry.Transaction!.Portfolio!.AccountId == accountId
                 && entry.Asset!.PriceSource == PriceSource.Yahoo
-                && (checkedUntil == null || entry.Asset.Created > checkedUntil),
+                && !dbContext.Prices.Any(price => price.AssetId == entry.AssetId)
+                && (reachedUntil == null || entry.Asset.Created > reachedUntil),
             token);
     }
 

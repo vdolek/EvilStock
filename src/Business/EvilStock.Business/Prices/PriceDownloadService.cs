@@ -29,6 +29,8 @@ internal sealed class PriceDownloadService(
     TimeProvider clock,
     ILogger<PriceDownloadService> logger) : IPriceDownloadService
 {
+    private bool splitsChanged;
+
     public async Task<PriceDownloadItem> DownloadPrices(PriceDownloadTrigger trigger, CancellationToken token)
     {
         // A scheduled check takes the lock only when due, so a manual download rarely meets it.
@@ -57,6 +59,10 @@ internal sealed class PriceDownloadService(
 
         var cnbRun = await this.Run(DataSource.Cnb, started, async warnings => await this.DownloadCnb(targets, today, warnings, token), token);
         var yahooRun = await this.Run(DataSource.Yahoo, clock.GetUtcNow().UtcDateTime, async warnings => await this.DownloadYahoo(targets, today, warnings, token), token);
+
+        // Trading 212 books a new split, and compares its pieces once its assets have prices; it reads the saved run.
+        if (this.splitsChanged)
+            trading212Downloads.Request();
 
         return new PriceDownloadItem { Skipped = false, Sources = [cnbRun, yahooRun] };
     }
@@ -278,8 +284,6 @@ internal sealed class PriceDownloadService(
             .Distinct()
             .ToListAsync(token))
             .ToHashSet();
-        var splitsChanged = false;
-
         // One request at a time.
         foreach (var target in yahooTargets)
         {
@@ -312,17 +316,14 @@ internal sealed class PriceDownloadService(
             foreach (var split in chart.Splits.Where(split => split.Day >= target.From).DistinctBy(static split => split.Day))
                 warnings.Add(string.Create(CultureInfo.InvariantCulture, $"{target.PriceSymbol ?? target.Symbol}: dělení akcií {split.Day:yyyy-MM-dd} v poměru {split.Ratio:0.######}"));
 
-            newRows += await this.SavePrices(target.AssetId, [.. chart.Closes.Where(close => close.Day >= target.From && close.Day <= today)], token);
+            var savedDays = await this.SavePrices(target.AssetId, [.. chart.Closes.Where(close => close.Day >= target.From && close.Day <= today)], token);
             var newSplit = await this.SaveSplits(target.AssetId, chart.Splits, token);
 
-            splitsChanged |= newSplit || !priced.Contains(target.AssetId);
+            newRows += savedDays;
+            this.splitsChanged |= newSplit || (savedDays > 0 && !priced.Contains(target.AssetId));
             await this.SaveName(target.AssetId, chart.Name, token);
             succeeded++;
         }
-
-        // Trading 212 books a new split, and compares its pieces once its assets were checked for splits.
-        if (splitsChanged)
-            trading212Downloads.Request();
 
         return new SourceDownload(newRows, succeeded);
     }

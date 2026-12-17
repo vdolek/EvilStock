@@ -218,7 +218,9 @@ public class Trading212DownloadServiceTests
         {
             var pricesDownloaded = DateTime.UtcNow.AddMinutes(1);
 
-            context.ImportRuns.Add(new ImportRun { Source = DataSource.Yahoo, Started = pricesDownloaded, Finished = pricesDownloaded, Outcome = ImportOutcome.Succeeded });
+            context.ImportRuns.AddRange(
+                new ImportRun { Source = DataSource.Cnb, Started = pricesDownloaded, Finished = pricesDownloaded, Outcome = ImportOutcome.Succeeded },
+                new ImportRun { Source = DataSource.Yahoo, Started = pricesDownloaded, Finished = pricesDownloaded, Outcome = ImportOutcome.Failed });
             await context.SaveChangesAsync();
         }
 
@@ -231,7 +233,7 @@ public class Trading212DownloadServiceTests
             .Select(static run => run.Warnings)
             .ToListAsync();
 
-        Assert.That(warnings, Is.EqualTo(ExpectedComparisonWarnings), "the pieces are compared once a price download checked the stock for splits");
+        Assert.That(warnings, Is.EqualTo(ExpectedComparisonWarnings), "the pieces are compared once a price download reached the stock");
     }
 
     [Test]
@@ -336,7 +338,7 @@ public class Trading212DownloadServiceTests
             context,
             new PostgresDistributedLock(context),
             this.client,
-            new Trading212Store(context, this.client, options, runs),
+            new Trading212Store(context, this.client, options, Options.Create(new DownloadOptions()), runs),
             new Trading212DownloadSignal(),
             runs,
             FakeSourceKeyStore.With(KeySource.Trading212, "key", "secret"),
