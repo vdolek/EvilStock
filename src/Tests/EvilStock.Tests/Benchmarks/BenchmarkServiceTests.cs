@@ -19,6 +19,8 @@ public class BenchmarkServiceTests
 
     private Guid tagId;
 
+    private Guid emptyTagId;
+
     [OneTimeSetUp]
     public async Task CreateDatabase()
     {
@@ -31,10 +33,12 @@ public class BenchmarkServiceTests
         var other = new Portfolio { Account = account, Name = "Other" };
         var fund = new Asset { Kind = AssetKind.Fund, Symbol = "FUND", QuoteAssetId = Asset.CzkId, PriceSource = PriceSource.Yahoo };
         var tag = new Tag { Name = "Tag" };
+        var empty = new Portfolio { Account = account, Name = "Empty" };
+        var emptyTag = new Tag { Name = "Empty" };
 
-        context.Portfolios.AddRange(tagged, other);
-        context.Tags.Add(tag);
-        context.PortfolioTags.Add(new PortfolioTag { Tag = tag, Portfolio = tagged });
+        context.Portfolios.AddRange(tagged, other, empty);
+        context.Tags.AddRange(tag, emptyTag);
+        context.PortfolioTags.AddRange(new PortfolioTag { Tag = tag, Portfolio = tagged }, new PortfolioTag { Tag = emptyTag, Portfolio = empty });
         context.Prices.AddRange(
             new Price { Asset = fund, Day = Monday, Close = 100 },
             new Price { Asset = fund, Day = Tuesday, Close = 120 },
@@ -50,6 +54,7 @@ public class BenchmarkServiceTests
         await context.SaveChangesAsync();
 
         this.tagId = tag.Id;
+        this.emptyTagId = emptyTag.Id;
     }
 
     [Test]
@@ -78,6 +83,14 @@ public class BenchmarkServiceTests
             Assert.That((item.Period.From, item.FirstDay), Is.EqualTo((Monday, (DateOnly?)Monday)));
             Assert.That(item.Benchmarks.Single().Result, Is.Not.Null, "the benchmark has a level on the day before the first transaction");
         }
+    }
+
+    [Test]
+    public async Task ASelectionWithoutTransactionsHasNoFirstDay()
+    {
+        var item = await this.Compare([this.emptyTagId], from: null);
+
+        Assert.That(item.FirstDay, Is.Null);
     }
 
     [Test]

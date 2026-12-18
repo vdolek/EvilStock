@@ -90,7 +90,11 @@ internal sealed class BenchmarkService(ApplicationDbContext dbContext, TimeProvi
         var total = calculated.Total;
         var history = from > total.Period.From ? calculated.Selected : total;
 
-        return new SelectionHistory(history, total.Days.Count > 0 ? total.Period.From : null);
+        var firstDay = inputs.Transactions
+            .Where(transaction => selection.Contains(transaction.PortfolioId))
+            .Min(static transaction => (DateOnly?)transaction.Day);
+
+        return new SelectionHistory(history, firstDay);
     }
 
     /// <summary>
