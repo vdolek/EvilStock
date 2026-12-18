@@ -7,7 +7,7 @@ import type { GetInvestmentHistoryParams } from '../api/generated/model';
 import { Platform } from '../api/generated/model';
 import { CheckTreeNode, leafIds } from '../ui/check-tree/check-tree';
 import { formatCount, plural } from '../ui/format';
-import { ChartView, Filter, Mode, TableView, filterParams, readFilter } from './filter';
+import { AssetGroup, ChartView, Filter, Mode, TableView, filterParams, readFilter } from './filter';
 import { DayRange, pragueDay } from '../ui/calendar/day';
 import { Period, firstDay, isDay, periodRange } from './period';
 import { InvestmentLinks } from './investment-links';
@@ -254,6 +254,15 @@ export class Selection {
 
   chooseAddOutflows(added: boolean): void {
     this.update({ addOutflows: added || undefined });
+  }
+
+  /** The kinds the assets table shows; none checked shows every kind. */
+  readonly kinds = computed<ReadonlySet<AssetGroup>>(() => this.filter().kinds ?? new Set(), {
+    equal: (a, b) => a.size === b.size && [...a].every((kind) => b.has(kind)),
+  });
+
+  chooseKinds(kinds: ReadonlySet<AssetGroup>): void {
+    this.update({ kinds: kinds.size > 0 ? kinds : undefined });
   }
 
   chooseTable(table: TableView): void {

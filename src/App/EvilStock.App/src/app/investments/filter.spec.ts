@@ -14,6 +14,11 @@ describe('readFilter', () => {
     expect(readFilter(convertToParamMap({ mode: 'x', period: 'week' }))).toEqual({ period: 'start' });
   });
 
+  it('keeps only the known kinds', () => {
+    expect(readFilter(convertToParamMap({ kinds: 'crypto,bonds' })).kinds).toEqual(new Set(['crypto']));
+    expect(readFilter(convertToParamMap({ kinds: 'bonds' })).kinds).toBeUndefined();
+  });
+
   it('ignores a last day outside a custom period', () => {
     expect(readFilter(convertToParamMap({ period: 'year', to: '2026-06-30' })).to).toBeUndefined();
   });
@@ -28,6 +33,7 @@ describe('readFilter', () => {
       chart: 'return' as const,
       addOutflows: true,
       table: 'assets' as const,
+      kinds: new Set(['crypto', 'securities'] as const),
     };
     const params = Object.fromEntries(Object.entries(filterParams(filter)).filter(([, value]) => value !== null));
 

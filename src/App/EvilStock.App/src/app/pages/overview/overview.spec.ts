@@ -922,6 +922,28 @@ describe('Overview', () => {
     expect(within(table).getByText('Portu · Dluhopisové')).toBeTruthy();
   });
 
+  it('reads the asset kind filter from the address and writes the chosen kinds back', async () => {
+    await setup([classic], [], '/?table=assets&kinds=crypto');
+    await respondHistory();
+    const request = await waitFor(() => http.expectOne((candidate) => candidate.url === '/api/asset-holdings'));
+    request.flush({
+      from: '2026-01-02',
+      to: today,
+      assets: [
+        fund('VWCE', [assetPart('a', 'Akciové', 3)]),
+        { ...fund('BTC', [assetPart('b', 'Dluhopisové', 1)]), kind: 'Crypto' },
+      ],
+    });
+
+    const table = await screen.findByRole('table', { name: 'Aktiva' });
+    expect(within(table).queryByRole('rowheader', { name: /Fond VWCE/ })).toBeNull();
+    expect(within(table).getByRole('rowheader', { name: /Fond BTC/ })).toBeTruthy();
+
+    const kinds = screen.getByRole('group', { name: 'Druh aktiva' });
+    await userEvent.click(within(kinds).getByRole('button', { name: /Akcie a ETF/ }));
+    expect(TestBed.inject(Router).url).toBe('/?table=assets&kinds=securities,crypto');
+  });
+
   it('sorts the assets by the unrealized profit over the cost of the pieces held', async () => {
     await setup();
     await respondHistory();
