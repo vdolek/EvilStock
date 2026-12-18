@@ -18,7 +18,7 @@ public static class TaxReport
     /// </summary>
     public static TaxReportSet Calculate(TaxReportInput input, TaxRateKind rate, decimal taxRate)
     {
-        var converter = new TaxConverter(input.Rates, rate);
+        var converter = new TaxConverter(input.Rates, rate, input.Year);
         var warnings = new List<TaxReportWarning>();
         var sales = new TaxSales(input, converter, taxRate);
         var securities = sales.Section(TaxCategory.Securities);

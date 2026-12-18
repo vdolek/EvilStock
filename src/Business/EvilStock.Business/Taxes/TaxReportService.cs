@@ -56,7 +56,8 @@ internal sealed class TaxReportService(ApplicationDbContext dbContext, TimeProvi
         var daily = TaxReport.Calculate(input, TaxRateKind.Daily, incomeTaxRate);
         var uniform = TaxReport.Calculate(input, TaxRateKind.Uniform, incomeTaxRate);
         var better = uniform.Fallback || daily.Estimate <= uniform.Estimate ? TaxRateKind.Daily : TaxRateKind.Uniform;
-        var chosen = (rate ?? better) == TaxRateKind.Daily ? daily : uniform;
+        var kind = rate == TaxRateKind.Uniform && uniform.Fallback ? better : rate ?? better;
+        var chosen = kind == TaxRateKind.Daily ? daily : uniform;
 
         return new TaxReportItem
         {

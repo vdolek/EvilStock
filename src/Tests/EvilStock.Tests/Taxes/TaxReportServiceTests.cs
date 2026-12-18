@@ -44,6 +44,7 @@ public class TaxReportServiceTests
         }
 
         var current = (TaxReportItem)(await this.Report(year: null, rate: null, taxRate: null)).Value!;
+        var uniform = (TaxReportItem)(await this.Report(year: null, rate: TaxRateKind.Uniform, taxRate: null)).Value!;
         var granted = (TaxReportItem)(await this.Report(year: 2025, rate: null, taxRate: 15)).Value!;
         var sale = current.Securities.Sales.Single();
 
@@ -53,7 +54,7 @@ public class TaxReportServiceTests
             Assert.That((current.Year, current.YearOpen, current.TaxRate), Is.EqualTo((2026, true, 23)), "the current year at 23 % without a choice");
             Assert.That((sale.Income, sale.Fee, sale.Cost, sale.Result), Is.EqualTo((13_200m, 110m, 11_500m, 1_590m)), "the fee transaction of the sale is its fee");
             Assert.That(current.RateOptions.Select(static option => (option.Kind, option.Available, option.Better)), Is.EqualTo([(TaxRateKind.Daily, true, true), (TaxRateKind.Uniform, false, false)]), "a year without January rates has no uniform rate");
-            Assert.That(current.Rate, Is.EqualTo(TaxRateKind.Daily));
+            Assert.That((current.Rate, uniform.Rate), Is.EqualTo((TaxRateKind.Daily, TaxRateKind.Daily)), "an unavailable uniform rate is not chosen");
             Assert.That(granted.Shares.Grants.Single().Tax, Is.EqualTo(11_500m * 0.4m));
         }
     }
