@@ -100,7 +100,7 @@ public class PriceDownloadServiceTests
     [Test]
     public async Task ADownloadStoresEverySourceAndRecordsItsRuns()
     {
-        (DataSource, ImportOutcome, int)[] expected = [(DataSource.Cnb, ImportOutcome.Succeeded, 10), (DataSource.Yahoo, ImportOutcome.Succeeded, 12), (DataSource.Csu, ImportOutcome.Succeeded, 1)];
+        (DataSource, ImportOutcome, int)[] expected = [(DataSource.Cnb, ImportOutcome.Succeeded, 11), (DataSource.Yahoo, ImportOutcome.Succeeded, 12), (DataSource.Csu, ImportOutcome.Succeeded, 1)];
 
         var item = await this.Download();
 
@@ -499,6 +499,36 @@ public class PriceDownloadServiceTests
             Assert.That(next, Is.EqualTo(Today.AddDays(-7)), "the next download reaches a week before the last stored day");
             Assert.That(await this.BenchmarkDays(Benchmark.Sp500), Is.EqualTo([FirstEntry.AddDays(-7), Today]));
         }
+    }
+
+    [Test]
+    public async Task AFundWithoutACloseAWeekBeforeTheFirstTransactionIsNextDownloadedFromTheLastStoredDay()
+    {
+        this.yahoo.Charts["SXR8.DE"] = new PriceChart("EUR", [new DayClose(FirstEntry.AddDays(-4), 98), new DayClose(Today, 100)], Splits: []);
+
+        await this.Download();
+        this.yahoo.Requests.Clear();
+        await this.Download(PriceDownloadTrigger.Manual);
+
+        var next = this.yahoo.Requests.Single(static request => string.Equals(request.Symbol, "SXR8.DE", StringComparison.Ordinal)).From;
+
+        Assert.That(next, Is.EqualTo(Today.AddDays(-7)), "a close before the first transaction covers the comparison");
+    }
+
+    [Test]
+    public async Task EuroRatesStoredFromTheFirstTransactionAreDownloadedFromAWeekBefore()
+    {
+        await using (var context = TestDatabase.CreateContext(this.connectionString))
+        {
+            context.Prices.AddRange(new Price { AssetId = Asset.EurId, Day = FirstEntry, Close = 25 }, new Price { AssetId = Asset.EurId, Day = Today, Close = 25 });
+            await context.SaveChangesAsync();
+        }
+
+        await this.Download();
+
+        var days = await this.StoredDays(Asset.EurId);
+
+        Assert.That(days[0], Is.EqualTo(FirstEntry.AddDays(-8)), "the comparison needs a rate on the day before the first transaction");
     }
 
     [Test]

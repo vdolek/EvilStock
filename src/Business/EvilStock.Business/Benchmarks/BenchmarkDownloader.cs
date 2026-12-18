@@ -20,11 +20,12 @@ internal sealed class BenchmarkDownloader(ApplicationDbContext dbContext, ICnbCl
 
     /// <summary>
     /// The EUR closes of the benchmark funds, from the last stored day, or from <paramref name="firstDay"/> where nothing
-    /// is stored that far back, less the overlap. A close in another currency is not stored.
+    /// is stored before it, less the overlap. A close in another currency is not stored.
     /// </summary>
     public async Task<BenchmarkDownload> DownloadPrices(DateOnly firstDay, DateOnly today, List<string> warnings, CancellationToken token)
     {
-        var needed = firstDay.AddDays(-OverlapDays);
+        // The comparison starts from the close of the day before the first transaction.
+        var needed = firstDay.AddDays(-1);
         var ranges = await dbContext.BenchmarkValues
             .Where(static value => BenchmarkSymbols.Priced.Contains(value.Benchmark))
             .GroupBy(static value => value.Benchmark)
@@ -36,7 +37,7 @@ internal sealed class BenchmarkDownloader(ApplicationDbContext dbContext, ICnbCl
         foreach (var benchmark in BenchmarkSymbols.Priced)
         {
             var symbol = BenchmarkSymbols.YahooOrDefault(benchmark)!;
-            var from = ranges.TryGetValue(benchmark, out var range) && range.First <= needed ? range.Last.AddDays(-OverlapDays) : needed;
+            var from = ranges.TryGetValue(benchmark, out var range) && range.First <= needed ? range.Last.AddDays(-OverlapDays) : firstDay.AddDays(-OverlapDays);
             PriceChart chart;
 
             try

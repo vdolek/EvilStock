@@ -151,9 +151,9 @@ internal sealed class PriceDownloadService(
             .Select(static group => new AssetFirstDay(group.Key, group.Min(static entry => entry.Transaction!.Day)))
             .ToListAsync(token);
 
-        // The benchmark funds are priced in EUR from the first transaction.
+        // The benchmark comparison needs a EUR rate on the day before the first transaction.
         if (firstDays.Count > 0)
-            firstDays.Add(new AssetFirstDay(Asset.EurId, firstDays.Min(static first => first.Day)));
+            firstDays.Add(new AssetFirstDay(Asset.EurId, firstDays.Min(static first => first.Day).AddDays(-1)));
 
         var stored = await dbContext.Prices
             .GroupBy(static price => price.AssetId)
