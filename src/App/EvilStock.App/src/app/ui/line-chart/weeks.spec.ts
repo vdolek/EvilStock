@@ -6,8 +6,10 @@ function daysFrom(first: string, count: number): string[] {
 }
 
 describe('weekSample', () => {
-  it('keeps a short series whole', () => {
+  it('keeps a series of two years whole, also over a leap day', () => {
     expect(weekSample(daysFrom('2026-01-01', 731), [])).toBeUndefined();
+    expect(weekSample(daysFrom('2023-12-18', 732), [])).toBeUndefined();
+    expect(weekSample(daysFrom('2023-12-18', 733), [])).toBeDefined();
   });
 
   it('keeps a series of days that are not consecutive whole', () => {
