@@ -9,6 +9,7 @@ import { CopyLink } from '../../investments/copy-link';
 import { kindLooks } from '../../investments/journal';
 import { PeriodPicker } from '../../investments/period-picker';
 import { zoomBackLabels } from '../../investments/period';
+import { BackTrail } from '../../investments/back-trail';
 import { Selection } from '../../investments/selection';
 import { TransactionCard } from '../../investments/transaction-card/transaction-card';
 import { Alert } from '../../ui/alert/alert';
@@ -114,6 +115,7 @@ function signed(value: number | null | undefined): string {
 })
 export class Asset {
   protected readonly selection = inject(Selection);
+  protected readonly trail = inject(BackTrail);
   /** The asset's key from the address. */
   readonly key = input.required<string>();
 

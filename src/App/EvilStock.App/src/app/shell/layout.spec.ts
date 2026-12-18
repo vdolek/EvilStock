@@ -8,6 +8,7 @@ import { userEvent } from '@testing-library/user-event';
 import { Session } from '../auth/session';
 import { amountScale } from '../ui/private/amount-scale';
 import { PrivateMode } from '../ui/private/private-mode';
+import { InvestmentLinks } from '../investments/investment-links';
 import { Layout } from './layout';
 
 @Component({ template: '' })
@@ -22,6 +23,9 @@ async function setup() {
       provideHttpClientTesting(),
       provideRouter([
         { path: 'import/portu', component: Blank, data: { back: '/import', heading: 'Portu' } },
+        { path: 'transactions', component: Blank, data: { named: 'Transakce' } },
+        { path: 'portfolios/:id', component: Blank, data: { back: '/', investment: true, named: 'portfolio' } },
+        { path: 'assets/:key', component: Blank, data: { back: '/', investment: true, named: 'aktivum' } },
         { path: '**', component: Blank },
       ]),
     ],
@@ -65,6 +69,30 @@ describe('Layout', () => {
     await TestBed.inject(Router).navigateByUrl('/import/portu');
 
     expect((await screen.findByRole('link', { name: 'Zpět', hidden: true })).getAttribute('href')).toBe('/import');
+  });
+
+  it("leads the back arrow of a detail to the page the user came from with the detail's period", async () => {
+    await setup();
+    const router = TestBed.inject(Router);
+    const links = TestBed.inject(InvestmentLinks);
+    const back = async () =>
+      (await screen.findByRole('link', { name: /^Zpět/, hidden: true })).getAttribute('aria-label');
+    const href = () => screen.getByRole('link', { name: /^Zpět/, hidden: true }).getAttribute('href');
+
+    await router.navigateByUrl('/assets/a');
+    expect(await back()).toBe('Zpět na Přehled');
+
+    await router.navigateByUrl('/transactions?kind=buys&period=year');
+    await router.navigateByUrl('/portfolios/p?period=year');
+    links.params.set({ period: 'month' });
+    await router.navigateByUrl('/portfolios/p?period=month');
+    expect(await back()).toBe('Zpět na Transakce');
+    expect(href()).toBe('/transactions?kind=buys&period=month');
+
+    await router.navigateByUrl('/assets/a?period=month');
+    expect(await back()).toBe('Zpět na portfolio');
+    await router.navigateByUrl('/portfolios/p?period=month');
+    expect(await back()).toBe('Zpět na Transakce');
   });
 
   it('stays signed in and says so when the sign-out fails', async () => {

@@ -16,6 +16,7 @@ import { Icon } from '../ui/icon/icon';
 import { PrivateMode } from '../ui/private/private-mode';
 import { PrivacyChoice, privacyChoices } from '../ui/private/privacy-choice';
 import { Sheet } from '../ui/sheet/sheet';
+import { BackTrail } from '../investments/back-trail';
 import { InvestmentLinks, pageActive } from '../investments/investment-links';
 import { type PageData } from './navigation';
 import { Panel } from './panel';
@@ -32,6 +33,7 @@ export class Layout {
   protected readonly privacy = computed(() => privacyChoices[this.privateMode.mode()]);
   protected readonly privacyOpen = signal(false);
   protected readonly links = inject(InvestmentLinks);
+  protected readonly trail = inject(BackTrail);
   protected readonly pageActive = pageActive;
   private readonly router = inject(Router);
 

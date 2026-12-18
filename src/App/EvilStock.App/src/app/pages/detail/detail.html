@@ -21,7 +21,8 @@
         icon="search-off"
         [text]="portfolioId() !== undefined ? 'Takové portfolio tu není.' : 'Takový štítek tu není.'"
       >
-        <a appButton icon="arrow-left" routerLink="/" [queryParams]="selection.linkParams()">Zpět na Přehled</a>
+        @let back = trail.target();
+        <a appButton icon="arrow-left" [routerLink]="back.path" [queryParams]="back.queryParams">{{ back.label }}</a>
       </app-empty-state>
     </app-card>
   } @else if (subject(); as subject) {

@@ -8,6 +8,7 @@ import { HistorySummary } from '../../investments/history-summary/history-summar
 import { Holding, HoldingsTable } from '../../investments/holdings-table/holdings-table';
 import { periodNames } from '../../investments/period';
 import { PeriodPicker } from '../../investments/period-picker';
+import { BackTrail } from '../../investments/back-trail';
 import { Selection, untaggedId, untaggedName } from '../../investments/selection';
 import { platformNames } from '../../investments/names';
 import { TransactionCard } from '../../investments/transaction-card/transaction-card';
@@ -65,6 +66,7 @@ export class Detail {
   readonly tagId = input<string>();
 
   protected readonly selection = inject(Selection);
+  protected readonly trail = inject(BackTrail);
 
   /** The detail's portfolio or tag; none while they load or when there is no such one. */
   protected readonly subject = computed<Subject | undefined>(() => {
