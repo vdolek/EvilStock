@@ -87,6 +87,12 @@ export const analysisPages: readonly LinkListItem[] = [
     label: 'Příjmy',
     description: 'Dividendy, úroky a staking po měsících s odhadem na rok',
   },
+  {
+    link: '/taxes',
+    icon: 'receipt-tax',
+    label: 'Daně',
+    description: 'Podklad k přiznání: prodeje, dividendy ze zahraničí a zaměstnanecké akcie',
+  },
 ];
 
 /** The path above an analysis. */

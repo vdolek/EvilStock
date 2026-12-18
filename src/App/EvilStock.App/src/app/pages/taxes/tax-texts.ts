@@ -1,0 +1,116 @@
+import type { TaxFilingItem, TaxWarningItem } from '../../api/generated/model';
+import { TaxFilingLine, TaxReportWarningKind } from '../../api/generated/model';
+import type { AlertTone } from '../../ui/alert/alert';
+import { formatDay, plural } from '../../ui/format';
+
+/** What a row of the return holds. */
+export const filingTexts: Record<TaxFilingLine, string> = {
+  SharesIncome: 'Příjem z přidělení zaměstnaneckých akcií, přičíst k příjmům podle § 7',
+  SecuritiesIncome: 'Úplatný převod cenných papírů: příjmy',
+  SecuritiesExpenses: 'Úplatný převod cenných papírů: výdaje',
+  SecuritiesDifference: 'Úplatný převod cenných papírů: rozdíl',
+  CryptoIncome: 'Úplatný převod kryptoaktiv: příjmy',
+  CryptoExpenses: 'Úplatný převod kryptoaktiv: výdaje',
+  CryptoDifference: 'Úplatný převod kryptoaktiv: rozdíl',
+  OtherIncome: 'Příjmy podle § 10 celkem',
+  OtherExpenses: 'Výdaje podle § 10 celkem',
+  OtherBase: 'Dílčí základ daně podle § 10',
+  ForeignIncome: 'Dividendy a úroky ze zahraničí',
+  ForeignBase: 'Samostatný základ daně ze zahraničí',
+  SeparateBase: 'Samostatný základ daně celkem',
+  SeparateTax: 'Daň 15 % ze samostatného základu',
+  CreditIncome: 'Příjmy ze zahraničí, u kterých se daň započítává',
+  TaxPaidAbroad: 'Daň zaplacená v zahraničí',
+  Credit: 'Započtená daň zaplacená v zahraničí',
+  TaxAfterCredit: 'Daň ze samostatného základu po zápočtu',
+};
+
+/** Where the row goes: `Příloha 2 · ř. 207`, or a kind of the § 10 table: `Příloha 2 · tabulka, druh D`. */
+export function filingPlace(row: TaxFilingItem): string {
+  return /^\d/.test(row.row)
+    ? `Příloha ${String(row.attachment)} · ř. ${row.row}`
+    : `Příloha ${String(row.attachment)} · tabulka, druh ${row.row}`;
+}
+
+/** The warnings of one kind: what they mean, the transactions they concern and where to fix them. */
+export interface WarningGroup {
+  kind: TaxReportWarningKind;
+  tone: AlertTone;
+  text: string;
+  items: string[];
+  link?: { label: string; path: string };
+}
+
+const shownItems = 3;
+
+const warningTexts: Record<TaxReportWarningKind, { tone: AlertTone; text: string; link?: WarningGroup['link'] }> = {
+  UnpairedInflow: {
+    tone: 'warning',
+    text: 'Nespárovaný příchod kryptoaktiva: u kusů není známý den ani cena nabytí, prodej z nich se počítá s nulovou nabývací cenou.',
+    link: { label: 'Spárovat v Přesunech', path: '/import/transfers' },
+  },
+  UnpairedOutflow: {
+    tone: 'warning',
+    text: 'Nespárovaný odchod kryptoaktiva se bere jako odchod bez příjmu. Šlo-li o platbu, je to prodej.',
+    link: { label: 'Spárovat v Přesunech', path: '/import/transfers' },
+  },
+  MissingPrice: { tone: 'warning', text: 'Chybí cena dne, hodnota se počítá jako nula.' },
+  MissingLots: {
+    tone: 'warning',
+    text: 'Prodej má víc kusů, než bylo nakoupeno. Chybějící kusy mají nulovou nabývací cenu.',
+  },
+  MissingRate: { tone: 'warning', text: 'Chybí kurz ČNB, částky v měně se počítají jako nula.' },
+  MissingGross: { tone: 'warning', text: 'Dividenda nemá hrubou částku, sražená daň se počítá jako nula.' },
+  UnknownCountry: { tone: 'info', text: 'U dividendy nejde z ISIN určit zemi zdroje.' },
+  IncomeWithoutCash: { tone: 'warning', text: 'Dividenda nemá připsanou hotovost a do přiznání nejde.' },
+  ProvisionalRate: {
+    tone: 'info',
+    text: 'Jednotný kurz je předběžný, dokud ČNB nevyhlásí kurz posledního dne prosince.',
+  },
+  AutomaticSale: {
+    tone: 'info',
+    text: 'Pie v Trading 212 a Portu prodávaly automaticky. Prodeje se počítají jako ostatní.',
+  },
+  UnknownStablecoin: {
+    tone: 'warning',
+    text: 'Kryptoaktivum vypadá jako stablecoin, ale není v seznamu elektronických peněžních tokenů. Počítá se jako ostatní kryptoaktiva.',
+  },
+  MissingShareRate: {
+    tone: 'warning',
+    text: 'Účet zaměstnaneckých akcií nemá nastavené zdanění roku: příjem z přidělení je vidět, daň se neodhadne.',
+    link: { label: 'Nastavit zdanění', path: '/import/employee-shares' },
+  },
+  ExemptNotice: {
+    tone: 'warning',
+    text: 'Osvobozené příjmy přesáhly 5 000 000 Kč, je potřeba je oznámit správci daně (§ 38v).',
+  },
+  UnknownForm: {
+    tone: 'info',
+    text: 'Tiskopis přiznání za tento rok není ověřený, řádky platí podle posledního známého.',
+  },
+};
+
+/** What a warning concerns: `BTC · Trezor · 4. 6. 2026`. */
+function warningItem(warning: TaxWarningItem): string {
+  return [warning.symbol, warning.accountName, warning.day ? formatDay(warning.day) : undefined]
+    .filter((part) => part)
+    .join(' · ');
+}
+
+/** The warnings grouped by kind in the order they came, each with at most three items and a count of the rest. */
+export function warningGroups(warnings: readonly TaxWarningItem[]): WarningGroup[] {
+  const groups = new Map<TaxReportWarningKind, TaxWarningItem[]>();
+  for (const warning of warnings) groups.set(warning.kind, [...(groups.get(warning.kind) ?? []), warning]);
+  return [...groups].map(([kind, list]) => {
+    const items = [...new Set(list.map(warningItem).filter((item) => item))];
+    const rest = items.length - shownItems;
+    return {
+      kind,
+      ...warningTexts[kind],
+      items:
+        rest > 0
+          ? [...items.slice(0, shownItems), `a ${String(rest)} ${plural(rest, 'další', 'další', 'dalších')}`]
+          : items,
+    };
+  });
+}
