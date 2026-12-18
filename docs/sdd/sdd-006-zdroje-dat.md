@@ -34,7 +34,7 @@ dny. Aplikace si drží řádky tak, jak přišly, a umí je zpracovat znovu.
 ### Portu
 
 Portfolio vzniká podle názvu v souboru. Převod mezi portfolii je v souborech na obou stranách
-a páruje se sám. Dividenda se eviduje po zdanění. Řádky nenesou čas.
+a páruje se sám. Dividenda se eviduje po zdanění a nese hrubou dividendu ze souboru. Řádky nenesou čas.
 
 ### Trading 212
 
@@ -47,7 +47,9 @@ Portfolio Pie nebo akcie drží jen cenné papíry: nákup do něj přesune pen�
 prodej a dividenda je přesunou zpět. Akcie, kterou portfolio Hotovost už drží, v něm zůstane.
 
 Zdroj u obchodu Pie neuvádí. Aplikace ho určí podle složení Pies a podle obchodů provedených ve
-stejnou chvíli. Dividenda se dělí mezi portfolia podle kusů držených v den výplaty. Dělení akcií
+stejnou chvíli. Dividenda se dělí mezi portfolia podle kusů držených v den výplaty; hrubá částka
+je hrubá částka na kus krát kusy, v měně akcie, a dělí se stejně. Úprava srážkové daně je dividenda
+s hrubou částkou nula. Dělení akcií
 se zapíše každému portfoliu, které akcii drží. Obchod akcie, kterou drží Pie, u kterého Pie určit
 nejde, připadne portfoliu akcie a stažení na něj upozorní. Přiřazení se později samo nemění.
 
@@ -63,7 +65,7 @@ Každá mince má v účtu vlastní portfolio pojmenované podle mince. Účet n
 vklad a nákup zároveň, prodej je prodej a výběr. Prodej a nákup ve stejný okamžik je výměna bez
 vkladu a výběru: výnos prodeje se přesune do portfolia koupené mince a zaplatí nákup. Poplatek z nákupu
 se strhává z připsaných mincí a je poplatkem nákupu; poplatek za odeslání se strhává z mincí navíc a je ztráta. Stake
-a unstake množství nemění; odměna je příjem bez vkladu. Odeslání je přesun ven.
+a unstake množství nemění; odměna ze stakingu a odměna Learn jsou příjem bez vkladu, každá svého druhu. Odeslání je přesun ven.
 
 Časy výpisu jsou pražské. Mince, kterou platforma přejmenovala, se vede pod novým názvem.
 
@@ -169,6 +171,7 @@ uložit nejde a zdroj se nestahuje. Z proměnných prostředí se klíče zdroj�
 
 ## Dopady
 
+- [SDD-012](sdd-012-prijmy.md): Příjmy berou hrubou částku dividendy a odměny ze stakingu.
 - [SDD-011](sdd-011-srovnani.md): benchmarky Srovnání berou ceny, repo sazbu a inflaci ze stahování.
 - [SDD-001](sdd-001-architektura.md): stahování běží v procesu aplikace a ve více instancích se
   o něj dělí přes databázi; šifrovací klíč klíčů zdrojů je tajemství z proměnné prostředí.

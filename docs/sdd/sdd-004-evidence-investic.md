@@ -40,11 +40,12 @@ kryptoměna a měna podle symbolu, akcie a fond bez ISIN podle druhu a symbolu.
 
 Transakce je jedna událost v jednom portfoliu. Mění množství jednoho nebo více aktiv; nákup
 ubere hotovost a přidá kusy. Druhy: vklad, výběr, nákup, prodej, směna měny, výměna aktiva,
-dividenda, navrácení kapitálu, úrok, odměna, poplatek, daň, přesun ven, přesun dovnitř,
+dividenda, navrácení kapitálu, úrok, odměna ze stakingu, odměna, poplatek, daň, přesun ven, přesun dovnitř,
 přidělení akcií, dělení akcií a oprava. Dělení akcií mění jen počet kusů aktiva.
 
 Nákup nese poplatek, který za něj platforma strhla, pokud ho zdroj uvádí. Dividenda a navrácení
-kapitálu nesou aktivum, ze kterého plynou.
+kapitálu nesou aktivum, ze kterého plynou. Dividenda nese hrubou částku před srážkovou daní a její
+měnu, pokud ji zdroj uvádí.
 
 Transakce patří dni podle pražského času; obě strany přesunu patří dni té dřívější. Stav se
 vyhodnocuje ke konci dne; pořadí transakcí uvnitř dne ho nemění. Transakce vzniká importem, stažením
@@ -54,7 +55,7 @@ nebo ručním zápisem.
 
 Vklad je majetek, který do portfolia přišel zvenčí: peníze z bankovního účtu, kryptoměna koupená
 za peníze mimo evidenci a přidělené zaměstnanecké akcie. Výběr je majetek, který z evidence
-odešel. Dividenda, úrok a odměna vklad nejsou.
+odešel. Dividenda, úrok a odměny vklad nejsou.
 
 Vklad a výběr v jiné podobě než v korunách se oceňují cenou a kurzem svého dne; kde zdroj uvádí
 zaplacenou částku, platí ta.

@@ -25,3 +25,4 @@ SDD (software design document) závazně popisuje jednu oblast návrhu EvilStock
 | [009](sdd-009-projekce.md) | Projekce |
 | [010](sdd-010-alokace.md) | Alokace |
 | [011](sdd-011-srovnani.md) | Srovnání |
+| [012](sdd-012-prijmy.md) | Příjmy |

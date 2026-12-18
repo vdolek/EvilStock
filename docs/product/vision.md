@@ -22,6 +22,7 @@ odpoví, kolik majetek měl, kolik do něj bylo vloženo a jak se jeho hodnota v
 - Aplikace ukáže, jak se hodnota výběru dělí podle druhu aktiva, měny, platformy, účtu, štítku,
   portfolia a aktiva, ke dni i v čase.
 - Aplikace ukáže, kolik ze zisku za období udělal pohyb kurzů.
+- Aplikace ukáže příjmy z dividend, úroků a stakingu po měsících a odhadne je na 12 měsíců.
 
 ## Zdroje dat
 
