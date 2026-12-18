@@ -172,7 +172,7 @@ public class PriceDownloadServiceTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(stored, Is.False);
-            Assert.That(yahooRun.Outcome, Is.EqualTo(ImportOutcome.SucceededWithWarnings), "the benchmark funds succeeded");
+            Assert.That(yahooRun.Outcome, Is.EqualTo(ImportOutcome.Failed), "the benchmark funds do not make a run without asset prices succeed");
             Assert.That(yahooRun.Warnings, Has.Count.EqualTo(1));
         }
     }
@@ -475,7 +475,7 @@ public class PriceDownloadServiceTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(yahooRun?.Outcome, Is.EqualTo(ImportOutcome.SucceededWithWarnings));
+            Assert.That(yahooRun?.Outcome, Is.EqualTo(ImportOutcome.Failed));
             Assert.That(yahooRun?.Warnings, Has.Count.EqualTo(1));
             Assert.That(state.NextDownload, Is.EqualTo(started + TimeSpan.FromHours(1)));
         }
@@ -527,6 +527,17 @@ public class PriceDownloadServiceTests
         (DataSource, ImportOutcome)[] expected = [(DataSource.Cnb, ImportOutcome.Succeeded), (DataSource.Csu, ImportOutcome.Failed), (DataSource.Yahoo, ImportOutcome.Succeeded)];
 
         Assert.That(item.Sources.Select(static source => (source.Source, source.Outcome)), Is.EqualTo(expected));
+    }
+
+    [Test]
+    public async Task TheCnbRunFailsWhenNoYearOfRatesComesEvenWithTheRepoRates()
+    {
+        this.cnb.FailingYears.UnionWith(Enumerable.Range(2000, 31));
+
+        var item = await this.Download();
+        var cnbRun = item.Sources.Single(static source => source.Source == DataSource.Cnb);
+
+        Assert.That(cnbRun.Outcome, Is.EqualTo(ImportOutcome.Failed), "the repo rates do not make a run without rates succeed");
     }
 
     [Test]

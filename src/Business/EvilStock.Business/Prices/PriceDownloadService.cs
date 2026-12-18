@@ -277,7 +277,8 @@ internal sealed class PriceDownloadService(
 
         var repo = await benchmarks.DownloadRepoRates(warnings, token);
 
-        return new SourceDownload(newRows + repo.NewRows, succeeded + repo.Succeeded);
+        // The repo rates do not count: the run failed when no rate of a held currency came.
+        return new SourceDownload(newRows + repo.NewRows, succeeded);
     }
 
     private async Task<SourceDownload> DownloadYahoo(List<PriceTarget> targets, DateOnly today, List<string> warnings, CancellationToken token)
@@ -348,7 +349,10 @@ internal sealed class PriceDownloadService(
 
         var prices = await benchmarks.DownloadPrices(first, today, warnings, token);
 
-        return new SourceDownload(assets.NewRows + prices.NewRows, assets.Succeeded + prices.Succeeded);
+        // The benchmark funds count only where no held asset is priced from Yahoo.
+        var succeeded = targets.Exists(static target => target.Source == PriceSource.Yahoo) ? assets.Succeeded : prices.Succeeded;
+
+        return new SourceDownload(assets.NewRows + prices.NewRows, succeeded);
     }
 
     /// <summary>
