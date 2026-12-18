@@ -51,7 +51,48 @@ public static class Allocation
             }
         }
 
-        return Calculate(ledger, portfolioIds, from, to, disjoint: true, Split, named);
+        return Calculate(ledger, portfolioIds, from, to, disjoint: true, Split, named, effects: null);
+    }
+
+    /// <summary>
+    /// Splits the value of the selected portfolios by the currency of each asset they hold, every coin in one part, and
+    /// their profit over the range by currency part.
+    /// </summary>
+    public static CurrencyAllocation ByCurrencies(
+        IReadOnlyList<HistoryAsset> assets,
+        IReadOnlyList<HistoryPrice> prices,
+        IReadOnlyList<HistoryTransaction> transactions,
+        IReadOnlySet<Guid> portfolioIds,
+        DateOnly? from,
+        DateOnly to)
+    {
+        var byId = assets.ToDictionary(static asset => asset.Id);
+        var keys = assets.Select(asset => AssetCurrency.Key(asset, byId)).ToArray();
+        var ledger = new InvestmentLedger(assets, prices, transactions, to);
+        var effects = new CurrencyEffects(ledger, portfolioIds, keys);
+        var named = assets
+            .Where(static asset => asset.Kind == AssetKind.Currency)
+            .GroupBy(static asset => asset.Symbol, StringComparer.Ordinal)
+            .ToDictionary(static group => group.Key, static group => group.First(), StringComparer.Ordinal);
+        var selected = ledger.PortfolioIndexes(portfolioIds);
+
+        void Split(AllocationSeries series)
+        {
+            foreach (var portfolio in selected)
+            {
+                foreach (var asset in ledger.Assets(portfolio))
+                {
+                    var holding = ledger.Holding(portfolio, asset);
+
+                    if (holding.Quantity != 0 && holding.Price is { } price && keys[asset] is { } key)
+                        series.Add(key, holding.Quantity * price);
+                }
+            }
+        }
+
+        var set = Calculate(ledger, portfolioIds, from, to, disjoint: true, Split, named, effects);
+
+        return new CurrencyAllocation(set, effects.Result([.. set.Parts.Select(static part => part.Key)]));
     }
 
     /// <summary>
@@ -85,7 +126,7 @@ public static class Allocation
             }
         }
 
-        return Calculate(ledger, portfolioIds, from, to, disjoint, Split, named: null);
+        return Calculate(ledger, portfolioIds, from, to, disjoint, Split, named: null, effects: null);
     }
 
     private static AllocationSet Calculate(
@@ -95,7 +136,8 @@ public static class Allocation
         DateOnly to,
         bool disjoint,
         Action<AllocationSeries> split,
-        Dictionary<string, HistoryAsset>? named)
+        Dictionary<string, HistoryAsset>? named,
+        CurrencyEffects? effects)
     {
         var start = from ?? ledger.FirstDayOf(portfolioIds) ?? to;
         var selected = ledger.PortfolioIndexes(portfolioIds);
@@ -108,7 +150,9 @@ public static class Allocation
         {
             for (var day = firstBooked < start ? firstBooked : start; day <= to; day = day.AddDays(1))
             {
-                ledger.BookDay(day);
+                var booked = ledger.BookDay(day);
+
+                effects?.BookDay(booked, day >= start);
 
                 if (day < start)
                     continue;

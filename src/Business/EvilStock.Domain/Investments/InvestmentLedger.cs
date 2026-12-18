@@ -218,6 +218,22 @@ internal sealed class InvestmentLedger
     }
 
     /// <summary>
+    /// The value of one piece of the asset in CZK at the last booked day; none without a price.
+    /// </summary>
+    public decimal? CzkPrice(int asset)
+    {
+        return this.czkPrices[asset];
+    }
+
+    /// <summary>
+    /// The last known close of the asset in its quote asset.
+    /// </summary>
+    public decimal? Close(int asset)
+    {
+        return this.closes[asset];
+    }
+
+    /// <summary>
     /// Books the day's transactions after its prices; answers each transaction as booked, in booked order.
     /// </summary>
     public List<BookedTransaction> BookDay(DateOnly day)
