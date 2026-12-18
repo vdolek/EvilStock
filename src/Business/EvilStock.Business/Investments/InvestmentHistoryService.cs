@@ -1,6 +1,5 @@
 using EvilBrains.EvilStock.Api.Contract.Investments;
 using EvilBrains.EvilStock.Business.ImportRuns;
-using EvilBrains.EvilStock.Business.Prices;
 using EvilBrains.EvilStock.Business.Tracing;
 using EvilBrains.EvilStock.Data;
 using EvilBrains.EvilStock.Domain.Investments;
@@ -76,12 +75,12 @@ internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, T
     }
 
     /// <summary>
-    /// When the last download of prices or rates that did not fail finished.
+    /// When the last download of asset prices or exchange rates that did not fail finished.
     /// </summary>
     private async Task<DateTime?> PricesAsOf(CancellationToken token)
     {
         return await dbContext.ImportRuns
-            .Where(static run => PriceSources.Runs.Contains(run.Source) && run.Outcome != ImportOutcome.Failed)
+            .Where(static run => (run.Source == DataSource.Cnb || run.Source == DataSource.Yahoo) && run.Outcome != ImportOutcome.Failed)
             .MaxAsync(static run => (DateTime?)run.Finished, token);
     }
 
@@ -237,7 +236,7 @@ internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, T
         };
     }
 
-    private static InvestmentPeriodItem PeriodItem(HistoryPeriod period)
+    internal static InvestmentPeriodItem PeriodItem(HistoryPeriod period)
     {
         return new InvestmentPeriodItem
         {
