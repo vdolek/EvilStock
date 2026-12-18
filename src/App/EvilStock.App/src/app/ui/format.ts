@@ -1,7 +1,7 @@
 // The one place that formats numbers, dates and sizes for display.
 // Amounts and quantities show multiplied by the factor of the private mode's sample amounts; prices of one piece do not.
 
-import { scaled } from './private/amount-scale';
+import { amountScale, scaled } from './private/amount-scale';
 
 const integer = new Intl.NumberFormat('cs-CZ', { maximumFractionDigits: 0 });
 const dateTime = new Intl.DateTimeFormat('cs-CZ', {
@@ -97,9 +97,10 @@ export function formatQuantity(value: number): string {
   return (Math.abs(shown) < 1 ? fourDigits : quantity).format(shown);
 }
 
-/** A quantity of an asset to the digits a number holds: `0,00258111`. */
+/** A quantity of an asset to the digits a number holds: `0,00258111`; a sample quantity as `formatQuantity`. */
 export function formatExactQuantity(value: number): string {
-  return exactQuantity.format(scaled(value));
+  // A sample quantity has no exact digits to show.
+  return amountScale() === 1 ? exactQuantity.format(value) : formatQuantity(value);
 }
 
 /** Crowns from 100 Kč, hellers below where there are any: `1 486 250 Kč`, `49 Kč`, `0,40 Kč`, `0,0012 Kč`. */

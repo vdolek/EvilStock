@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { formatMoney, formatQuantity, formatUnitPrice } from '../format';
+import { formatExactQuantity, formatMoney, formatQuantity, formatUnitPrice } from '../format';
 import { amountScale } from './amount-scale';
 import { PrivateMode, drawScale } from './private-mode';
 
@@ -48,6 +48,7 @@ describe('PrivateMode', () => {
 
     expect(formatMoney(10000)).toBe('3\u00a0000 Kč');
     expect(formatQuantity(10)).toBe('3');
+    expect(formatExactQuantity(0.00258111)).toBe('0,0007743');
     expect(formatUnitPrice(1451)).toBe('1\u00a0451 Kč');
     expect(document.documentElement.classList.contains('private-mode')).toBe(false);
 
