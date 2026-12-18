@@ -10,7 +10,7 @@ namespace EvilBrains.EvilStock.Tests.Taxes;
 public class TaxExportTests
 {
     [Test]
-    public void TheCsvUsesDecimalCommasQuotesSeparatorsAndKeepsFormulasAsText()
+    public void TheCsvUsesDecimalCommasQuotesSeparatorsKeepsFormulasAsTextAndListsTheLots()
     {
         var csv = Encoding.UTF8.GetString(TaxExportCsv.Write(Report(Sale("=HYPERLINK(\"x\")", "A;B", 1234.5m))));
         var line = csv.Split("\r\n")[1];
@@ -21,6 +21,7 @@ public class TaxExportTests
             Assert.That(line, Does.Contain(";\"'=HYPERLINK(\"\"x\"\")\";"), "a text read as a formula starts with an apostrophe");
             Assert.That(line, Does.Contain(";\"A;B\";"));
             Assert.That(line, Does.Contain(";1234,5;"));
+            Assert.That(csv.Split("\r\n")[2], Does.StartWith("Cenné papíry;2026-05-01;Dávka;ACME;").And.Contain(";2026-01-21;2;;1000;"), "a lot follows its sale");
         }
     }
 

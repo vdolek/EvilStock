@@ -20,7 +20,13 @@ internal static class TaxExportTexts
 
     public static string Kind(TaxDisposalKind kind)
     {
-        return kind == TaxDisposalKind.Exchange ? "Směna" : "Prodej";
+        return kind switch
+        {
+            TaxDisposalKind.Sale => "Prodej",
+            TaxDisposalKind.Exchange => "Směna",
+            TaxDisposalKind.Outflow => "Odchod bez příjmu",
+            _ => throw new System.Diagnostics.UnreachableException(),
+        };
     }
 
     public static string Status(TaxSaleStatus status)

@@ -5,6 +5,7 @@ namespace EvilBrains.EvilStock.Business.Taxes;
 
 /// <summary>
 /// The sales of a tax report as CSV for a Czech spreadsheet: semicolons, decimal commas, UTF-8 with a byte order mark.
+/// Each sale is followed by a row of each lot it took, with the lot's columns only.
 /// </summary>
 internal static class TaxExportCsv
 {
@@ -14,7 +15,7 @@ internal static class TaxExportCsv
 
     private static readonly string[] Header =
     [
-        "Druh", "Den", "Typ", "Symbol", "Název", "Účet", "Kusy", "Příjem", "Nabývací cena", "Poplatky", "Výsledek",
+        "Druh", "Den", "Typ", "Symbol", "Název", "Účet", "Nabyto", "Kusy", "Příjem", "Nabývací cena", "Poplatky", "Výsledek",
         "Osvobozený příjem", "Zdanitelný příjem", "Výdaje", "Držení od (dní)", "Držení do (dní)", "Daňově",
     ];
 
@@ -32,11 +33,12 @@ internal static class TaxExportCsv
                     text,
                     [
                         TaxExportTexts.Category(section.Category),
-                        sale.Day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                        Day(sale.Day),
                         TaxExportTexts.Kind(sale.Kind),
                         Text(sale.Symbol),
                         Text(sale.Name ?? ""),
                         Text(sale.AccountName),
+                        "",
                         Number(sale.Quantity),
                         Number(sale.Income),
                         Number(sale.Cost),
@@ -49,6 +51,30 @@ internal static class TaxExportCsv
                         sale.HeldDaysMax.ToString(CultureInfo.InvariantCulture),
                         TaxExportTexts.Status(sale.Status),
                     ]);
+
+                foreach (var lot in sale.Lots)
+                {
+                    var held = lot.HeldDays.ToString(CultureInfo.InvariantCulture);
+
+                    Line(
+                        text,
+                        [
+                            TaxExportTexts.Category(section.Category),
+                            Day(sale.Day),
+                            "Dávka",
+                            Text(sale.Symbol),
+                            Text(sale.Name ?? ""),
+                            Text(sale.AccountName),
+                            Day(lot.Acquired),
+                            Number(lot.Quantity),
+                            "",
+                            lot.Cost is { } cost ? Number(cost) : "neznámá",
+                            "", "", "", "", "",
+                            held,
+                            held,
+                            lot.Exempt ? "Splňuje časový test" : "Nesplňuje časový test",
+                        ]);
+                }
             }
         }
 
@@ -71,6 +97,11 @@ internal static class TaxExportCsv
     private static string Text(string value)
     {
         return value.Length > 0 && "=+-@\t\r".Contains(value[0], StringComparison.Ordinal) ? $"'{value}" : value;
+    }
+
+    private static string Day(DateOnly day)
+    {
+        return day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
     }
 
     private static string Number(decimal value)

@@ -174,8 +174,13 @@ export class Taxes {
       const link = this.document.createElement('a');
       link.href = URL.createObjectURL(file);
       link.download = `dane-${String(data.year)}.${format.toLowerCase()}`;
+      this.document.body.append(link);
       link.click();
-      URL.revokeObjectURL(link.href);
+      link.remove();
+      // A URL revoked in the same task can cancel the download.
+      setTimeout(() => {
+        URL.revokeObjectURL(link.href);
+      });
     } catch {
       this.exportFailed.set(true);
     } finally {
