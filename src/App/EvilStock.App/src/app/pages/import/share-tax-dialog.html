@@ -1,0 +1,181 @@
+<app-dialog
+  icon="receipt-tax"
+  [heading]="year() === undefined ? 'Zdanění přidělení · nový rok' : 'Zdanění přidělení · ' + year()"
+  [open]="open()"
+  (openChange)="close($event)"
+  [busy]="form().submitting() || deleting()"
+>
+  <span dialogSubtitle>{{ accountName() }}</span>
+  @if (open()) {
+    <form id="share-tax-form" class="fields" [formRoot]="form">
+      @if (year() === undefined) {
+        <app-field
+          for="share-tax-year"
+          label="Rok"
+          [required]="true"
+          [error]="form.year().touched() && form.year().invalid() ? form.year().errors()[0]?.message : undefined"
+        >
+          <app-input-frame icon="calendar">
+            <input
+              id="share-tax-year"
+              class="numeric"
+              type="text"
+              inputmode="numeric"
+              autocomplete="off"
+              [formField]="form.year"
+              [attr.aria-invalid]="form.year().touched() && form.year().invalid()"
+            />
+          </app-input-frame>
+        </app-field>
+      }
+
+      <app-segmented
+        label="Způsob zdanění"
+        [options]="methods"
+        [value]="method()"
+        [disabled]="form().submitting()"
+        (valueChange)="chooseMethod($event)"
+      />
+
+      @if (custom()) {
+        <app-field
+          for="share-tax-rate"
+          label="Mezní sazba daně a pojistného"
+          [required]="true"
+          [error]="
+            form.incomeTaxRate().touched() && form.incomeTaxRate().invalid()
+              ? form.incomeTaxRate().errors()[0]?.message
+              : undefined
+          "
+        >
+          <app-input-frame icon="percentage">
+            <input
+              id="share-tax-rate"
+              class="numeric"
+              type="text"
+              inputmode="decimal"
+              autocomplete="off"
+              [formField]="form.incomeTaxRate"
+            />
+            <span inputEnd class="unit">%</span>
+          </app-input-frame>
+        </app-field>
+      } @else {
+        <div class="parts" role="group" aria-label="Složky">
+          <span class="head">Složka</span><span class="head">Sazba</span><span class="head">Ze základu</span>
+
+          <span class="part">Daň z příjmů<small>solidární pásmo platí nad limitem roku</small></span>
+          <app-input-frame>
+            <input
+              class="numeric"
+              type="text"
+              inputmode="decimal"
+              aria-label="Sazba daně z příjmů"
+              [formField]="form.incomeTaxRate"
+            />
+            <span inputEnd class="unit">%</span>
+          </app-input-frame>
+          <span class="fixed numeric">100 %</span>
+
+          <span class="part" [class.off]="aboveMaximum()">Sociální pojištění</span>
+          <app-input-frame>
+            <input
+              class="numeric"
+              type="text"
+              inputmode="decimal"
+              aria-label="Sazba sociálního pojištění"
+              [formField]="form.socialRate"
+            />
+            <span inputEnd class="unit">%</span>
+          </app-input-frame>
+          <app-input-frame>
+            <input
+              class="numeric"
+              type="text"
+              inputmode="decimal"
+              aria-label="Základ sociálního pojištění"
+              [formField]="form.socialBase"
+            />
+            <span inputEnd class="unit">%</span>
+          </app-input-frame>
+
+          <span class="part">Zdravotní pojištění</span>
+          <app-input-frame>
+            <input
+              class="numeric"
+              type="text"
+              inputmode="decimal"
+              aria-label="Sazba zdravotního pojištění"
+              [formField]="form.healthRate"
+            />
+            <span inputEnd class="unit">%</span>
+          </app-input-frame>
+          <app-input-frame>
+            <input
+              class="numeric"
+              type="text"
+              inputmode="decimal"
+              aria-label="Základ zdravotního pojištění"
+              [formField]="form.healthBase"
+            />
+            <span inputEnd class="unit">%</span>
+          </app-input-frame>
+        </div>
+
+        <app-switch [(checked)]="aboveMaximum">Nad maximálním vyměřovacím základem sociálního pojištění</app-switch>
+      }
+
+      <div class="total">
+        <span>Mezní sazba celkem</span>
+        <strong class="numeric">{{ total() ?? '—' }}</strong>
+      </div>
+
+      <p class="note">
+        Způsob předvyplní sazby a ty jdou přepsat. Paušální výdaje se nepočítají: přidělení se daní celé.
+      </p>
+
+      @if (failed(); as message) {
+        <app-alert tone="error">{{ message }}</app-alert>
+      }
+    </form>
+  }
+  @if (year(); as year) {
+    @if (setting()) {
+      <button
+        dialogActions
+        appButton
+        type="button"
+        class="delete"
+        variant="ghost"
+        icon="trash"
+        [busy]="deleting()"
+        [waiting]="form().submitting()"
+        (click)="delete(year)"
+      >
+        Smazat rok
+      </button>
+    }
+  }
+  <button
+    dialogActions
+    appButton
+    type="button"
+    icon="x"
+    [waiting]="form().submitting() || deleting()"
+    (click)="open.set(false)"
+  >
+    Zrušit
+  </button>
+  <button
+    dialogActions
+    appButton
+    type="submit"
+    form="share-tax-form"
+    variant="primary"
+    icon="device-floppy"
+    [busy]="form().submitting()"
+    [waiting]="deleting()"
+  >
+    Uložit
+  </button>
+</app-dialog>

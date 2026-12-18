@@ -175,6 +175,8 @@
 <app-share-account-dialog [(open)]="addingAccount" [names]="names()" (created)="accountCreated($event)" />
 
 @if (account(); as account) {
+  <app-share-tax-card [accountId]="account.id" [accountName]="entryTitle(account)" />
+
   <app-share-entry-dialog
     [accountId]="account.id"
     [accountName]="entryTitle(account)"

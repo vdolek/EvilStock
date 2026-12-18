@@ -43,6 +43,7 @@ const entries: ShareEntriesItem = {
 };
 
 const entriesUrl = `/api/accounts/${account.id}/share-entries`;
+const taxYearsUrl = `/api/accounts/${account.id}/share-tax-years`;
 
 async function respond(method: string, url: string, body: unknown, status = 200) {
   const controller = TestBed.inject(HttpTestingController);
@@ -59,6 +60,7 @@ async function setup() {
   });
   await respond('GET', '/api/accounts', [account]);
   await respond('GET', entriesUrl, entries);
+  await respond('GET', taxYearsUrl, { years: [], defaults: [] });
   return changed;
 }
 
@@ -183,6 +185,7 @@ describe('EmployeeShares', () => {
 
     const sale = await respond('POST', `/api/accounts/${account.id}/share-sales`, entries.entries[0], 201);
     await respond('GET', entriesUrl, entries);
+    await respond('GET', taxYearsUrl, { years: [], defaults: [] });
 
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(sale.request.body).toEqual(expect.objectContaining({ quantity: 10, pricePerShare: 12.5, fee: 1.25 }));
@@ -239,6 +242,7 @@ describe('EmployeeShares', () => {
     );
     request.error(new ProgressEvent('error'));
     await respond('GET', entriesUrl, entries);
+    await respond('GET', taxYearsUrl, { years: [], defaults: [] });
 
     expect(await screen.findByText('Zápis se možná neuložil.')).toBeTruthy();
   });
@@ -270,6 +274,7 @@ describe('EmployeeShares', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Smazat zápis' }));
     await respond('DELETE', `${entriesUrl}/${entries.entries[0]?.id ?? ''}`, null, 204);
     await respond('GET', entriesUrl, { held: 80, entries: [entries.entries[1]] });
+    await respond('GET', taxYearsUrl, { years: [], defaults: [] });
 
     expect(await screen.findByText('80 ks')).toBeTruthy();
     expect(changed).toHaveBeenCalledOnce();
