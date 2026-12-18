@@ -3614,7 +3614,8 @@
           "Revolut",
           "Trezor",
           "AnyCoin",
-          "Blockchain"
+          "Blockchain",
+          "Csu"
         ]
       },
       "DepositMode": {
@@ -4689,7 +4690,8 @@
       "PriceSourceStateItem": {
         "required": [
           "source",
-          "assetCount"
+          "assetCount",
+          "benchmarkCount"
         ],
         "type": "object",
         "properties": {
@@ -4699,6 +4701,11 @@
           "assetCount": {
             "type": "integer",
             "description": "The held assets the source prices.",
+            "format": "int32"
+          },
+          "benchmarkCount": {
+            "type": "integer",
+            "description": "The benchmarks of the comparison the source gives values for.",
             "format": "int32"
           },
           "lastRun": {

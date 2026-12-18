@@ -13,6 +13,8 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
 
     public DbSet<Asset> Assets => this.Set<Asset>();
 
+    public DbSet<BenchmarkValue> BenchmarkValues => this.Set<BenchmarkValue>();
+
     public DbSet<Entry> Entries => this.Set<Entry>();
 
     public DbSet<ImportRun> ImportRuns => this.Set<ImportRun>();

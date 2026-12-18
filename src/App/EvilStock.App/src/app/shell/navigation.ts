@@ -49,7 +49,7 @@ export const importPages: readonly ImportPageLink[] = [
     link: '/import/prices',
     icon: 'coins',
     label: 'Ceny a kurzy',
-    description: 'Automaticky · ČNB a Yahoo Finance',
+    description: 'Automaticky · ČNB, ČSÚ a Yahoo Finance',
   },
 ];
 
