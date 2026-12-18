@@ -86,6 +86,8 @@ export interface PageData {
   heading?: string;
   /** The content takes the wide limit of the overview. */
   wide?: boolean;
-  /** The back arrow keeps the selection and period of the investment pages. */
+  /** An investment detail: its back arrow leads to the page the user came from, with its selection and period. */
   investment?: boolean;
+  /** The page's name after „Zpět na“ on the back arrow of a detail opened from it. */
+  named?: string;
 }

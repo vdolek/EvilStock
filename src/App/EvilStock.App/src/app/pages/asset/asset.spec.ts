@@ -114,6 +114,6 @@ describe('Asset', () => {
     });
 
     expect(await screen.findByText('Takové aktivum ve výběru není.')).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Zpět na aktiva' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Zpět na Přehled' })).toBeTruthy();
   });
 });

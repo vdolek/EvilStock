@@ -3,7 +3,8 @@
     <app-page-header heading="Aktivum" [crumbs]="crumbs()" />
     <app-card>
       <app-empty-state icon="search-off" text="Takové aktivum ve výběru není.">
-        <a appButton icon="arrow-left" routerLink="/" [queryParams]="crumbs()[1].queryParams">Zpět na aktiva</a>
+        @let back = trail.target();
+        <a appButton icon="arrow-left" [routerLink]="back.path" [queryParams]="back.queryParams">{{ back.label }}</a>
       </app-empty-state>
     </app-card>
   } @else if (detail.error() && !data()) {

@@ -18,13 +18,13 @@ export const routes: Routes = [
       {
         path: '',
         title: 'Přehled · EvilStock',
-        data: { wide: true } satisfies PageData,
+        data: { wide: true, named: 'Přehled' } satisfies PageData,
         loadComponent: () => import('./pages/overview/overview').then((m) => m.Overview),
       },
       {
         path: 'transactions',
         title: 'Transakce · EvilStock',
-        data: { wide: true } satisfies PageData,
+        data: { wide: true, named: 'Transakce' } satisfies PageData,
         loadComponent: () => import('./pages/transactions/transactions').then((m) => m.Transactions),
       },
       {
@@ -36,19 +36,19 @@ export const routes: Routes = [
       {
         path: 'assets/:key',
         title: 'Aktivum · EvilStock',
-        data: { wide: true, back: '/', heading: 'Aktivum', investment: true } satisfies PageData,
+        data: { wide: true, back: '/', heading: 'Aktivum', investment: true, named: 'aktivum' } satisfies PageData,
         loadComponent: () => import('./pages/asset/asset').then((m) => m.Asset),
       },
       {
         path: 'portfolios/:portfolioId',
         title: 'Portfolio · EvilStock',
-        data: { wide: true, back: '/', heading: 'Portfolio', investment: true } satisfies PageData,
+        data: { wide: true, back: '/', heading: 'Portfolio', investment: true, named: 'portfolio' } satisfies PageData,
         loadComponent: () => import('./pages/detail/detail').then((m) => m.Detail),
       },
       {
         path: 'tags/:tagId',
         title: 'Štítek · EvilStock',
-        data: { wide: true, back: '/', heading: 'Štítek', investment: true } satisfies PageData,
+        data: { wide: true, back: '/', heading: 'Štítek', investment: true, named: 'štítek' } satisfies PageData,
         loadComponent: () => import('./pages/detail/detail').then((m) => m.Detail),
       },
       {
