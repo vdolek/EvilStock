@@ -9,12 +9,13 @@ namespace EvilBrains.EvilStock.Tests.Wallets;
 public class WalletSpacingHandlerTests
 {
     [Test]
-    public async Task ARequestRefusedAsTooFastOrUnavailableIsAskedAgainAtMostThreeTimes()
+    public async Task ARequestRefusedAsTooFastFailedOrUnavailableIsAskedAgainAtMostThreeTimes()
     {
         using var recovering = new FakeHandler();
         using var refusing = new FakeHandler();
 
         recovering.Responses.Enqueue(TooMany());
+        recovering.Responses.Enqueue(new HttpResponseMessage(HttpStatusCode.InternalServerError));
         recovering.Responses.Enqueue(new HttpResponseMessage(HttpStatusCode.ServiceUnavailable));
         recovering.Responses.Enqueue(FakeHandler.Json("{}"));
 

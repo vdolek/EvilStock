@@ -4,7 +4,7 @@ namespace EvilBrains.EvilStock.Business.Wallets;
 
 /// <summary>
 /// Spaces the requests to a host and asks again, after the time it names or a growing pause of a few seconds, where it
-/// answers that the requests come too fast or is briefly unavailable, or where the connection fails before the whole
+/// answers that the requests come too fast, fails inside or is briefly unavailable, or where the connection fails before the whole
 /// answer arrives; every attempt falls within the client's timeout.
 /// </summary>
 internal sealed class WalletSpacingHandler(WalletRequestSpacing spacing, TimeProvider clock) : DelegatingHandler
@@ -76,6 +76,6 @@ internal sealed class WalletSpacingHandler(WalletRequestSpacing spacing, TimePro
 
     private static bool IsTransient(HttpStatusCode status)
     {
-        return status is HttpStatusCode.TooManyRequests or HttpStatusCode.BadGateway or HttpStatusCode.ServiceUnavailable or HttpStatusCode.GatewayTimeout;
+        return status is HttpStatusCode.TooManyRequests or HttpStatusCode.InternalServerError or HttpStatusCode.BadGateway or HttpStatusCode.ServiceUnavailable or HttpStatusCode.GatewayTimeout;
     }
 }
