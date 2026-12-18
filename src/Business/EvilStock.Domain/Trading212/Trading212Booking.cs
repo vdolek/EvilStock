@@ -11,6 +11,8 @@ public static class Trading212Booking
 {
     private const int CashDecimals = 2;
 
+    private const int GrossDecimals = 6;
+
     private const string Trade = "TRADE";
 
     // Choices of a Pie for tied groups tried at most.
@@ -179,12 +181,37 @@ public static class Trading212Booking
 
             shares[largest] = shares[largest] with { Amount = shares[largest].Amount + dividend.Amount - shares.Sum(static share => share.Amount) };
 
-            foreach (var (pieId, stock, amount) in shares)
+            var grosses = Grosses(kind == TransactionKind.Dividend ? dividend.GrossOrDefault() : null, holders, total, largest);
+
+            foreach (var ((pieId, stock, amount), gross) in shares.Zip(grosses))
             {
-                transactions.Add(new PlannedTransaction(pieId, day, kind, key, ticker, key, [new PlannedEntry(Ticker: null, dividend.Currency, amount)]) { Stock = stock, SubjectTicker = ticker });
+                transactions.Add(new PlannedTransaction(pieId, day, kind, key, ticker, key, [new PlannedEntry(Ticker: null, dividend.Currency, amount)])
+                {
+                    Stock = stock,
+                    SubjectTicker = ticker,
+                    Gross = gross,
+                });
                 transactions.AddRange(MoveCash(pieId, stock, toCash: true, day, key, ticker, dividend.Currency, amount));
             }
         }
+    }
+
+    /// <summary>
+    /// The gross payout of each share, split in the ratio of the pieces held; the largest share takes the rounding.
+    /// </summary>
+    private static List<PlannedGross?> Grosses(PlannedGross? gross, List<Holder> holders, decimal total, int largest)
+    {
+        if (gross is null)
+            return [.. Enumerable.Repeat<PlannedGross?>(element: null, Math.Max(holders.Count, 1))];
+
+        if (holders.Count == 0)
+            return [gross];
+
+        var amounts = holders.ConvertAll(holder => Math.Round(gross.Amount * holder.Held / total, GrossDecimals, MidpointRounding.AwayFromZero));
+
+        amounts[largest] += gross.Amount - amounts.Sum();
+
+        return amounts.ConvertAll(amount => (PlannedGross?)(gross with { Amount = amount }));
     }
 
     /// <summary>
@@ -224,7 +251,10 @@ public static class Trading212Booking
             var key = $"transaction:{item.Reference}";
             var note = known == TransactionKind.Dividend ? "Úprava srážkové daně" : item.Type;
 
-            transactions.Add(new PlannedTransaction(PieId: null, day, known, key, note, key, [new PlannedEntry(Ticker: null, item.Currency, item.Amount)]));
+            // A correction pays back tax, so nothing of it is gross.
+            var gross = known == TransactionKind.Dividend ? new PlannedGross(0, item.Currency) : null;
+
+            transactions.Add(new PlannedTransaction(PieId: null, day, known, key, note, key, [new PlannedEntry(Ticker: null, item.Currency, item.Amount)]) { Gross = gross });
         }
     }
 

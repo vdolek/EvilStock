@@ -155,6 +155,8 @@ internal sealed class PortuImportService(
                 Note = row.Type,
                 DedupeKey = row.DedupeKey,
                 SubjectAssetId = SubjectAsset(row, assets),
+                GrossAmount = row.Kind == TransactionKind.Dividend ? row.Gross : null,
+                GrossAssetId = row is { Kind: TransactionKind.Dividend, Gross: not null } ? assets[new AssetKey(AssetKind.Currency, row.Currency)].Id : null,
                 RawRecord = new RawRecord { ImportRun = run, Line = row.Line, Content = content },
                 Entries = CreateEntries(row, assets),
             });

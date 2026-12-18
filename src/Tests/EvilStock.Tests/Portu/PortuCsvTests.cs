@@ -40,6 +40,20 @@ public class PortuCsvTests
     }
 
     [Test]
+    public void ADividendReadsItsGrossAmount()
+    {
+        var rows = Parse(File(
+            "05.01.2026;Main;Dividenda – ABC GY;ABC GY;IE0000000001;;;;0,85;EUR;15 %;1,00",
+            "06.01.2026;Main;Dividenda – ABC GY;ABC GY;IE0000000001;;;;0,85;EUR;;"));
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(rows[0].Gross, Is.EqualTo(1.00m));
+            Assert.That(rows[1].Gross, Is.Null, "an empty column has no gross amount");
+        }
+    }
+
+    [Test]
     public void ATransferNamesTheOtherPortfolio()
     {
         var row = Parse(File("05.01.2026;Main;Převod z Old (DIP) – ABC GY – 2 kusy;ABC GY;IE0000000001;2,0000;;50,0000;100,00;EUR;;"))[0];
@@ -82,6 +96,7 @@ public class PortuCsvTests
     [TestCase("05.01.2026;Main;Poplatek;;;;\u0000;;-1,00;CZK;;", TestName = "A control character")]
     [TestCase("05.01.2026;Main;Vklad z bankovního účtu;;;;;;10000000000000000000,00;CZK;;", TestName = "A number beyond the database")]
     [TestCase("05.01.2026;Main – DIP;Poplatek;;;;;;-1,00;CZK;;", TestName = "A portfolio named with the separator of the type")]
+    [TestCase("05.01.2026;Main;Dividenda – ABC GY;ABC GY;IE0000000001;;;;0,85;EUR;15 %;abc", TestName = "A gross dividend that is no number")]
     public void ARowTheImportDoesNotUnderstandRefusesTheFile(string bad)
     {
         var exception = Assert.Throws<PortuFormatException>(() => Parse(File("05.01.2026;Main;Vklad z bankovního účtu;;;;;;1,00;CZK;;", bad)));

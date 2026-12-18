@@ -143,11 +143,12 @@ public static class PortuCsv
         var price = Number(line, columns[7], "Cena");
         var value = Number(line, columns[8], "Hodnota") ?? throw new PortuFormatException(line, "Chybí hodnota.");
         var currency = columns[9];
+        var gross = Number(line, columns[11], "Hrubá výše dividendy");
 
         if (currency is not { Length: 3 } || !currency.All(char.IsAsciiLetterUpper))
             throw new PortuFormatException(line, "Měna není třípísmenný kód.");
 
-        var row = new PortuRow(line, day, portfolio, kind, columns[2], counterparty, symbol, isin, quantity, price, value, currency, columns, dedupeKey);
+        var row = new PortuRow(line, day, portfolio, kind, columns[2], counterparty, symbol, isin, quantity, price, value, currency, gross, columns, dedupeKey);
 
         Validate(row);
 
