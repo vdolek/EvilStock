@@ -116,7 +116,9 @@ Prvek, který se na stránkách opakuje, je komponenta, ne kopie stylu.
 - `app-line-chart` — čárový graf řad v čase s popiskem dne pod ukazatelem i prstem a s výběrem
   úseku tažením, který klávesa Esc zruší. Umí plochu, čáru plnou, čárkovanou a tečkovanou, i v barvě dílu, pás
   mezi dvěma řadami, svislou čáru s popiskem a skládané plochy nebo čáry v barvách dílů s osou od
-  nuly; plochu nebo čáru dílu umí zvýraznit a ostatní ztlumit. Barvy a písma bere z tokenů. Nadpis a legenda stojí mimo graf.
+  nuly; plochu nebo čáru dílu umí zvýraznit a ostatní ztlumit. Skládané sloupce umí šrafovat
+  v jejich barvě (odhad), nad sloupci ukázat částku a změnu, u úzkých sloupců zkrácenou a u ještě
+  užších žádnou, a sloupce, které se nevejdou, posunout posuvníkem pod grafem; vidět jsou poslední. Barvy a písma bere z tokenů. Nadpis a legenda stojí mimo graf.
 
 ### Stálost rozvržení
 

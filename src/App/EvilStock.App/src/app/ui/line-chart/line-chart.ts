@@ -36,6 +36,10 @@ interface TooltipSize {
 /** Markers closer than this, in pixels, are drawn as one. */
 const markerGap = 22;
 
+/** The height of the scrollbar of columns and the space it takes under the chart, in pixels. */
+const scrollbarHeight = 8;
+const scrollbarSpace = 22;
+
 /** The strip's height and the space of the day labels under it, in pixels. */
 const stripHeight = 44;
 const stripGap = 14;
@@ -69,15 +73,17 @@ export interface ChartSeries {
   values: readonly (number | null)[];
   kind: 'area' | 'faint' | 'step' | 'dashed' | 'dotted' | 'bar' | 'level' | 'stacked' | 'line';
   tone?: ChartTone;
-  /** The token of the colour of a `stacked`, `line` or `area` series. */
+  /** The token of the colour of a `stacked`, `line`, `area` or `bar` series. */
   color?: string;
   /** A `line` or `area` drawn `bold` stands out over the others, which `thin` draws lighter. */
   weight?: 'bold' | 'thin';
   /** What names a `stacked` or `line` series to `highlighted` and `hoverSeries`. */
   key?: string;
+  /** A `bar` series drawn pale and hatched in its colour, such as a forecast. */
+  hatched?: boolean;
 }
 
-/** A vertical line at a day with a label at its top, such as today. */
+/** A vertical line at a day with a label at its top, such as today; on columns it stands before the column. */
 export interface ChartMark {
   index: number;
   label: string;
@@ -96,9 +102,24 @@ export interface ChartStrip {
   values: readonly number[];
 }
 
-/** The days a column of a bar chart stands for; a part of its month is drawn hatched. */
+/**
+ * The days a column of a bar chart stands for; a part of its month is drawn hatched. A label replaces its month; a
+ * second line of it is smaller.
+ */
 export interface ChartColumn extends DayRange {
   partial: boolean;
+  label?: string;
+}
+
+/**
+ * The text above a column: an amount the private mode blurs, shortened where a column is narrower, and a change
+ * coloured as a gain or a loss.
+ */
+export interface ChartColumnTop {
+  text: string;
+  short: string;
+  change?: string;
+  trend?: number;
 }
 
 /** A scenario of a projection, whose colour marks its line and its row of the popup. */
@@ -125,6 +146,11 @@ function lineWeight(color: string, weight: ChartSeries['weight'], width: number)
   if (weight === 'bold') return { color, width: 3, shadowColor: color, shadowBlur: 10 };
   if (weight === 'thin') return { color, width: 1.5, opacity: 0.8 };
   return { color, width };
+}
+
+/** A colour of a token, `#rrggbb`, at a sixth of its opacity; another form as it is. */
+function faded(color: string): string {
+  return /^#[\da-f]{6}$/i.test(color) ? `${color}2a` : color;
 }
 
 function escape(text: string): string {
@@ -187,6 +213,13 @@ export class LineChart {
   readonly spread = input<ChartBand>();
   /** A vertical line with a label. */
   readonly mark = input<ChartMark>();
+  /** The text above each column; none above a column without one. */
+  readonly tops = input<readonly (ChartColumnTop | undefined)[]>();
+  /**
+   * The narrowest column in pixels: columns that do not fit show the last ones, and a scrollbar under the chart moves
+   * to the older.
+   */
+  readonly minColumnWidth = input<number>();
   /** The top of the value axis, which then starts at zero. */
   readonly max = input<number>();
   /** The key of the `stacked` or `line` series drawn out while the others fade. */
@@ -197,6 +230,7 @@ export class LineChart {
   /** The axis label of each given day. */
   private readonly givenLabels = computed(() => {
     const columns = this.columns();
+    if (columns?.some((column) => column.label !== undefined)) return columns.map((column) => column.label ?? '');
     return columns ? columnLabels(columns) : axisLabels(this.days());
   });
   /**
@@ -260,6 +294,16 @@ export class LineChart {
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly chart = signal<EChartsType | undefined>(undefined);
+  private readonly width = signal(0);
+  /** The first column shown where not all columns fit; none where they do. */
+  private readonly firstShown = computed(() => {
+    const columns = this.columns();
+    const min = this.minColumnWidth();
+    if (!columns || min === undefined) return undefined;
+    // The value axis takes about this many pixels.
+    const fit = Math.max(Math.floor((this.width() - 56) / min), 1);
+    return columns.length > fit ? columns.length - fit : undefined;
+  });
   private readonly labels = computed(() => this.pick(this.givenLabels()));
 
   /** Amounts show multiplied by the factor of the private mode's sample amounts. */
@@ -294,6 +338,8 @@ export class LineChart {
   private railKey = '';
   private tip?: HTMLElement;
   private shownGroup?: HTMLButtonElement;
+  /** The positions the texts above the columns and the column's mark were last drawn at. */
+  private overlayKey = '';
 
   constructor() {
     afterNextRender(() => {
@@ -330,8 +376,10 @@ export class LineChart {
     const plot = this.host.querySelector<HTMLElement>('.chart-plot');
     if (!plot) return;
     const chart = init(plot, undefined, { renderer: 'canvas' });
+    this.width.set(this.host.clientWidth);
     this.observer = new ResizeObserver(() => {
       chart.resize();
+      this.width.set(this.host.clientWidth);
     });
     this.observer.observe(this.host);
     // An area or its line reports only its series' index, which leads to the id that carries the key.
@@ -355,9 +403,12 @@ export class LineChart {
     chart.on('finished', () => {
       // The first frame comes before the first option, with no grid yet; the last can come after disposal.
       if (!this.drawn || chart.isDisposed()) return;
-      const [left] = chart.convertToPixel({ gridIndex: 0 }, [0, 0]);
+      const [first] = chart.convertToPixel({ gridIndex: 0 }, [this.windowStart(chart), 0]);
+      // A column's centre lies half a column right of the value axis.
+      const left = this.columns() ? first - this.columnWidth(chart) / 2 : first;
       this.host.style.setProperty('--chart-axis-width', `${String(left)}px`);
       this.placeMarkers(chart);
+      this.placeOverlay(chart);
     });
     this.chart.set(chart);
   }
@@ -466,6 +517,86 @@ export class LineChart {
     this.railKey = key;
     this.hideMarker();
     rail.replaceChildren(...groups.map((group) => this.markerButton(group, markers)));
+  }
+
+  /** The first column the scrollbar shows, the first of all without one. */
+  private windowStart(chart: EChartsType): number {
+    if (this.firstShown() === undefined) return 0;
+    const { dataZoom } = chart.getOption() as { dataZoom?: { startValue?: number }[] };
+    return dataZoom?.[0]?.startValue ?? 0;
+  }
+
+  /** Draws the texts above the shown columns and the mark before its column where the chart puts them. */
+  private placeOverlay(chart: EChartsType): void {
+    const columns = this.columns();
+    const tops = this.tops() ?? [];
+    const mark = this.drawnMark();
+    let overlay = this.host.querySelector<HTMLElement>('.chart-overlay');
+    if (!columns || (tops.length === 0 && !mark)) {
+      overlay?.remove();
+      this.overlayKey = '';
+      return;
+    }
+    const bars = this.shown().series.filter((series) => series.kind === 'bar');
+    const half = this.columnWidth(chart) / 2;
+    const [, bottom] = chart.convertToPixel({ gridIndex: 0 }, [0, 0]);
+    const placed = tops.flatMap((top, index) => {
+      if (!top) return [];
+      const total = bars.reduce((sum, series) => sum + Math.max(series.values[index] ?? 0, 0), 0);
+      const [x, y] = chart.convertToPixel({ gridIndex: 0 }, [index, total]);
+      return chart.containPixel({ gridIndex: 0 }, [x, Math.min(y + 1, bottom - 1)]) ? [{ top, x, y }] : [];
+    });
+    const markX = mark && chart.convertToPixel({ gridIndex: 0 }, [mark.index, 0])[0] - half;
+    const shownMark =
+      mark && markX !== undefined && chart.containPixel({ gridIndex: 0 }, [markX + 1, bottom - 1])
+        ? { label: mark.label, x: markX }
+        : undefined;
+    const key = JSON.stringify([placed, shownMark, bottom]);
+    if (key === this.overlayKey && overlay) return;
+    this.overlayKey = key;
+    const document = this.host.ownerDocument;
+    if (!overlay) {
+      overlay = document.createElement('div');
+      overlay.className = 'chart-overlay';
+      overlay.setAttribute('aria-hidden', 'true');
+      this.host.append(overlay);
+    }
+    const span = (className: string, text: string) => {
+      const element = document.createElement('span');
+      element.className = className;
+      element.textContent = text;
+      return element;
+    };
+    const items = placed.map(({ top, x, y }) => {
+      const element = document.createElement('div');
+      element.className = 'chart-top';
+      element.style.setProperty('--top-x', `${String(x)}px`);
+      element.style.setProperty('--top-y', `${String(y)}px`);
+      element.append(
+        span('chart-top-amount private-value', top.text),
+        span('chart-top-short private-value', top.short),
+      );
+      if (top.change !== undefined) {
+        const trend = top.trend === undefined || top.trend === 0 ? '' : top.trend > 0 ? ' gain' : ' loss';
+        element.append(span(`chart-top-change${trend}`, top.change));
+      }
+      return element;
+    });
+    if (shownMark) {
+      const element = document.createElement('div');
+      element.className = 'chart-column-mark';
+      element.style.setProperty('--mark-x', `${String(shownMark.x)}px`);
+      element.style.setProperty('--mark-bottom', `${String(bottom)}px`);
+      element.append(span('chart-column-mark-label', shownMark.label));
+      items.push(element);
+    }
+    overlay.replaceChildren(...items);
+    // The full texts, else the short ones, else none where even those are wider than a column.
+    const wider = () =>
+      [...overlay.querySelectorAll<HTMLElement>('.chart-top')].some((element) => element.offsetWidth > 2 * half - 4);
+    overlay.classList.remove('narrow', 'crowded');
+    if (wider()) overlay.classList.add('narrow');
+    if (wider()) overlay.classList.add('crowded');
   }
 
   private markerButton(group: MarkerGroup, markers: ChartMarkers): HTMLButtonElement {
@@ -585,7 +716,15 @@ export class LineChart {
     const formatAxis = this.formatAxis();
     const columns = this.columns();
     const strip = this.drawnStrip();
+    const firstShown = this.firstShown();
     const valueClass = this.amounts() ? 'chart-value private-value' : 'chart-value';
+    // A label's second line is smaller.
+    const labelOf = new Map(
+      days.map((day, index) => [
+        day,
+        (labels[index] ?? '').replace('\n', '\n{note|') + ((labels[index] ?? '').includes('\n') ? '}' : ''),
+      ]),
+    );
     const xAxis = {
       type: 'category' as const,
       data: [...days],
@@ -593,11 +732,14 @@ export class LineChart {
       axisLine: { show: false },
       axisTick: { show: false },
       axisLabel: {
-        interval: (index: number) => (labels[index] ?? '') !== '',
-        formatter: (_: string, index: number) => labels[index] ?? '',
+        // A zoomed axis counts the formatter's index from its first shown day, so the day leads to the label.
+        interval: (_: number, day: string) => (labelOf.get(day) ?? '') !== '',
+        formatter: (day: string) => labelOf.get(day) ?? '',
         color: token('--color-text-muted'),
         fontFamily: font,
-        hideOverlap: true,
+        // Labelled columns show every label.
+        hideOverlap: !columns?.some((column) => column.label !== undefined),
+        rich: { note: { fontSize: 10, color: token('--color-text-muted'), fontFamily: font } },
       },
     };
     const max = this.max();
@@ -606,6 +748,8 @@ export class LineChart {
       scale: !columns && max === undefined && !this.drawnSeries().some((series) => series.kind === 'stacked'),
       ...(max === undefined ? {} : { min: 0, max, interval: max / 4 }),
       splitNumber: 4,
+      // Room above the highest column for its text.
+      ...(this.tops() ? { boundaryGap: [0, '18%'] } : {}),
       splitLine: { lineStyle: { color: token('--color-divider') } },
       axisLabel: { formatter: formatAxis, color: token('--color-text-muted'), fontFamily: numeric },
     };
@@ -620,7 +764,40 @@ export class LineChart {
               { left, right: 8, top: 8, bottom: stripHeight + stripGap + dayLabelsHeight },
               { left, right: 8, bottom: dayLabelsHeight, height: stripHeight },
             ]
-          : { left: 0, right: 8, top: this.drawnMark() ? 32 : 8, bottom: 0, containLabel: true },
+          : {
+              left: 0,
+              right: 8,
+              top: this.drawnMark() || this.tops() ? 32 : 8,
+              bottom: firstShown === undefined ? 0 : scrollbarSpace,
+              containLabel: true,
+            },
+        dataZoom:
+          firstShown === undefined || !columns
+            ? []
+            : [
+                {
+                  type: 'slider',
+                  xAxisIndex: 0,
+                  startValue: firstShown,
+                  endValue: columns.length - 1,
+                  zoomLock: true,
+                  filterMode: 'none',
+                  brushSelect: false,
+                  showDetail: false,
+                  showDataShadow: false,
+                  moveHandleSize: 0,
+                  handleSize: 0,
+                  height: scrollbarHeight,
+                  bottom: 0,
+                  left: 'center',
+                  width: '100%',
+                  borderColor: 'transparent',
+                  borderRadius: scrollbarHeight / 2,
+                  backgroundColor: token('--color-divider'),
+                  fillerColor: token('--color-border-strong'),
+                  dataBackground: { lineStyle: { opacity: 0 }, areaStyle: { opacity: 0 } },
+                },
+              ],
         textStyle: { fontFamily: font },
         tooltip: {
           trigger: 'axis',
@@ -683,28 +860,27 @@ export class LineChart {
                     },
                   }
                 : {};
-            if (series.kind === 'bar')
+            if (series.kind === 'bar') {
+              const color = token(series.color ?? line);
               return {
                 type: 'bar',
                 name: series.name,
                 stack: 'columns',
                 barWidth: '64%',
-                data: series.values.map((value, column) => ({
-                  value,
-                  itemStyle: {
-                    color: token(line),
-                    borderRadius: (value ?? 0) < 0 ? [0, 0, 3, 3] : [3, 3, 0, 0],
-                    decal: columns?.[column]?.partial
-                      ? {
-                          color: token('--color-chart-hatch'),
-                          dashArrayX: [1, 0],
-                          dashArrayY: [3, 4],
-                          rotation: -Math.PI / 4,
-                        }
-                      : undefined,
-                  },
-                })),
+                data: series.values.map((value, column) => {
+                  const hatched = series.hatched === true;
+                  const hatch = hatched ? color : columns?.[column]?.partial ? token('--color-chart-hatch') : undefined;
+                  return {
+                    value,
+                    itemStyle: {
+                      color: hatched ? faded(color) : color,
+                      borderRadius: (value ?? 0) < 0 ? [0, 0, 3, 3] : [3, 3, 0, 0],
+                      decal: hatch && { color: hatch, dashArrayX: [1, 0], dashArrayY: [3, 4], rotation: -Math.PI / 4 },
+                    },
+                  };
+                }),
               };
+            }
             if (series.kind === 'stacked' || series.kind === 'line') {
               const color = token(series.color ?? line);
               return {
@@ -868,7 +1044,7 @@ export class LineChart {
             },
           ]
         : []),
-      ...(mark
+      ...(mark && !this.columns()
         ? [
             {
               type: 'line',
