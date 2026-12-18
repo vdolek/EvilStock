@@ -13,10 +13,8 @@ import { formatCount, plural } from '../../ui/format';
 import { Spinner } from '../../ui/spinner/spinner';
 import { Switch } from '../../ui/switch/switch';
 import { AssetsTable } from '../assets-table/assets-table';
+import { AssetGroup } from '../filter';
 import { Selection } from '../selection';
-
-/** The kinds of assets the table filters by. */
-type AssetGroup = 'securities' | 'crypto' | 'cash';
 
 const assetGroups: Record<AssetKind, AssetGroup> = {
   [AssetKind.Stock]: 'securities',
@@ -49,7 +47,8 @@ const isSold = (asset: AssetHoldingItem) => Math.abs(asset.quantity) < 1e-9;
         label="Druh aktiva"
         [options]="kindChips()"
         [allCount]="allAssets().length"
-        [(value)]="kinds"
+        [value]="selection.kinds()"
+        (valueChange)="selection.chooseKinds($event)"
       />
       @if (holdings.error()) {
         <app-alert class="error" tone="error">
@@ -95,7 +94,6 @@ export class AssetsCard {
   protected readonly allAssets = computed(() => this.data()?.assets ?? []);
   protected readonly hideSold = signal(true);
   protected readonly soldCount = computed(() => this.allAssets().filter(isSold).length);
-  protected readonly kinds = signal<ReadonlySet<AssetGroup>>(new Set());
   protected readonly sort = signal<Sort>({ column: 'value', direction: 'descending' });
   protected readonly kindChips = computed(() =>
     assetGroupChips.map((chip) => ({
@@ -104,7 +102,7 @@ export class AssetsCard {
     })),
   );
   protected readonly shownAssets = computed(() => {
-    const kinds = this.kinds();
+    const kinds = this.selection.kinds();
     return this.allAssets().filter(
       (asset) => !(this.hideSold() && isSold(asset)) && (kinds.size === 0 || kinds.has(assetGroups[asset.kind])),
     );
