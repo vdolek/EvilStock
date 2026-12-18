@@ -10,7 +10,24 @@ import type {
   BenchmarkItem,
   BenchmarkResultItem,
 } from '../../api/generated/model';
+import { Component, input } from '@angular/core';
+import { ChartSeries, LineChart } from '../../ui/line-chart/line-chart';
 import { Comparison, comparisonRows } from './comparison';
+import { ComparisonCharts } from './comparison-charts';
+
+/** Stands in for the chart, which needs a canvas. */
+@Component({ selector: 'app-line-chart', template: '' })
+class ChartStub {
+  readonly label = input<string>();
+  readonly days = input<unknown>();
+  readonly series = input<readonly ChartSeries[]>([]);
+  readonly formatAxis = input<unknown>();
+  readonly formatDay = input<unknown>();
+  readonly tooltip = input<unknown>();
+  readonly amounts = input<unknown>();
+  readonly zeroLine = input<unknown>();
+  readonly selectable = input<unknown>();
+}
 
 const classic: AccountItem = {
   id: '0193a000-0000-7000-8000-000000000001',
@@ -72,7 +89,12 @@ function respond(body: BenchmarkComparisonItem = defaults): Promise<TestRequest[
 }
 
 async function setup(address = '/') {
-  await render(Comparison, { providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])] });
+  await render(Comparison, {
+    providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+    configureTestBed: (testBed) => {
+      testBed.overrideComponent(ComparisonCharts, { remove: { imports: [LineChart] }, add: { imports: [ChartStub] } });
+    },
+  });
   http = TestBed.inject(HttpTestingController);
   await TestBed.inject(Router).navigateByUrl(address);
   (await waitFor(() => http.expectOne('/api/accounts'))).flush([classic]);
@@ -139,6 +161,21 @@ describe('Comparison', () => {
     const table = await screen.findByRole('table', { name: 'Srovnání za období' });
     const acwi = within(table).getByRole('rowheader', { name: /MSCI ACWI/ });
     expect(acwi.textContent).toContain('data od 2. 3. 2026');
+  });
+
+  it('leaves a benchmark without a comparison out of the charts', async () => {
+    await setup('/?benchmarks=sp500,acwi');
+    await respond(
+      comparison([
+        { benchmark: 'Sp500', result: result() },
+        { benchmark: 'MsciAcwi', firstDay: null, result: null },
+      ]),
+    );
+
+    const [returns] = await screen.findAllByRole('list', { name: 'Legenda' });
+    const items = within(returns).getAllByRole('listitem');
+    expect(items).toHaveLength(2);
+    expect(items[1]?.textContent).toContain('S&P 500');
   });
 });
 
