@@ -18,7 +18,7 @@ vzhled, komponenty a soukromý režim [SDD-002](sdd-002-vzhled.md).
 ### Navigace
 
 Aplikace má Přehled, Transakce, Analýzy, Import a Nastavení, v tomto pořadí i v dolním menu na
-mobilu. Přehled je úvodní stránka. Analýzy mají podstránky Alokace, Projekce, Srovnání a Příjmy. Import má podstránky Stav zdrojů, Portu, Trading 212, Revolut, Trezor, Zaměstnanecké akcie, Ceny a kurzy a Přesuny.
+mobilu. Přehled je úvodní stránka. Analýzy mají podstránky Alokace, Projekce, Srovnání, Příjmy a Daně. Import má podstránky Stav zdrojů, Portu, Trading 212, Revolut, Trezor, Zaměstnanecké akcie, Ceny a kurzy a Přesuny.
 Nastavení má podstránky Štítky, Připojení, Adresy peněženky a Účet.
 
 Zdroj v navigaci nese tečku svého stavu: zelenou v pořádku, žlutou při varování nebo starých
@@ -251,7 +251,9 @@ a ukáže její název, burzu, měnu a poslední cenu; neověřenou akcii odmít
 hodnotu a seznam zápisů od nejnovějšího: den, druh, kusy a u prodeje cenu a poplatek. Nový zápis
 se zadává v modalu: přidělení nebo prodej, den a počet kusů, u prodeje i cena za kus a poplatek
 v měně akcie. Den je předvyplněn dneškem. Zápis jde smazat;
-smazání se potvrzuje v modalu. Odmítnutý zápis ukáže důvod a nic neuloží.
+smazání se potvrzuje v modalu. Odmítnutý zápis ukáže důvod a nic neuloží. Pod zápisy je karta
+Zdanění přidělení: rok, způsob, mezní sazba, příjem z přidělení a daň a pojistné; rok se přidá
+nebo upraví v modalu ([SDD-013](sdd-013-dane.md)).
 
 ### Import: ceny a kurzy
 

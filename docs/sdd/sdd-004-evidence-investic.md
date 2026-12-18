@@ -83,7 +83,8 @@ a uživatel nezadal, se neeviduje vůbec.
 
 Účet zaměstnaneckých akcií drží akcie jedné firmy, které uživatel určí při jeho založení
 a které se pak nemění. Přidělení akcií zapisuje uživatel ručně: den a počet kusů. Přidělení je
-vklad akcií v ceně dne. Granty, jejich rozvrh a budoucí přidělení aplikace neeviduje.
+vklad akcií v ceně dne. Granty, jejich rozvrh a budoucí přidělení aplikace neeviduje. Účet nese
+pro každý rok zdanění přidělení ([SDD-013](sdd-013-dane.md)).
 
 ### Stav
 
