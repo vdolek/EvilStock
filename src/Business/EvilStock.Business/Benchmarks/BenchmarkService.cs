@@ -44,7 +44,7 @@ internal sealed class BenchmarkService(ApplicationDbContext dbContext, TimeProvi
             .OrderBy(static price => price.Day)
             .Select(static price => new DayClose(price.Day, price.Close))
             .ToList();
-        var selectionYears = YearReturns.Calculate([.. history.Days.Select(static day => new DayReturn(day.Day, day.TimeWeightedReturn))]);
+        var selectionYears = YearReturns.Calculate(history.Days.Select(static day => new DayReturn(day.Day, day.TimeWeightedReturn)).ToArray());
 
         using var span = Spans.Source.StartActivity("Compare benchmarks");
 
@@ -57,10 +57,9 @@ internal sealed class BenchmarkService(ApplicationDbContext dbContext, TimeProvi
             FirstDay = firstDay,
             Value = history.Days.Count > 0 ? Koruna(history.Days[^1].Value) : history.Period.StartValue,
             Days = SelectionDays(history),
-            Years = [.. selectionYears.Select(static year => new BenchmarkYearItem { Year = year.Year, From = year.From, To = year.To, Return = year.Return })],
-            Benchmarks =
-            [
-                .. chosen.Select(benchmark =>
+            Years = selectionYears.Select(static year => new BenchmarkYearItem { Year = year.Year, From = year.From, To = year.To, Return = year.Return }).ToArray(),
+            Benchmarks = chosen
+                .Select(benchmark =>
                 {
                     var own = values.FindAll(value => value.Benchmark == benchmark);
 
@@ -71,8 +70,8 @@ internal sealed class BenchmarkService(ApplicationDbContext dbContext, TimeProvi
                         LastDay = own.Count > 0 ? own[^1].Day : null,
                         Result = Result(history, selectionYears, Series(benchmark, own, euroRates, history.Period)),
                     };
-                }),
-            ],
+                })
+                .ToArray(),
         };
     }
 
@@ -121,7 +120,7 @@ internal sealed class BenchmarkService(ApplicationDbContext dbContext, TimeProvi
             return null;
 
         var period = history.Period;
-        var years = YearReturns.Calculate([.. outcome.Days.Select(static day => new DayReturn(day.Day, day.Return))]);
+        var years = YearReturns.Calculate(outcome.Days.Select(static day => new DayReturn(day.Day, day.Return)).ToArray());
 
         return new BenchmarkResultItem
         {
@@ -133,16 +132,15 @@ internal sealed class BenchmarkService(ApplicationDbContext dbContext, TimeProvi
             MoneyWeightedReturn = outcome.MoneyWeightedReturn,
             MoneyWeightedReturnAnnual = outcome.MoneyWeightedReturnAnnual,
             ValueDifference = Koruna(history.Days[^1].Value - outcome.ShadowValue),
-            Days = [.. outcome.Days.Select(static day => new BenchmarkDayItem { Return = day.Return, ShadowValue = Koruna(day.ShadowValue) })],
-            Years =
-            [
-                .. years.Select((year, index) => new BenchmarkYearReturnItem
+            Days = outcome.Days.Select(static day => new BenchmarkDayItem { Return = day.Return, ShadowValue = Koruna(day.ShadowValue) }).ToArray(),
+            Years = years
+                .Select((year, index) => new BenchmarkYearReturnItem
                 {
                     Year = year.Year,
                     Return = year.Return,
                     Difference = selectionYears[index].Return - year.Return,
-                }),
-            ],
+                })
+                .ToArray(),
         };
     }
 

@@ -345,12 +345,10 @@ public class Trading212BookingTests
 
     private static List<(string Ticker, long? PieId)> Trades(Trading212BookingResult result)
     {
-        return
-        [
-            .. result.Transactions
-                .Where(static transaction => transaction.Kind == TransactionKind.Buy)
-                .Select(static transaction => (transaction.Note, transaction.PieId)),
-        ];
+        return result.Transactions
+            .Where(static transaction => transaction.Kind == TransactionKind.Buy)
+            .Select(static transaction => (transaction.Note, transaction.PieId))
+            .ToList();
     }
 
     private static Trading212OrderItem Fill(long fillId, string ticker, string side, string filledAt, decimal quantity, decimal netValue)

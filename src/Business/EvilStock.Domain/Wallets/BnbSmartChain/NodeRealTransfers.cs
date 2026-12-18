@@ -26,13 +26,11 @@ public static class NodeRealTransfers
     /// </summary>
     public static List<EvmTransfer> Transfers(IEnumerable<NodeRealTransfer> transfers)
     {
-        return
-        [
-            .. transfers
-                .Where(static transfer => transfer.ReceiptsStatus == Succeeded)
-                .Select(TransferOrDefault)
-                .OfType<EvmTransfer>(),
-        ];
+        return transfers
+            .Where(static transfer => transfer.ReceiptsStatus == Succeeded)
+            .Select(TransferOrDefault)
+            .OfType<EvmTransfer>()
+            .ToList();
     }
 
     /// <summary>
@@ -41,12 +39,10 @@ public static class NodeRealTransfers
     /// </summary>
     public static List<EvmFee> Fees(IEnumerable<NodeRealTransfer> transfers, string own)
     {
-        return
-        [
-            .. transfers
-                .Where(transfer => string.Equals(transfer.Category, External, StringComparison.Ordinal) && string.Equals(transfer.From, own, StringComparison.OrdinalIgnoreCase))
-                .Select(static transfer => new EvmFee(transfer.Hash, Day(transfer), Coin, Fee(transfer))),
-        ];
+        return transfers
+            .Where(transfer => string.Equals(transfer.Category, External, StringComparison.Ordinal) && string.Equals(transfer.From, own, StringComparison.OrdinalIgnoreCase))
+            .Select(static transfer => new EvmFee(transfer.Hash, Day(transfer), Coin, Fee(transfer)))
+            .ToList();
     }
 
     /// <summary>

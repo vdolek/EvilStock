@@ -47,7 +47,7 @@ internal sealed class TaxReportService(ApplicationDbContext dbContext, TimeProvi
             new TaxRates(inputs.Assets, inputs.Prices, today),
             inputs.Assets,
             transactions,
-            [.. portfolios.Select(portfolio => TaxPortfolio(portfolio, accounts[portfolio.AccountId].Platform))],
+            portfolios.Select(portfolio => TaxPortfolio(portfolio, accounts[portfolio.AccountId].Platform)).ToArray(),
             shareRates);
         var assets = inputs.Assets.ToDictionary(static asset => asset.Id);
         var incomeTaxRate = (taxRate ?? DefaultTaxRate) / 100m;
@@ -69,8 +69,8 @@ internal sealed class TaxReportService(ApplicationDbContext dbContext, TimeProvi
             Crypto = Section(chosen.Crypto, assets, accounts),
             Foreign = Foreign(chosen.Foreign),
             Shares = Shares(chosen.Shares, assets, accounts),
-            Filing = [.. chosen.Filing.Select(static row => new TaxFilingItem { Line = row.Line, Attachment = row.Attachment, Row = row.Row, Value = row.Value })],
-            Warnings = [.. chosen.Warnings.Select(warning => Warning(warning, assets, accounts))],
+            Filing = chosen.Filing.Select(static row => new TaxFilingItem { Line = row.Line, Attachment = row.Attachment, Row = row.Row, Value = row.Value }).ToArray(),
+            Warnings = chosen.Warnings.Select(warning => Warning(warning, assets, accounts)).ToArray(),
             Estimate = chosen.Estimate,
             Outlook = reportYear == today.Year ? Outlook(TaxOutlook.Calculate(input, chosen, today), assets, accounts) : null,
         };
@@ -83,7 +83,7 @@ internal sealed class TaxReportService(ApplicationDbContext dbContext, TimeProvi
     {
         var first = transactions.Count == 0 ? today.Year : Math.Min(transactions.Min(static transaction => transaction.Day.Year), today.Year);
 
-        return [.. Enumerable.Range(first, today.Year - first + 1).Reverse()];
+        return Enumerable.Range(first, today.Year - first + 1).Reverse().ToList();
     }
 
     private static TaxPortfolio TaxPortfolio(PortfolioRow portfolio, Platform platform)
@@ -120,7 +120,7 @@ internal sealed class TaxReportService(ApplicationDbContext dbContext, TimeProvi
             Expenses = section.Expenses,
             Base = section.Base,
             Tax = section.Tax,
-            Sales = [.. section.Sales.Select(sale => Sale(sale, assets[sale.AssetId], accounts[sale.AccountId]))],
+            Sales = section.Sales.Select(sale => Sale(sale, assets[sale.AssetId], accounts[sale.AccountId])).ToArray(),
         };
     }
 
@@ -150,9 +150,7 @@ internal sealed class TaxReportService(ApplicationDbContext dbContext, TimeProvi
             HeldDaysMax = sale.Lots.Count == 0 ? 0 : sale.Lots.Max(static lot => lot.HeldDays),
             Status = sale.Status,
             Lots =
-            [
-                .. sale.Lots.Select(static lot => new TaxSaleLotItem { Acquired = lot.Acquired, Quantity = lot.Quantity, Cost = lot.Cost, HeldDays = lot.HeldDays, Exempt = lot.Exempt }),
-            ],
+            sale.Lots.Select(static lot => new TaxSaleLotItem { Acquired = lot.Acquired, Quantity = lot.Quantity, Cost = lot.Cost, HeldDays = lot.HeldDays, Exempt = lot.Exempt }).ToArray(),
         };
     }
 
@@ -166,9 +164,7 @@ internal sealed class TaxReportService(ApplicationDbContext dbContext, TimeProvi
             Tax = foreign.Tax,
             ToPay = foreign.ToPay,
             Countries =
-            [
-                .. foreign.Countries.Select(static country => new TaxCountryItem { Country = country.Country, Gross = country.Gross, Withheld = country.Withheld, Credit = country.Credit }),
-            ],
+            foreign.Countries.Select(static country => new TaxCountryItem { Country = country.Country, Gross = country.Gross, Withheld = country.Withheld, Credit = country.Credit }).ToArray(),
         };
     }
 
@@ -178,9 +174,8 @@ internal sealed class TaxReportService(ApplicationDbContext dbContext, TimeProvi
         {
             Income = shares.Income,
             Tax = shares.Tax,
-            Grants =
-            [
-                .. shares.Grants.Select(grant => new TaxShareGrantItem
+            Grants = shares.Grants
+                .Select(grant => new TaxShareGrantItem
                 {
                     TransactionId = grant.TransactionId,
                     Day = grant.Day,
@@ -191,8 +186,8 @@ internal sealed class TaxReportService(ApplicationDbContext dbContext, TimeProvi
                     Income = grant.Income,
                     Rate = grant.Rate,
                     Tax = grant.Tax,
-                }),
-            ],
+                })
+                .ToArray(),
         };
     }
 
@@ -202,9 +197,8 @@ internal sealed class TaxReportService(ApplicationDbContext dbContext, TimeProvi
         {
             SecuritiesLeft = outlook.SecuritiesLeft,
             CryptoLeft = outlook.CryptoLeft,
-            Lots =
-            [
-                .. outlook.Lots.Select(lot => new TaxOutlookLotItem
+            Lots = outlook.Lots
+                .Select(lot => new TaxOutlookLotItem
                 {
                     Category = lot.Category,
                     AssetKey = AssetKey.Of(assets[lot.AssetId]),
@@ -219,11 +213,10 @@ internal sealed class TaxReportService(ApplicationDbContext dbContext, TimeProvi
                     Value = lot.Value,
                     Cost = lot.Cost,
                     Gain = lot.Gain,
-                }),
-            ],
-            Shares =
-            [
-                .. outlook.Shares.Select(shares => new TaxOutlookSharesItem
+                })
+                .ToArray(),
+            Shares = outlook.Shares
+                .Select(shares => new TaxOutlookSharesItem
                 {
                     AccountId = shares.AccountId,
                     AccountName = accounts[shares.AccountId].Name,
@@ -237,8 +230,8 @@ internal sealed class TaxReportService(ApplicationDbContext dbContext, TimeProvi
                     SaleTax = shares.SaleTax,
                     Net = shares.Net,
                     Incomplete = shares.Incomplete,
-                }),
-            ],
+                })
+                .ToArray(),
         };
     }
 
@@ -273,7 +266,7 @@ internal sealed class TaxReportService(ApplicationDbContext dbContext, TimeProvi
                 fees[saleId] = -row.Quantity;
         }
 
-        return [.. transactions.Select(transaction => fees.TryGetValue(transaction.Id, out var fee) && transaction.Kind == TransactionKind.Sell ? WithFee(transaction, fee) : transaction)];
+        return transactions.Select(transaction => fees.TryGetValue(transaction.Id, out var fee) && transaction.Kind == TransactionKind.Sell ? WithFee(transaction, fee) : transaction).ToList();
     }
 
     private static HistoryTransaction WithFee(HistoryTransaction sale, decimal fee)
@@ -281,7 +274,7 @@ internal sealed class TaxReportService(ApplicationDbContext dbContext, TimeProvi
         return sale with
         {
             Fee = fee,
-            Entries = [.. sale.Entries.Select(entry => entry.Quantity > 0 ? entry with { Quantity = entry.Quantity - fee } : entry)],
+            Entries = sale.Entries.Select(entry => entry.Quantity > 0 ? entry with { Quantity = entry.Quantity - fee } : entry).ToArray(),
         };
     }
 

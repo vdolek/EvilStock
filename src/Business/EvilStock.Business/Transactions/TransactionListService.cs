@@ -46,25 +46,19 @@ internal sealed class TransactionListService(ApplicationDbContext dbContext, Tim
             To = lastDay,
             Summary = SummaryItem(TransactionJournal.Summarize(narrowed.Select(static item => item.Row))),
             Groups =
-            [
-                .. Enum.GetValues<JournalGroup>().Select(group => new TransactionGroupItem { Group = group, Count = narrowed.Count(item => item.Item.Group == group) }),
-            ],
-            Months =
-            [
-                .. filtered
-                    .GroupBy(static item => new DateOnly(item.Row.Day.Year, item.Row.Day.Month, 1))
-                    .Select(static month => MonthItem(month.Key, TransactionJournal.Summarize(month.Select(static item => item.Row)))),
-            ],
+            Enum.GetValues<JournalGroup>().Select(group => new TransactionGroupItem { Group = group, Count = narrowed.Count(item => item.Item.Group == group) }).ToArray(),
+            Months = filtered
+                .GroupBy(static item => new DateOnly(item.Row.Day.Year, item.Row.Day.Month, 1))
+                .Select(static month => MonthItem(month.Key, TransactionJournal.Summarize(month.Select(static item => item.Row))))
+                .ToArray(),
             Total = filtered.Count,
             Items = page.ConvertAll(item => item with { ExplorerUrl = ExplorerUrl(item, contents) }),
-            Assets =
-            [
-                .. items
-                    .SelectMany(static item => new[] { item.Item.Asset, item.Item.GivenAsset })
-                    .OfType<TransactionAssetItem>()
-                    .DistinctBy(static asset => asset.Key, StringComparer.Ordinal)
-                    .OrderBy(static asset => asset.Name, StringComparer.CurrentCulture),
-            ],
+            Assets = items
+                .SelectMany(static item => new[] { item.Item.Asset, item.Item.GivenAsset })
+                .OfType<TransactionAssetItem>()
+                .DistinctBy(static asset => asset.Key, StringComparer.Ordinal)
+                .OrderBy(static asset => asset.Name, StringComparer.CurrentCulture)
+                .ToArray(),
         };
     }
 

@@ -92,7 +92,7 @@ public static class Allocation
 
         var set = Calculate(ledger, portfolioIds, from, to, disjoint: true, Split, named, effects);
 
-        return new CurrencyAllocation(set, effects.Result([.. set.Parts.Select(static part => part.Key)]));
+        return new CurrencyAllocation(set, effects.Result(set.Parts.Select(static part => part.Key).ToArray()));
     }
 
     /// <summary>

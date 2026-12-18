@@ -37,13 +37,11 @@ public static class BlockscoutTransfers
 
     public static List<EvmFee> Fees(IEnumerable<BlockscoutTransaction> transactions, string own)
     {
-        return
-        [
-            .. transactions
-                .Where(transaction => transaction is { BlockNumber: not null, Timestamp: not null, Fee: not null }
-                    && string.Equals(transaction.From.Hash, own, StringComparison.OrdinalIgnoreCase))
-                .Select(static transaction => new EvmFee(transaction.Hash, Day(transaction.Timestamp!.Value), Coin, EvmBooking.Quantity(transaction.Fee!.Value, Decimals))),
-        ];
+        return transactions
+            .Where(transaction => transaction is { BlockNumber: not null, Timestamp: not null, Fee: not null }
+                && string.Equals(transaction.From.Hash, own, StringComparison.OrdinalIgnoreCase))
+            .Select(static transaction => new EvmFee(transaction.Hash, Day(transaction.Timestamp!.Value), Coin, EvmBooking.Quantity(transaction.Fee!.Value, Decimals)))
+            .ToList();
     }
 
     private static DateOnly Day(DateTimeOffset timestamp)

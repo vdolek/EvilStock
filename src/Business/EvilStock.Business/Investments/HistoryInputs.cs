@@ -72,7 +72,7 @@ internal sealed record HistoryInputs(IReadOnlyList<HistoryAsset> Assets, IReadOn
             first.Kind,
             first.TransferOutTransactionId,
             first.Confirmed,
-            [.. rows.Select(static row => row.Entry).OfType<HistoryEntry>()],
+            rows.Select(static row => row.Entry).OfType<HistoryEntry>().ToArray(),
             first.SubjectAssetId,
             first.Fee,
             first.Note,

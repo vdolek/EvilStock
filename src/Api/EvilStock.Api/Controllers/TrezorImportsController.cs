@@ -56,7 +56,7 @@ public class TrezorImportsController : ControllerBase
             foreach (var file in files)
                 contents.Add(file.OpenReadStream());
 
-            var result = await imports.ImportTrezor(accountId, [.. files.Zip(contents, static (file, content) => new TrezorFile(file.FileName, content))], token);
+            var result = await imports.ImportTrezor(accountId, files.Zip(contents, static (file, content) => new TrezorFile(file.FileName, content)).ToArray(), token);
 
             return this.Respond(result, accountId);
         }

@@ -123,13 +123,11 @@ internal sealed class AnyCoinImportService(
 
     private static List<AnyCoinPurchaseItem> WaitingItems(Dictionary<Guid, WaitingPurchase> waiting)
     {
-        return
-        [
-            .. waiting.Values
-                .OrderBy(static purchase => purchase.Row.Day)
-                .ThenBy(static purchase => purchase.Row.Coin, StringComparer.Ordinal)
-                .Select(static purchase => new AnyCoinPurchaseItem { Day = purchase.Row.Day, Symbol = purchase.Row.Coin }),
-        ];
+        return waiting.Values
+            .OrderBy(static purchase => purchase.Row.Day)
+            .ThenBy(static purchase => purchase.Row.Coin, StringComparer.Ordinal)
+            .Select(static purchase => new AnyCoinPurchaseItem { Day = purchase.Row.Day, Symbol = purchase.Row.Coin })
+            .ToList();
     }
 
     /// <summary>

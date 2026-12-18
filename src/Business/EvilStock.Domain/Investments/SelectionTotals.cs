@@ -133,7 +133,7 @@ internal sealed class SelectionTotals(InvestmentLedger ledger, IReadOnlySet<Guid
             moneyWeighted,
             moneyWeighted is { } rate ? AnnualReturn.OrDefault(rate, length) : null);
 
-        return new History(this.days, period, [.. this.withoutPrice.Select(ledger.AssetId)], this.unpairedTransfers, this.transferValues, this.inflows, this.outflows);
+        return new History(this.days, period, this.withoutPrice.Select(ledger.AssetId).ToArray(), this.unpairedTransfers, this.transferValues, this.inflows, this.outflows);
     }
 
     /// <summary>

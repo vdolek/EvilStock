@@ -40,9 +40,8 @@ internal sealed class AssetDetailService(ApplicationDbContext dbContext, TimePro
             From = history.Days.Count > 0 ? history.Days[0].Day : lastDay,
             To = lastDay,
             Holding = AssetHoldingItems.Item(holding, portfolios, inputs.Assets.ToDictionary(static asset => asset.Id)),
-            Days =
-            [
-                .. history.Days.Select(static day => new AssetDayItem
+            Days = history.Days
+                .Select(static day => new AssetDayItem
                 {
                     Day = day.Day,
                     Price = day.Price,
@@ -50,11 +49,10 @@ internal sealed class AssetDetailService(ApplicationDbContext dbContext, TimePro
                     AverageCost = day.AverageCost,
                     Value = AssetHoldingItems.Koruna(day.Value),
                     Profit = AssetHoldingItems.Koruna(day.Profit),
-                }),
-            ],
-            Trades =
-            [
-                .. history.Trades.Select(trade => new AssetTradeItem
+                })
+                .ToArray(),
+            Trades = history.Trades
+                .Select(trade => new AssetTradeItem
                 {
                     Day = trade.Day,
                     PortfolioId = trade.PortfolioId,
@@ -64,8 +62,8 @@ internal sealed class AssetDetailService(ApplicationDbContext dbContext, TimePro
                     Price = trade.Price,
                     Amount = AssetHoldingItems.Koruna(trade.Amount),
                     Realized = trade.Kind == JournalKind.Sell ? AssetHoldingItems.Koruna(trade.Realized) : null,
-                }),
-            ],
+                })
+                .ToArray(),
             SelectionValue = AssetHoldingItems.Koruna(history.SelectionValue),
         };
     }

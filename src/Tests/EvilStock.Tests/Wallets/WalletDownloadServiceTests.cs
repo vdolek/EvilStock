@@ -277,13 +277,11 @@ public class WalletDownloadServiceTests
             .Select(static entry => new { entry.Asset!.Symbol, entry.Quantity })
             .ToListAsync();
 
-        return
-        [
-            .. entries
-                .GroupBy(static entry => entry.Symbol, StringComparer.Ordinal)
-                .OrderBy(static coin => coin.Key, StringComparer.Ordinal)
-                .Select(static coin => string.Create(CultureInfo.InvariantCulture, $"{coin.Key}:{coin.Sum(static entry => entry.Quantity):0.##}")),
-        ];
+        return entries
+            .GroupBy(static entry => entry.Symbol, StringComparer.Ordinal)
+            .OrderBy(static coin => coin.Key, StringComparer.Ordinal)
+            .Select(static coin => string.Create(CultureInfo.InvariantCulture, $"{coin.Key}:{coin.Sum(static entry => entry.Quantity):0.##}"))
+            .ToList();
     }
 
     private async Task<Guid> CreateAccount()

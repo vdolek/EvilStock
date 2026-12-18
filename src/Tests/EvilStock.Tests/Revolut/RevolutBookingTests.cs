@@ -130,6 +130,6 @@ public class RevolutBookingTests
 
     private static List<(TransactionKind Kind, (string Symbol, decimal Quantity)[] Entries)> Describe(RevolutBookingResult booking)
     {
-        return [.. booking.Transactions.Select(static transaction => (transaction.Kind, transaction.Entries.Select(static entry => (entry.Symbol, entry.Quantity)).ToArray()))];
+        return booking.Transactions.Select(static transaction => (transaction.Kind, transaction.Entries.Select(static entry => (entry.Symbol, entry.Quantity)).ToArray())).ToList();
     }
 }

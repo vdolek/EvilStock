@@ -26,7 +26,7 @@ internal sealed class YahooClient(HttpClient http, TimeProvider clock) : IYahooC
 
         var response = await http.GetFromJsonAsync<YahooSearchResponse>(new Uri(path, UriKind.Relative), SourceJson.Options, token);
 
-        return [.. (response ?? throw new JsonException("The answer is empty.")).Quotes.Select(static quote => quote.Symbol)];
+        return (response ?? throw new JsonException("The answer is empty.")).Quotes.Select(static quote => quote.Symbol).ToList();
     }
 
     public async Task<List<StockOffer>> SearchStocks(string query, CancellationToken token)

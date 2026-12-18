@@ -31,23 +31,21 @@ public static class PriceTargets
                 needed[current] = needed.TryGetValue(current, out var day) && day < first.Day ? day : first.Day;
         }
 
-        return
-        [
-            .. needed
-                .Where(pair => assetsById[pair.Key].PriceSource != PriceSource.None)
-                .Select(pair =>
-                {
-                    var asset = assetsById[pair.Key];
+        return needed
+            .Where(pair => assetsById[pair.Key].PriceSource != PriceSource.None)
+            .Select(pair =>
+            {
+                var asset = assetsById[pair.Key];
 
-                    // The uniform tax rate of a year averages the rates of all its months.
-                    var neededDay = asset.PriceSource == PriceSource.Cnb ? new DateOnly(pair.Value.Year, 1, 1) : pair.Value;
+                // The uniform tax rate of a year averages the rates of all its months.
+                var neededDay = asset.PriceSource == PriceSource.Cnb ? new DateOnly(pair.Value.Year, 1, 1) : pair.Value;
 
-                    // History missing before the first stored day is downloaded whole.
-                    var from = storedById.TryGetValue(pair.Key, out var range) && range.First <= neededDay ? range.Last : neededDay;
+                // History missing before the first stored day is downloaded whole.
+                var from = storedById.TryGetValue(pair.Key, out var range) && range.First <= neededDay ? range.Last : neededDay;
 
-                    return new PriceTarget(asset.Id, asset.PriceSource, asset.PriceSymbol, asset.Symbol, asset.Isin, asset.QuoteSymbol, from.AddDays(-OverlapDays));
-                })
-                .OrderBy(static target => target.PriceSymbol ?? target.Symbol, StringComparer.Ordinal),
-        ];
+                return new PriceTarget(asset.Id, asset.PriceSource, asset.PriceSymbol, asset.Symbol, asset.Isin, asset.QuoteSymbol, from.AddDays(-OverlapDays));
+            })
+            .OrderBy(static target => target.PriceSymbol ?? target.Symbol, StringComparer.Ordinal)
+            .ToList();
     }
 }

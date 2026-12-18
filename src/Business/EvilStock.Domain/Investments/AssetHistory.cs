@@ -33,9 +33,9 @@ public static class AssetHistory
     {
         private readonly List<int> portfolios = ledger.PortfolioIndexes(portfolioIds);
 
-        private readonly List<int> assets = [.. Enumerable.Range(0, ledger.AssetCount).Where(asset => string.Equals(AssetKey.Of(ledger.Asset(asset)), key, StringComparison.Ordinal))];
+        private readonly List<int> assets = Enumerable.Range(0, ledger.AssetCount).Where(asset => string.Equals(AssetKey.Of(ledger.Asset(asset)), key, StringComparison.Ordinal)).ToList();
 
-        private readonly HashSet<Guid> assetIds = [.. Enumerable.Range(0, ledger.AssetCount).Where(asset => string.Equals(AssetKey.Of(ledger.Asset(asset)), key, StringComparison.Ordinal)).Select(ledger.AssetId)];
+        private readonly HashSet<Guid> assetIds = Enumerable.Range(0, ledger.AssetCount).Where(asset => string.Equals(AssetKey.Of(ledger.Asset(asset)), key, StringComparison.Ordinal)).Select(ledger.AssetId).ToHashSet();
 
         private Totals start;
 

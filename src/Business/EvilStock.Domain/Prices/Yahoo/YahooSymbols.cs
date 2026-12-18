@@ -8,7 +8,7 @@ public static class YahooSymbols
     /// </summary>
     public static List<string> Candidates(string symbol, IReadOnlyList<string> isinOffers)
     {
-        return [.. isinOffers.Append(FromTrading212(symbol) ?? symbol).Distinct(StringComparer.Ordinal)];
+        return isinOffers.Append(FromTrading212(symbol) ?? symbol).Distinct(StringComparer.Ordinal).ToList();
     }
 
     /// <summary>

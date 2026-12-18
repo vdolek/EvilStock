@@ -126,12 +126,10 @@ internal sealed class PortuImportService(
             KnownTransactions = rows.Count - newRows.Count,
             NewPortfolios = newPortfolios,
             NewAssets = newAssets.ConvertAll(static asset => asset.Symbol),
-            NewAssetsWithoutPriceSource =
-            [
-                .. newAssets
-                    .Where(static asset => asset.PriceSource == PriceSource.None)
-                    .Select(static asset => asset.Symbol),
-            ],
+            NewAssetsWithoutPriceSource = newAssets
+                .Where(static asset => asset.PriceSource == PriceSource.None)
+                .Select(static asset => asset.Symbol)
+                .ToArray(),
             PairedTransfers = paired,
             UnpairedTransfers = unpaired,
             Warnings = warnings,

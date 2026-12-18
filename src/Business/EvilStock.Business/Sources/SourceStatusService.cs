@@ -105,7 +105,7 @@ internal sealed class SourceStatusService(
             .Select(ImportRunItems.FromRun)
             .ToListAsync(token);
 
-        return [.. items.Where(run => run.AccountId is not null || !items.Exists(other => other.Source == run.Source && other.Started > run.Started))];
+        return items.Where(run => run.AccountId is not null || !items.Exists(other => other.Source == run.Source && other.Started > run.Started)).ToList();
     }
 
     /// <summary>

@@ -76,7 +76,7 @@ public static class YahooChart
 
         return new PriceChart(
             code,
-            [.. closes.Select(static close => new DayClose(close.Key, close.Value))],
+            closes.Select(static close => new DayClose(close.Key, close.Value)).ToArray(),
             splits,
             Name(result.Meta),
             AssetNames.ParseOrDefault(result.Meta.FullExchangeName),

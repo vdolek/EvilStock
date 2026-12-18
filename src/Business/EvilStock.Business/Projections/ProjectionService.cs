@@ -43,13 +43,11 @@ internal sealed class ProjectionService(ApplicationDbContext dbContext, TimeProv
 
         return new ProjectionItem
         {
-            History =
-            [
-                .. history.Days
-                    .Where(day => day.Day.AddDays(1).Day == 1 || day == last)
-                    .Select(static day => new ProjectionHistoryItem { Day = day.Day, Value = Koruna(day.Value), Invested = Koruna(day.Invested) }),
-            ],
-            Months = [.. months.Select(MonthItem)],
+            History = history.Days
+                .Where(day => day.Day.AddDays(1).Day == 1 || day == last)
+                .Select(static day => new ProjectionHistoryItem { Day = day.Day, Value = Koruna(day.Value), Invested = Koruna(day.Invested) })
+                .ToArray(),
+            Months = months.Select(MonthItem).ToArray(),
             Basis = basis is null ? null : BasisItem(basis),
         };
     }

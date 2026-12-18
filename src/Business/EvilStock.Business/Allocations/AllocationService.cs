@@ -53,7 +53,7 @@ internal sealed class AllocationService(ApplicationDbContext dbContext, TimeProv
             ? await this.TagGroups(selection, tagGroups, tagIds is { Count: > 0 } || untagged, token)
             : PortfolioGroups(by, portfolios);
         var byKey = groups.ToDictionary(static group => group.Group.Key, StringComparer.Ordinal);
-        List<AllocationGroup> allocationGroups = [.. groups.Select(static group => group.Group)];
+        var allocationGroups = groups.ConvertAll(static group => group.Group);
         var calculated = Calculate(by, selection, () => Allocation.ByPortfolios(inputs.Assets, inputs.Prices, inputs.Transactions, selection, allocationGroups, from, lastDay), static set => set);
 
         return Item(calculated, inputs, part => byKey[part.Key].Item with { Value = Koruna(part.Value), Values = Values(part.Values) });
@@ -85,11 +85,11 @@ internal sealed class AllocationService(ApplicationDbContext dbContext, TimeProv
             To = set.To,
             FirstDay = set.FirstDay,
             Total = set.Totals.Count > 0 ? Koruna(set.Totals[^1]) : 0,
-            Parts = [.. set.Parts.Select(part)],
+            Parts = set.Parts.Select(part).ToArray(),
             Days = set.Days,
-            Totals = [.. set.Totals.Select(Koruna)],
+            Totals = set.Totals.Select(Koruna).ToArray(),
             Other = Values(set.Other),
-            AssetsWithoutPrice = [.. set.AssetsWithoutPrice.Select(assetId => symbols[assetId]).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)],
+            AssetsWithoutPrice = set.AssetsWithoutPrice.Select(assetId => symbols[assetId]).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray(),
         };
     }
 
@@ -135,9 +135,8 @@ internal sealed class AllocationService(ApplicationDbContext dbContext, TimeProv
             Income = Koruna(effect.Income),
             Fx = Koruna(effect.Fx),
             FxDays = Values(effect.FxDays)!,
-            Parts =
-            [
-                .. effect.Parts.Select(static part => new CurrencyEffectPartItem
+            Parts = effect.Parts
+                .Select(static part => new CurrencyEffectPartItem
                 {
                     Key = part.Key,
                     AssetCount = part.AssetCount,
@@ -149,8 +148,8 @@ internal sealed class AllocationService(ApplicationDbContext dbContext, TimeProv
                     Income = Koruna(part.Income),
                     Fx = part.Fx is { } fx ? Koruna(fx) : null,
                     FxDays = Values(part.FxDays),
-                }),
-            ],
+                })
+                .ToArray(),
         };
     }
 
@@ -161,31 +160,24 @@ internal sealed class AllocationService(ApplicationDbContext dbContext, TimeProv
     {
         return by switch
         {
-            AllocationDimension.Platform =>
-            [
-                .. portfolios
-                    .GroupBy(static portfolio => portfolio.Platform)
-                    .Select(static platform => Group(
-                        platform.Key.ToString(),
-                        platform,
-                        new AllocationPartItem { Key = platform.Key.ToString(), Platform = platform.Key, Value = 0 })),
-            ],
-            AllocationDimension.Account =>
-            [
-                .. portfolios
-                    .GroupBy(static portfolio => portfolio.AccountId)
-                    .Select(static account => Group(
-                        account.Key.ToString(),
-                        account,
-                        new AllocationPartItem { Key = account.Key.ToString(), Platform = account.First().Platform, Account = account.First().Account, Value = 0 })),
-            ],
-            AllocationDimension.Portfolio =>
-            [
-                .. portfolios.Select(static portfolio => Group(
-                    portfolio.Id.ToString(),
-                    [portfolio],
-                    new AllocationPartItem { Key = portfolio.Id.ToString(), Platform = portfolio.Platform, Account = portfolio.Account, Name = portfolio.Name, Value = 0 })),
-            ],
+            AllocationDimension.Platform => portfolios
+                .GroupBy(static portfolio => portfolio.Platform)
+                .Select(static platform => Group(
+                    platform.Key.ToString(),
+                    platform,
+                    new AllocationPartItem { Key = platform.Key.ToString(), Platform = platform.Key, Value = 0 }))
+                .ToList(),
+            AllocationDimension.Account => portfolios
+                .GroupBy(static portfolio => portfolio.AccountId)
+                .Select(static account => Group(
+                    account.Key.ToString(),
+                    account,
+                    new AllocationPartItem { Key = account.Key.ToString(), Platform = account.First().Platform, Account = account.First().Account, Value = 0 }))
+                .ToList(),
+            AllocationDimension.Portfolio => portfolios.ConvertAll(static portfolio => Group(
+                portfolio.Id.ToString(),
+                [portfolio],
+                new AllocationPartItem { Key = portfolio.Id.ToString(), Platform = portfolio.Platform, Account = portfolio.Account, Name = portfolio.Name, Value = 0 })),
             AllocationDimension.Kind or AllocationDimension.Currency or AllocationDimension.Tag or AllocationDimension.Asset => throw new UnreachableException(),
             _ => throw new UnreachableException(),
         };
@@ -193,7 +185,7 @@ internal sealed class AllocationService(ApplicationDbContext dbContext, TimeProv
 
     private static GroupPart Group(string key, IEnumerable<SelectedPortfolio> portfolios, AllocationPartItem item)
     {
-        List<Guid> portfolioIds = [.. portfolios.Select(static portfolio => portfolio.Id)];
+        var portfolioIds = portfolios.Select(static portfolio => portfolio.Id).ToList();
 
         return new GroupPart(new AllocationGroup(key, portfolioIds.ToHashSet()), item with { PortfolioIds = portfolioIds });
     }
@@ -225,20 +217,17 @@ internal sealed class AllocationService(ApplicationDbContext dbContext, TimeProv
                 .Select(static portfolioTag => portfolioTag.PortfolioId)
                 .ToHashSetAsync(token);
 
-            groups.Add(new TagGroup(TagId: null, Name: null, [.. selection.Where(portfolioId => !tagged.Contains(portfolioId))]));
+            groups.Add(new TagGroup(TagId: null, Name: null, selection.Where(portfolioId => !tagged.Contains(portfolioId)).ToList()));
         }
 
-        return
-        [
-            .. groups.Select(static group =>
-            {
-                var key = group.TagId?.ToString() ?? UntaggedKey;
+        return groups.ConvertAll(static group =>
+        {
+            var key = group.TagId?.ToString() ?? UntaggedKey;
 
-                return new GroupPart(
-                    new AllocationGroup(key, group.PortfolioIds.ToHashSet()),
-                    new AllocationPartItem { Key = key, Name = group.Name, PortfolioIds = group.PortfolioIds, Value = 0 });
-            }),
-        ];
+            return new GroupPart(
+                new AllocationGroup(key, group.PortfolioIds.ToHashSet()),
+                new AllocationPartItem { Key = key, Name = group.Name, PortfolioIds = group.PortfolioIds, Value = 0 });
+        });
     }
 
     private async Task<List<SelectedPortfolio>> ListPortfolios(IReadOnlySet<Guid> selection, CancellationToken token)

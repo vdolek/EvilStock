@@ -37,7 +37,7 @@ internal sealed class FakeCnbClient : ICnbClient
         if (this.FailingYears.Contains(year))
             return Task.FromException<IReadOnlyList<CnbRate>>(new HttpRequestException("The year failed."));
 
-        return Task.FromResult<IReadOnlyList<CnbRate>>([.. this.Rates.Where(rate => rate.Day.Year == year)]);
+        return Task.FromResult<IReadOnlyList<CnbRate>>(this.Rates.Where(rate => rate.Day.Year == year).ToArray());
     }
 
     public async Task<IReadOnlyList<DayClose>> GetRepoRates(CancellationToken token)

@@ -95,12 +95,12 @@ internal static class TaxExportPdf
                     Table(
                         column,
                         GrantColumns,
-                        [
-                            .. report.Shares.Grants.Select(static grant => new[]
+                        report.Shares.Grants
+                            .Select(static grant => new[]
                             {
                                 Day(grant.Day), grant.AccountName, Quantity(grant.Quantity), Money(grant.Income), grant.Tax is { } tax ? Money(tax) : "nenastaveno",
-                            }),
-                        ]);
+                            })
+                            .ToArray());
                 }
             });
     }
@@ -143,7 +143,7 @@ internal static class TaxExportPdf
                     Table(
                         column,
                         OfficeCountryColumns,
-                        [.. report.Foreign.Countries.Select(static country => new[] { country.Country, Money(country.Gross), Money(country.Withheld) })]);
+                        report.Foreign.Countries.Select(static country => new[] { country.Country, Money(country.Gross), Money(country.Withheld) }).ToArray());
                 }
             });
     }
@@ -227,7 +227,7 @@ internal static class TaxExportPdf
         Table(
             column,
             FilingColumns,
-            [.. report.Filing.Select(static row => new[] { TaxExportTexts.Place(row), TaxExportTexts.Line(row.Line), Money(row.Value) })]);
+            report.Filing.Select(static row => new[] { TaxExportTexts.Place(row), TaxExportTexts.Line(row.Line), Money(row.Value) }).ToArray());
     }
 
     private static void Sales(ColumnDescriptor column, string heading, TaxSectionItem section)

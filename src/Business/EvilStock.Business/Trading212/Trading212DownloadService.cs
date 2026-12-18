@@ -195,22 +195,19 @@ internal sealed class Trading212DownloadService(
             summary,
             pies,
             positions,
-            [
-                .. orders
-                    .Where(item => !item.Known && item.Value.Fill!.FilledAt <= settled)
-                    .DistinctBy(static item => item.Value.Fill!.Id),
-            ],
-            [
-                .. dividends
-                    .Where(static item => !item.Known)
-                    .DistinctBy(static item => item.Value.Reference, StringComparer.Ordinal),
-            ],
-            [
-                .. transactions
-                    .Where(static item => !item.Known)
-                    .DistinctBy(static item => item.Value.Reference, StringComparer.Ordinal),
-            ],
-            [.. transactions.Select(static item => item.Value)],
+            orders
+                .Where(item => !item.Known && item.Value.Fill!.FilledAt <= settled)
+                .DistinctBy(static item => item.Value.Fill!.Id)
+                .ToArray(),
+            dividends
+                .Where(static item => !item.Known)
+                .DistinctBy(static item => item.Value.Reference, StringComparer.Ordinal)
+                .ToArray(),
+            transactions
+                .Where(static item => !item.Known)
+                .DistinctBy(static item => item.Value.Reference, StringComparer.Ordinal)
+                .ToArray(),
+            transactions.Select(static item => item.Value).ToArray(),
             orders.Exists(item => !item.Known && item.Value.Fill!.FilledAt > settled));
     }
 

@@ -11,7 +11,7 @@ public static class PortuImport
             .Select(static row => (row.PortfolioId, row.DedupeKey))
             .ToHashSet();
 
-        return [.. rows.Where(row => !knownKeys.Contains((portfolioIds[row.Portfolio], row.DedupeKey)))];
+        return rows.Where(row => !knownKeys.Contains((portfolioIds[row.Portfolio], row.DedupeKey))).ToList();
     }
 
     /// <summary>
@@ -27,12 +27,10 @@ public static class PortuImport
             throw new PortuFormatException(line, "Portfolio tohoto názvu patří jinému účtu Portu.");
         }
 
-        return
-        [
-            .. rows
-                .Select(static row => row.Portfolio)
-                .Distinct(StringComparer.Ordinal)
-                .Where(name => !existing.Any(portfolio => string.Equals(portfolio.Name, name, StringComparison.Ordinal))),
-        ];
+        return rows
+            .Select(static row => row.Portfolio)
+            .Distinct(StringComparer.Ordinal)
+            .Where(name => !existing.Any(portfolio => string.Equals(portfolio.Name, name, StringComparison.Ordinal)))
+            .ToList();
     }
 }

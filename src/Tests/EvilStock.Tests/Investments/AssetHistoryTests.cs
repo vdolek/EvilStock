@@ -88,6 +88,6 @@ public class AssetHistoryTests
             kind,
             TransferOutTransactionId: null,
             Confirmed: false,
-            [.. entries.Select(static entry => new HistoryEntry(entry.AssetId, entry.Quantity))]);
+            entries.Select(static entry => new HistoryEntry(entry.AssetId, entry.Quantity)).ToArray());
     }
 }

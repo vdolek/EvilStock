@@ -7,7 +7,7 @@ public static class CnbRates
     /// </summary>
     public static IReadOnlyList<CnbRate> Read(CnbRatesResponse response)
     {
-        return [.. response.Rates.Select(Rate)];
+        return response.Rates.Select(Rate).ToArray();
     }
 
     /// <summary>

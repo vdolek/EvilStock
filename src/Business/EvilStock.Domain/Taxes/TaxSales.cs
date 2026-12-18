@@ -116,15 +116,13 @@ internal sealed class TaxSales(TaxReportInput input, TaxConverter converter, dec
         var emoney = this.assets[disposal.AssetId].Kind == AssetKind.Crypto && EmoneyTokens.Contains(this.assets[disposal.AssetId].Symbol);
         var tested = !emoney && (this.assets[disposal.AssetId].Kind != AssetKind.Crypto || disposal.Day >= CryptoTestFrom);
 
-        List<TaxSaleLot> lots =
-        [
-            .. disposal.Lots.Select(lot => new TaxSaleLot(
-                lot.Acquired,
-                lot.Quantity,
-                lot.Cost is null ? null : converter.Czk(lot.Cost, lot.Acquired),
-                disposal.Day.DayNumber - lot.Acquired.DayNumber,
-                tested && disposal.Day > lot.Acquired.AddYears(HeldYears))),
-        ];
+        var lots = disposal.Lots.Select(lot => new TaxSaleLot(
+            lot.Acquired,
+            lot.Quantity,
+            lot.Cost is null ? null : converter.Czk(lot.Cost, lot.Acquired),
+            disposal.Day.DayNumber - lot.Acquired.DayNumber,
+            tested && disposal.Day > lot.Acquired.AddYears(HeldYears)))
+            .ToList();
 
         var quantity = lots.Sum(static lot => lot.Quantity);
         var exemptQuantity = lots

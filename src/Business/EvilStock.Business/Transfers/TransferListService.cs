@@ -241,12 +241,10 @@ internal sealed class TransferListService(ApplicationDbContext dbContext, TimePr
 
         var given = new CryptoTransfer(transfer.Item.TransactionId, TransactionKind.TransferOut, transfer.Item.Day, transfer.AccountId, assetId, Quantity: 0, TransactionId: null);
 
-        return
-        [
-            .. candidates
-                .Where(candidate => CryptoExchanges.Fits(given, new CryptoTransfer(candidate.Item.TransactionId, TransactionKind.TransferIn, candidate.Item.Day, candidate.AccountId, candidate.AssetId, Quantity: 0, TransactionId: null)))
-                .Select(static candidate => candidate.Item),
-        ];
+        return candidates
+            .Where(candidate => CryptoExchanges.Fits(given, new CryptoTransfer(candidate.Item.TransactionId, TransactionKind.TransferIn, candidate.Item.Day, candidate.AccountId, candidate.AssetId, Quantity: 0, TransactionId: null)))
+            .Select(static candidate => candidate.Item)
+            .ToList();
     }
 
     private static decimal? TransferValue(IReadOnlyDictionary<Guid, decimal?> values, Guid transactionId)

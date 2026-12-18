@@ -202,7 +202,7 @@ public class ShareEntryServiceTests
             .Select(static entry => new { entry.Transaction!.Kind, entry.Quantity })
             .ToListAsync();
 
-        return [.. entries.Select(static entry => (entry.Kind, entry.Quantity)).OrderBy(static entry => entry.Kind == TransactionKind.Withdrawal).ThenByDescending(static entry => entry.Quantity)];
+        return entries.Select(static entry => (entry.Kind, entry.Quantity)).OrderBy(static entry => entry.Kind == TransactionKind.Withdrawal).ThenByDescending(static entry => entry.Quantity).ToList();
     }
 
     private async Task<List<string>> PortfolioNames()

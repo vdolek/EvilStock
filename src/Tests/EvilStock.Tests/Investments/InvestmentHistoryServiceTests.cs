@@ -244,7 +244,7 @@ public class InvestmentHistoryServiceTests
             Portfolio = portfolio,
             Day = Monday,
             Kind = kind,
-            Entries = [.. entries.Select(static entry => new Entry { AssetId = entry.AssetId, Quantity = entry.Quantity })],
+            Entries = entries.Select(static entry => new Entry { AssetId = entry.AssetId, Quantity = entry.Quantity }).ToList(),
         };
     }
 

@@ -51,7 +51,7 @@ public static class CsuInflation
             changes.Add(new DayClose(month.AddMonths(1).AddDays(-1), change));
         }
 
-        return [.. changes.OrderBy(static change => change.Day)];
+        return changes.OrderBy(static change => change.Day).ToArray();
     }
 
     private static bool IsReadDimension(string id)

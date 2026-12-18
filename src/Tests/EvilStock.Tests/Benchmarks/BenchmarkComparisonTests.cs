@@ -92,7 +92,7 @@ public class BenchmarkComparisonTests
 
     private static History Calculate(HistoryTransaction[] transactions, string? from, Guid? portfolioId = null)
     {
-        HistoryPrice[] prices = [.. Closes.Select(static (close, index) => new HistoryPrice(Fund, Day("2026-01-05").AddDays(index), close))];
+        var prices = Closes.Select(static (close, index) => new HistoryPrice(Fund, Day("2026-01-05").AddDays(index), close)).ToArray();
         var fromDay = from is null ? (DateOnly?)null : Day(from);
 
         return InvestmentHistory.Calculate(Assets, prices, transactions, new HashSet<Guid> { portfolioId ?? Source }, parts: [], fromDay, Day("2026-01-09")).Selected;

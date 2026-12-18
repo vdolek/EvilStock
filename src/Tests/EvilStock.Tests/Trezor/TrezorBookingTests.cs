@@ -89,7 +89,7 @@ public class TrezorBookingTests
 
     private static List<(string Coin, TransactionKind Kind, decimal Quantity)> Booked(TrezorBookingResult booking)
     {
-        return [.. booking.Transactions.Select(static transaction => (transaction.Coin, transaction.Kind, transaction.Quantity))];
+        return booking.Transactions.Select(static transaction => (transaction.Coin, transaction.Kind, transaction.Quantity)).ToList();
     }
 
     private static TrezorRow Row(TrezorRowType type, string transactionId, string address, decimal amount, string unit, decimal fee = 0, string? feeUnit = null)

@@ -194,7 +194,7 @@ internal sealed class TrezorImportService(
     {
         // A client may send a Windows path, which Path does not split on Linux.
         var bare = Path.GetFileName(name[(name.LastIndexOf('\\', StringComparison.Ordinal) + 1)..]);
-        var file = new string([.. bare.Where(static character => !char.IsControl(character))]);
+        var file = new string(bare.Where(static character => !char.IsControl(character)).ToArray());
 
         return file.Length > FileNameMaxLength ? file[..FileNameMaxLength] : file;
     }

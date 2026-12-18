@@ -98,12 +98,10 @@ internal sealed class RevolutImportService(
             NewRows = newRows.Count,
             KnownRows = rows.Count - newRows.Count,
             NewAssets = newAssets.ConvertAll(static asset => asset.Symbol),
-            NewAssetsWithoutPriceSource =
-            [
-                .. newAssets
-                    .Where(static asset => asset.PriceSource == PriceSource.None)
-                    .Select(static asset => asset.Symbol),
-            ],
+            NewAssetsWithoutPriceSource = newAssets
+                .Where(static asset => asset.PriceSource == PriceSource.None)
+                .Select(static asset => asset.Symbol)
+                .ToArray(),
             Warnings = warnings,
         };
     }
@@ -127,7 +125,7 @@ internal sealed class RevolutImportService(
             .Select(static record => record.SourceKey!)
             .ToListAsync(token);
 
-        return [.. dedupeKeys.Concat(sourceKeys).Select(RevolutBooking.RowKey)];
+        return dedupeKeys.Concat(sourceKeys).Select(RevolutBooking.RowKey).ToHashSet();
     }
 
     private void AddRows(RevolutBookingResult booking, Dictionary<string, Guid> portfolios, Dictionary<AssetKey, Asset> assets, ImportRun run)
@@ -165,14 +163,13 @@ internal sealed class RevolutImportService(
                 RawRecord = Record(planned.Row, sourceKey: null),
                 TransferOutTransaction = planned.TransferOutKey is { } transferOutKey ? added[transferOutKey] : null,
                 Fee = planned.Fee,
-                Entries =
-                [
-                    .. planned.Entries.Select(entry => new Entry
+                Entries = planned.Entries
+                    .Select(entry => new Entry
                     {
                         AssetId = assets[new AssetKey(entry.Currency ? AssetKind.Currency : AssetKind.Crypto, entry.Symbol)].Id,
                         Quantity = entry.Quantity,
-                    }),
-                ],
+                    })
+                    .ToList(),
             }).Entity;
         }
     }
@@ -310,7 +307,7 @@ internal sealed class RevolutImportService(
 
         return
         [
-            .. PortuBalances.Negative([.. changes.Where(static change => change.Kind != AssetKind.Currency).Select(static change => change.Change)]),
+            .. PortuBalances.Negative(changes.Where(static change => change.Kind != AssetKind.Currency).Select(static change => change.Change).ToArray()),
             .. cash.Order(StringComparer.Ordinal),
         ];
     }

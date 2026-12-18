@@ -21,7 +21,7 @@ public static class CnbRepoRates
         if (lines.Length < 2 || !string.Equals(lines[0], Header, StringComparison.Ordinal))
             throw new FormatException("The repo rates have no header or no rate.");
 
-        return [.. lines.Skip(1).Select(Rate)];
+        return lines.Skip(1).Select(Rate).ToArray();
     }
 
     private static DayClose Rate(string line)
