@@ -20,7 +20,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261218171200_StakingRewards";
+    public override string LastMigrationId => "20261218171911_GrossDividends";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -508,6 +508,13 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasPrecision(38, 18)
                     .HasColumnType("numeric(38,18)");
 
+                b.Property<decimal?>("GrossAmount")
+                    .HasPrecision(38, 18)
+                    .HasColumnType("numeric(38,18)");
+
+                b.Property<Guid?>("GrossAssetId")
+                    .HasColumnType("uuid");
+
                 b.Property<TransactionKind>("Kind")
                     .HasColumnType("\"TransactionKind\"");
 
@@ -528,6 +535,8 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid");
 
                 b.HasKey("Id");
+
+                b.HasIndex("GrossAssetId");
 
                 b.HasIndex("RawRecordId");
 
@@ -729,6 +738,11 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("EvilBrains.EvilStock.Data.Entities.Transaction", b =>
             {
+                b.HasOne("EvilBrains.EvilStock.Data.Entities.Asset", "GrossAsset")
+                    .WithMany()
+                    .HasForeignKey("GrossAssetId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
                 b.HasOne("EvilBrains.EvilStock.Data.Entities.Portfolio", "Portfolio")
                     .WithMany()
                     .HasForeignKey("PortfolioId")
@@ -747,6 +761,8 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.HasOne("EvilBrains.EvilStock.Data.Entities.Transaction", "TransferOutTransaction")
                     .WithMany()
                     .HasForeignKey("TransferOutTransactionId");
+
+                b.Navigation("GrossAsset");
 
                 b.Navigation("Portfolio");
 

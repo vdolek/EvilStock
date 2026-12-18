@@ -152,6 +152,32 @@ public class Trading212BookingTests
     }
 
     [Test]
+    public void TheGrossOfADividendIsSharedInTheRatioOfTheNetAndAddsUpExactly()
+    {
+        Trading212Holding[] holdings = [new(Growth, "SHARED_US_EQ", new DateOnly(2026, 3, 1), 2), new(Income, "SHARED_US_EQ", new DateOnly(2026, 3, 1), 1)];
+        var dividend = Dividend("SHARED_US_EQ", "2026-03-10T15:00:00Z", 10) with { GrossAmountPerShare = 0.1234567m, Quantity = 3 };
+
+        var grosses = Book(dividends: [dividend], holdings: holdings).Transactions
+            .Where(static transaction => transaction.Kind == TransactionKind.Dividend)
+            .Select(static transaction => transaction.Gross!)
+            .ToList();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(grosses.Select(static gross => gross.Amount), Is.EqualTo([0.2469131m, 0.123457m]), "the largest share takes the rounding");
+            Assert.That(grosses.Select(static gross => gross.Currency), Is.All.EqualTo("USD"), "the gross is in the currency of the instrument");
+        }
+    }
+
+    [Test]
+    public void TheGrossOfAnInstrumentQuotedInPenceIsInPounds()
+    {
+        var dividend = new Trading212Dividend("ref", 1, "CZK", new DateTimeOffset(2026, 3, 10, 15, 0, 0, TimeSpan.Zero), "DIVIDEND", new Trading212Instrument("VUKE_EQ", "IE0000000002", "GBX"), 50, 2);
+
+        Assert.That(dividend.GrossOrDefault(), Is.EqualTo(new PlannedGross(1, "GBP")));
+    }
+
+    [Test]
     public void ADividendNobodyHoldsGoesToTheCashPortfolio()
     {
         var result = Book(dividends: [Dividend("AAA_US_EQ", "2026-03-10T15:00:00Z", 4)]);
@@ -220,6 +246,7 @@ public class Trading212BookingTests
         {
             Assert.That(result.Transactions.Select(static transaction => (transaction.Kind, transaction.Day, transaction.Entries[0].Quantity)), Is.EqualTo(expected), "23:30 UTC is the next day in Prague");
             Assert.That(result.Unstored, Has.Count.EqualTo(1));
+            Assert.That(result.Transactions[2].Gross, Is.EqualTo(new PlannedGross(0, "CZK")), "a correction of the tax pays nothing gross");
         }
     }
 

@@ -55,6 +55,18 @@ public sealed record Transaction
     public decimal? Fee { get; init; }
 
     /// <summary>
+    /// What a dividend paid before the tax withheld at source, in <c>GrossAsset</c>; zero for a correction of the tax.
+    /// </summary>
+    public decimal? GrossAmount { get; init; }
+
+    /// <summary>
+    /// The currency of <c>GrossAmount</c>.
+    /// </summary>
+    public Guid? GrossAssetId { get; init; }
+
+    public Asset? GrossAsset { get; init; }
+
+    /// <summary>
     /// The row of the file the transaction was imported from.
     /// </summary>
     public Guid? RawRecordId { get; init; }

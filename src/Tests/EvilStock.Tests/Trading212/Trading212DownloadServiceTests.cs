@@ -118,6 +118,27 @@ public class Trading212DownloadServiceTests
     }
 
     [Test]
+    public async Task ADividendStoresItsGrossAmountInTheCurrencyOfTheInstrument()
+    {
+        this.client.Histories["dividends"].Add(new Trading212Dividend("v1", 20, "CZK", new DateTimeOffset(2026, 3, 12, 15, 0, 0, TimeSpan.Zero), "DIVIDEND", Stock, 0.5m, 2));
+        this.client.Summary = new Trading212Summary("CZK", new Trading212Cash(4020, 0, 0));
+
+        await this.Download();
+
+        await using var context = TestDatabase.CreateContext(this.connectionString);
+        var dividend = await context.Transactions
+            .Where(static transaction => transaction.Kind == TransactionKind.Dividend)
+            .Select(static transaction => new { transaction.GrossAmount, Currency = transaction.GrossAsset!.Symbol })
+            .SingleAsync();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(dividend.GrossAmount, Is.EqualTo(1m));
+            Assert.That(dividend.Currency, Is.EqualTo("USD"));
+        }
+    }
+
+    [Test]
     public async Task SecondDownloadStopsAtTheStoredPageAndAddsNothing()
     {
         this.client.PageSize = 1;

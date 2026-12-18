@@ -436,6 +436,8 @@ internal sealed class Trading212Store(
                 TransferOutTransaction = transaction.TransferOut is { } transferOut ? stored[transferOut] : null,
                 SubjectAssetId = transaction.SubjectTicker is { } ticker ? SubjectAsset(ticker, assetIds, instruments.Assets) : null,
                 Fee = transaction.Fee,
+                GrossAmount = transaction.Gross?.Amount,
+                GrossAssetId = transaction.Gross is { } gross ? assetIds[gross.Currency] : null,
                 RawRecord = raw,
                 Entries = [.. transaction.Entries.Select(entry => new Entry { AssetId = assetIds[entry.Ticker ?? entry.Currency!], Quantity = entry.Quantity })],
             };
@@ -631,6 +633,7 @@ internal sealed class Trading212Store(
         var currencies = entries
             .Where(static entry => entry.Currency is not null)
             .Select(static entry => entry.Currency!)
+            .Concat(planned.Where(static transaction => transaction.Gross is not null).Select(static transaction => transaction.Gross!.Currency))
             .Concat(tickers.Where(ticker => !assets.ContainsKey(ticker)).Select(ticker => QuoteCurrency(instruments[ticker].Currency)))
             .Distinct(StringComparer.Ordinal)
             .ToList();

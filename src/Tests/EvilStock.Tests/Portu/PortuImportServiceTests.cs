@@ -107,6 +107,26 @@ public class PortuImportServiceTests
     }
 
     [Test]
+    public async Task ADividendStoresItsGrossAmountInItsCurrency()
+    {
+        var accountId = await this.CreateAccount(Platform.Portu, "Classic");
+
+        await this.Import(accountId, "10.02.2026;Main;Dividenda – ABC GY;ABC GY;IE0000000001;;;;0,85;EUR;15 %;1,00");
+
+        await using var context = TestDatabase.CreateContext(this.connectionString);
+        var dividend = await context.Transactions
+            .Where(static transaction => transaction.Kind == TransactionKind.Dividend)
+            .Select(static transaction => new { transaction.GrossAmount, Currency = transaction.GrossAsset!.Symbol })
+            .SingleAsync();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(dividend.GrossAmount, Is.EqualTo(1.00m));
+            Assert.That(dividend.Currency, Is.EqualTo("EUR"));
+        }
+    }
+
+    [Test]
     public async Task ARepeatedOrOverlappingUploadAddsOnlyRowsItDidNotBring()
     {
         var accountId = await this.CreateAccount(Platform.Portu, "Classic");

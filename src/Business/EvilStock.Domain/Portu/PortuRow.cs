@@ -4,7 +4,8 @@ namespace EvilBrains.EvilStock.Domain.Portu;
 
 /// <summary>
 /// One row of a Portu export. <c>Quantity</c> is the positive number of units of a fund, <c>Value</c> the signed cash
-/// amount in <c>Currency</c>; <c>Counterparty</c> is the other portfolio of a transfer.
+/// amount in <c>Currency</c>; <c>Counterparty</c> is the other portfolio of a transfer. <c>Gross</c> is what a dividend
+/// paid before the tax withheld at source, in <c>Currency</c>.
 /// </summary>
 public sealed record PortuRow(
     int Line,
@@ -19,5 +20,6 @@ public sealed record PortuRow(
     decimal? Price,
     decimal Value,
     string Currency,
+    decimal? Gross,
     IReadOnlyList<string> Columns,
     string DedupeKey);

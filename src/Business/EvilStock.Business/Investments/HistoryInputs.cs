@@ -42,6 +42,8 @@ internal sealed record HistoryInputs(IReadOnlyList<HistoryAsset> Assets, IReadOn
                 pair.transaction.SubjectAssetId,
                 pair.transaction.Fee,
                 pair.transaction.Note,
+                pair.transaction.GrossAmount,
+                pair.transaction.GrossAssetId,
                 pair.entry == null ? null : new HistoryEntry(pair.entry.AssetId, pair.entry.Quantity)))
             .ToListAsync(token);
 
@@ -73,11 +75,25 @@ internal sealed record HistoryInputs(IReadOnlyList<HistoryAsset> Assets, IReadOn
             [.. rows.Select(static row => row.Entry).OfType<HistoryEntry>()],
             first.SubjectAssetId,
             first.Fee,
-            first.Note);
+            first.Note,
+            first.GrossAmount,
+            first.GrossAssetId);
     }
 
     /// <summary>
     /// A transaction with one of its entries, or with none when it has no entry.
     /// </summary>
-    private sealed record TransactionRow(Guid TransactionId, Guid PortfolioId, DateOnly Day, TransactionKind Kind, Guid? TransferOutTransactionId, bool Confirmed, Guid? SubjectAssetId, decimal? Fee, string? Note, HistoryEntry? Entry);
+    private sealed record TransactionRow(
+        Guid TransactionId,
+        Guid PortfolioId,
+        DateOnly Day,
+        TransactionKind Kind,
+        Guid? TransferOutTransactionId,
+        bool Confirmed,
+        Guid? SubjectAssetId,
+        decimal? Fee,
+        string? Note,
+        decimal? GrossAmount,
+        Guid? GrossAssetId,
+        HistoryEntry? Entry);
 }
