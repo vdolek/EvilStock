@@ -1,4 +1,4 @@
-import { Component, computed, inject, output, signal } from '@angular/core';
+import { Component, computed, inject, output, signal, viewChild } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { ShareEntriesService, listAccountsResource, listShareEntriesResource } from '../../api/generated';
 import type { AccountItem, ShareEntriesItem, ShareEntryItem } from '../../api/generated/model';
@@ -27,6 +27,7 @@ import { Select } from '../../ui/select/select';
 import { StatTile } from '../../ui/stat-tile/stat-tile';
 import { ShareAccountDialog } from './share-account-dialog';
 import { detailOf, ShareEntryDialog } from './share-entry-dialog';
+import { ShareTaxCard } from './share-tax-card';
 import { StockStrip } from './stock-strip';
 
 const rates = new Intl.NumberFormat('cs-CZ', { minimumFractionDigits: 2, maximumFractionDigits: 3 });
@@ -46,6 +47,7 @@ const rates = new Intl.NumberFormat('cs-CZ', { minimumFractionDigits: 2, maximum
     Select,
     ShareAccountDialog,
     ShareEntryDialog,
+    ShareTaxCard,
     StatTile,
     StockStrip,
   ],
@@ -82,6 +84,7 @@ export class EmployeeShares {
   protected readonly deleteRefused = signal<string | undefined>(undefined);
 
   protected readonly entries = listShareEntriesResource(computed(() => this.account()?.id));
+  private readonly taxes = viewChild(ShareTaxCard);
 
   protected choose(event: Event): void {
     if (event.target instanceof HTMLSelectElement) this.chosen.set(event.target.value);
@@ -94,6 +97,7 @@ export class EmployeeShares {
 
   protected entered(saved: boolean): void {
     this.entries.reload();
+    this.taxes()?.reload();
     if (saved) this.changed.emit();
   }
 
@@ -121,6 +125,7 @@ export class EmployeeShares {
     }
     this.confirming.set(undefined);
     this.entries.reload();
+    this.taxes()?.reload();
     this.changed.emit();
   }
 

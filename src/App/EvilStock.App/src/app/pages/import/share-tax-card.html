@@ -1,0 +1,91 @@
+<app-card
+  heading="Zdanění přidělení"
+  icon="receipt-tax"
+  subtitle="Mezní sazba daně a pojistného z hodnoty v den přidělení · po letech"
+>
+  <button
+    cardActions
+    appButton
+    type="button"
+    icon="plus"
+    variant="ghost"
+    [small]="true"
+    aria-haspopup="dialog"
+    [disabled]="!years.hasValue() || privateMode.sample()"
+    (click)="edit(undefined)"
+  >
+    Přidat rok
+  </button>
+
+  @if (years.error()) {
+    <app-alert tone="error">
+      Zdanění se nepodařilo načíst.
+      <button appButton type="button" icon="refresh" variant="ghost" [small]="true" (click)="years.reload()">
+        Zkusit znovu
+      </button>
+    </app-alert>
+  } @else if (years.hasValue() && years.value(); as list) {
+    @if (list.years.length === 0) {
+      <app-empty-state icon="receipt-tax" text="Zatím žádné přidělení ani nastavený rok." />
+    } @else {
+      <table appDataList aria-label="Zdanění přidělení po letech">
+        <thead>
+          <tr>
+            <th scope="col">Rok</th>
+            <th scope="col">Způsob</th>
+            <th scope="col" class="end">Sazba</th>
+            <th scope="col" class="end">Příjem z přidělení</th>
+            <th scope="col" class="end">Daň a pojistné</th>
+            <th scope="col" aria-label="Akce"></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (year of list.years; track year.year) {
+            <tr>
+              <th scope="row" class="year numeric">{{ year.year }}</th>
+              <td data-label="Způsob">
+                @if (year.setting) {
+                  {{ method(year) }}
+                } @else {
+                  <app-badge tone="warning" icon="alert-triangle">Nenastaveno</app-badge>
+                }
+              </td>
+              <td class="end numeric" data-label="Sazba">{{ rate(year) }}</td>
+              <td class="end numeric" data-label="Příjem z přidělení">
+                <span appPrivate>{{ money(year.income) }}</span>
+              </td>
+              <td class="end numeric" data-label="Daň a pojistné">
+                <span appPrivate>{{ money(year.tax) }}</span>
+              </td>
+              <td class="actions">
+                <button
+                  appButton
+                  type="button"
+                  variant="ghost"
+                  icon="pencil"
+                  [small]="true"
+                  [iconOnly]="true"
+                  aria-haspopup="dialog"
+                  [disabled]="privateMode.sample()"
+                  [attr.aria-label]="'Upravit sazbu roku ' + year.year"
+                  (click)="edit(year)"
+                ></button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+
+    <app-share-tax-dialog
+      [accountId]="accountId()"
+      [accountName]="accountName()"
+      [year]="edited()?.year"
+      [setting]="edited()?.setting ?? undefined"
+      [defaults]="list.defaults"
+      [takenYears]="takenYears()"
+      [(open)]="editing"
+      (changed)="years.reload()"
+    />
+  }
+</app-card>

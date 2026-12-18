@@ -1,0 +1,12 @@
+:host {
+  display: block;
+}
+
+.year {
+  font-weight: var(--font-weight-semibold);
+}
+
+.actions {
+  width: 1%;
+  text-align: right;
+}
