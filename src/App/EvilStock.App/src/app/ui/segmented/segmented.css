@@ -81,7 +81,19 @@ button.colored[aria-pressed='true'] .dot {
   opacity: 1;
 }
 
+.short {
+  display: none;
+}
+
 @media (max-width: 40rem) {
+  .long {
+    display: none;
+  }
+
+  .short {
+    display: inline;
+  }
+
   :host {
     flex: 1 1 100%;
     padding: var(--space-1);

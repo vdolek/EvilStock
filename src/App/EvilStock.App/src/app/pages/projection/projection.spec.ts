@@ -1,0 +1,180 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, TestRequest, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { Router, provideRouter } from '@angular/router';
+import { render, screen, waitFor } from '@testing-library/angular';
+import { userEvent } from '@testing-library/user-event';
+import type { AccountItem, ProjectionBasisItem, ProjectionItem, ProjectionMonthItem } from '../../api/generated/model';
+import { daysBetween } from '../../investments/period';
+import { addMonths, pragueDay } from '../../ui/calendar/day';
+import { formatMoney } from '../../ui/format';
+import { lastDayOf } from '../../ui/month-calendar/months';
+import { Projection, formatMonths } from './projection';
+
+const classic: AccountItem = {
+  id: '0193a000-0000-7000-8000-000000000001',
+  platform: 'Portu',
+  name: 'Klasický',
+  portfolios: [
+    { id: '0193a000-0000-7000-8000-000000000101', name: 'Akciové' },
+    { id: '0193a000-0000-7000-8000-000000000102', name: 'Dluhopisové' },
+  ],
+};
+
+const today = pragueDay(new Date());
+const tenYears = lastDayOf(addMonths(today, 120));
+
+const basis: ProjectionBasisItem = {
+  from: '2024-01-01',
+  to: '2026-10-31',
+  months: 34,
+  shortHistory: false,
+  annualReturn: 0.065,
+  annualVolatility: 0.127,
+  averageMonthlyDeposit: 30_000,
+  depositTrendAnnual: 4_000,
+};
+
+function month(day: string, realistic: number): ProjectionMonthItem {
+  return {
+    day,
+    deposit: 30_000,
+    invested: 400_000,
+    pessimistic: { value: realistic - 100_000, profit: realistic - 500_000 },
+    realistic: { value: realistic, profit: realistic - 400_000 },
+    optimistic: { value: realistic + 100_000, profit: realistic - 300_000 },
+    lossProbability: 0.06,
+  };
+}
+
+function projection(changes: Partial<ProjectionItem> = {}): ProjectionItem {
+  return {
+    history: [
+      { day: '2024-01-31', value: 100_000, invested: 100_000 },
+      { day: today, value: 380_000, invested: 340_000 },
+    ],
+    months: [month('2027-12-31', 450_000), month(tenYears, 1_234_567)],
+    basis,
+    ...changes,
+  };
+}
+
+let http: HttpTestingController;
+
+function respond(body: ProjectionItem = projection()): Promise<TestRequest['request']> {
+  return waitFor(() => {
+    const request = http.expectOne((candidate) => candidate.url === '/api/projection');
+    request.flush(body);
+    return request.request;
+  });
+}
+
+async function setup(address = '/') {
+  await render(Projection, {
+    providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+  });
+  http = TestBed.inject(HttpTestingController);
+  await TestBed.inject(Router).navigateByUrl(address);
+  (await waitFor(() => http.expectOne('/api/accounts'))).flush([classic]);
+  (await waitFor(() => http.expectOne('/api/tags'))).flush([]);
+}
+
+describe('Projection', () => {
+  it('renders', async () => {
+    await setup();
+    await respond();
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Projekce' })).toBeTruthy();
+    expect(await screen.findByRole('table', { name: 'Po letech' })).toBeTruthy();
+  });
+
+  it('asks for ten years from the first transaction with the average deposits by default', async () => {
+    await setup();
+    const request = await respond();
+
+    expect(request.params.get('to')).toBe(tenYears);
+    expect(request.params.has('from')).toBe(false);
+    expect(request.params.get('deposits')).toBe('Average');
+    expect(request.params.has('portfolioIds')).toBe(false);
+  });
+
+  it('writes the deposits to the address and asks again', async () => {
+    await setup();
+    await respond();
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Jako dosud · trend' }));
+
+    expect((await respond()).params.get('deposits')).toBe('Trend');
+    expect(TestBed.inject(Router).url).toBe('/?deposits=trend');
+  });
+
+  it('warns about a short history', async () => {
+    await setup();
+    await respond(projection({ basis: { ...basis, months: 4, shortHistory: true } }));
+
+    expect((await screen.findByText(/krátkého období/)).textContent.replace(/\s+/g, ' ')).toContain(
+      'Historie má jen 4 měsíce.',
+    );
+  });
+
+  it('says the history is too short without a basis', async () => {
+    await setup();
+    await respond(projection({ months: [], basis: null }));
+
+    expect(await screen.findByText(/Projekce potřebuje aspoň 2 celé měsíce historie/)).toBeTruthy();
+    expect(screen.queryByRole('table', { name: 'Po letech' })).toBeNull();
+  });
+
+  it('shows the trend deposit of a whole month when the range has only a part of the next one', async () => {
+    const end = lastDayOf(today) === today ? lastDayOf(addMonths(today, 1)) : lastDayOf(today);
+    const share = daysBetween(today, end) / Number(end.slice(8));
+    await setup(`/?horizon=custom&until=${end}&deposits=trend`);
+    await respond(projection({ months: [{ ...month(end, 450_000), deposit: 30_000 * share }] }));
+
+    expect((await screen.findByText(/měsíčně, ročně/)).textContent).toContain(formatMoney(30_000));
+  });
+
+  it('forgets the first month of the previous selection', async () => {
+    await setup();
+    await respond();
+    expect(await screen.findByText(/historie 1\. 1\. 2024/)).toBeTruthy();
+    await TestBed.inject(Router).navigateByUrl(
+      `/?portfolios=${classic.portfolios[0].id}&horizon=custom&since=2025-06-01&until=${tenYears}`,
+    );
+    await respond(projection({ history: [{ day: '2025-06-01', value: 100_000, invested: 100_000 }] }));
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Vybrat období v kalendáři' }));
+    while (!screen.queryByRole('button', { name: 'prosinec 2023', hidden: true })) {
+      await userEvent.click(screen.getByRole('button', { name: 'O rok zpět', hidden: true }));
+    }
+
+    expect(screen.getByRole('button', { name: 'prosinec 2023', hidden: true })).toHaveProperty('disabled', false);
+  });
+
+  it('asks nothing for a custom start that is not a day and says why', async () => {
+    await setup(`/?horizon=custom&until=${tenYears}`);
+    await respond();
+
+    await userEvent.type(screen.getByRole('textbox', { name: 'Od' }), '{Control>}a{/Control}31. 2. 2024{Enter}');
+    await userEvent.tab();
+
+    expect(await screen.findByText('Zadejte začátek od 1. 1. 2000 nejpozději dnes.')).toBeTruthy();
+    http.expectNone((request) => request.url === '/api/projection');
+  });
+
+  it('asks nothing for a custom range that ends today and says why', async () => {
+    await setup(`/?horizon=custom&since=2024-01-01&until=${today}`);
+
+    expect(await screen.findByText('Konec období musí být po dnešku.')).toBeTruthy();
+    http.expectNone((request) => request.url === '/api/projection');
+  });
+});
+
+describe('formatMonths', () => {
+  it('counts years and months in Czech', () => {
+    expect(formatMonths(4)).toBe('4 měsíce');
+    expect(formatMonths(12)).toBe('1 rok');
+    expect(formatMonths(57)).toBe('4 roky 9 měsíců');
+    expect(formatMonths(61)).toBe('5 let 1 měsíc');
+  });
+});

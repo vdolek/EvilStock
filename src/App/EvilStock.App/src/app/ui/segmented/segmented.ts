@@ -7,6 +7,8 @@ export interface SegmentedOption<T extends string> {
   value: T;
   label: string;
   icon?: IconName;
+  /** The label on a phone, where the full one would not fit. */
+  shortLabel?: string;
   /** The chart colour that marks the option with a dot and tints it when chosen. */
   tone?: ChartTone;
 }
@@ -22,6 +24,7 @@ export interface SegmentedOption<T extends string> {
         [attr.aria-pressed]="option.value === value()"
         [disabled]="disabled()"
         [class]="option.tone ? 'colored tone-' + option.tone : ''"
+        [attr.aria-label]="option.shortLabel ? option.label : null"
         (click)="value.set(option.value)"
       >
         @if (option.tone) {
@@ -30,7 +33,11 @@ export interface SegmentedOption<T extends string> {
         @if (option.icon; as icon) {
           <app-icon [name]="icon" />
         }
-        {{ option.label }}
+        @if (option.shortLabel; as shortLabel) {
+          <span class="long">{{ option.label }}</span><span class="short">{{ shortLabel }}</span>
+        } @else {
+          {{ option.label }}
+        }
       </button>
     }
   `,

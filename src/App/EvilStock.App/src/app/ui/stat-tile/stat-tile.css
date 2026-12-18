@@ -25,8 +25,20 @@
   flex: 1;
 }
 
+.note {
+  margin-left: var(--space-1);
+  font-size: var(--font-size-tiny);
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--color-text-subtle);
+}
+
 .label > app-icon {
   color: var(--tone-color, var(--color-icon));
+}
+
+:host(.edged) {
+  border-top: var(--focus-width) solid var(--tone-color, var(--color-border));
 }
 
 .value {

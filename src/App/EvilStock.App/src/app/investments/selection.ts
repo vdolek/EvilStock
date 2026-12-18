@@ -14,6 +14,9 @@ import { InvestmentLinks } from './investment-links';
 import { PortfolioNames, platformNames } from './names';
 import { selectionTree } from './selection-tree';
 
+/** The selected portfolios as a query names them. */
+export type SelectionParams = Pick<GetInvestmentHistoryParams, 'portfolioIds' | 'tagIds' | 'untagged'>;
+
 interface Zoom {
   readonly back: Pick<Filter, 'period' | 'from' | 'to'>;
   readonly from: string;
@@ -107,23 +110,32 @@ export class Selection {
   );
 
   /**
-   * The history query, once there is a portfolio and the selection is known and valid; the untagged portfolios need the
+   * The portfolios of a query, once there is a portfolio and the selection is known; the untagged portfolios need the
    * accounts too. Every portfolio checked asks for all of them without listing them; nothing checked asks for every
-   * tag, so that the table has a row for each.
+   * tag, so that a table has a row for each.
    */
-  readonly params = computed<GetInvestmentHistoryParams | undefined>(
+  readonly portfolioParams = computed<SelectionParams | undefined>(
     () => {
       const accountsKnown = this.accounts.hasValue() || this.accounts.error() !== undefined;
       const tagsKnown = this.tags.hasValue() || this.tags.error() !== undefined;
-      const range = this.range();
-      if (!range || !accountsKnown || !tagsKnown || this.allIds().length === 0) return undefined;
+      if (!accountsKnown || !tagsKnown || this.allIds().length === 0) return undefined;
       const checked = this.checked();
       if (this.mode() === 'portfolios') {
         const narrowed = checked.size > 0 && checked.size < this.allIds().length;
-        return { ...range, ...(narrowed ? { portfolioIds: [...checked] } : {}) };
+        return narrowed ? { portfolioIds: [...checked] } : {};
       }
       const tags = checked.size > 0 ? checked : new Set(this.allTagIds());
-      return { ...range, tagIds: [...tags].filter((id) => id !== untaggedId), untagged: tags.has(untaggedId) };
+      return { tagIds: [...tags].filter((id) => id !== untaggedId), untagged: tags.has(untaggedId) };
+    },
+    { equal: (a, b) => JSON.stringify(a) === JSON.stringify(b) },
+  );
+
+  /** The history query: the portfolios and the period, while the period is valid. */
+  readonly params = computed<GetInvestmentHistoryParams | undefined>(
+    () => {
+      const range = this.range();
+      const portfolios = this.portfolioParams();
+      return range && portfolios && { ...range, ...portfolios };
     },
     // A change of the address that leaves the query as it was, such as the chart's view, loads nothing.
     { equal: (a, b) => JSON.stringify(a) === JSON.stringify(b) },

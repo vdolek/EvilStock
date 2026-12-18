@@ -7,7 +7,8 @@ import { Trend } from '../trend/trend';
 /**
  * A label, a large number and an optional second line; `compact` is the smaller tile inside a card. With `trend`
  * the number is a gain or a loss; `detailValue` ends the second line, as a gain or a loss with `detailTrend`. With
- * `amount` both numbers blur in the private mode. `help` explains the label.
+ * `amount` both numbers blur in the private mode. `help` explains the label, `note` qualifies it. With `edge` the
+ * top edge takes the tone's colour.
  */
 @Component({
   selector: 'app-stat-tile',
@@ -17,7 +18,12 @@ import { Trend } from '../trend/trend';
       @if (icon(); as icon) {
         <app-icon [name]="icon" />
       }
-      <span class="label-text">{{ label() }}</span>
+      <span class="label-text"
+        >{{ label() }}
+        @if (note(); as note) {
+          <span class="note">{{ note }}</span>
+        }
+      </span>
       @if (help(); as help) {
         <app-help [heading]="label()" [text]="help" />
       }
@@ -47,13 +53,14 @@ import { Trend } from '../trend/trend';
     <ng-content />
   `,
   styleUrl: './stat-tile.css',
-  host: { '[class.compact]': 'compact()' },
+  host: { '[class.compact]': 'compact()', '[class.edged]': 'edge()' },
 })
 export class StatTile {
   readonly label = input.required<string>();
   readonly icon = input<IconName>();
   /** A short definition of the label, in a tooltip. */
   readonly help = input<string>();
+  readonly note = input<string>();
   readonly amount = input(false);
   readonly value = input.required<string>();
   /** The number the value shows, for its direction; leave out for a value that is no gain or loss. */
@@ -63,4 +70,5 @@ export class StatTile {
   readonly detailValue = input<string>();
   readonly detailTrend = input<number>();
   readonly compact = input(false);
+  readonly edge = input(false);
 }

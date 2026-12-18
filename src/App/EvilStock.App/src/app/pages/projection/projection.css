@@ -1,0 +1,252 @@
+/* The selection panel keeps its own height beside the long result. */
+.board {
+  align-items: flex-start;
+}
+
+.result {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+/* The range field and the presets on one line, the field's place kept in every preset. */
+.horizon {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.range {
+  width: var(--range-field-width);
+}
+
+.presets {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.from-start {
+  font-size: var(--font-size-label);
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-3);
+  --stat-tile-value-size: var(--font-size-card-title);
+}
+
+.tiles app-stat-tile {
+  padding: var(--space-4);
+}
+
+.deposits {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+
+.deposits-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-secondary);
+  --icon-size: var(--icon-size-small);
+}
+
+.deposits-label app-icon {
+  color: var(--color-icon);
+}
+
+.deposit-note {
+  font-size: var(--font-size-label);
+  color: var(--color-text-muted);
+}
+
+.basis {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-4) var(--space-5);
+  margin: 0;
+}
+
+.basis dt {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--font-size-label);
+  color: var(--color-text-muted);
+}
+
+.basis dd {
+  margin: 0;
+  font-size: var(--font-size-caption);
+  color: var(--color-text-muted);
+}
+
+.basis .figure {
+  margin-top: var(--space-1);
+  font-size: var(--font-size-control);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text);
+}
+
+.scenario-switch {
+  display: none;
+}
+
+.years .tone {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.years .tone::before {
+  content: '';
+  width: var(--space-3);
+  border-top: var(--focus-width) solid var(--tone-color);
+}
+
+.years td > .value,
+.years td > .profit {
+  display: block;
+}
+
+.years .profit {
+  font-size: var(--font-size-caption);
+}
+
+.years .day,
+.years td {
+  white-space: nowrap;
+}
+
+.years th,
+.years td {
+  padding-inline: var(--space-2);
+}
+
+.years tr > :first-child {
+  padding-left: var(--space-5);
+}
+
+.years tr > :last-child {
+  padding-right: var(--space-5);
+}
+
+/* Three tiles and facts in a row where five do not fit beside the selection. */
+@container (max-width: 80rem) {
+  .tiles,
+  .basis {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 40rem) {
+  .board {
+    align-items: stretch;
+  }
+
+  .horizon {
+    flex: 1 1 100%;
+    order: 2;
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .range {
+    width: auto;
+  }
+
+  .from-start {
+    display: none;
+  }
+
+  .presets app-segmented {
+    flex: 1;
+  }
+
+  .tiles,
+  .basis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .tiles app-stat-tile {
+    padding: var(--space-3);
+  }
+
+  .tile-realistic {
+    order: -2;
+  }
+
+  .tile-invested {
+    order: -1;
+  }
+
+  .tile-loss {
+    grid-column: 1 / -1;
+  }
+
+  .deposits app-segmented,
+  .scenario-switch {
+    display: flex;
+    width: 100%;
+  }
+
+  .years tbody tr > * {
+    padding: 0;
+  }
+
+  .years tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+  }
+
+  .years .day {
+    grid-column: 1;
+    grid-row: 1;
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .years .year-day {
+    display: none;
+  }
+
+  .years .invested {
+    grid-column: 1;
+    grid-row: 2;
+    text-align: left;
+    font-size: var(--font-size-caption);
+  }
+
+  .years .loss {
+    display: none;
+  }
+
+  .years td.pessimistic,
+  .years td.realistic,
+  .years td.optimistic {
+    display: none;
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+
+  .years[data-scenario='pessimistic'] td.pessimistic,
+  .years[data-scenario='realistic'] td.realistic,
+  .years[data-scenario='optimistic'] td.optimistic {
+    display: block;
+  }
+
+  .years td .value {
+    font-weight: var(--font-weight-semibold);
+  }
+}
