@@ -109,8 +109,8 @@
                   <span class="numeric">{{ formatHeld(lot.heldDays) }}</span>
                 </td>
                 <td class="status">
-                  @let lotStatus = statusBadges[lotStatus(sale, lot)];
-                  <app-badge [tone]="lotStatus.tone" [icon]="lotStatus.icon">{{ lotStatus.label }}</app-badge>
+                  @let lotBadge = statusBadges[lotStatus(sale, lot)];
+                  <app-badge [tone]="lotBadge.tone" [icon]="lotBadge.icon">{{ lotBadge.label }}</app-badge>
                 </td>
                 <td class="toggle"></td>
               </tr>
