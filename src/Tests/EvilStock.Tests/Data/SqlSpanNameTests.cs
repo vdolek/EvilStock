@@ -16,6 +16,7 @@ public class SqlSpanNameTests
             Assert.That(SqlSpanName.Of("UPDATE \"WalletAddresses\" AS w SET \"Cursor\" = @p WHERE w.\"Id\" = @id"), Is.EqualTo("UPDATE WalletAddresses"));
             Assert.That(SqlSpanName.Of("DELETE FROM \"Entries\" AS e WHERE e.\"Id\" = @id"), Is.EqualTo("DELETE Entries"));
             Assert.That(SqlSpanName.Of("SELECT pg_try_advisory_lock(@key)"), Is.EqualTo("SELECT"));
+            Assert.That(SqlSpanName.Of("SELECT 1 WHERE @a = 'moved into \"Jane Doe\" account'"), Is.EqualTo("SELECT"), "a span name never holds a literal");
             Assert.That(SqlSpanName.Of(" "), Is.EqualTo("postgresql"));
         }
     }

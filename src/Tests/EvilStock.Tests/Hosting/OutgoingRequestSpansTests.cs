@@ -10,7 +10,7 @@ public class OutgoingRequestSpansTests
     {
         using var wallet = Request("GET", "https://blockstream.info/api/address/bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu/txs/chain/4a5e1e4baab89f3a32518a88c31bc87f618f76673e2cc77ab2127b7afdeda33b");
         using var explorer = Request("GET", "https://eth.blockscout.com/api/v2/addresses/0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045/token-transfers?type=ERC-20&block_number=1");
-        using var node = Request("POST", "https://bsc-mainnet.nodereal.io/v1/testkey123");
+        using var node = Request("POST", "https://bsc-mainnet.nodereal.io/v1/chain");
         using var price = Request("GET", "https://api.cnb.cz/cnbapi/exrates/daily-year?year=2026&lang=EN");
 
         using (Assert.EnterMultipleScope())
@@ -30,6 +30,7 @@ public class OutgoingRequestSpansTests
         var activity = new Activity("System.Net.Http.HttpRequestOut") { DisplayName = method };
 
         activity.SetTag("http.request.method", method);
+        activity.SetTag("server.address", new Uri(url).Host);
         activity.SetTag("url.full", url);
         new OutgoingRequestSpans().OnEnd(activity);
 
