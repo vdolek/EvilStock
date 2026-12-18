@@ -1,5 +1,5 @@
 /** Days of a daily series from which a chart draws one point a week. */
-const weeklyFrom = 371;
+const weeklyFrom = 732;
 
 /**
  * The indexes a long daily series is drawn at: its first and last day, every Sunday and the `pinned` days. None where
