@@ -247,7 +247,8 @@ export class AccountUpload {
   constructor() {
     // The first account of the platform is chosen until the user chooses one that exists.
     effect(() => {
-      if (!this.accounts.hasValue()) return;
+      // A reload after a new account still holds the list without it.
+      if (!this.accounts.hasValue() || this.accounts.isLoading()) return;
       const accounts = this.sourceAccounts();
       if (accounts.some((account) => account.id === this.model().accountId)) return;
       this.form.accountId().value.set(accounts.at(0)?.id ?? '');
