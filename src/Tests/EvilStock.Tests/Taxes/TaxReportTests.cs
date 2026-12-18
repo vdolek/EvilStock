@@ -141,12 +141,31 @@ public class TaxReportTests
         TaxDisposal[] sales =
         [
             Sale(Coin, "2025-02-14", 5000, Lot("2020-01-05", 1, 100)),
-            Sale(Coin, "2025-02-15", 5000, Lot("2020-01-05", 1, 100)),
+            Sale(Coin, "2025-02-15", 6000, Lot("2020-01-05", 1, 100)),
         ];
 
         var report = Calculate(sales, year: 2025);
 
         Assert.That(report.Crypto.Sales.Select(static sale => sale.Status), Is.EqualTo([TaxSaleStatus.Taxable, TaxSaleStatus.ExemptTest]));
+    }
+
+    [Test]
+    public void In2025OnlyCryptoSalesFrom15FebruaryCountTowardsTheLimit()
+    {
+        TaxDisposal[] sales =
+        [
+            Sale(Coin, "2025-01-10", 2500, Lot("2024-01-05", 1, 100)),
+            Sale(Coin, "2025-04-10", 4000, Lot("2024-01-05", 1, 100)),
+        ];
+
+        var report = Calculate(sales, year: 2025);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(report.Crypto.LimitIncome, Is.EqualTo(80_000m));
+            Assert.That(report.Crypto.Sales.Select(static sale => sale.Status), Is.EqualTo([TaxSaleStatus.Taxable, TaxSaleStatus.ExemptLimit]));
+            Assert.That(report.Crypto.TaxableIncome, Is.EqualTo(50_000m));
+        }
     }
 
     [Test]

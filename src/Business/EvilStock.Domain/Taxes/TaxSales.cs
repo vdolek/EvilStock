@@ -31,7 +31,7 @@ internal sealed class TaxSales(TaxReportInput input, TaxConverter converter, dec
             .ToList();
 
         var limitIncome = drafts
-            .Where(static draft => !draft.Emoney)
+            .Where(static draft => draft.InLimit)
             .Sum(static draft => draft.Income);
         decimal? limit = category == TaxCategory.Securities || input.Year >= FirstCryptoLimitYear ? Limit : null;
         var withinLimit = limitIncome <= limit;
@@ -41,7 +41,7 @@ internal sealed class TaxSales(TaxReportInput input, TaxConverter converter, dec
         var capped = (category == TaxCategory.Crypto || input.Year == SecuritiesCapYear) && testExempt > TestCap;
         var taxedShare = capped ? (testExempt - TestCap) / testExempt : 0;
 
-        var sales = drafts.ConvertAll(draft => Sale(draft, withinLimit && !draft.Emoney, taxedShare));
+        var sales = drafts.ConvertAll(draft => Sale(draft, withinLimit && draft.InLimit, taxedShare));
         var taxableIncome = sales.Sum(static sale => sale.TaxableIncome);
         var expenses = sales.Sum(static sale => sale.TaxableExpenses);
         var taxBase = Math.Max(0, taxableIncome - expenses);
@@ -114,6 +114,8 @@ internal sealed class TaxSales(TaxReportInput input, TaxConverter converter, dec
     private SaleDraft Draft(TaxDisposal disposal)
     {
         var emoney = this.assets[disposal.AssetId].Kind == AssetKind.Crypto && EmoneyTokens.Contains(this.assets[disposal.AssetId].Symbol);
+
+        // A crypto sale before the test applied is taxable and outside the limit.
         var tested = !emoney && (this.assets[disposal.AssetId].Kind != AssetKind.Crypto || disposal.Day >= CryptoTestFrom);
 
         var lots = disposal.Lots.Select(lot => new TaxSaleLot(
@@ -134,7 +136,7 @@ internal sealed class TaxSales(TaxReportInput input, TaxConverter converter, dec
             disposal.Income is null ? 0 : converter.Czk(disposal.Income, disposal.Day),
             disposal.Fee is null ? 0 : converter.Czk(disposal.Fee, disposal.Day),
             lots,
-            emoney,
+            tested,
             quantity == 0 ? 0 : exemptQuantity / quantity,
             lots
                 .Where(static lot => lot.Exempt)
@@ -150,7 +152,7 @@ internal sealed class TaxSales(TaxReportInput input, TaxConverter converter, dec
     }
 
     /// <summary>
-    /// A sale in CZK before the limit: its income with the fee, the fee, the lots, whether it is an e-money token, the
+    /// A sale in CZK before the limit: its income with the fee, the fee, the lots, whether it counts towards the limit, the
     /// share of pieces from lots that passed the test, and the cost of those lots and of the rest.
     /// </summary>
     private sealed record SaleDraft(
@@ -158,7 +160,7 @@ internal sealed class TaxSales(TaxReportInput input, TaxConverter converter, dec
         decimal Income,
         decimal Fee,
         List<TaxSaleLot> Lots,
-        bool Emoney,
+        bool InLimit,
         decimal ExemptShare,
         decimal ExemptCost,
         decimal TaxableCost);
