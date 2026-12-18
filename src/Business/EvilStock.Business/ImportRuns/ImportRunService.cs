@@ -24,7 +24,7 @@ internal sealed class ImportRunService(
     /// <summary>
     /// The sources that download on their own.
     /// </summary>
-    private static readonly DataSource[] Downloads = [DataSource.Cnb, DataSource.Yahoo, DataSource.Trading212, DataSource.Blockchain];
+    private static readonly DataSource[] Downloads = [DataSource.Cnb, DataSource.Csu, DataSource.Yahoo, DataSource.Trading212, DataSource.Blockchain];
 
     private static readonly DataSource[] Uploads = [DataSource.Portu, DataSource.Revolut, DataSource.Trezor, DataSource.AnyCoin];
 

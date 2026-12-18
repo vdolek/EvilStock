@@ -1,3 +1,4 @@
+using EvilBrains.EvilStock.Domain.Benchmarks;
 using EvilBrains.EvilStock.Domain.Investments;
 using EvilBrains.EvilStock.Domain.SourceKeys;
 using EvilBrains.EvilStock.Domain.Wallets;
@@ -12,6 +13,7 @@ internal static class DatabaseEnums
     public static IReadOnlyList<Type> Types { get; } =
     [
         typeof(AssetKind),
+        typeof(Benchmark),
         typeof(DataSource),
         typeof(ImportOutcome),
         typeof(KeySource),
