@@ -8,8 +8,6 @@ namespace EvilBrains.EvilStock.Domain.Investments;
 /// </summary>
 public static class Income
 {
-    private const decimal ExchangeTolerance = 0.01m;
-
     private const int YearMonths = 12;
 
     /// <summary>
@@ -364,14 +362,9 @@ public static class Income
             }
 
             var cash = booked.Entries.Find(entry => this.ledger.Asset(entry.Asset).Kind == AssetKind.Currency);
+            var cashEntry = cash == default ? null : new HistoryEntry(this.ledger.AssetId(cash.Asset), cash.Quantity);
 
-            if (cash != default && cash.Asset == grossAsset)
-                return (gross - cash.Quantity) * rate;
-
-            var grossCzk = gross * rate;
-            var tax = grossCzk - net;
-
-            return tax > grossCzk * ExchangeTolerance ? tax : 0;
+            return Withholding.Tax(gross, grossAssetId, rate, cashEntry, net);
         }
     }
 }
