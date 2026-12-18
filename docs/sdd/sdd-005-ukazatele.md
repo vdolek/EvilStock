@@ -129,8 +129,8 @@ Zisk za období se dělí na díly podle měny a každý díl na cenu, výnosy a
 - Přesun ve výnosech: pořizovací cena / tržní cena dne. Platí tržní; pořizovací cena by v den
   přesunu vytvořila skok, který výnosem není.
 - Daně: počítat / nepočítat. Platí nepočítat.
-- Pořizovací cena prodaných kusů: vážený průměr / FIFO. Platí vážený průměr; FIFO přijde
-  s daněmi.
+- Pořizovací cena prodaných kusů: vážený průměr / FIFO. Platí vážený průměr; FIFO po účtech
+  počítají jen Daně ([SDD-013](sdd-013-dane.md)).
 - Kurz u kryptoměny: přes kotaci v dolarech / žádný. Platí žádný; krypto je samostatný díl, ne
   dolar.
 - Části zisku podle měn: cena a kurz / cena, výnosy a poplatky a kurz. Platí tři části; výnosy

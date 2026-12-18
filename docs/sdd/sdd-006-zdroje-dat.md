@@ -115,6 +115,9 @@ aplikace podle ISIN a měny. Kde zdroj aktivum nevede nebo mu část historie ch
 z vlastních nákupů a prodejů, mezi nimi poslední známá. Kryptoměna, jejíž symbol u zdroje cen
 aplikace nezná, zdroj ceny nemá.
 
+Kurzy měn se stahují od 1. ledna roku první transakce v měně
+([SDD-013](sdd-013-dane.md)).
+
 Ceny benchmarků Srovnání ([SDD-011](sdd-011-srovnani.md)), repo sazba a inflace se stahují
 spolu s cenami a kurzy, od první transakce evidence, a nejsou v žádném portfoliu. Ceny
 benchmarků musí přijít v eurech; jinou měnu stažení neuloží a upozorní na ni.
