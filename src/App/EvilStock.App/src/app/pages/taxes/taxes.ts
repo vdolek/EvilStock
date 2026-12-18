@@ -34,9 +34,11 @@ const rateParams: Record<TaxRateKind, string> = { Daily: 'daily', Uniform: 'unif
 
 export const taxRates = [23, 15] as const;
 
-const exportFormats: { format: TaxExportFormat; label: string; icon: IconName }[] = [
-  { format: TaxExportFormat.Xlsx, label: 'Excel', icon: 'file-spreadsheet' },
-  { format: TaxExportFormat.Csv, label: 'CSV', icon: 'download' },
+const exportFormats: { format: TaxExportFormat; label: string; icon: IconName; suffix: string }[] = [
+  { format: TaxExportFormat.FullPdf, label: 'Plný přehled', icon: 'file-type-pdf', suffix: '-plny.pdf' },
+  { format: TaxExportFormat.OfficePdf, label: 'Pro úřad', icon: 'file-certificate', suffix: '-pro-urad.pdf' },
+  { format: TaxExportFormat.Xlsx, label: 'Excel', icon: 'file-spreadsheet', suffix: '.xlsx' },
+  { format: TaxExportFormat.Csv, label: 'CSV', icon: 'download', suffix: '.csv' },
 ];
 
 /** The report the address asks for; the server chooses what it leaves out. */
@@ -162,7 +164,8 @@ export class Taxes {
   }
 
   /** Downloads the report shown, at its year, rate and tax rate, as a file of the format. */
-  protected async export(format: TaxExportFormat): Promise<void> {
+  protected async export(item: (typeof exportFormats)[number]): Promise<void> {
+    const format = item.format;
     const data = this.data();
     if (!data || this.exporting()) return;
     this.exporting.set(format);
@@ -173,7 +176,7 @@ export class Taxes {
       );
       const link = this.document.createElement('a');
       link.href = URL.createObjectURL(file);
-      link.download = `dane-${String(data.year)}.${format.toLowerCase()}`;
+      link.download = `dane-${String(data.year)}${item.suffix}`;
       this.document.body.append(link);
       link.click();
       link.remove();
