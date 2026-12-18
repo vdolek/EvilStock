@@ -34,10 +34,17 @@ internal sealed class AllocationService(ApplicationDbContext dbContext, TimeProv
         var portfolios = await this.ListPortfolios(selection, token);
         var inputs = await HistoryInputs.Load(dbContext, lastDay, token);
 
+        if (by == AllocationDimension.Currency)
+        {
+            var currencies = Calculate(by, selection, () => Allocation.ByCurrencies(inputs.Assets, inputs.Prices, inputs.Transactions, selection, from, lastDay), static currencies => currencies.Allocation);
+
+            return Item(currencies.Allocation, inputs, CurrencyPart) with { CurrencyEffect = Effect(currencies.Effect) };
+        }
+
         if (by is AllocationDimension.Kind or AllocationDimension.Asset)
         {
             Func<HistoryAsset, string> key = by == AllocationDimension.Kind ? static asset => asset.Kind.ToString() : AssetKey.Of;
-            var set = Calculate(by, selection, () => Allocation.ByAssets(inputs.Assets, inputs.Prices, inputs.Transactions, selection, key, from, lastDay));
+            var set = Calculate(by, selection, () => Allocation.ByAssets(inputs.Assets, inputs.Prices, inputs.Transactions, selection, key, from, lastDay), static set => set);
 
             return Item(set, inputs, part => AssetPart(by, part));
         }
@@ -47,24 +54,25 @@ internal sealed class AllocationService(ApplicationDbContext dbContext, TimeProv
             : PortfolioGroups(by, portfolios);
         var byKey = groups.ToDictionary(static group => group.Group.Key, StringComparer.Ordinal);
         List<AllocationGroup> allocationGroups = [.. groups.Select(static group => group.Group)];
-        var calculated = Calculate(by, selection, () => Allocation.ByPortfolios(inputs.Assets, inputs.Prices, inputs.Transactions, selection, allocationGroups, from, lastDay));
+        var calculated = Calculate(by, selection, () => Allocation.ByPortfolios(inputs.Assets, inputs.Prices, inputs.Transactions, selection, allocationGroups, from, lastDay), static set => set);
 
         return Item(calculated, inputs, part => byKey[part.Key].Item with { Value = Koruna(part.Value), Values = Values(part.Values) });
     }
 
-    private static AllocationSet Calculate(AllocationDimension by, HashSet<Guid> selection, Func<AllocationSet> calculate)
+    private static T Calculate<T>(AllocationDimension by, HashSet<Guid> selection, Func<T> calculate, Func<T, AllocationSet> setOf)
     {
         using var span = Spans.Source.StartActivity("Calculate allocation");
 
         span?.SetTag("by", by.ToString());
         span?.SetTag("portfolios", selection.Count);
 
-        var set = calculate();
+        var calculated = calculate();
+        var set = setOf(calculated);
 
         span?.SetTag("parts", set.Parts.Count);
         span?.SetTag("days", set.Days.Count);
 
-        return set;
+        return calculated;
     }
 
     private static AllocationItem Item(AllocationSet set, HistoryInputs inputs, Func<AllocationPart, AllocationPartItem> part)
@@ -100,6 +108,52 @@ internal sealed class AllocationService(ApplicationDbContext dbContext, TimeProv
         };
     }
 
+    private static AllocationPartItem CurrencyPart(AllocationPart part)
+    {
+        var crypto = string.Equals(part.Key, AssetCurrency.Crypto, StringComparison.Ordinal);
+
+        return new AllocationPartItem
+        {
+            Key = part.Key,
+            Kind = crypto ? AssetKind.Crypto : AssetKind.Currency,
+            Name = crypto ? null : AssetNames.Display(AssetKind.Currency, part.Key, name: null),
+            Symbol = crypto ? null : part.Key,
+            Value = Koruna(part.Value),
+            Values = Values(part.Values),
+        };
+    }
+
+    /// <summary>
+    /// The effect with each amount rounded; the price is what the rounded profit leaves.
+    /// </summary>
+    private static CurrencyEffectItem Effect(CurrencyEffect effect)
+    {
+        return new CurrencyEffectItem
+        {
+            Profit = Koruna(effect.Profit),
+            Price = Koruna(effect.Profit) - Koruna(effect.Income) - Koruna(effect.Fx),
+            Income = Koruna(effect.Income),
+            Fx = Koruna(effect.Fx),
+            FxDays = Values(effect.FxDays)!,
+            Parts =
+            [
+                .. effect.Parts.Select(static part => new CurrencyEffectPartItem
+                {
+                    Key = part.Key,
+                    AssetCount = part.AssetCount,
+                    Cash = Koruna(part.Cash),
+                    RateFrom = part.RateFrom,
+                    RateTo = part.RateTo,
+                    Profit = Koruna(part.Profit),
+                    Price = Koruna(part.Profit) - Koruna(part.Income) - Koruna(part.Fx ?? 0),
+                    Income = Koruna(part.Income),
+                    Fx = part.Fx is { } fx ? Koruna(fx) : null,
+                    FxDays = Values(part.FxDays),
+                }),
+            ],
+        };
+    }
+
     /// <summary>
     /// A part a platform, an account or a portfolio of the selection.
     /// </summary>
@@ -132,7 +186,7 @@ internal sealed class AllocationService(ApplicationDbContext dbContext, TimeProv
                     [portfolio],
                     new AllocationPartItem { Key = portfolio.Id.ToString(), Platform = portfolio.Platform, Account = portfolio.Account, Name = portfolio.Name, Value = 0 })),
             ],
-            AllocationDimension.Kind or AllocationDimension.Tag or AllocationDimension.Asset => throw new UnreachableException(),
+            AllocationDimension.Kind or AllocationDimension.Currency or AllocationDimension.Tag or AllocationDimension.Asset => throw new UnreachableException(),
             _ => throw new UnreachableException(),
         };
     }
