@@ -3,6 +3,7 @@ using EvilBrains.EvilStock.Business.Allocations;
 using EvilBrains.EvilStock.Business.AnyCoin;
 using EvilBrains.EvilStock.Business.Assets;
 using EvilBrains.EvilStock.Business.Auth;
+using EvilBrains.EvilStock.Business.Benchmarks;
 using EvilBrains.EvilStock.Business.Crypto;
 using EvilBrains.EvilStock.Business.ImportRuns;
 using EvilBrains.EvilStock.Business.Investments;
@@ -10,6 +11,7 @@ using EvilBrains.EvilStock.Business.Lock;
 using EvilBrains.EvilStock.Business.Portu;
 using EvilBrains.EvilStock.Business.Prices;
 using EvilBrains.EvilStock.Business.Prices.Cnb;
+using EvilBrains.EvilStock.Business.Prices.Csu;
 using EvilBrains.EvilStock.Business.Prices.Yahoo;
 using EvilBrains.EvilStock.Business.Projections;
 using EvilBrains.EvilStock.Business.Revolut;
@@ -70,22 +72,7 @@ public static class Bootstrap
 
         AddFeatures(services);
         AddWallets(services);
-
-        services.AddHttpClient<ICnbClient, CnbClient>(static http =>
-        {
-            http.BaseAddress = new Uri("https://api.cnb.cz/");
-            http.Timeout = SourceTimeout;
-            http.MaxResponseContentBufferSize = SourceMaxResponse;
-        });
-
-        // Yahoo answers only a client that names itself.
-        services.AddHttpClient<IYahooClient, YahooClient>(static http =>
-        {
-            http.BaseAddress = new Uri("https://query1.finance.yahoo.com/");
-            http.Timeout = SourceTimeout;
-            http.MaxResponseContentBufferSize = SourceMaxResponse;
-            http.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0");
-        });
+        AddPriceClients(services);
 
         // Only the configured host gets the key; the answers are read in full, the instruments run to megabytes.
         services.AddHttpClient<ITrading212Client, Trading212Client>(static (provider, http) =>
@@ -105,6 +92,32 @@ public static class Bootstrap
     /// The wallet download. The path of a request to a source holds an address or the NodeReal key: the clients log
     /// nothing and follow no redirect.
     /// </summary>
+    private static void AddPriceClients(IServiceCollection services)
+    {
+        services.AddHttpClient<ICnbClient, CnbClient>(static http =>
+        {
+            http.BaseAddress = new Uri("https://api.cnb.cz/");
+            http.Timeout = SourceTimeout;
+            http.MaxResponseContentBufferSize = SourceMaxResponse;
+        });
+
+        services.AddHttpClient<ICsuClient, CsuClient>(static http =>
+        {
+            http.BaseAddress = new Uri("https://data.csu.gov.cz/");
+            http.Timeout = SourceTimeout;
+            http.MaxResponseContentBufferSize = SourceMaxResponse;
+        });
+
+        // Yahoo answers only a client that names itself.
+        services.AddHttpClient<IYahooClient, YahooClient>(static http =>
+        {
+            http.BaseAddress = new Uri("https://query1.finance.yahoo.com/");
+            http.Timeout = SourceTimeout;
+            http.MaxResponseContentBufferSize = SourceMaxResponse;
+            http.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0");
+        });
+    }
+
     private static void AddWallets(IServiceCollection services)
     {
         services
@@ -156,6 +169,7 @@ public static class Bootstrap
         services.AddScoped<IAnyCoinImportService, AnyCoinImportService>();
         services.AddScoped<AnyCoinPurchasePairing>();
         services.AddScoped<IAuthService, AuthService>();
+        services.AddScoped<BenchmarkDownloader>();
         services.AddScoped<CryptoTransferPairing>();
         services.AddScoped<IImportRunService, ImportRunService>();
         services.AddScoped<ISourceKeyService, SourceKeyService>();

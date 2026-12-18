@@ -1,6 +1,6 @@
 using System.Net;
-using System.Text.Json;
 using EvilBrains.EvilStock.Api.Contract.Prices;
+using EvilBrains.EvilStock.Business.Benchmarks;
 using EvilBrains.EvilStock.Business.ImportRuns;
 using EvilBrains.EvilStock.Business.Lock;
 using EvilBrains.EvilStock.Business.Prices.Cnb;
@@ -9,6 +9,7 @@ using EvilBrains.EvilStock.Business.Tracing;
 using EvilBrains.EvilStock.Business.Trading212;
 using EvilBrains.EvilStock.Data;
 using EvilBrains.EvilStock.Data.Entities;
+using EvilBrains.EvilStock.Domain.Benchmarks;
 using EvilBrains.EvilStock.Domain.Investments;
 using EvilBrains.EvilStock.Domain.Prices;
 using EvilBrains.EvilStock.Domain.Prices.Cnb;
@@ -24,11 +25,18 @@ internal sealed class PriceDownloadService(
     IDistributedLock locks,
     ICnbClient cnb,
     IYahooClient yahoo,
+    BenchmarkDownloader benchmarks,
     Trading212DownloadSignal trading212Downloads,
     IOptions<DownloadOptions> options,
     TimeProvider clock,
     ILogger<PriceDownloadService> logger) : IPriceDownloadService
 {
+    private static readonly Dictionary<DataSource, PriceSource> AssetSources = new()
+    {
+        [DataSource.Cnb] = PriceSource.Cnb,
+        [DataSource.Yahoo] = PriceSource.Yahoo,
+    };
+
     private bool splitsChanged;
 
     public async Task<PriceDownloadItem> DownloadPrices(PriceDownloadTrigger trigger, CancellationToken token)
@@ -57,14 +65,17 @@ internal sealed class PriceDownloadService(
         var targets = await this.ListTargets(token);
         var today = PragueCalendar.Today(clock);
 
+        var firstDay = await dbContext.Transactions.MinAsync(static transaction => (DateOnly?)transaction.Day, token);
+
         var cnbRun = await this.Run(DataSource.Cnb, started, async warnings => await this.DownloadCnb(targets, today, warnings, token), token);
-        var yahooRun = await this.Run(DataSource.Yahoo, clock.GetUtcNow().UtcDateTime, async warnings => await this.DownloadYahoo(targets, today, warnings, token), token);
+        var csuRun = await this.Run(DataSource.Csu, clock.GetUtcNow().UtcDateTime, async _ => await this.DownloadCsu(firstDay, token), token);
+        var yahooRun = await this.Run(DataSource.Yahoo, clock.GetUtcNow().UtcDateTime, async warnings => await this.DownloadYahooAndBenchmarks(targets, firstDay, today, warnings, token), token);
 
         // Trading 212 books a new split, and compares its pieces once its assets have prices; it reads the saved run.
         if (this.splitsChanged)
             trading212Downloads.Request();
 
-        return new PriceDownloadItem { Skipped = false, Sources = [cnbRun, yahooRun] };
+        return new PriceDownloadItem { Skipped = false, Sources = [cnbRun, csuRun, yahooRun] };
     }
 
     public async Task<PriceDownloadStateItem> GetPriceDownloadState(CancellationToken token)
@@ -72,7 +83,7 @@ internal sealed class PriceDownloadService(
         var targets = await this.ListTargets(token);
         var sources = new List<PriceSourceStateItem>();
 
-        foreach (var (source, priceSource) in new[] { (DataSource.Cnb, PriceSource.Cnb), (DataSource.Yahoo, PriceSource.Yahoo) })
+        foreach (var source in PriceSources.Runs)
         {
             var lastRun = await dbContext.ImportRuns
                 .Where(run => run.Source == source)
@@ -81,7 +92,13 @@ internal sealed class PriceDownloadService(
                 .Select(ImportRunItems.FromRun)
                 .FirstOrDefaultAsync(token);
 
-            sources.Add(new PriceSourceStateItem { Source = source, AssetCount = targets.Count(target => target.Source == priceSource), LastRun = lastRun });
+            sources.Add(new PriceSourceStateItem
+            {
+                Source = source,
+                AssetCount = AssetSources.TryGetValue(source, out var priceSource) ? targets.Count(target => target.Source == priceSource) : 0,
+                BenchmarkCount = source == DataSource.Yahoo ? BenchmarkSymbols.Priced.Count : 1,
+                LastRun = lastRun,
+            });
         }
 
         var settings = options.Value;
@@ -104,7 +121,7 @@ internal sealed class PriceDownloadService(
     {
         var since = clock.GetUtcNow().UtcDateTime - options.Value.Interval;
 
-        return !await dbContext.ImportRuns.AnyAsync(run => run.Source <= DataSource.Yahoo && run.Started > since, token)
+        return !await dbContext.ImportRuns.AnyAsync(run => PriceSources.Runs.Contains(run.Source) && run.Started > since, token)
             || await this.ImportedSinceLastDownload(token);
     }
 
@@ -123,23 +140,8 @@ internal sealed class PriceDownloadService(
             .MaxAsync(static run => (DateTime?)run.Started, token);
 
         // A transaction entered by hand into an employee shares account has no run; its Created is the end of its commit.
-        return await dbContext.ImportRuns.AnyAsync(run => run.Source > DataSource.Yahoo && run.NewRows > 0 && run.Deleted == null && (lastDownload == null || run.Finished > lastDownload), token)
+        return await dbContext.ImportRuns.AnyAsync(run => !PriceSources.Runs.Contains(run.Source) && run.NewRows > 0 && run.Deleted == null && (lastDownload == null || run.Finished > lastDownload), token)
             || await dbContext.Transactions.AnyAsync(transaction => transaction.Portfolio!.Account!.Platform == Platform.EmployeeShares && (lastDownload == null || transaction.Created > lastDownload), token);
-    }
-
-    private static bool IsSourceFailure(Exception exception)
-    {
-        // An unreachable or slow source, or an answer of another shape; a null item of a list passes deserialization.
-        return exception is HttpRequestException
-            or TaskCanceledException { InnerException: TimeoutException }
-            or JsonException
-            or KeyNotFoundException
-            or InvalidOperationException
-            or FormatException
-            or IndexOutOfRangeException
-            or ArgumentException
-            or OverflowException
-            or NullReferenceException;
     }
 
     private async Task<List<PriceTarget>> ListTargets(CancellationToken token)
@@ -148,6 +150,10 @@ internal sealed class PriceDownloadService(
             .GroupBy(static entry => entry.AssetId)
             .Select(static group => new AssetFirstDay(group.Key, group.Min(static entry => entry.Transaction!.Day)))
             .ToListAsync(token);
+
+        // The benchmark funds are priced in EUR from the first transaction.
+        if (firstDays.Count > 0)
+            firstDays.Add(new AssetFirstDay(Asset.EurId, firstDays.Min(static first => first.Day)));
 
         var stored = await dbContext.Prices
             .GroupBy(static price => price.AssetId)
@@ -235,7 +241,7 @@ internal sealed class PriceDownloadService(
                 rates.AddRange(await cnb.GetYearRates(year, token));
                 succeeded++;
             }
-            catch (Exception exception) when (IsSourceFailure(exception))
+            catch (Exception exception) when (SourceFailures.Is(exception))
             {
                 warnings.Add(string.Create(CultureInfo.InvariantCulture, $"ČNB, rok {year}: {exception.GetType().Name}"));
                 failedYears.Add(year);
@@ -269,7 +275,9 @@ internal sealed class PriceDownloadService(
             newRows += await this.SavePrices(currency.AssetId, closes, token);
         }
 
-        return new SourceDownload(newRows, succeeded);
+        var repo = await benchmarks.DownloadRepoRates(warnings, token);
+
+        return new SourceDownload(newRows + repo.NewRows, succeeded + repo.Succeeded);
     }
 
     private async Task<SourceDownload> DownloadYahoo(List<PriceTarget> targets, DateOnly today, List<string> warnings, CancellationToken token)
@@ -295,7 +303,7 @@ internal sealed class PriceDownloadService(
                     ? await yahoo.GetChart(symbol, target.From, token)
                     : await this.FindChart(target, warnings, token);
             }
-            catch (Exception exception) when (IsSourceFailure(exception))
+            catch (Exception exception) when (SourceFailures.Is(exception))
             {
                 warnings.Add($"{target.PriceSymbol ?? target.Symbol}: {exception.GetType().Name}");
 
@@ -326,6 +334,34 @@ internal sealed class PriceDownloadService(
         }
 
         return new SourceDownload(newRows, succeeded);
+    }
+
+    /// <summary>
+    /// The held assets, then the benchmark funds once a transaction needs them.
+    /// </summary>
+    private async Task<SourceDownload> DownloadYahooAndBenchmarks(List<PriceTarget> targets, DateOnly? firstDay, DateOnly today, List<string> warnings, CancellationToken token)
+    {
+        var assets = await this.DownloadYahoo(targets, today, warnings, token);
+
+        if (firstDay is not { } first)
+            return assets;
+
+        var prices = await benchmarks.DownloadPrices(first, today, warnings, token);
+
+        return new SourceDownload(assets.NewRows + prices.NewRows, assets.Succeeded + prices.Succeeded);
+    }
+
+    /// <summary>
+    /// The consumer price index, once a transaction needs it.
+    /// </summary>
+    private async Task<SourceDownload> DownloadCsu(DateOnly? firstDay, CancellationToken token)
+    {
+        if (firstDay is null)
+            return new SourceDownload(0, 0);
+
+        var inflation = await benchmarks.DownloadInflation(token);
+
+        return new SourceDownload(inflation.NewRows, inflation.Succeeded);
     }
 
     /// <summary>

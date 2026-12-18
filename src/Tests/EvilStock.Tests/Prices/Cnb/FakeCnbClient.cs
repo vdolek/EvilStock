@@ -1,4 +1,5 @@
 using EvilBrains.EvilStock.Business.Prices.Cnb;
+using EvilBrains.EvilStock.Domain.Prices;
 using EvilBrains.EvilStock.Domain.Prices.Cnb;
 
 namespace EvilBrains.EvilStock.Tests.Prices.Cnb;
@@ -8,6 +9,13 @@ internal sealed class FakeCnbClient : ICnbClient
     public List<CnbRate> Rates { get; } = [];
 
     public List<int> Years { get; } = [];
+
+    public List<DayClose> RepoRates { get; } = [];
+
+    /// <summary>
+    /// Thrown by the request of the repo rates where set.
+    /// </summary>
+    public Exception? RepoFailure { get; set; }
 
     /// <summary>
     /// Thrown by every request where set.
@@ -30,5 +38,12 @@ internal sealed class FakeCnbClient : ICnbClient
             return Task.FromException<IReadOnlyList<CnbRate>>(new HttpRequestException("The year failed."));
 
         return Task.FromResult<IReadOnlyList<CnbRate>>([.. this.Rates.Where(rate => rate.Day.Year == year)]);
+    }
+
+    public async Task<IReadOnlyList<DayClose>> GetRepoRates(CancellationToken token)
+    {
+        await Task.CompletedTask;
+
+        return this.RepoFailure is null ? [.. this.RepoRates] : throw this.RepoFailure;
     }
 }

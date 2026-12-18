@@ -1,5 +1,6 @@
 using EvilBrains.EvilStock.Api.Contract.Investments;
 using EvilBrains.EvilStock.Business.ImportRuns;
+using EvilBrains.EvilStock.Business.Prices;
 using EvilBrains.EvilStock.Business.Tracing;
 using EvilBrains.EvilStock.Data;
 using EvilBrains.EvilStock.Domain.Investments;
@@ -80,7 +81,7 @@ internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, T
     private async Task<DateTime?> PricesAsOf(CancellationToken token)
     {
         return await dbContext.ImportRuns
-            .Where(static run => run.Source <= DataSource.Yahoo && run.Outcome != ImportOutcome.Failed)
+            .Where(static run => PriceSources.Runs.Contains(run.Source) && run.Outcome != ImportOutcome.Failed)
             .MaxAsync(static run => (DateTime?)run.Finished, token);
     }
 
