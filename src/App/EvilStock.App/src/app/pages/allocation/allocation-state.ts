@@ -1,4 +1,4 @@
-import { Injectable, computed, inject } from '@angular/core';
+import { Injectable, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, ParamMap, Router } from '@angular/router';
 import { map } from 'rxjs';
@@ -40,6 +40,9 @@ export class AllocationState {
     this.route.queryParamMap.pipe(map((params): Unit => (params.get('unit') === 'value' ? 'value' : 'share'))),
     { requireSync: true },
   );
+
+  /** The key of the part the pointer or focus is on, drawn out in the list, the donut and the chart. */
+  readonly active = signal<string | undefined>(undefined);
 
   /** The allocation query, once the selection is known and the range valid. */
   readonly params = computed<GetAllocationParams | undefined>(

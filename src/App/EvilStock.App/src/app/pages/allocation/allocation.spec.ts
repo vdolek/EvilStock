@@ -5,7 +5,7 @@ import { Router, provideRouter } from '@angular/router';
 import { render, screen, waitFor, within } from '@testing-library/angular';
 import { userEvent } from '@testing-library/user-event';
 import type { AccountItem, AllocationItem, AllocationPartItem, TagItem } from '../../api/generated/model';
-import { Component, input } from '@angular/core';
+import { Component, input, output } from '@angular/core';
 import { ChartSeries, LineChart } from '../../ui/line-chart/line-chart';
 import { Allocation } from './allocation';
 import { HistoryCard } from './history-card';
@@ -22,6 +22,8 @@ class ChartStub {
   readonly amounts = input<unknown>();
   readonly max = input<unknown>();
   readonly selectable = input<unknown>();
+  readonly highlighted = input<string>();
+  readonly hoverSeries = output<string | undefined>();
 }
 
 const classic: AccountItem = {
@@ -64,7 +66,7 @@ function respond(body: AllocationItem = kinds): Promise<TestRequest['request']> 
 }
 
 async function setup(address = '/', tags: TagItem[] = []) {
-  await render(Allocation, {
+  const view = await render(Allocation, {
     providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     configureTestBed: (testBed) => {
       testBed.overrideComponent(HistoryCard, { remove: { imports: [LineChart] }, add: { imports: [ChartStub] } });
@@ -74,7 +76,13 @@ async function setup(address = '/', tags: TagItem[] = []) {
   await TestBed.inject(Router).navigateByUrl(address);
   (await waitFor(() => http.expectOne('/api/accounts'))).flush([classic]);
   (await waitFor(() => http.expectOne('/api/tags'))).flush(tags);
+  return view;
 }
+
+const history = allocation([
+  { key: 'Fund', kind: 'Fund', value: 750, values: [500, 750] },
+  { key: 'Crypto', kind: 'Crypto', value: 250, values: [500, 250] },
+]);
 
 describe('Allocation', () => {
   it('renders', async () => {
@@ -180,12 +188,7 @@ describe('Allocation', () => {
 
   it('switches the chart between shares and values in the address without asking again', async () => {
     await setup();
-    await respond(
-      allocation([
-        { key: 'Fund', kind: 'Fund', value: 750, values: [500, 750] },
-        { key: 'Crypto', kind: 'Crypto', value: 250, values: [500, 250] },
-      ]),
-    );
+    await respond(history);
     const chart = await screen.findByRole('region', { name: 'Vývoj rozložení' });
     expect(within(chart).getByRole('list', { name: 'Legenda' }).textContent).toContain('ETF a fondy');
 
@@ -193,5 +196,23 @@ describe('Allocation', () => {
 
     expect(TestBed.inject(Router).url).toBe('/?unit=value');
     http.expectNone((candidate) => candidate.url === '/api/allocation');
+  });
+
+  it('draws out the part under the pointer in the list, the donut and the chart alike', async () => {
+    const view = await setup();
+    await respond(history);
+    const list = await screen.findByRole('list', { name: 'Díly' });
+    await screen.findByRole('region', { name: 'Vývoj rozložení' });
+    const chart = view.debugElement.query((node) => node.componentInstance instanceof ChartStub)
+      .componentInstance as ChartStub;
+
+    await userEvent.hover(within(list).getByRole('link', { name: /Krypto/ }));
+    expect(chart.highlighted()).toBe('Crypto');
+
+    await userEvent.unhover(within(list).getByRole('link', { name: /Krypto/ }));
+    chart.hoverSeries.emit('Fund');
+    view.fixture.detectChanges();
+    const donut = (await screen.findByRole('region', { name: 'Rozložení' })).querySelector('.middle');
+    expect(donut?.textContent).toMatch(/ETF a fondy\s*75,0\s%/);
   });
 });
