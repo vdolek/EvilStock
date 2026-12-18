@@ -1,0 +1,259 @@
+/* The selection panel keeps its own height beside the long result. */
+.board {
+  align-items: flex-start;
+}
+
+.cards {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.benchmarks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.benchmarks-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-secondary);
+  --icon-size: var(--icon-size-small);
+}
+
+.benchmarks-label app-icon {
+  color: var(--color-icon);
+}
+
+.benchmarks-note {
+  font-size: var(--font-size-caption);
+  color: var(--color-text-muted);
+}
+
+.head-help {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+/* The line of the row in the charts: the selection solid, a benchmark dashed in its colour. */
+.mark {
+  flex: none;
+  width: 0.875rem;
+  border-top: 2px dashed var(--tone-color);
+}
+
+.selected .mark {
+  border-top: 2px solid var(--color-chart-line);
+}
+
+.titles {
+  display: flex;
+  flex-direction: column;
+}
+
+.note {
+  font-size: var(--font-size-caption);
+  color: var(--color-text-muted);
+}
+
+.selected > * {
+  background: var(--color-surface-muted);
+}
+
+.missing {
+  color: var(--color-text-muted);
+}
+
+.gain {
+  color: var(--color-gain);
+}
+
+.loss {
+  color: var(--color-loss);
+}
+
+.tone {
+  color: var(--tone-color);
+}
+
+.phone {
+  display: none;
+}
+
+.sources {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--font-size-caption);
+  color: var(--color-text-muted);
+  --icon-size: var(--icon-size-small);
+}
+
+.sources strong {
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-secondary);
+}
+
+@media (max-width: 40rem) {
+  .benchmarks-label,
+  .benchmarks-note {
+    display: none;
+  }
+
+  .board {
+    align-items: stretch;
+  }
+
+  .download {
+    order: 1;
+  }
+
+  .benchmarks {
+    display: block;
+  }
+
+  .benchmarks app-chips {
+    min-width: 0;
+  }
+
+  .selected > * {
+    background: none;
+  }
+
+  .phone {
+    display: inline;
+  }
+
+  /*
+   * A row of the period is a card: the name and the headline beside it, the value difference or the selection's
+   * value under the headline, the period return, the shadow value and XIRR on a smaller line below.
+   */
+  .period-table tbody tr {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      'name headline'
+      'name sub'
+      'period value'
+      'xirr xirr';
+    gap: var(--space-1) var(--space-3);
+    margin: var(--space-2) var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    border: var(--border-width) solid var(--color-border);
+    border-left: 3px solid var(--tone-color, var(--color-chart-line));
+    border-radius: var(--radius-control);
+    font-size: var(--font-size-caption);
+    color: var(--color-text-muted);
+  }
+
+  .period-table tbody tr:last-child {
+    border-bottom: var(--border-width) solid var(--color-border);
+  }
+
+  .period-table tbody tr.selected {
+    grid-template-areas:
+      'name headline'
+      'name sub'
+      'period xirr';
+  }
+
+  .period-table .headline,
+  .period-table .value-difference,
+  .period-table .selected .value {
+    justify-self: end;
+  }
+
+  .period-table .name {
+    grid-area: name;
+    font-size: var(--font-size-body);
+    color: var(--color-text);
+  }
+
+  .period-table .mark {
+    display: none;
+  }
+
+  .period-table .headline {
+    grid-area: headline;
+    font-size: var(--font-size-control);
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-text);
+  }
+
+  .period-table .headline.gain {
+    color: var(--color-gain);
+  }
+
+  .period-table .headline.loss {
+    color: var(--color-loss);
+  }
+
+  .period-table .value-difference,
+  .period-table .selected .value {
+    grid-area: sub;
+  }
+
+  .period-table .period-return {
+    grid-area: period;
+  }
+
+  .period-table tr:not(.selected) .value {
+    grid-area: value;
+  }
+
+  .period-table .xirr {
+    grid-area: xirr;
+  }
+
+  .period-table .period-return,
+  .period-table .xirr,
+  .period-table tr:not(.selected) .value {
+    text-align: left;
+  }
+
+  .period-table .selected .difference,
+  .period-table .selected .value-difference,
+  .period-table tr:not(.selected) .annual,
+  .period-table .missing {
+    display: none;
+  }
+
+  .years-table tbody tr {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--space-1) var(--space-3);
+  }
+
+  .years-table .year {
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .years-table .selection-year {
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .years-table .benchmark-year {
+    grid-column: 1 / -1;
+    justify-self: end;
+  }
+}
+
+.period-table td,
+.period-table .name strong,
+.years-table td,
+.years-table th {
+  white-space: nowrap;
+}

@@ -145,6 +145,7 @@ const smallShare = number({ style: 'percent', maximumSignificantDigits: 2 });
 const annualPercent = number({ ...percentOptions, minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const axisPercent = number({ ...percentOptions, maximumFractionDigits: 2 });
 const compact = number({ notation: 'compact', maximumFractionDigits: 1 });
+const points = number({ signDisplay: 'exceptZero', minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 /** A fraction below `limit` but not zero: it keeps significant digits instead of decimals. */
 function small(value: number, limit: number): boolean {
@@ -165,6 +166,11 @@ export function formatShare(value: number): string {
 /** An annual return with a sign and two decimals, below 0,01 % two significant digits: `+9,41 % ročně`. */
 export function formatAnnualPercent(value: number): string {
   return `${(small(value, 0.0001) ? smallPercent : annualPercent).format(Math.abs(value) < noise ? 0 : value)} ročně`;
+}
+
+/** A difference of two fractions in percentage points with a sign and one decimal: `+3,3 p. b.`, `-1,6 p. b.`. */
+export function formatPoints(value: number): string {
+  return `${points.format(Math.abs(value) < noise ? 0 : value * 100)}\u00a0p.\u00a0b.`;
 }
 
 /** A percentage with a sign and at most two decimals for a chart axis: `+50 %`, `+0,4 %`. */
