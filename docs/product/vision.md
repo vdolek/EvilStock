@@ -19,8 +19,9 @@ odpoví, kolik majetek měl, kolik do něj bylo vloženo a jak se jeho hodnota v
 - Celek je v korunách.
 - Aplikace odhadne budoucí hodnotu výběru z jeho historie ve třech scénářích.
 - Aplikace srovná výnos výběru s akciovými indexy, Bitcoinem, inflací a spořicím účtem.
-- Aplikace ukáže, jak se hodnota výběru dělí podle druhu aktiva, platformy, účtu, štítku,
+- Aplikace ukáže, jak se hodnota výběru dělí podle druhu aktiva, měny, platformy, účtu, štítku,
   portfolia a aktiva, ke dni i v čase.
+- Aplikace ukáže, kolik ze zisku za období udělal pohyb kurzů.
 
 ## Zdroje dat
 
