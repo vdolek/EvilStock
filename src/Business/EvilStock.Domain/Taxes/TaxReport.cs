@@ -49,7 +49,8 @@ public static class TaxReport
             shares,
             Filing(securities, crypto, foreign, shares),
             warnings,
-            securities.Tax + crypto.Tax + foreign.ToPay + shares.Tax);
+            securities.Tax + crypto.Tax + foreign.ToPay + shares.Tax,
+            converter.Fallback);
     }
 
     private static TaxShares Shares(TaxReportInput input, TaxConverter converter, List<TaxReportWarning> warnings)

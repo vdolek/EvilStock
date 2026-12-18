@@ -10,6 +10,11 @@ internal sealed class TaxConverter(TaxRates rates, TaxRateKind kind)
     public HashSet<Guid> Missing { get; } = [];
 
     /// <summary>
+    /// Whether an amount took the daily rate because its year has no uniform rate.
+    /// </summary>
+    public bool Fallback { get; private set; }
+
+    /// <summary>
     /// The amount in korunas at the rate of the day or of its year; a year without a uniform rate takes the daily one.
     /// Zero without any rate.
     /// </summary>
@@ -17,9 +22,12 @@ internal sealed class TaxConverter(TaxRates rates, TaxRateKind kind)
     {
         this.used.Add(amount.CurrencyId);
 
-        var rate = kind == TaxRateKind.Uniform
-            ? rates.Uniform(amount.CurrencyId, day.Year)?.Rate ?? rates.Daily(amount.CurrencyId, day)
-            : rates.Daily(amount.CurrencyId, day);
+        var rate = kind == TaxRateKind.Uniform ? rates.Uniform(amount.CurrencyId, day.Year)?.Rate : null;
+
+        if (kind == TaxRateKind.Uniform && rate is null)
+            this.Fallback = true;
+
+        rate ??= rates.Daily(amount.CurrencyId, day);
 
         if (rate is { } known)
             return amount.Amount * known;

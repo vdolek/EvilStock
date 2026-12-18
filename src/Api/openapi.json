@@ -2347,6 +2347,62 @@
         }
       }
     },
+    "/api/tax-report": {
+      "get": {
+        "tags": [
+          "TaxReport"
+        ],
+        "summary": "The tax report of the year, the current one without year, at the rate kind, the one with the\nlower estimate without rate, and at the income tax rate of 15 or 23 percent, 23 without\ntaxRate. The year is one of the report's years.",
+        "operationId": "GetTaxReport",
+        "parameters": [
+          {
+            "name": "year",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "rate",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/TaxRateKind"
+            }
+          },
+          {
+            "name": "taxRate",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaxReportItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/trading212-downloads": {
       "get": {
         "tags": [
@@ -6558,6 +6614,612 @@
           }
         }
       },
+      "TaxCategory": {
+        "enum": [
+          "Securities",
+          "Crypto"
+        ]
+      },
+      "TaxCountryItem": {
+        "required": [
+          "country",
+          "gross",
+          "withheld",
+          "credit"
+        ],
+        "type": "object",
+        "properties": {
+          "country": {
+            "type": "string"
+          },
+          "gross": {
+            "type": "number",
+            "format": "double"
+          },
+          "withheld": {
+            "type": "number",
+            "format": "double"
+          },
+          "credit": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "description": "The foreign dividends and interest of one source country in CZK; the country is empty where the source is unknown."
+      },
+      "TaxDisposalKind": {
+        "enum": [
+          "Sale",
+          "Exchange",
+          "Outflow"
+        ]
+      },
+      "TaxFilingItem": {
+        "required": [
+          "line",
+          "attachment",
+          "row",
+          "value"
+        ],
+        "type": "object",
+        "properties": {
+          "line": {
+            "$ref": "#/components/schemas/TaxFilingLine"
+          },
+          "attachment": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "row": {
+            "type": "string"
+          },
+          "value": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "description": "A value for the return in whole korunas: the attachment, the row (a letter of the § 10 table for its kinds) and the\nline it fills."
+      },
+      "TaxFilingLine": {
+        "enum": [
+          "SharesIncome",
+          "SecuritiesIncome",
+          "SecuritiesExpenses",
+          "SecuritiesDifference",
+          "CryptoIncome",
+          "CryptoExpenses",
+          "CryptoDifference",
+          "OtherIncome",
+          "OtherExpenses",
+          "OtherBase",
+          "ForeignIncome",
+          "ForeignBase",
+          "SeparateBase",
+          "SeparateTax",
+          "CreditIncome",
+          "TaxPaidAbroad",
+          "Credit",
+          "TaxAfterCredit"
+        ]
+      },
+      "TaxForeignItem": {
+        "required": [
+          "gross",
+          "withheld",
+          "credit",
+          "tax",
+          "toPay",
+          "countries"
+        ],
+        "type": "object",
+        "properties": {
+          "gross": {
+            "type": "number",
+            "format": "double"
+          },
+          "withheld": {
+            "type": "number",
+            "format": "double"
+          },
+          "credit": {
+            "type": "number",
+            "format": "double"
+          },
+          "tax": {
+            "type": "number",
+            "format": "double"
+          },
+          "toPay": {
+            "type": "number",
+            "format": "double"
+          },
+          "countries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TaxCountryItem"
+            }
+          }
+        },
+        "description": "The foreign dividends and interest of the year in CZK: the gross base, the tax withheld abroad, the credit, the tax\nof the base, what remains to pay, and the source countries."
+      },
+      "TaxRateKind": {
+        "enum": [
+          "Daily",
+          "Uniform"
+        ]
+      },
+      "TaxRateOption": {
+        "required": [
+          "kind",
+          "available",
+          "provisional",
+          "estimate",
+          "better"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/TaxRateKind"
+          },
+          "available": {
+            "type": "boolean"
+          },
+          "provisional": {
+            "type": "boolean"
+          },
+          "estimate": {
+            "type": "number",
+            "format": "double"
+          },
+          "better": {
+            "type": "boolean",
+            "description": "The available kind with the lower estimate; the daily rate on a tie."
+          }
+        },
+        "description": "A rate kind with the estimate of the taxes and the insurance at it; the uniform rate is unavailable where a year of\nthe report has none, and provisional before the last rate of December."
+      },
+      "TaxReportItem": {
+        "required": [
+          "years",
+          "year",
+          "yearOpen",
+          "rate",
+          "taxRate",
+          "rateOptions",
+          "securities",
+          "crypto",
+          "foreign",
+          "shares",
+          "filing",
+          "warnings",
+          "estimate"
+        ],
+        "type": "object",
+        "properties": {
+          "years": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          "year": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "yearOpen": {
+            "type": "boolean",
+            "description": "The year is the current one, so its sales and rates may still change."
+          },
+          "rate": {
+            "$ref": "#/components/schemas/TaxRateKind"
+          },
+          "taxRate": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "rateOptions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TaxRateOption"
+            }
+          },
+          "securities": {
+            "$ref": "#/components/schemas/TaxSectionItem"
+          },
+          "crypto": {
+            "$ref": "#/components/schemas/TaxSectionItem"
+          },
+          "foreign": {
+            "$ref": "#/components/schemas/TaxForeignItem"
+          },
+          "shares": {
+            "$ref": "#/components/schemas/TaxSharesItem"
+          },
+          "filing": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TaxFilingItem"
+            }
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TaxWarningItem"
+            }
+          },
+          "estimate": {
+            "type": "number",
+            "description": "The taxes and the insurance of the report in CZK.",
+            "format": "double"
+          }
+        },
+        "description": "The tax report of a year: the years it can be made for, newest first; the rate kind and the income tax rate it uses,\nin percent; both rate kinds with their estimates; the sections, the rows of the return and the warnings."
+      },
+      "TaxReportWarningKind": {
+        "enum": [
+          "UnpairedInflow",
+          "UnpairedOutflow",
+          "MissingPrice",
+          "MissingLots",
+          "MissingRate",
+          "MissingGross",
+          "UnknownCountry",
+          "IncomeWithoutCash",
+          "ProvisionalRate",
+          "AutomaticSale",
+          "UnknownStablecoin",
+          "MissingShareRate",
+          "ExemptNotice",
+          "UnknownForm"
+        ]
+      },
+      "TaxSaleItem": {
+        "required": [
+          "transactionId",
+          "day",
+          "kind",
+          "assetKey",
+          "symbol",
+          "accountId",
+          "accountName",
+          "platform",
+          "portfolioId",
+          "quantity",
+          "income",
+          "cost",
+          "fee",
+          "result",
+          "exemptIncome",
+          "taxableIncome",
+          "taxableExpenses",
+          "heldDaysMin",
+          "heldDaysMax",
+          "status",
+          "lots"
+        ],
+        "type": "object",
+        "properties": {
+          "transactionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "day": {
+            "type": "string",
+            "format": "date"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/TaxDisposalKind"
+          },
+          "assetKey": {
+            "type": "string"
+          },
+          "symbol": {
+            "type": "string"
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "accountName": {
+            "type": "string"
+          },
+          "platform": {
+            "$ref": "#/components/schemas/Platform"
+          },
+          "portfolioId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "quantity": {
+            "type": "number",
+            "format": "double"
+          },
+          "income": {
+            "type": "number",
+            "format": "double"
+          },
+          "cost": {
+            "type": "number",
+            "format": "double"
+          },
+          "fee": {
+            "type": "number",
+            "format": "double"
+          },
+          "result": {
+            "type": "number",
+            "format": "double"
+          },
+          "exemptIncome": {
+            "type": "number",
+            "format": "double"
+          },
+          "taxableIncome": {
+            "type": "number",
+            "format": "double"
+          },
+          "taxableExpenses": {
+            "type": "number",
+            "format": "double"
+          },
+          "heldDaysMin": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "heldDaysMax": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "status": {
+            "$ref": "#/components/schemas/TaxSaleStatus"
+          },
+          "lots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TaxSaleLotItem"
+            }
+          }
+        },
+        "description": "A sale or an exchange in CZK: the income with its fee, the cost of its lots, the fee, the result, the exempt and\ntaxable parts, the shortest and longest holding of its lots in days, its status and its lots, oldest first. The asset\nkey opens the asset's detail."
+      },
+      "TaxSaleLotItem": {
+        "required": [
+          "acquired",
+          "quantity",
+          "heldDays",
+          "exempt"
+        ],
+        "type": "object",
+        "properties": {
+          "acquired": {
+            "type": "string",
+            "format": "date"
+          },
+          "quantity": {
+            "type": "number",
+            "format": "double"
+          },
+          "cost": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "heldDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "exempt": {
+            "type": "boolean"
+          }
+        },
+        "description": "A lot a sale took: the day it was acquired, the quantity, its cost in CZK where known, the days it was held and\nwhether it passed the holding test."
+      },
+      "TaxSaleStatus": {
+        "enum": [
+          "ExemptLimit",
+          "ExemptTest",
+          "PartlyExempt",
+          "Taxable",
+          "LossOffset"
+        ]
+      },
+      "TaxSectionItem": {
+        "required": [
+          "category",
+          "income",
+          "limitIncome",
+          "limit",
+          "withinLimit",
+          "exempt",
+          "taxableIncome",
+          "expenses",
+          "base",
+          "tax",
+          "sales"
+        ],
+        "type": "object",
+        "properties": {
+          "category": {
+            "$ref": "#/components/schemas/TaxCategory"
+          },
+          "income": {
+            "type": "number",
+            "format": "double"
+          },
+          "limitIncome": {
+            "type": "number",
+            "format": "double"
+          },
+          "limit": {
+            "type": "number",
+            "format": "double"
+          },
+          "withinLimit": {
+            "type": "boolean"
+          },
+          "exempt": {
+            "type": "number",
+            "format": "double"
+          },
+          "taxableIncome": {
+            "type": "number",
+            "format": "double"
+          },
+          "expenses": {
+            "type": "number",
+            "format": "double"
+          },
+          "base": {
+            "type": "number",
+            "format": "double"
+          },
+          "tax": {
+            "type": "number",
+            "format": "double"
+          },
+          "sales": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TaxSaleItem"
+            }
+          }
+        },
+        "description": "The sales of securities or of crypto-assets of the year in CZK: the income counted against the limit of 100 000 Kč,\nwhether the limit exempted them, the exempt and taxable income, the expenses of the taxable part, the base and the\ntax, and the sales, oldest first."
+      },
+      "TaxShareGrantItem": {
+        "required": [
+          "transactionId",
+          "day",
+          "accountId",
+          "accountName",
+          "symbol",
+          "quantity",
+          "income"
+        ],
+        "type": "object",
+        "properties": {
+          "transactionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "day": {
+            "type": "string",
+            "format": "date"
+          },
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "accountName": {
+            "type": "string"
+          },
+          "symbol": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "number",
+            "format": "double"
+          },
+          "income": {
+            "type": "number",
+            "format": "double"
+          },
+          "rate": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "tax": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          }
+        },
+        "description": "An employee share grant: the income in CZK, and the marginal rate as a fraction and the tax and insurance where the\naccount has the year's taxation set."
+      },
+      "TaxSharesItem": {
+        "required": [
+          "income",
+          "tax",
+          "grants"
+        ],
+        "type": "object",
+        "properties": {
+          "income": {
+            "type": "number",
+            "format": "double"
+          },
+          "tax": {
+            "type": "number",
+            "format": "double"
+          },
+          "grants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TaxShareGrantItem"
+            }
+          }
+        },
+        "description": "The employee share grants of the year in CZK; the tax sums the grants of accounts with the year's taxation set."
+      },
+      "TaxWarningItem": {
+        "required": [
+          "kind"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/TaxReportWarningKind"
+          },
+          "transactionId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "day": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "accountId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "accountName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "symbol": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "description": "A warning of the report with the transaction, the day, the account and the asset it concerns, where it concerns one."
+      },
       "Trading212DownloadStateItem": {
         "required": [
           "configured",
@@ -7323,6 +7985,9 @@
     },
     {
       "name": "Tags"
+    },
+    {
+      "name": "TaxReport"
     },
     {
       "name": "Trading212Downloads"

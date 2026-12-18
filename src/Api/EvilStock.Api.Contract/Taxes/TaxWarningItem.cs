@@ -1,0 +1,21 @@
+using EvilBrains.EvilStock.Domain.Taxes;
+
+namespace EvilBrains.EvilStock.Api.Contract.Taxes;
+
+/// <summary>
+/// A warning of the report with the transaction, the day, the account and the asset it concerns, where it concerns one.
+/// </summary>
+public sealed record TaxWarningItem
+{
+    public required TaxReportWarningKind Kind { get; init; }
+
+    public Guid? TransactionId { get; init; }
+
+    public DateOnly? Day { get; init; }
+
+    public Guid? AccountId { get; init; }
+
+    public string? AccountName { get; init; }
+
+    public string? Symbol { get; init; }
+}

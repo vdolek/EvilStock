@@ -1,7 +1,8 @@
 namespace EvilBrains.EvilStock.Domain.Taxes;
 
 /// <summary>
-/// The tax report of a year at one rate kind and income tax rate; the estimate sums the taxes and the insurance.
+/// The tax report of a year at one rate kind and income tax rate; the estimate sums the taxes and the insurance. A
+/// uniform report falls back where an amount's year has no uniform rate and takes the daily one.
 /// </summary>
 public sealed record TaxReportSet(
     int Year,
@@ -13,4 +14,5 @@ public sealed record TaxReportSet(
     TaxShares Shares,
     List<TaxFilingRow> Filing,
     List<TaxReportWarning> Warnings,
-    decimal Estimate);
+    decimal Estimate,
+    bool Fallback);
