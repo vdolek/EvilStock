@@ -7,7 +7,29 @@ function days(from: string, count: number): string[] {
 
 const shown = (labels: string[]) => labels.filter((label) => label !== '');
 
+function monthEnds(fromYear: number, months: number): string[] {
+  return Array.from({ length: months }, (_, index) =>
+    new Date(Date.UTC(fromYear, index + 1, 0)).toISOString().slice(0, 10),
+  );
+}
+
 describe('axisLabels', () => {
+  it('labels the first end of a month in each year of a series by months', () => {
+    expect(shown(axisLabels(monthEnds(2022, 48)))).toEqual(['2023', '2024', '2025']);
+  });
+
+  it('labels every fifth year of a series by months over more than 25 years', () => {
+    expect(shown(axisLabels(monthEnds(2022, 12 * 34)))).toEqual([
+      '2025',
+      '2030',
+      '2035',
+      '2040',
+      '2045',
+      '2050',
+      '2055',
+    ]);
+  });
+
   it('labels about eight days by day and month in a short range', () => {
     expect(shown(axisLabels(days('2026-11-01', 30)))).toEqual([
       '1. 11.',

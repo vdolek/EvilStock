@@ -15,6 +15,7 @@ import { DataList } from '../../ui/data-list/data-list';
 import { DateRangeInput } from '../../ui/date-range-input/date-range-input';
 import { EmptyState } from '../../ui/empty-state/empty-state';
 import {
+  formatCompact,
   formatCount,
   formatDay,
   formatMoney,
@@ -25,6 +26,7 @@ import {
 } from '../../ui/format';
 import { Help } from '../../ui/help/help';
 import { Icon } from '../../ui/icon/icon';
+import { ChartSeries, ChartTooltipRow, LineChart } from '../../ui/line-chart/line-chart';
 import { lastDayOf } from '../../ui/month-calendar/months';
 import { PageHeader } from '../../ui/page-header/page-header';
 import { Private } from '../../ui/private/private';
@@ -88,6 +90,7 @@ export function formatMonths(months: number): string {
     EmptyState,
     Help,
     Icon,
+    LineChart,
     PageHeader,
     Private,
     RouterLink,
@@ -161,6 +164,74 @@ export class Projection {
     const share = daysBetween(today, first.day) / Number(lastDayOf(first.day).slice(8));
     return share > 0 ? first.deposit / share : first.deposit;
   });
+
+  /** The ends of the months of the history, today and the ends of the projected months. */
+  protected readonly chartDays = computed(() => {
+    const data = this.data();
+    return data ? [...data.history.map((point) => point.day), ...data.months.map((month) => month.day)] : [];
+  });
+  /** Today's place on the chart, where the history ends and the projection starts. */
+  private readonly todayIndex = computed(() => (this.data()?.history.length ?? 0) - 1);
+  protected readonly chartMark = computed(() => ({ index: this.todayIndex(), label: 'Dnes' }));
+  protected readonly chartSeries = computed<ChartSeries[]>(() => {
+    const data = this.data();
+    if (!data) return [];
+    const past = data.history.map(() => null);
+    const today = data.history.at(-1)?.value ?? null;
+    const scenario = (name: string, tone: Scenario) => ({
+      name,
+      kind: 'dashed' as const,
+      tone,
+      values: [...past.slice(1), today, ...data.months.map((month) => month[tone].value)],
+    });
+    return [
+      {
+        name: 'Skutečná hodnota',
+        kind: 'area',
+        values: [...data.history.map((point) => point.value), ...data.months.map(() => null)],
+      },
+      scenario('Optimistický', 'optimistic'),
+      scenario('Realistický', 'realistic'),
+      scenario('Pesimistický', 'pessimistic'),
+      {
+        name: 'Vloženo',
+        kind: 'dotted',
+        values: [...data.history.map((point) => point.invested), ...data.months.map((month) => month.invested)],
+      },
+    ];
+  });
+  protected readonly chartBand = computed(() => {
+    const series = this.chartSeries();
+    const values = (tone: Scenario) => series.find((line) => line.tone === tone)?.values ?? [];
+    return { lower: values('pessimistic'), upper: values('optimistic') };
+  });
+  /** The popup of a day: the value and the invested amount in the history, the scenarios after today. */
+  protected readonly chartTooltip = computed(() => {
+    const data = this.data();
+    const todayIndex = this.todayIndex();
+    return (index: number): ChartTooltipRow[] => {
+      const point = data?.history[index];
+      if (point) {
+        return [
+          { label: 'Hodnota', text: formatMoney(point.value) },
+          { label: 'Vloženo', text: formatMoney(point.invested) },
+        ];
+      }
+      const month = data?.months[index - todayIndex - 1];
+      if (!month) return [];
+      return [
+        { label: 'Optimistický (90 %)', text: formatMoney(month.optimistic.value), scenario: 'optimistic' },
+        { label: 'Realistický (medián)', text: formatMoney(month.realistic.value), scenario: 'realistic' },
+        { label: 'Pesimistický (10 %)', text: formatMoney(month.pessimistic.value), scenario: 'pessimistic' },
+        { label: 'Vloženo', text: formatMoney(month.invested) },
+        { label: 'Pravděpodobnost ztráty', text: formatShare(month.lossProbability) },
+      ];
+    };
+  });
+  protected readonly formatCompact = formatCompact;
+  protected readonly chartLabel = computed(
+    () => `Graf projekce: skutečná hodnota do dneška, tři scénáře a vloženo do ${formatDay(this.state.range().to)}`,
+  );
 
   protected readonly scenario = signal<Scenario>('realistic');
 

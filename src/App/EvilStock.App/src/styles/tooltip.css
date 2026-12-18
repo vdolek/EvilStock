@@ -89,3 +89,17 @@
   margin: 0;
   overflow: visible;
 }
+
+/* A scenario's row of a chart's popup: a dot and the value in the scenario's colour. */
+.chart-dot {
+  display: inline-block;
+  width: var(--dot-size);
+  height: var(--dot-size);
+  margin-right: var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--tone-color);
+}
+
+.chart-tooltip .chart-value.scenario {
+  color: var(--tone-color);
+}
