@@ -44,6 +44,35 @@ function report(changes: Partial<TaxReportItem> = {}): TaxReportItem {
       expenses: 107_000,
       base: 13_000,
       tax: 2_990,
+      sales: [
+        {
+          transactionId: '0193a000-0000-7000-8000-000000000901',
+          day: '2026-02-14',
+          kind: 'Sale',
+          assetKey: 'isin-IE0000000001',
+          symbol: 'VWCE',
+          name: 'Svět',
+          accountId: '0193a000-0000-7000-8000-000000000001',
+          accountName: 'Invest',
+          platform: 'Trading212',
+          portfolioId: '0193a000-0000-7000-8000-000000000101',
+          quantity: 20,
+          income: 60_000,
+          cost: 44_000,
+          fee: 0,
+          result: 16_000,
+          exemptIncome: 36_000,
+          taxableIncome: 24_000,
+          taxableExpenses: 19_000,
+          heldDaysMin: 680,
+          heldDaysMax: 1_500,
+          status: 'PartlyExempt',
+          lots: [
+            { acquired: '2022-01-08', quantity: 12, cost: 25_000, heldDays: 1_500, exempt: true },
+            { acquired: '2024-04-03', quantity: 8, heldDays: 680, exempt: false },
+          ],
+        },
+      ],
     }),
     crypto: section('Crypto', { income: 20_000, limitIncome: 20_000, exempt: 20_000 }),
     foreign: { gross: 1_000, withheld: 150, credit: 150, tax: 150, toPay: 0, countries: [] },
@@ -93,6 +122,19 @@ describe('Taxes', () => {
     expect(within(rows).getByRole('rowheader', { name: 'Příloha 2 · ř. 207' })).toBeTruthy();
     expect(screen.getByRole('meter', { name: 'Limit cenných papírů' }).getAttribute('aria-valuenow')).toBe('100000');
     expect(screen.getByText(/VWCE · Invest · 14\. 2\. 2026/)).toBeTruthy();
+  });
+
+  it('opens a sale onto the lots it took', async () => {
+    const user = userEvent.setup();
+    await setup();
+    await respond();
+
+    const sales = await screen.findByRole('table', { name: 'Prodeje cenných papírů' });
+    expect(within(sales).queryByText('neznámá')).toBeNull();
+    await user.click(within(sales).getByRole('button', { name: 'Rozbalit dávky VWCE 14. 2. 2026' }));
+
+    expect(within(sales).getByRole('rowheader', { name: 'dávka z 8. 1. 2022' })).toBeTruthy();
+    expect(within(sales).getByText('neznámá')).toBeTruthy();
   });
 
   it('asks for the rate, the year and the tax rate chosen and keeps them in the address', async () => {

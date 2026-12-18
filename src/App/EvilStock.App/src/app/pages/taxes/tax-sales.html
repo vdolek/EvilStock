@@ -1,0 +1,145 @@
+<app-card
+  [heading]="heading()"
+  [icon]="crypto() ? 'currency-bitcoin' : 'chart-candle'"
+  [subtitle]="subtitle()"
+  [flush]="true"
+>
+  @if (section().sales.length === 0) {
+    <app-empty-state
+      [icon]="crypto() ? 'currency-bitcoin' : 'chart-candle'"
+      [text]="'V roce ' + year() + (crypto() ? ' nebyl žádný prodej ani směna kryptoaktiv.' : ' nebyl žádný prodej.')"
+    />
+  } @else {
+    <table appDataList [attr.aria-label]="heading()">
+      <thead>
+        <tr>
+          <th scope="col">Aktivum</th>
+          <th scope="col">Den</th>
+          <th scope="col" class="end">Kusy</th>
+          <th scope="col" class="end">Příjem</th>
+          <th scope="col" class="end">Nabývací cena</th>
+          <th scope="col" class="end">Poplatky</th>
+          <th scope="col" class="end">Výsledek</th>
+          <th scope="col">Držení</th>
+          <th scope="col">Daňově</th>
+          <th scope="col" class="toggle"><span class="hidden">Dávky</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (sale of section().sales; track sale.transactionId) {
+          @let opened = open().has(sale.transactionId);
+          @let status = statusBadges[sale.status];
+          <tr class="sale" [class.opened]="opened">
+            <th scope="row" class="name">
+              <span class="mark numeric" aria-hidden="true">{{ sale.symbol.slice(0, 4) }}</span>
+              <span class="names">
+                <a class="symbol" [routerLink]="['/assets', sale.assetKey]">{{ sale.symbol }}</a>
+                <span class="where"
+                  >{{ sale.accountName }}
+                  @if (sale.kind === 'Exchange') {
+                    · směna
+                  }
+                </span>
+              </span>
+            </th>
+            <td class="numeric day">{{ formatDay(sale.day) }}</td>
+            <td class="end" data-label="Kusy"><app-quantity class="numeric" [value]="sale.quantity" /></td>
+            <td class="end" data-label="Příjem">
+              <span class="numeric" appPrivate>{{ formatMoney(sale.income) }}</span>
+            </td>
+            <td class="end" data-label="Nabývací cena">
+              <span class="numeric" appPrivate>{{ formatMoney(sale.cost) }}</span>
+            </td>
+            <td class="end" data-label="Poplatky">
+              @if (sale.fee !== 0) {
+                <span class="numeric" appPrivate>{{ formatMoney(sale.fee) }}</span>
+              } @else {
+                <span class="none">–</span>
+              }
+            </td>
+            <td class="end result" data-label="Výsledek">
+              <app-trend appPrivate [value]="sale.result" [text]="formatSignedMoney(sale.result)" />
+            </td>
+            <td class="held" data-label="Držení">
+              @if (sale.lots.length > 0) {
+                <span class="numeric">{{ formatHeldRange(sale.heldDaysMin, sale.heldDaysMax) }}</span>
+              } @else {
+                <span class="none">–</span>
+              }
+            </td>
+            <td class="status">
+              <app-badge [tone]="status.tone" [icon]="status.icon">{{ status.label }}</app-badge>
+            </td>
+            <td class="toggle">
+              @if (sale.lots.length > 0) {
+                <button
+                  type="button"
+                  class="open"
+                  [attr.aria-expanded]="opened"
+                  [attr.aria-label]="
+                    (opened ? 'Sbalit dávky ' : 'Rozbalit dávky ') + sale.symbol + ' ' + formatDay(sale.day)
+                  "
+                  (click)="toggle(sale)"
+                >
+                  <app-icon [name]="opened ? 'chevron-up' : 'chevron-down'" />
+                </button>
+              }
+            </td>
+          </tr>
+          @if (opened) {
+            @for (lot of sale.lots; track $index) {
+              <tr class="lot">
+                <th scope="row" class="name">
+                  <app-icon name="corner-down-right" />
+                  <span>dávka z {{ formatDay(lot.acquired) }}</span>
+                </th>
+                <td class="day"></td>
+                <td class="end" data-label="Kusy"><app-quantity class="numeric" [value]="lot.quantity" /></td>
+                <td class="income"></td>
+                <td class="end" data-label="Nabývací cena">
+                  @if (lot.cost !== null && lot.cost !== undefined) {
+                    <span class="numeric" appPrivate>{{ formatMoney(lot.cost) }}</span>
+                  } @else {
+                    <span class="none">neznámá</span>
+                  }
+                </td>
+                <td class="fee"></td>
+                <td class="result"></td>
+                <td class="held" data-label="Držení">
+                  <span class="numeric">{{ formatHeld(lot.heldDays) }}</span>
+                </td>
+                <td class="status">
+                  @let lotBadge = statusBadges[lotStatus(sale, lot)];
+                  <app-badge [tone]="lotBadge.tone" [icon]="lotBadge.icon">{{ lotBadge.label }}</app-badge>
+                </td>
+                <td class="toggle"></td>
+              </tr>
+            }
+          }
+        }
+      </tbody>
+    </table>
+    <dl class="totals">
+      <div>
+        <dt>Příjmy celkem</dt>
+        <dd class="numeric" appPrivate>{{ formatMoney(section().income) }}</dd>
+      </div>
+      <div>
+        <dt>Osvobozeno</dt>
+        <dd class="numeric gain" appPrivate>{{ formatMoney(section().exempt) }}</dd>
+      </div>
+      <div>
+        <dt>Zdanitelné příjmy</dt>
+        <dd class="numeric" appPrivate>{{ formatMoney(section().taxableIncome) }}</dd>
+      </div>
+      <div>
+        <dt>Výdaje</dt>
+        <dd class="numeric" appPrivate>{{ formatMoney(section().expenses) }}</dd>
+      </div>
+      <div>
+        <dt>Základ</dt>
+        <dd class="numeric base" appPrivate>{{ formatMoney(section().base) }}</dd>
+      </div>
+    </dl>
+  }
+</app-card>

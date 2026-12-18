@@ -1,5 +1,7 @@
 import type { TaxFilingItem, TaxWarningItem } from '../../api/generated/model';
-import { TaxFilingLine, TaxReportWarningKind } from '../../api/generated/model';
+import { TaxFilingLine, TaxReportWarningKind, TaxSaleStatus } from '../../api/generated/model';
+import type { BadgeTone } from '../../ui/badge/badge';
+import type { IconName } from '../../ui/icon/icons';
 import type { AlertTone } from '../../ui/alert/alert';
 import { formatDay, plural } from '../../ui/format';
 
@@ -113,4 +115,28 @@ export function warningGroups(warnings: readonly TaxWarningItem[]): WarningGroup
           : items,
     };
   });
+}
+
+/** How a sale or a lot is taxed, as a badge. */
+export const statusBadges: Record<TaxSaleStatus, { label: string; tone: BadgeTone; icon: IconName }> = {
+  ExemptLimit: { label: 'Osvobozeno · limit', tone: 'success', icon: 'shield-check' },
+  ExemptTest: { label: 'Osvobozeno · 3 roky', tone: 'success', icon: 'shield-check' },
+  PartlyExempt: { label: 'Částečně osvobozeno', tone: 'info', icon: 'shield' },
+  Taxable: { label: 'Zdanitelné', tone: 'warning', icon: 'receipt-tax' },
+  LossOffset: { label: 'Ztráta · započtena', tone: 'error', icon: 'trending-down' },
+};
+
+const monthDays = 365.25 / 12;
+
+/** A holding in whole years and months, with no-break spaces: `4 r 1 m`, `0 r 8 m`. */
+export function formatHeld(days: number): string {
+  const months = Math.floor(days / monthDays);
+  return `${String(Math.floor(months / 12))}\u00a0r\u00a0${String(months % 12)}\u00a0m`;
+}
+
+/** The holding of a sale's lots: one, or the shortest to the longest: `1 r 10 m – 4 r 1 m`. */
+export function formatHeldRange(shortest: number, longest: number): string {
+  const from = formatHeld(shortest);
+  const to = formatHeld(longest);
+  return from === to ? from : `${from} – ${to}`;
 }

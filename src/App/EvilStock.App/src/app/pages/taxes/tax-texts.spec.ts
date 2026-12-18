@@ -1,4 +1,4 @@
-import { filingPlace, warningGroups } from './tax-texts';
+import { filingPlace, formatHeld, formatHeldRange, warningGroups } from './tax-texts';
 
 describe('tax texts', () => {
   it('places a row of the return or a kind of the § 10 table', () => {
@@ -28,5 +28,13 @@ describe('tax texts', () => {
       'a 2 další',
     ]);
     expect(groups[1].items).toEqual([]);
+  });
+
+  it('writes a holding in whole years and months', () => {
+    const held = (text: string) => text.replaceAll(' ', '\u00a0');
+    expect(formatHeld(1095)).toBe(held('2 r 11 m'));
+    expect(formatHeld(1096)).toBe(held('3 r 0 m'));
+    expect(formatHeldRange(400, 1500)).toBe(`${held('1 r 1 m')} – ${held('4 r 1 m')}`);
+    expect(formatHeldRange(400, 410)).toBe(held('1 r 1 m'));
   });
 });

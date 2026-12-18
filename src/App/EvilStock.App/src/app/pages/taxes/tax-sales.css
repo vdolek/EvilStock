@@ -1,0 +1,181 @@
+:host {
+  display: block;
+  container-type: inline-size;
+}
+
+th,
+td {
+  padding-inline: var(--space-2);
+  white-space: nowrap;
+}
+
+thead th {
+  white-space: normal;
+}
+
+.mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--asset-mark-size);
+  height: var(--asset-mark-size);
+  margin-right: var(--space-3);
+  border: var(--border-width) solid var(--color-border-strong);
+  border-radius: var(--radius-pill);
+  vertical-align: middle;
+  background: var(--color-surface-muted);
+  font-size: var(--font-size-tiny);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--letter-spacing-tight);
+}
+
+.names {
+  display: inline-flex;
+  flex-direction: column;
+  max-width: 11rem;
+  vertical-align: middle;
+}
+
+.symbol {
+  font-weight: var(--font-weight-medium);
+}
+
+.where {
+  overflow: hidden;
+  font-size: var(--font-size-caption);
+  text-overflow: ellipsis;
+  color: var(--color-text-muted);
+}
+
+.none {
+  color: var(--color-day-disabled);
+}
+
+.toggle {
+  width: 1%;
+}
+
+.held {
+  white-space: normal;
+}
+
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.open {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--control-height-small);
+  height: var(--control-height-small);
+  border: 0;
+  border-radius: var(--radius-small);
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.open:hover,
+.open[aria-expanded='true'] {
+  background: var(--color-surface-muted);
+}
+
+.opened > *,
+.lot > * {
+  background: var(--color-accent-fill);
+}
+
+.lot > * {
+  padding-block: var(--space-2);
+  font-size: var(--font-size-label);
+  color: var(--color-text-secondary);
+}
+
+.lot .name app-icon {
+  margin: 0 var(--space-2) 0 var(--space-6);
+  vertical-align: middle;
+  color: var(--color-icon);
+  --icon-size: var(--icon-size-small);
+}
+
+.totals {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-3) var(--space-6);
+  margin: 0;
+  padding: var(--space-3) var(--space-5);
+  border-top: var(--border-width) solid var(--color-border);
+}
+
+.totals div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-1);
+}
+
+.totals dt {
+  font-size: var(--font-size-caption);
+  letter-spacing: var(--letter-spacing-caps);
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.totals dd {
+  margin: 0;
+  font-weight: var(--font-weight-semibold);
+}
+
+.gain {
+  color: var(--color-gain);
+}
+
+.base {
+  color: var(--color-warning);
+}
+
+/* Where the table is narrow, the fees and the holding leave it; the lots still show the holding. */
+@container (max-width: 80rem) {
+  .sale td[data-label='Poplatky'],
+  th:nth-child(6),
+  .lot .fee {
+    display: none;
+  }
+}
+
+@media (max-width: 40rem) {
+  .sale .name {
+    flex: 1 1 auto;
+  }
+
+  .lot .day,
+  .lot .income,
+  .lot .fee,
+  .lot .result,
+  .lot .toggle {
+    display: none;
+  }
+
+  .lot .name {
+    flex: 1 1 100%;
+  }
+
+  .lot .name app-icon {
+    margin-left: 0;
+  }
+
+  .totals {
+    justify-content: flex-start;
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .totals div {
+    align-items: flex-start;
+  }
+}
