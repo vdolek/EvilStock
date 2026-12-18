@@ -18,12 +18,16 @@
     type="button"
     variant="ghost"
     aria-label="Soukromý režim"
-    [icon]="privateMode.on() ? 'eye-off' : 'eye'"
+    aria-haspopup="dialog"
+    [class.on]="privateMode.mode() !== 'off'"
+    [icon]="privacy().icon"
     [iconOnly]="true"
-    [attr.aria-pressed]="privateMode.on()"
-    (click)="privateMode.toggle()"
+    (click)="privacyOpen.set(true)"
   ></button>
 </header>
+<app-sheet class="privacy-sheet" heading="Soukromý režim" [icon]="privacy().icon" [(open)]="privacyOpen">
+  <app-privacy-choice [hint]="true" />
+</app-sheet>
 
 <main class="main">
   <div class="content" [class.wide]="page().wide">
@@ -31,6 +35,15 @@
       <app-alert class="sign-out-failed" tone="error"
         >Odhlášení se nepodařilo, zůstáváte přihlášeni. Zkuste to znovu.</app-alert
       >
+    }
+    @if (privateMode.sample()) {
+      <app-alert class="sample-banner" tone="warning" iconName="masks-theater">
+        <strong>Ukázkové částky.</strong> Částky a množství jsou vynásobené náhodným číslem; procenta a ceny za kus jsou
+        skutečné.
+        <button appButton type="button" icon="eye" variant="ghost" [small]="true" (click)="privateMode.choose('off')">
+          Vypnout
+        </button>
+      </app-alert>
     }
     <router-outlet />
   </div>

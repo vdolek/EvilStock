@@ -69,9 +69,12 @@
     }
   </ul>
 </nav>
-<app-switch class="private-toggle" [(checked)]="privateMode.on"
-  ><app-icon [name]="privateMode.on() ? 'eye-off' : 'eye'" />Soukromý režim</app-switch
->
+<div class="privacy" [class.on]="privateMode.mode() !== 'off'">
+  <span class="privacy-label"
+    ><app-icon [name]="privacy().icon" />Soukromý režim<span class="privacy-mode">{{ privacy().label }}</span></span
+  >
+  <app-privacy-choice [iconOnly]="true" />
+</div>
 <div class="account">
   <app-icon name="user-circle" />
   <span class="email">{{ session.user()?.email }}</span>

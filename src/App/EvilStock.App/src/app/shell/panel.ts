@@ -1,12 +1,12 @@
-import { Component, inject } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { Session } from '../auth/session';
 import { SignOut } from '../auth/sign-out';
 import { Button } from '../ui/button/button';
 import { Icon } from '../ui/icon/icon';
 import { PrivateMode } from '../ui/private/private-mode';
+import { PrivacyChoice, privacyChoices } from '../ui/private/privacy-choice';
 import { formatCount, plural } from '../ui/format';
-import { Switch } from '../ui/switch/switch';
 import { SourceState, stateLabels } from '../pages/import/source-state';
 import { SourceStatuses } from '../pages/import/source-statuses';
 import { InvestmentLinks, pageActive } from '../investments/investment-links';
@@ -15,7 +15,7 @@ import { importPages, settingsPages, transfersPage } from './navigation';
 /** The desktop side panel: logo, navigation, the private mode, the signed-in user and the sign-out. */
 @Component({
   selector: 'app-panel',
-  imports: [Button, Icon, RouterLink, RouterLinkActive, Switch],
+  imports: [Button, Icon, PrivacyChoice, RouterLink, RouterLinkActive],
   templateUrl: './panel.html',
   styleUrl: './panel.css',
 })
@@ -23,6 +23,7 @@ export class Panel {
   protected readonly session = inject(Session);
   protected readonly signOut = inject(SignOut);
   protected readonly privateMode = inject(PrivateMode);
+  protected readonly privacy = computed(() => privacyChoices[this.privateMode.mode()]);
 
   protected readonly statuses = inject(SourceStatuses);
   protected readonly stateLabels = stateLabels;

@@ -39,7 +39,8 @@
 }
 
 .top,
-.tabs {
+.tabs,
+.privacy-sheet {
   display: none;
 }
 
@@ -57,6 +58,10 @@
 
 .content.wide {
   max-width: var(--content-width-wide);
+}
+
+.sample-banner {
+  margin-bottom: var(--space-6);
 }
 
 .sign-out-failed {
@@ -107,13 +112,17 @@
     margin-left: auto;
   }
 
-  .privacy[aria-pressed='true'] {
+  .privacy.on {
     color: var(--color-accent-text);
   }
 
   .top-title {
     font-size: var(--font-size-control);
     font-weight: var(--font-weight-semibold);
+  }
+
+  .privacy-sheet {
+    display: contents;
   }
 
   .tabs {
