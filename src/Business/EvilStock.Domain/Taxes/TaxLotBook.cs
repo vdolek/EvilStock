@@ -13,7 +13,7 @@ internal sealed class TaxLotBook(InvestmentLedger ledger, IReadOnlyList<HistoryA
     private readonly Dictionary<LotKey, List<TaxLot>> lots = [];
 
     // The lots each paired transfer out took, for its transfer in.
-    private readonly Dictionary<Guid, List<TaxLot>> inTransit = [];
+    private readonly Dictionary<Guid, Transit> inTransit = [];
 
     public List<TaxDisposal> Disposals { get; } = [];
 
@@ -70,11 +70,12 @@ internal sealed class TaxLotBook(InvestmentLedger ledger, IReadOnlyList<HistoryA
             return;
         }
 
-        this.inTransit[transaction.Id] =
-        [
-            .. this.Given(transaction)
-                .SelectMany(entry => this.Take(transaction, entry.AssetId, -entry.Quantity)),
-        ];
+        this.inTransit[transaction.Id] = new Transit(
+            transaction,
+            [
+                .. this.Given(transaction)
+                    .SelectMany(entry => this.Take(transaction, entry.AssetId, -entry.Quantity)),
+            ]);
     }
 
     /// <summary>
@@ -155,11 +156,18 @@ internal sealed class TaxLotBook(InvestmentLedger ledger, IReadOnlyList<HistoryA
         foreach (var (entry, value) in received.Zip(values))
             this.Add(transaction, entry.AssetId, entry.Quantity, value);
 
-        var income = values.Count == 1 ? values[0] : this.CzkValue(received);
+        // Cash received with the pieces and the fee count in korunas.
+        List<HistoryEntry> cash = [.. transaction.Entries.Where(entry => entry.Quantity > 0 && !this.Lotted(entry.AssetId))];
+        var fee = transaction.Fee is { } amount && (this.Cash(transaction, positive: true) ?? this.Cash(transaction, positive: false)) is { } paid
+            ? new TaxAmount(paid.CurrencyId, amount)
+            : null;
+        var income = values.Count == 1 && cash.Count == 0 && fee is null
+            ? values[0]
+            : this.CzkValue([.. received, .. cash, .. fee is null ? [] : new[] { new HistoryEntry(fee.CurrencyId, fee.Amount) }]);
         var weights = this.Weights(given);
 
         for (var index = 0; index < given.Count; index++)
-            this.Dispose(transaction, TaxDisposalKind.Exchange, given[index], Scaled(income, weights[index]), fee: null);
+            this.Dispose(transaction, TaxDisposalKind.Exchange, given[index], Scaled(income, weights[index]), Scaled(fee, weights[index]));
     }
 
     /// <summary>
@@ -168,7 +176,12 @@ internal sealed class TaxLotBook(InvestmentLedger ledger, IReadOnlyList<HistoryA
     /// </summary>
     private void Arrive(HistoryTransaction transaction)
     {
-        var carried = transaction.TransferOutTransactionId is { } transferOutId && this.inTransit.Remove(transferOutId, out var taken) ? taken : [];
+        // The ledger books a paired transfer out right before its transfer in.
+        var transit = this.inTransit[transaction.TransferOutTransactionId!.Value];
+        var carried = transit.Lots;
+
+        this.inTransit.Remove(transit.TransferOut.Id);
+
         var other = this.Carry(transaction, carried);
         var left = carried.FindAll(static lot => lot.Quantity > 0);
         var values = other.ConvertAll(entry => this.ValueOrWarn(transaction, entry));
@@ -196,10 +209,10 @@ internal sealed class TaxLotBook(InvestmentLedger ledger, IReadOnlyList<HistoryA
             var entry = leftByAsset[index];
 
             this.Disposals.Add(new TaxDisposal(
-                transaction.Id,
-                transaction.PortfolioId,
-                left[0].AccountId,
-                transaction.Day,
+                transit.TransferOut.Id,
+                transit.TransferOut.PortfolioId,
+                accounts[transit.TransferOut.PortfolioId],
+                transit.TransferOut.Day,
                 kind,
                 entry.AssetId,
                 -entry.Quantity,
@@ -283,10 +296,17 @@ internal sealed class TaxLotBook(InvestmentLedger ledger, IReadOnlyList<HistoryA
             if (before == 0)
                 continue;
 
-            var ratio = (before + entry.Quantity) / before;
+            var after = before + entry.Quantity;
+            decimal scaled = 0;
 
-            for (var index = 0; index < held.Count; index++)
-                held[index] = held[index] with { Quantity = held[index].Quantity * ratio };
+            // The last lot takes the rest, so the lots add up to the position exactly.
+            for (var index = 0; index < held.Count - 1; index++)
+            {
+                held[index] = held[index] with { Quantity = held[index].Quantity * after / before };
+                scaled += held[index].Quantity;
+            }
+
+            held[^1] = held[^1] with { Quantity = after - scaled };
         }
     }
 
@@ -513,4 +533,6 @@ internal sealed class TaxLotBook(InvestmentLedger ledger, IReadOnlyList<HistoryA
     private sealed record LotKey(Guid AccountId, Guid AssetId);
 
     private sealed record DividedLot(TaxLot Taken, TaxLot Rest);
+
+    private sealed record Transit(HistoryTransaction TransferOut, List<TaxLot> Lots);
 }

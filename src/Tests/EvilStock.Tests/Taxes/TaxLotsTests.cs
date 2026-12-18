@@ -76,6 +76,7 @@ public class TaxLotsTests
             Assert.That(set.Open.Single(), Is.EqualTo(new TaxLot(Wallet, Coin, Day("2026-01-05"), 0.9m, new TaxAmount(Usd, 90))));
             Assert.That(set.Disposals.Single().Kind, Is.EqualTo(TaxDisposalKind.Outflow), "the network fee");
             Assert.That(set.Disposals.Single().Income, Is.Null);
+            Assert.That((set.Disposals.Single().AccountId, set.Disposals.Single().PortfolioId), Is.EqualTo((Broker, BrokerMain)), "the fee leaves the sending account");
             Assert.That(set.Warnings, Is.Empty);
         }
     }
@@ -115,6 +116,16 @@ public class TaxLotsTests
     }
 
     [Test]
+    public void AnExchangeWithCashCountsTheCashInKorunas()
+    {
+        var set = Calculate(
+            [Price(Usd, "2026-01-05", 20), Price(Coin, "2026-01-05", 100), Price(OtherCoin, "2026-01-05", 5)],
+            [Buy(WalletCoin, "2026-01-05", Coin, 1, 80), Transaction(WalletCoin, "2026-01-06", TransactionKind.Exchange, (Coin, -1), (OtherCoin, 30), (Usd, 50))]);
+
+        Assert.That(set.Disposals.Single().Income, Is.EqualTo(new TaxAmount(Czk, (150 + 50) * 20m)));
+    }
+
+    [Test]
     public void ARewardIsALotAtTheValueOfTheDay()
     {
         var set = Calculate(
@@ -151,6 +162,25 @@ public class TaxLotsTests
             [Buy(BrokerMain, "2026-01-05", Stock, 10, 1000), Transaction(BrokerMain, "2026-01-06", TransactionKind.StockSplit, (Stock, 30))]);
 
         Assert.That(set.Open.Single(), Is.EqualTo(new TaxLot(Broker, Stock, Day("2026-01-05"), 40, new TaxAmount(Usd, 1000))));
+    }
+
+    [Test]
+    public void AReverseSplitKeepsTheLotsAddingUpToThePosition()
+    {
+        var set = Calculate(
+            [Price(Usd, "2026-01-05", 20)],
+            [
+                Buy(BrokerMain, "2026-01-05", Stock, 1, 100),
+                Buy(BrokerMain, "2026-01-06", Stock, 2, 200),
+                Transaction(BrokerMain, "2026-01-07", TransactionKind.StockSplit, (Stock, -1)),
+                Sell(BrokerMain, "2026-01-08", Stock, 2, 400),
+            ]);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(set.Open, Is.Empty);
+            Assert.That(set.Warnings, Is.Empty);
+        }
     }
 
     [Test]
