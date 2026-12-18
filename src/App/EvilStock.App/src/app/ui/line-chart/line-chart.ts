@@ -340,6 +340,8 @@ export class LineChart {
   private shownGroup?: HTMLButtonElement;
   /** The positions the texts above the columns and the column's mark were last drawn at. */
   private overlayKey = '';
+  /** The first column the user scrolled to, kept while the same columns are drawn again. */
+  private scrolled?: { columns: string; start: number };
 
   constructor() {
     afterNextRender(() => {
@@ -392,6 +394,9 @@ export class LineChart {
     });
     chart.on('mouseout', { componentType: 'series' }, () => {
       this.hoverSeries.emit(undefined);
+    });
+    chart.on('datazoom', () => {
+      this.scrolled = { columns: this.columnsKey(), start: this.windowStart(chart) };
     });
     chart.on('globalout', () => {
       this.hoverSeries.emit(undefined);
@@ -521,9 +526,22 @@ export class LineChart {
 
   /** The first column the scrollbar shows, the first of all without one. */
   private windowStart(chart: EChartsType): number {
-    if (this.firstShown() === undefined) return 0;
-    const { dataZoom } = chart.getOption() as { dataZoom?: { startValue?: number }[] };
-    return dataZoom?.[0]?.startValue ?? 0;
+    const count = this.columns()?.length ?? 0;
+    if (this.firstShown() === undefined || count < 2) return 0;
+    const { dataZoom } = chart.getOption() as { dataZoom?: { start?: number }[] };
+    return Math.round(((dataZoom?.[0]?.start ?? 0) / 100) * (count - 1));
+  }
+
+  private columnsKey(): string {
+    const columns = this.columns() ?? [];
+    return `${columns[0]?.from ?? ''}:${String(columns.length)}`;
+  }
+
+  /** The columns the scrollbar shows: the last ones, or as many from where the user scrolled to. */
+  private window(firstShown: number, count: number): { startValue: number; endValue: number } {
+    const scrolled = this.scrolled?.columns === this.columnsKey() ? this.scrolled.start : undefined;
+    const start = Math.min(scrolled ?? firstShown, firstShown);
+    return { startValue: start, endValue: start + count - 1 - firstShown };
   }
 
   /** Draws the texts above the shown columns and the mark before its column where the chart puts them. */
@@ -778,8 +796,7 @@ export class LineChart {
                 {
                   type: 'slider',
                   xAxisIndex: 0,
-                  startValue: firstShown,
-                  endValue: columns.length - 1,
+                  ...this.window(firstShown, columns.length),
                   zoomLock: true,
                   filterMode: 'none',
                   brushSelect: false,

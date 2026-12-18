@@ -35,16 +35,19 @@ export function kindsTotal(value: IncomeKinds): number {
 
 /** Sums the months of the range and of the forecast by calendar year. */
 export function incomeYears(months: readonly IncomeMonthItem[]): IncomeYear[] {
-  /** `first` is the first day of the year's first month, `last` of its last month. */
-  const years: (IncomeYear & { first: string; last: string })[] = [];
+  /** `first` is the first day of the year's first month, `last` of its last month, `end` the last month's last day. */
+  const years: (IncomeYear & { first: string; last: string; end: string })[] = [];
+  // Only a range ending today has a forecast; its running month counts whole.
+  const running = months.some((month) => month.forecast);
   for (const month of months) {
     const year = Number(month.from.slice(0, 4));
     let entry = years.at(-1);
     if (entry?.year !== year) {
-      entry = { year, first: month.from, last: month.from, withheldTax: 0, total: 0 };
+      entry = { year, first: month.from, last: month.from, end: month.to, withheldTax: 0, total: 0 };
       years.push(entry);
     }
     entry.last = month.from;
+    entry.end = month.to;
     if (month.forecast) {
       add((entry.forecast ??= kinds()), month);
     } else {
@@ -55,11 +58,12 @@ export function incomeYears(months: readonly IncomeMonthItem[]): IncomeYear[] {
     }
     entry.total += kindsTotal(month);
   }
-  return years.map(({ first, last, ...year }, index) => {
+  const whole = (entry: { year: number; first: string; last: string; end: string }) =>
+    entry.first === `${String(entry.year)}-01-01` &&
+    (entry.end === `${String(entry.year)}-12-31` || (running && entry.last === `${String(entry.year)}-12-01`));
+  return years.map(({ first, last, end, ...year }, index) => {
     const before = index > 0 ? years[index - 1] : undefined;
-    const whole = (entry: { year: number; first: string; last: string }) =>
-      entry.first === `${String(entry.year)}-01-01` && entry.last === `${String(entry.year)}-12-01`;
-    return before && whole(before) && whole({ year: year.year, first, last }) && before.total > 0
+    return before && whole(before) && whole({ year: year.year, first, last, end }) && before.total > 0
       ? { ...year, change: year.total / before.total - 1 }
       : year;
   });

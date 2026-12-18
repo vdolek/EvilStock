@@ -35,11 +35,12 @@ describe('incomeYears', () => {
     expect(years[1].change).toBeCloseTo(0.25);
   });
 
-  it('compares the running month counted whole', () => {
-    const running = month('2026-12-01', '2026-12-18', 10);
-    const years = incomeYears([...months(2025, 1, 12, 10), ...months(2026, 1, 11, 10), running]);
+  it('compares the running month counted whole, not a December the range cuts in the past', () => {
+    const december = month('2026-12-01', '2026-12-18', 10);
+    const cut = [...months(2025, 1, 12, 10), ...months(2026, 1, 11, 10), december];
 
-    expect(years[1].change).toBe(0);
+    expect(incomeYears([...cut, ...months(2027, 1, 12, 10, true)])[1].change).toBe(0);
+    expect(incomeYears(cut)[1].change).toBeUndefined();
   });
 
   it('does not compare a year cut at its start nor one the forecast does not finish', () => {
