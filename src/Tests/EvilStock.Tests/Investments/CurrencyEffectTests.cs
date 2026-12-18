@@ -194,6 +194,28 @@ public class CurrencyEffectTests
     }
 
     [Test]
+    public void ATransferOutOfTheSelectionTakesEachAssetsGainFromItsOwnPart()
+    {
+        var transferOut = Transaction(Main, "2026-01-07", TransactionKind.TransferOut, (Stock, -10), (Fund, -1));
+        HistoryTransaction[] transactions =
+        [
+            Transaction(Main, "2026-01-05", TransactionKind.Deposit, (Czk, 20250)),
+            Transaction(Main, "2026-01-05", TransactionKind.Buy, (Czk, -20000), (Stock, 10)),
+            Transaction(Main, "2026-01-05", TransactionKind.Buy, (Czk, -250), (Fund, 1)),
+            transferOut,
+            Transaction(Second, "2026-01-07", TransactionKind.TransferIn, (Stock, 10), (Fund, 1)) with { TransferOutTransactionId = transferOut.Id },
+        ];
+
+        var effect = Effect(transactions, from: null, Day("2026-01-08"));
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(Part(effect, "USD").Profit, Is.Zero, "the stock's loss leaves with it");
+            Assert.That(Part(effect, "EUR").Profit, Is.Zero, "the fund's gain leaves with it");
+        }
+    }
+
+    [Test]
     public void ThePartsGoByTheCurrencyOfTheirQuoteAndCryptoIsOne()
     {
         HistoryTransaction[] transactions =
