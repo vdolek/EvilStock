@@ -6,6 +6,7 @@
 
   <ItemGroup>
     <PackageReference Include="BouncyCastle.Cryptography" />
+    <PackageReference Include="ClosedXML" />
     <!-- Lifts the vulnerable version Microsoft.IdentityModel.Tokens pulls in. -->
     <PackageReference Include="Microsoft.Bcl.Cryptography" />
     <PackageReference Include="Microsoft.Extensions.Http" />

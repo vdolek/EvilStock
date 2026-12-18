@@ -4,6 +4,7 @@ using EvilBrains.EvilStock.Business.Taxes;
 using EvilBrains.EvilStock.Domain.Taxes;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 namespace EvilBrains.EvilStock.Api.Controllers;
 
@@ -31,7 +32,34 @@ public class TaxReportController : ControllerBase
         if (result is TaxReportItem item)
             return this.Ok(item);
 
-        var (key, message) = (TaxReportFailure)result.Value switch
+        return this.Failure((TaxReportFailure)result.Value);
+    }
+
+    /// <summary>
+    /// The tax report of the year, rate kind and tax rate as in the report, as a CSV of its sales or an XLSX workbook.
+    /// </summary>
+    [HttpGet("export")]
+    [ProducesResponseType<Stream>(StatusCodes.Status200OK, "application/octet-stream")]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
+    public async Task<ActionResult> ExportTaxReport(
+        [FromServices] ITaxExportService exports,
+        [FromQuery] int? year,
+        [FromQuery] TaxRateKind? rate,
+        [FromQuery] int? taxRate,
+        [FromQuery][BindRequired] TaxExportFormat format,
+        CancellationToken token)
+    {
+        var result = await exports.Export(year, rate, taxRate, format, token);
+
+        if (result is TaxExportFile file)
+            return this.File(file.Content, file.ContentType, file.FileName);
+
+        return this.Failure((TaxReportFailure)result.Value);
+    }
+
+    private ActionResult Failure(TaxReportFailure failure)
+    {
+        var (key, message) = failure switch
         {
             TaxReportFailure.InvalidYear => ("year", "The year must be from the year of the first transaction to the current one."),
             TaxReportFailure.InvalidTaxRate => ("taxRate", "The tax rate must be 15 or 23."),

@@ -193,6 +193,7 @@ public static class Bootstrap
         services.AddScoped<IStockService, StockService>();
         services.AddScoped<IShareTaxYearService, ShareTaxYearService>();
         services.AddScoped<ITaxReportService, TaxReportService>();
+        services.AddScoped<ITaxExportService, TaxExportService>();
         services.AddScoped<ITagService, TagService>();
         services.AddScoped<ITrading212DownloadService, Trading212DownloadService>();
         services.AddScoped<ITransferDecisionService, TransferDecisionService>();
