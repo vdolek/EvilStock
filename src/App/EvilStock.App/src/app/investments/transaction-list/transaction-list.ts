@@ -13,6 +13,7 @@ import {
   formatUnitPrice,
   plural,
 } from '../../ui/format';
+import { Button } from '../../ui/button/button';
 import { Icon } from '../../ui/icon/icon';
 import { Private } from '../../ui/private/private';
 import { Quantity } from '../../ui/quantity/quantity';
@@ -63,7 +64,7 @@ const income = new Set<JournalKind>([
  */
 @Component({
   selector: 'app-transaction-list',
-  imports: [Icon, Private, Quantity, RouterLink, Trend],
+  imports: [Button, Icon, Private, Quantity, RouterLink, Trend],
   templateUrl: './transaction-list.html',
   styleUrls: ['./transaction-list.css', './transaction-list-mobile.css'],
 })
@@ -123,7 +124,7 @@ export class TransactionList {
   protected readonly narrow = signal(false);
 
   protected readonly columns = computed(
-    () => 4 + Number(!this.narrow()) + Number(this.showAsset()) + Number(this.showPortfolio()),
+    () => 5 + Number(!this.narrow()) + Number(this.showAsset()) + Number(this.showPortfolio()),
   );
 
   constructor() {

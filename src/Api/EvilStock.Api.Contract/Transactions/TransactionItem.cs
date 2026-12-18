@@ -78,4 +78,9 @@ public sealed record TransactionItem
     public decimal? Realized { get; init; }
 
     public string? Note { get; init; }
+
+    /// <summary>
+    /// The blockchain transaction of the row in an explorer, where its source knows it.
+    /// </summary>
+    public string? ExplorerUrl { get; init; }
 }

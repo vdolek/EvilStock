@@ -6523,6 +6523,13 @@
               "null",
               "string"
             ]
+          },
+          "explorerUrl": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The blockchain transaction of the row in an explorer, where its source knows it."
           }
         },
         "description": "A row of the list, in CZK at its value of the day. A transfer goes from the portfolio to the other one; a buy paid\nfrom another portfolio names it as the other one. The amount is signed as the portfolio sees it, positive for a\ntransfer; the currency amount is the same in the currency of the cash."

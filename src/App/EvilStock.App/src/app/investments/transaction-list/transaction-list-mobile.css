@@ -23,11 +23,11 @@
 
   .row {
     display: grid;
-    grid-template-columns: auto auto 1fr auto;
+    grid-template-columns: auto auto 1fr auto auto;
     grid-template-areas:
-      'mark title title amount'
-      'mark where where amount'
-      'mark day quantity quantity';
+      'mark title title amount link'
+      'mark where where amount link'
+      'mark day quantity quantity link';
     gap: var(--space-1) var(--space-2);
     padding: var(--space-3) var(--space-4);
     border-bottom: var(--border-width) solid var(--color-divider);
@@ -121,6 +121,15 @@
   .amount {
     grid-area: amount;
     text-align: right;
+  }
+
+  .link {
+    grid-area: link;
+    align-self: start;
+  }
+
+  .link:empty {
+    display: none;
   }
 
   .amount > span:first-child {
