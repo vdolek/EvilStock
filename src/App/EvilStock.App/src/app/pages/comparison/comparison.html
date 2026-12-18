@@ -1,0 +1,260 @@
+<div class="page">
+  @if (accounts.error()) {
+    <app-page-header heading="Srovnání" [crumbs]="crumbs" />
+    <app-alert tone="error">
+      Srovnání se nepodařilo načíst.
+      <button appButton type="button" icon="refresh" variant="ghost" [small]="true" (click)="accounts.reload()">
+        Zkusit znovu
+      </button>
+    </app-alert>
+  } @else if (!accounts.hasValue()) {
+    <app-page-header heading="Srovnání" [crumbs]="crumbs" />
+    <app-card><app-spinner text="Načítám srovnání…" [block]="true" /></app-card>
+  } @else if (selection.tree().length === 0) {
+    <app-page-header heading="Srovnání" [crumbs]="crumbs" />
+    <app-card>
+      <app-empty-state icon="scale" text="Zatím tu nejsou žádné transakce. Nahrajte export z Portu.">
+        <a appButton variant="primary" icon="upload" routerLink="/import/portu">Nahrát soubor</a>
+      </app-empty-state>
+    </app-card>
+  } @else {
+    <div class="top">
+      <app-page-header heading="Srovnání" [crumbs]="crumbs" [subtitle]="selection.description()" />
+      <div class="toolbar">
+        <app-period-picker class="period" [start]="firstTransaction()" />
+        <app-copy-link class="copy" />
+        <button
+          appButton
+          class="download"
+          type="button"
+          icon="refresh"
+          [iconOnly]="true"
+          [small]="true"
+          [busy]="prices.downloading()"
+          aria-label="Stáhnout ceny"
+          appTooltip="Stáhnout ceny"
+          (click)="prices.download()"
+        ></button>
+      </div>
+    </div>
+
+    @if (prices.pending()) {
+      <app-alert tone="info">Stahuji ceny nově nahraných transakcí. Srovnání se pak samo obnoví.</app-alert>
+    }
+    @switch (prices.outcome()) {
+      @case ('skipped') {
+        <app-alert tone="info">Právě běží jiné stažení. Srovnání obnovte za chvíli.</app-alert>
+      }
+      @case ('failed') {
+        <app-alert tone="error">Stažení se nepodařilo spustit. Zkuste to znovu.</app-alert>
+      }
+    }
+
+    <div class="board">
+      <app-selection-picker />
+
+      <div class="side">
+        <div class="benchmarks">
+          <span class="benchmarks-label" aria-hidden="true"><app-icon name="scale" />Benchmark</span>
+          <app-chips
+            label="Benchmarky"
+            [options]="chipOptions"
+            [all]="false"
+            [max]="maxBenchmarks"
+            maxText="Naráz jdou srovnat nejvýš 3 benchmarky."
+            [value]="state.chosen()"
+            (valueChange)="state.choose($event)"
+          />
+          <span class="benchmarks-note">nejvýš 3 naráz</span>
+        </div>
+
+        @if (comparison.error()) {
+          <app-alert tone="error">
+            Srovnání se nepodařilo načíst.
+            <button appButton type="button" icon="refresh" variant="ghost" [small]="true" (click)="comparison.reload()">
+              Zkusit znovu
+            </button>
+          </app-alert>
+        } @else if (data(); as data) {
+          <app-busy-overlay [busy]="comparison.isLoading()" text="Přepočítávám srovnání…">
+            @if (data.days.length === 0) {
+              <app-card heading="Srovnání za období" icon="list-numbers">
+                <app-empty-state icon="scale" text="Výběr v období nemá žádnou hodnotu." />
+              </app-card>
+            } @else {
+              <div class="cards">
+                <app-card
+                  heading="Srovnání za období"
+                  icon="list-numbers"
+                  subtitle="rozdíl = výběr minus benchmark · benchmarky seřazené podle výnosu"
+                  [flush]="true"
+                >
+                  <table appDataList class="period-table" aria-label="Srovnání za období">
+                    <thead>
+                      <tr>
+                        <th scope="col" aria-label="Název"></th>
+                        <th scope="col" class="end">Výnos za období</th>
+                        <th scope="col" class="end">Ročně</th>
+                        <th scope="col" class="end">
+                          <span class="head-help"
+                            >{{ annual() ? 'Rozdíl ročně' : 'Rozdíl' }}
+                            <app-help heading="Rozdíl výnosu" [text]="definitions.difference"
+                          /></span>
+                        </th>
+                        <th scope="col" class="end">
+                          <span class="head-help"
+                            >Hodnota / stínové portfolio
+                            <app-help heading="Stínové portfolio" [text]="definitions.shadow"
+                          /></span>
+                        </th>
+                        <th scope="col" class="end">
+                          <span class="head-help"
+                            >XIRR <app-help heading="Peněžně vážený výnos" [text]="definitions.moneyWeighted"
+                          /></span>
+                        </th>
+                        <th scope="col" class="end">
+                          <span class="head-help"
+                            >Rozdíl hodnoty <app-help heading="Rozdíl hodnoty" [text]="definitions.valueDifference"
+                          /></span>
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (row of rows(); track row.key) {
+                        <tr [class]="row.tone ?? 'selection'" [class.selected]="!row.tone">
+                          <th scope="row" class="name">
+                            <span class="mark" aria-hidden="true"></span>
+                            <span class="titles">
+                              <strong>{{ row.name }}</strong>
+                              <span class="note">{{ row.note }}</span>
+                              @if (row.figures; as figures) {
+                                @if (row.tone && figures.annualReturn !== undefined) {
+                                  <span class="note phone numeric"
+                                    >{{ formatPercent(figures.annualReturn) }} ročně</span
+                                  >
+                                }
+                              }
+                            </span>
+                          </th>
+                          @if (row.figures; as figures) {
+                            <td class="end numeric period-return" data-label="za období">
+                              {{ formatPercent(figures.periodReturn) }}
+                            </td>
+                            <td class="end numeric annual" [class.headline]="!row.tone">
+                              @if (figures.annualReturn !== undefined) {
+                                {{ formatPercent(figures.annualReturn) }}<span class="phone"> ročně</span>
+                              } @else if (!row.tone) {
+                                {{ formatPercent(figures.periodReturn) }}<span class="phone"> za období</span>
+                              } @else {
+                                –
+                              }
+                            </td>
+                            <td
+                              class="end numeric difference"
+                              [class.headline]="row.tone"
+                              [class.gain]="(figures.difference ?? 0) > 0"
+                              [class.loss]="(figures.difference ?? 0) < 0"
+                            >
+                              {{ figures.difference !== undefined ? formatPoints(figures.difference) : '–' }}
+                            </td>
+                            <td class="end numeric value" [attr.data-label]="row.tone ? 'stínové' : null">
+                              <span appPrivate>{{ formatMoney(figures.value) }}</span>
+                            </td>
+                            <td class="end numeric xirr" data-label="XIRR">
+                              {{ figures.moneyWeighted !== undefined ? formatPercent(figures.moneyWeighted) : '–' }}
+                            </td>
+                            <td
+                              class="end numeric value-difference"
+                              [class.gain]="(figures.valueDifference ?? 0) > 0"
+                              [class.loss]="(figures.valueDifference ?? 0) < 0"
+                            >
+                              @if (figures.valueDifference !== undefined) {
+                                <span appPrivate>{{ formatSignedMoney(figures.valueDifference) }}</span>
+                              } @else {
+                                –
+                              }
+                            </td>
+                          } @else {
+                            @for (empty of [1, 2, 3, 4, 5, 6]; track empty) {
+                              <td class="end numeric missing">–</td>
+                            }
+                          }
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </app-card>
+
+                @if (years().length > 0) {
+                  <app-card
+                    heading="Po letech"
+                    icon="table"
+                    subtitle="časově vážený výnos za kalendářní rok, vedle rozdíl výběru proti benchmarku"
+                    [flush]="true"
+                  >
+                    <table appDataList class="years-table" aria-label="Po letech">
+                      <thead>
+                        <tr>
+                          <th scope="col">Rok</th>
+                          <th scope="col" class="end">Výběr</th>
+                          @for (column of yearColumns(); track column.key) {
+                            <th scope="col" class="end" [class]="column.tone">
+                              <span class="tone">{{ column.name }}</span>
+                            </th>
+                          }
+                        </tr>
+                      </thead>
+                      <tbody>
+                        @for (year of years(); track year.label) {
+                          <tr>
+                            <th scope="row" class="numeric year">{{ year.label }}</th>
+                            <td class="end numeric selection-year">
+                              <span class="phone">Výběr </span>{{ formatPercent(year.selection) }}
+                            </td>
+                            @for (benchmark of year.benchmarks; track benchmark.key) {
+                              <td class="end numeric benchmark-year" [class]="benchmark.tone">
+                                <span class="phone tone">{{ benchmark.name }} </span>
+                                @if (benchmark.result; as result) {
+                                  {{ formatPercent(result.value) }}
+                                  <span [class.gain]="result.difference > 0" [class.loss]="result.difference < 0">{{
+                                    formatPoints(result.difference)
+                                  }}</span>
+                                } @else {
+                                  –
+                                }
+                              </td>
+                            }
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  </app-card>
+                }
+
+                @if (sources().length > 0) {
+                  <p class="sources">
+                    <app-icon name="info-circle" />
+                    <span>
+                      @for (source of sources(); track source.name; let last = $last) {
+                        <strong>{{ source.name }}</strong> = {{ source.source }}{{ last ? '.' : ' · ' }}
+                      }
+                      @if (priced()) {
+                        Ceny z Yahoo, přepočet kurzem ČNB, takže výnos benchmarku zahrnuje i pohyb kurzu koruny.
+                      }
+                    </span>
+                  </p>
+                }
+              </div>
+            }
+          </app-busy-overlay>
+        } @else if (selection.rangeError()) {
+          <app-card>
+            <app-empty-state icon="calendar" text="Upravte období a srovnání se spočítá." />
+          </app-card>
+        } @else {
+          <app-card><app-spinner text="Počítám srovnání…" [block]="true" /></app-card>
+        }
+      </div>
+    </div>
+  }
+</div>
