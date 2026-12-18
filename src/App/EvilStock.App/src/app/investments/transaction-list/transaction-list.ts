@@ -44,6 +44,7 @@ const incoming = new Set<JournalKind>([
   JournalKind.Buy,
   JournalKind.Deposit,
   JournalKind.Reward,
+  JournalKind.StakingReward,
   JournalKind.Vesting,
   JournalKind.Exchange,
 ]);
@@ -53,6 +54,7 @@ const income = new Set<JournalKind>([
   JournalKind.CapitalReturn,
   JournalKind.Interest,
   JournalKind.Reward,
+  JournalKind.StakingReward,
 ]);
 
 /**

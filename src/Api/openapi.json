@@ -4759,7 +4759,8 @@
           "Exchange",
           "CurrencyExchange",
           "StockSplit",
-          "Vesting"
+          "Vesting",
+          "StakingReward"
         ],
         "description": "What a row of the transaction list is to the user."
       },
@@ -6186,7 +6187,8 @@
           "StockSplit",
           "Reward",
           "Exchange",
-          "Vesting"
+          "Vesting",
+          "StakingReward"
         ]
       },
       "TransactionListItem": {

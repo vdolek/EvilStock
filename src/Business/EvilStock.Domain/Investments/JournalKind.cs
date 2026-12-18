@@ -38,4 +38,6 @@ public enum JournalKind
     StockSplit,
 
     Vesting,
+
+    StakingReward,
 }

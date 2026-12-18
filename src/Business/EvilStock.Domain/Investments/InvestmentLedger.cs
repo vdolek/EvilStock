@@ -299,7 +299,8 @@ internal sealed class InvestmentLedger
             TransactionKind.TransferIn => pairedTransferOutId is { } transferOutId ? this.transferOutPortfolios[transferOutId] : null,
             TransactionKind.Deposit or TransactionKind.Withdrawal or TransactionKind.Buy or TransactionKind.Sell or TransactionKind.CurrencyExchange
                 or TransactionKind.Dividend or TransactionKind.CapitalReturn or TransactionKind.Fee or TransactionKind.Interest
-                or TransactionKind.StockSplit or TransactionKind.Reward or TransactionKind.Exchange or TransactionKind.Vesting => null,
+                or TransactionKind.StockSplit or TransactionKind.Reward or TransactionKind.StakingReward or TransactionKind.Exchange
+                or TransactionKind.Vesting => null,
             _ => throw new UnreachableException(),
         };
 
@@ -537,7 +538,7 @@ internal sealed class InvestmentLedger
             TransactionKind.TransferIn => transferred,
             TransactionKind.Withdrawal or TransactionKind.Sell or TransactionKind.CurrencyExchange or TransactionKind.Dividend or TransactionKind.Interest
                 or TransactionKind.CapitalReturn or TransactionKind.Fee or TransactionKind.TransferOut or TransactionKind.StockSplit
-                or TransactionKind.Reward => 0,
+                or TransactionKind.Reward or TransactionKind.StakingReward => 0,
             _ => throw new UnreachableException(),
         };
     }

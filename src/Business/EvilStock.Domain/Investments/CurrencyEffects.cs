@@ -231,7 +231,7 @@ internal sealed class CurrencyEffects
         this.profits[key] = this.profits.GetValueOrDefault(key) + result;
 
         var income = transaction.Kind is TransactionKind.Dividend or TransactionKind.CapitalReturn or TransactionKind.Interest or TransactionKind.Reward
-            or TransactionKind.Fee or TransactionKind.CurrencyExchange
+            or TransactionKind.StakingReward or TransactionKind.Fee or TransactionKind.CurrencyExchange
                 ? result
                 : -fee;
 

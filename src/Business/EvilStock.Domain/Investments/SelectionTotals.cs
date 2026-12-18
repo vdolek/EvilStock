@@ -199,7 +199,7 @@ internal sealed class SelectionTotals(InvestmentLedger ledger, IReadOnlySet<Guid
             TransactionKind.TransferOut => new(0m, 0m, 0m, market, -costMoved),
             TransactionKind.Buy or TransactionKind.Sell or TransactionKind.CurrencyExchange or TransactionKind.Dividend
                 or TransactionKind.CapitalReturn or TransactionKind.Fee or TransactionKind.Interest or TransactionKind.StockSplit
-                or TransactionKind.Reward or TransactionKind.Exchange => new(0m, 0m, 0m, 0m, 0m),
+                or TransactionKind.Reward or TransactionKind.StakingReward or TransactionKind.Exchange => new(0m, 0m, 0m, 0m, 0m),
             _ => throw new UnreachableException(),
         };
     }
