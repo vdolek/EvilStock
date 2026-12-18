@@ -69,11 +69,12 @@ internal sealed class TransactionListService(ApplicationDbContext dbContext, Tim
     }
 
     /// <summary>
-    /// The records of the transactions of the rows that a Trezor export or a chain download brought, by transaction.
+    /// The records of the transactions of the rows that a Trezor export or a chain download brought, with the coin of
+    /// each, by transaction.
     /// </summary>
-    private async Task<Dictionary<Guid, string>> ChainContents(List<TransactionItem> items, CancellationToken token)
+    private async Task<Dictionary<Guid, ChainRecord>> ChainContents(List<TransactionItem> items, CancellationToken token)
     {
-        var ids = items.Where(static item => item.Asset?.Kind == AssetKind.Crypto).SelectMany(static item => item.TransactionIds).ToList();
+        var ids = items.Where(static item => item.Asset?.Kind == AssetKind.Crypto || item.GivenAsset?.Kind == AssetKind.Crypto).SelectMany(static item => item.TransactionIds).ToList();
 
         if (ids.Count == 0)
             return [];
@@ -81,19 +82,23 @@ internal sealed class TransactionListService(ApplicationDbContext dbContext, Tim
         return await dbContext.Transactions
             .Where(transaction => ids.Contains(transaction.Id)
                 && (transaction.RawRecord!.ImportRun!.Source == DataSource.Trezor || transaction.RawRecord.ImportRun.Source == DataSource.Blockchain))
-            .ToDictionaryAsync(static transaction => transaction.Id, static transaction => transaction.RawRecord!.Content, token);
+            .Select(static transaction => new
+            {
+                transaction.Id,
+                Record = new ChainRecord(
+                    transaction.RawRecord!.Content,
+                    transaction.Entries.Where(static entry => entry.Asset!.Kind == AssetKind.Crypto).Select(static entry => entry.Asset!.Symbol).FirstOrDefault()),
+            })
+            .ToDictionaryAsync(static row => row.Id, static row => row.Record, token);
     }
 
     /// <summary>
     /// The explorer page of the row, where its transactions name one blockchain transaction.
     /// </summary>
-    private static string? ExplorerUrl(TransactionItem item, Dictionary<Guid, string> contents)
+    private static string? ExplorerUrl(TransactionItem item, Dictionary<Guid, ChainRecord> contents)
     {
-        if (item.Asset is not { Kind: AssetKind.Crypto } asset)
-            return null;
-
         var urls = item.TransactionIds
-            .Select(id => ExplorerLinks.TransactionUrl(asset.Symbol, contents.GetValueOrDefault(id)))
+            .Select(id => contents.GetValueOrDefault(id) is { Symbol: { } symbol } record ? ExplorerLinks.TransactionUrl(symbol, record.Content) : null)
             .OfType<string>()
             .Distinct(StringComparer.Ordinal)
             .ToList();
@@ -227,6 +232,8 @@ internal sealed class TransactionListService(ApplicationDbContext dbContext, Tim
     {
         return Math.Round(amount, 2, MidpointRounding.AwayFromZero);
     }
+
+    private sealed record ChainRecord(string Content, string? Symbol);
 
     private sealed record PortfolioName(Guid Id, string Name, Platform Platform, string Account);
 }
