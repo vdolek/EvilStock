@@ -20,6 +20,14 @@ internal sealed class TaxConverter(TaxRates rates, TaxRateKind kind, int year)
     /// </summary>
     public decimal Czk(TaxAmount amount, DateOnly day)
     {
+        return this.CzkOrNone(amount, day) ?? 0;
+    }
+
+    /// <summary>
+    /// The amount in korunas as <see cref="Czk"/> converts it; none without any rate.
+    /// </summary>
+    public decimal? CzkOrNone(TaxAmount amount, DateOnly day)
+    {
         this.used.Add(amount.CurrencyId);
 
         var rate = kind == TaxRateKind.Uniform ? rates.Uniform(amount.CurrencyId, day.Year)?.Rate : null;
@@ -37,7 +45,7 @@ internal sealed class TaxConverter(TaxRates rates, TaxRateKind kind, int year)
 
         this.Missing.Add(amount.CurrencyId);
 
-        return 0;
+        return null;
     }
 
     /// <summary>

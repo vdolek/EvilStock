@@ -13,6 +13,10 @@ public class TaxOutlookTests
 
     private static readonly Guid Coin = Guid.CreateVersion7();
 
+    private static readonly Guid Usdc = Guid.CreateVersion7();
+
+    private static readonly Guid Gbp = Guid.CreateVersion7();
+
     private static readonly Guid Account = Guid.CreateVersion7();
 
     private static readonly Guid Portfolio = Guid.CreateVersion7();
@@ -25,6 +29,8 @@ public class TaxOutlookTests
         new(Usd, AssetKind.Currency, Czk, "USD"),
         new(Stock, AssetKind.Stock, Usd, "ACME", "US0000000001"),
         new(Coin, AssetKind.Crypto, Usd, "COIN"),
+        new(Usdc, AssetKind.Crypto, Usd, "USDC"),
+        new(Gbp, AssetKind.Currency, Czk, "GBP"),
     ];
 
     // One dollar is 20 korunas, one share is 600 korunas today.
@@ -67,11 +73,39 @@ public class TaxOutlookTests
     }
 
     [Test]
-    public void ASaleOfEmployeeSharesTodayTaxesOnlyTheGainOfLotsShortOfTheTest()
+    public void AnEMoneyTokenNeverPassesTheTestAndALotWithoutARateHasNoGain()
+    {
+        var outlook = Calculate(
+            [
+                Lot("2024-01-10", 10, 100) with { AssetId = Usdc },
+                Lot("2024-01-11", 1, 10) with { Cost = new TaxAmount(Gbp, 10) },
+            ],
+            Platform.Trading212);
+
+        var lot = outlook.Lots.Single();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(lot.Acquired, Is.EqualTo(new DateOnly(2024, 1, 11)), "an e-money token is not listed");
+            Assert.That(lot.Cost, Is.Null, "a cost without a rate is unknown, not zero");
+            Assert.That(lot.Gain, Is.Null);
+        }
+    }
+
+    [Test]
+    public void ASaleOfEmployeeSharesTodayWithinTheLimitIsNotTaxed()
+    {
+        var shares = Calculate([Lot("2026-03-01", 5, 125)], Platform.EmployeeShares).Shares.Single();
+
+        Assert.That(shares.SaleTax, Is.Zero);
+    }
+
+    [Test]
+    public void ASaleOfEmployeeSharesTodayAboveTheLimitTaxesOnlyTheGainOfLotsShortOfTheTest()
     {
         TaxGrant[] grants = [new(Guid.CreateVersion7(), Account, Stock, new DateOnly(2026, 3, 1), 5, new TaxAmount(Usd, 125))];
 
-        var shares = Calculate([Lot("2023-01-01", 1, 10), Lot("2026-03-01", 5, 125)], Platform.EmployeeShares, grants: grants).Shares.Single();
+        var shares = Calculate([Lot("2023-01-01", 1, 10), Lot("2026-03-01", 5, 125)], Platform.EmployeeShares, grants, Sale(Stock, 6000)).Shares.Single();
 
         using (Assert.EnterMultipleScope())
         {

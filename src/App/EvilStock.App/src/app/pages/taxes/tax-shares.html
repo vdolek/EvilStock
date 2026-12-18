@@ -30,7 +30,7 @@
     <div>
       <dt>
         Daň při prodeji dnes
-        <span class="hint">zisk kusů pod 3 roky × {{ taxRate() }} %</span>
+        <span class="hint">po limitu roku zisk kusů pod 3 roky × {{ taxRate() }} %</span>
       </dt>
       <dd class="numeric loss" appPrivate>{{ formatMoney(deduction(shares().saleTax)) }}</dd>
     </div>
