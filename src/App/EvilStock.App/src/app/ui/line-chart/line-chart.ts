@@ -10,6 +10,7 @@ import {
   input,
   output,
   signal,
+  untracked,
 } from '@angular/core';
 import type { EChartsType } from 'echarts/core';
 import { axisLabels, columnLabels } from './axis';
@@ -307,7 +308,6 @@ export class LineChart {
     effect(() => {
       const chart = this.chart();
       const key = this.highlighted();
-      this.drawnSeries();
       if (chart) this.highlight(chart, key);
     });
 
@@ -341,6 +341,9 @@ export class LineChart {
       this.hoverSeries.emit(
         typeof id === 'string' && id.startsWith(keyPrefix) ? id.slice(keyPrefix.length) : undefined,
       );
+    });
+    chart.on('mouseout', { componentType: 'series' }, () => {
+      this.hoverSeries.emit(undefined);
     });
     chart.on('globalout', () => {
       this.hoverSeries.emit(undefined);
@@ -806,6 +809,11 @@ export class LineChart {
         ],
       },
       { notMerge: true },
+    );
+    // A new option clears the series' highlight.
+    this.highlight(
+      chart,
+      untracked(() => this.highlighted()),
     );
   }
 

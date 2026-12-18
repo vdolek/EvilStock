@@ -99,12 +99,28 @@
           @for (row of breakdown().rest; track row.key) {
             <li>
               @if (row.link; as link) {
-                <a class="part rest" [class]="row.tone" [routerLink]="link.commands" [queryParams]="link.queryParams">
+                <a
+                  class="part rest"
+                  [class]="row.tone"
+                  [routerLink]="link.commands"
+                  [queryParams]="link.queryParams"
+                  (pointerenter)="active.set(otherKey)"
+                  (pointerleave)="active.set(undefined)"
+                  (focus)="active.set(otherKey)"
+                  (blur)="active.set(undefined)"
+                >
                   <ng-container *ngTemplateOutlet="cells; context: { $implicit: row }" />
                   <app-icon class="chevron" name="chevron-right" />
                 </a>
               } @else {
-                <div class="part rest" [class]="row.tone">
+                <div
+                  class="part rest"
+                  [class]="row.tone"
+                  (pointerenter)="active.set(otherKey)"
+                  (pointerleave)="active.set(undefined)"
+                  (focus)="active.set(otherKey)"
+                  (blur)="active.set(undefined)"
+                >
                   <ng-container *ngTemplateOutlet="cells; context: { $implicit: row }" />
                 </div>
               }
