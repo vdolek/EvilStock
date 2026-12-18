@@ -10,6 +10,7 @@ using EvilBrains.EvilStock.Business.Portu;
 using EvilBrains.EvilStock.Business.Prices;
 using EvilBrains.EvilStock.Business.Prices.Cnb;
 using EvilBrains.EvilStock.Business.Prices.Yahoo;
+using EvilBrains.EvilStock.Business.Projections;
 using EvilBrains.EvilStock.Business.Revolut;
 using EvilBrains.EvilStock.Business.Shares;
 using EvilBrains.EvilStock.Business.SourceKeys;
@@ -160,6 +161,7 @@ public static class Bootstrap
         services.AddScoped<ISourceStatusService, SourceStatusService>();
         services.AddScoped<ImportRunRecorder>();
         services.AddScoped<IInvestmentHistoryService, InvestmentHistoryService>();
+        services.AddScoped<IProjectionService, ProjectionService>();
         services.AddScoped<IAssetHoldingService, AssetHoldingService>();
         services.AddScoped<IAssetDetailService, AssetDetailService>();
         services.AddScoped<ITransactionListService, TransactionListService>();
