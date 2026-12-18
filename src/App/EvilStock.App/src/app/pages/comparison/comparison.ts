@@ -25,6 +25,7 @@ import { Private } from '../../ui/private/private';
 import { Spinner } from '../../ui/spinner/spinner';
 import { Tooltip } from '../../ui/tooltip/tooltip';
 import { BenchmarkInfo, BenchmarkKey, benchmarkInfos, infoOf, maxBenchmarks } from './benchmarks';
+import { ComparisonCharts } from './comparison-charts';
 import { ComparisonState } from './comparison-state';
 import { yearLabel } from './year-label';
 
@@ -118,6 +119,7 @@ function benchmarkRow(benchmark: BenchmarkItem, annual: boolean): ComparisonRow 
     Button,
     Card,
     Chips,
+    ComparisonCharts,
     CopyLink,
     DataList,
     EmptyState,

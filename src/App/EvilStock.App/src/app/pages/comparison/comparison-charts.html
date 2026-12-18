@@ -1,0 +1,67 @@
+<div class="charts" [class.shadow-chosen]="chart() === 'shadow'">
+  <app-segmented
+    class="switch"
+    label="Graf"
+    [options]="chartOptions"
+    [value]="chart()"
+    (valueChange)="chart.set($event)"
+  />
+
+  <app-card
+    class="chart-card return-card"
+    heading="Časově vážený výnos"
+    icon="chart-line"
+    subtitle="výnos investic bez vlivu vkladů"
+  >
+    <ng-container *ngTemplateOutlet="head; context: { $implicit: returnLegend() }" />
+    <app-line-chart
+      label="Graf časově váženého výnosu"
+      [days]="days()"
+      [series]="returnSeries()"
+      [formatAxis]="formatAxisPercent"
+      [formatDay]="formatDay"
+      [tooltip]="returnTooltip()"
+      [zeroLine]="true"
+      [selectable]="days().length > 1"
+      (selectRange)="selection.zoomTo($event.from, $event.to)"
+    />
+  </app-card>
+
+  <app-card
+    class="chart-card shadow-card"
+    heading="Stínové portfolio"
+    icon="ghost-2"
+    subtitle="stejné vklady a výběry ve stejné dny do benchmarku"
+  >
+    <ng-container *ngTemplateOutlet="head; context: { $implicit: shadowLegend() }" />
+    <app-line-chart
+      label="Graf stínového portfolia"
+      [days]="days()"
+      [series]="shadowSeries()"
+      [formatAxis]="formatCompact"
+      [formatDay]="formatDay"
+      [tooltip]="shadowTooltip()"
+      [amounts]="true"
+      [selectable]="days().length > 1"
+      (selectRange)="selection.zoomTo($event.from, $event.to)"
+    />
+  </app-card>
+</div>
+
+<ng-template #head let-legend>
+  <div class="head">
+    <ul class="legend" aria-label="Legenda">
+      @for (item of legend; track item.name) {
+        <li [class]="item.tone">
+          <span class="swatch" [class]="item.style"></span><span class="full">{{ item.name }}</span
+          ><span class="short">{{ item.shortName }}</span>
+        </li>
+      }
+    </ul>
+    @if (selection.zoom()?.back?.period; as back) {
+      <button appButton type="button" variant="ghost" icon="zoom-reset" [small]="true" (click)="selection.zoomOut()">
+        {{ zoomBackLabels[back] }}
+      </button>
+    }
+  </div>
+</ng-template>

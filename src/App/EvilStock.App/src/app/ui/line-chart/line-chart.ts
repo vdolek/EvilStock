@@ -56,7 +56,7 @@ const toneTokens: Record<ChartTone, readonly [line: string, area: string, areaEn
 };
 
 /** A line of values by day: `area` is solid and filled in its tone, `faint` a thin pale line in its tone, `step` dashed
- * and stepped, `dashed` a dashed line in its tone, `dotted` a muted dotted line; `bar` draws a column of each value in
+ * and stepped, `dashed` a dashed line in its tone or colour, `dotted` a muted dotted line; `bar` draws a column of each value in
  * its tone, the bars stacked, and `level` a dashed line across the chart at its first value. `stacked` fills its colour
  * on top of the stacked series before it, `line` is a solid line in its colour. */
 export interface ChartSeries {
@@ -65,7 +65,7 @@ export interface ChartSeries {
   values: readonly (number | null)[];
   kind: 'area' | 'faint' | 'step' | 'dashed' | 'dotted' | 'bar' | 'level' | 'stacked' | 'line';
   tone?: ChartTone;
-  /** The token of the colour of a `stacked` or `line` series. */
+  /** The token of the colour of a `stacked`, `line` or `dashed` series. */
   color?: string;
 }
 
@@ -551,6 +551,18 @@ export class LineChart {
         series: [
           ...this.shown().series.map((series, index) => {
             const [line, area, areaEnd] = toneTokens[series.tone ?? 'value'];
+            const zero =
+              index === 0 && this.zeroLine()
+                ? {
+                    markLine: {
+                      silent: true,
+                      symbol: 'none',
+                      label: { show: false },
+                      lineStyle: { color: token('--color-chart-zero'), type: 'solid', width: 1 },
+                      data: [{ yAxis: 0 }],
+                    },
+                  }
+                : {};
             if (series.kind === 'bar')
               return {
                 type: 'bar',
@@ -587,7 +599,7 @@ export class LineChart {
                       lineStyle: { color, width: 1 },
                       areaStyle: { color, opacity: 0.85 },
                     }
-                  : { lineStyle: { color, width: 2 } }),
+                  : { lineStyle: { color, width: 2 }, ...zero }),
                 itemStyle: { color, borderColor: token('--color-background') },
               };
             }
@@ -604,20 +616,8 @@ export class LineChart {
                   data: [{ yAxis: series.values[0] ?? 0 }],
                 },
               };
-            const zero =
-              index === 0 && this.zeroLine()
-                ? {
-                    markLine: {
-                      silent: true,
-                      symbol: 'none',
-                      label: { show: false },
-                      lineStyle: { color: token('--color-chart-zero'), type: 'solid', width: 1 },
-                      data: [{ yAxis: 0 }],
-                    },
-                  }
-                : {};
             if (series.kind === 'dashed' || series.kind === 'dotted') {
-              const color = series.kind === 'dashed' ? token(line) : token('--color-text-muted');
+              const color = series.kind === 'dashed' ? token(series.color ?? line) : token('--color-text-muted');
               return {
                 type: 'line',
                 name: series.name,
