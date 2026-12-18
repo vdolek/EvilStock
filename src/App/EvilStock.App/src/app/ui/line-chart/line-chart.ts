@@ -57,13 +57,16 @@ const toneTokens: Record<ChartTone, readonly [line: string, area: string, areaEn
 
 /** A line of values by day: `area` is solid and filled in its tone, `faint` a thin pale line in its tone, `step` dashed
  * and stepped, `dashed` a dashed line in its tone, `dotted` a muted dotted line; `bar` draws a column of each value in
- * its tone, the bars stacked, and `level` a dashed line across the chart at its first value. */
+ * its tone, the bars stacked, and `level` a dashed line across the chart at its first value. `stacked` fills its colour
+ * on top of the stacked series before it, `line` is a solid line in its colour. */
 export interface ChartSeries {
   name: string;
   /** None where the day has no value. */
   values: readonly (number | null)[];
-  kind: 'area' | 'faint' | 'step' | 'dashed' | 'dotted' | 'bar' | 'level';
+  kind: 'area' | 'faint' | 'step' | 'dashed' | 'dotted' | 'bar' | 'level' | 'stacked' | 'line';
   tone?: ChartTone;
+  /** The token of the colour of a `stacked` or `line` series. */
+  color?: string;
 }
 
 /** A vertical line at a day with a label at its top, such as today. */
@@ -93,12 +96,18 @@ export interface ChartColumn extends DayRange {
 /** A scenario of a projection, whose colour marks its line and its row of the popup. */
 export type ChartScenario = 'pessimistic' | 'realistic' | 'optimistic';
 
-/** A row of the day's popup; `trend` colours the text as a gain or a loss, `scenario` in the scenario's colour. */
+/**
+ * A row of the day's popup; `trend` colours the text as a gain or a loss, `scenario` in the scenario's colour. `tone`
+ * is the class of a dot's colour before the label, and `share` a percentage after the text, readable in the private
+ * mode.
+ */
 export interface ChartTooltipRow {
   label: string;
   text: string;
   trend?: number;
   scenario?: ChartScenario;
+  tone?: string;
+  share?: string;
 }
 
 const escapes: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -162,6 +171,8 @@ export class LineChart {
   readonly spread = input<ChartBand>();
   /** A vertical line with a label. */
   readonly mark = input<ChartMark>();
+  /** The top of the value axis, which then starts at zero. */
+  readonly max = input<number>();
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly chart = signal<EChartsType | undefined>(undefined);
@@ -469,9 +480,11 @@ export class LineChart {
         hideOverlap: true,
       },
     };
+    const max = this.max();
     const yAxis = {
       type: 'value' as const,
-      scale: !columns,
+      scale: !columns && max === undefined && !this.series().some((series) => series.kind === 'stacked'),
+      ...(max === undefined ? {} : { min: 0, max, interval: max / 4 }),
       splitNumber: 4,
       splitLine: { lineStyle: { color: token('--color-divider') } },
       axisLabel: { formatter: formatAxis, color: token('--color-text-muted'), fontFamily: numeric },
@@ -511,8 +524,16 @@ export class LineChart {
               .map((row) => {
                 const trend = row.trend === undefined ? '' : row.trend > 0 ? ' gain' : row.trend < 0 ? ' loss' : '';
                 const tone = row.scenario ? ` scenario scenario-${row.scenario}` : '';
-                const dot = row.scenario ? `<span class="chart-dot${tone}"></span>` : '';
-                return `<span class="chart-label">${dot}${escape(row.label)}</span><span class="${valueClass}${trend}${tone}">${escape(row.text)}</span>`;
+                const dot = row.scenario
+                  ? `<span class="chart-dot${tone}"></span>`
+                  : row.tone
+                    ? `<span class="chart-dot ${escape(row.tone)}"></span>`
+                    : '';
+                const label = `<span class="chart-label">${dot}${escape(row.label)}</span>`;
+                if (row.share === undefined)
+                  return `${label}<span class="${valueClass}${trend}${tone}">${escape(row.text)}</span>`;
+                const amount = this.amounts() ? ' class="private-value"' : '';
+                return `${label}<span class="chart-value"><span${amount}>${escape(row.text)}</span><span class="chart-share">${escape(row.share)}</span></span>`;
               })
               .join('');
             return `<div class="chart-tooltip"><span class="chart-day">${escape(formatDay(day))}</span>${rows}<span class="tooltip-arrow"></span></div>`;
@@ -553,6 +574,24 @@ export class LineChart {
                   },
                 })),
               };
+            if (series.kind === 'stacked' || series.kind === 'line') {
+              const color = token(series.color ?? line);
+              return {
+                type: 'line',
+                name: series.name,
+                data: [...series.values],
+                showSymbol: false,
+                symbolSize: 7,
+                ...(series.kind === 'stacked'
+                  ? {
+                      stack: 'parts',
+                      lineStyle: { color, width: 1 },
+                      areaStyle: { color, opacity: 0.85 },
+                    }
+                  : { lineStyle: { color, width: 2 } }),
+                itemStyle: { color, borderColor: token('--color-background') },
+              };
+            }
             if (series.kind === 'level')
               return {
                 type: 'line',

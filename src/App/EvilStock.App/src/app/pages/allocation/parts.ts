@@ -27,6 +27,8 @@ export interface PartRow {
 
 /** The list of the parts: those shown, and past the limit the rest folded into Ostatní. */
 export interface Breakdown {
+  /** Every part in the order of the response, also those worth nothing at the end. */
+  readonly parts: readonly PartRow[];
   readonly rows: readonly PartRow[];
   readonly rest: readonly PartRow[];
   /** The sum of the rest; none where nothing is folded. */
@@ -94,6 +96,7 @@ export function breakdown(item: AllocationItem, context: PartContext): Breakdown
   const rest = folds ? rows.slice(toneLimit) : [];
   const restValue = rest.reduce((sum, row) => sum + row.value, 0);
   return {
+    parts: all,
     rows: folds ? rows.slice(0, toneLimit) : rows,
     rest,
     other: folds ? { value: restValue, share: share(restValue) } : undefined,

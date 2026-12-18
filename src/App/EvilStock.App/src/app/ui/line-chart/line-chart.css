@@ -204,3 +204,9 @@ app-line-chart .chart-marker-tip .chart-hint {
     display: none;
   }
 }
+
+app-line-chart .chart-share {
+  margin-left: var(--space-2);
+  color: var(--color-tooltip-heading);
+  font-weight: var(--font-weight-semibold);
+}

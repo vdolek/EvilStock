@@ -23,6 +23,7 @@ import { Spinner } from '../../ui/spinner/spinner';
 import { Tooltip } from '../../ui/tooltip/tooltip';
 import { AllocationState, SplitBy } from './allocation-state';
 import { BreakdownCard } from './breakdown-card';
+import { HistoryCard } from './history-card';
 import { breakdown } from './parts';
 
 const splitOptions: readonly (SegmentedOption<SplitBy> & { icon: IconName })[] = [
@@ -45,6 +46,7 @@ const splitOptions: readonly (SegmentedOption<SplitBy> & { icon: IconName })[] =
     Card,
     CopyLink,
     EmptyState,
+    HistoryCard,
     PageHeader,
     PeriodPicker,
     RouterLink,

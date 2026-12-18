@@ -1,0 +1,33 @@
+<app-card heading="Vývoj rozložení" icon="chart-area-line" [subtitle]="subtitle()">
+  <app-segmented
+    cardActions
+    label="Jednotka grafu"
+    [options]="unitOptions"
+    [value]="state.unit()"
+    (valueChange)="state.chooseUnit($event)"
+  />
+  <div class="head">
+    <ul class="legend" aria-label="Legenda">
+      @for (part of parts(); track part.name) {
+        <li [class]="part.tone"><span class="swatch" [class.line]="tags()"></span>{{ part.name }}</li>
+      }
+    </ul>
+    @if (selection.zoom()?.back?.period; as back) {
+      <button appButton type="button" variant="ghost" icon="zoom-reset" [small]="true" (click)="selection.zoomOut()">
+        {{ zoomBackLabels[back] }}
+      </button>
+    }
+  </div>
+  <app-line-chart
+    label="Graf vývoje rozložení"
+    [days]="item().days"
+    [series]="series()"
+    [formatAxis]="formatAxis()"
+    [formatDay]="formatDay"
+    [tooltip]="tooltip()"
+    [amounts]="state.unit() === 'value'"
+    [max]="max()"
+    [selectable]="item().days.length > 1"
+    (selectRange)="selection.zoomTo($event.from, $event.to)"
+  />
+</app-card>
