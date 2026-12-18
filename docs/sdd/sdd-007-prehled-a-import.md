@@ -8,7 +8,8 @@
 
 Co ukazují stránky Přehled, Import a Nastavení, v jakých stavech a jak se ovládají. Výpočet
 ukazatelů patří [SDD-005](sdd-005-ukazatele.md), stránka Transakce a detaily
-[SDD-008](sdd-008-transakce-a-detaily.md), nahrávání a stahování
+[SDD-008](sdd-008-transakce-a-detaily.md), stránka Projekce [SDD-009](sdd-009-projekce.md),
+nahrávání a stahování
 [SDD-006](sdd-006-zdroje-dat.md), přihlášení a změna hesla [SDD-003](sdd-003-prihlaseni.md),
 vzhled, komponenty a soukromý režim [SDD-002](sdd-002-vzhled.md).
 
@@ -16,9 +17,8 @@ vzhled, komponenty a soukromý režim [SDD-002](sdd-002-vzhled.md).
 
 ### Navigace
 
-Aplikace má Přehled, Transakce, Import a Nastavení, v tomto pořadí i v dolním menu na mobilu.
-Přehled je úvodní stránka. Import má podstránky Stav
-zdrojů, Portu, Trading 212, Revolut, Trezor, Zaměstnanecké akcie, Ceny a kurzy a Přesuny.
+Aplikace má Přehled, Transakce, Projekce, Import a Nastavení, v tomto pořadí i v dolním menu na
+mobilu. Přehled je úvodní stránka. Import má podstránky Stav zdrojů, Portu, Trading 212, Revolut, Trezor, Zaměstnanecké akcie, Ceny a kurzy a Přesuny.
 Nastavení má podstránky Štítky, Připojení, Adresy peněženky a Účet.
 
 Zdroj v navigaci nese tečku svého stavu: zelenou v pořádku, žlutou při varování nebo starých
