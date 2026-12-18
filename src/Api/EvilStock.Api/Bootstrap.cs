@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Controllers;
 using Microsoft.AspNetCore.Mvc.Formatters;
+using Microsoft.AspNetCore.OpenApi;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
@@ -64,29 +65,39 @@ public static class Bootstrap
             options.SerializerOptions.NumberHandling = JsonNumberHandling.Strict;
         });
 
-        // 3.1: the generated client's parser rejects the default 3.2.
-        services.AddOpenApi(static options =>
-        {
-            options.OpenApiVersion = OpenApiSpecVersion.OpenApi3_1;
-
-            // The generated client names its calls after the operation id; an action name is unique across the API.
-            options.AddOperationTransformer(static (operation, context, _) =>
-            {
-                if (context.Description.ActionDescriptor is ControllerActionDescriptor action)
-                    operation.OperationId = action.ActionName;
-
-                return Task.CompletedTask;
-            });
-
-            options.AddDocumentTransformer(static (document, _, _) =>
-            {
-                document.Info.Title = "EvilStock API";
-
-                return Task.CompletedTask;
-            });
-        });
+        services.AddOpenApi(ConfigureOpenApi);
 
         return services;
+    }
+
+    // 3.1: the generated client's parser rejects the default 3.2.
+    private static void ConfigureOpenApi(OpenApiOptions options)
+    {
+        options.OpenApiVersion = OpenApiSpecVersion.OpenApi3_1;
+
+        // The generated client names its calls after the operation id; an action name is unique across the API.
+        options.AddOperationTransformer(static (operation, context, _) =>
+        {
+            if (context.Description.ActionDescriptor is ControllerActionDescriptor action)
+                operation.OperationId = action.ActionName;
+
+            return Task.CompletedTask;
+        });
+
+        // A nullable enum property must not put null among the enum's values; the property states it.
+        options.AddSchemaTransformer(static (schema, _, _) =>
+        {
+            schema.Enum?.Remove(null!);
+
+            return Task.CompletedTask;
+        });
+
+        options.AddDocumentTransformer(static (document, _, _) =>
+        {
+            document.Info.Title = "EvilStock API";
+
+            return Task.CompletedTask;
+        });
     }
 
     /// <summary>
