@@ -5,4 +5,8 @@ public enum TaxExportFormat
     Csv,
 
     Xlsx,
+
+    FullPdf,
+
+    OfficePdf,
 }

@@ -36,7 +36,8 @@ public class TaxReportController : ControllerBase
     }
 
     /// <summary>
-    /// The tax report of the year, rate kind and tax rate as in the report, as a CSV of its sales or an XLSX workbook.
+    /// The tax report of the year, rate kind and tax rate as in the report, as a CSV of its sales, an XLSX workbook, or a full
+    /// PDF or one for the tax office.
     /// </summary>
     [HttpGet("export")]
     [ProducesResponseType<Stream>(StatusCodes.Status200OK, "application/octet-stream")]

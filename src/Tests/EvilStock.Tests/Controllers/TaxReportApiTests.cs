@@ -28,6 +28,8 @@ public class TaxReportApiTests
 
     [TestCase("Csv", "text/csv", ".csv")]
     [TestCase("Xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", ".xlsx")]
+    [TestCase("FullPdf", "application/pdf", "-plny.pdf")]
+    [TestCase("OfficePdf", "application/pdf", "-pro-urad.pdf")]
     public async Task AnExportIsAFileOfItsFormat(string format, string contentType, string extension)
     {
         using var response = await this.client.GetAsync(new Uri("/api/tax-report/export?format=" + format, UriKind.Relative));
@@ -41,7 +43,7 @@ public class TaxReportApiTests
     }
 
     [TestCase("", TestName = "An export without a format is a bad request")]
-    [TestCase("format=Pdf", TestName = "An export of an unknown format is a bad request")]
+    [TestCase("format=Html", TestName = "An export of an unknown format is a bad request")]
     [TestCase("format=Csv&year=1990", TestName = "An export of a year without a report is a bad request")]
     public async Task ARefusedExportIsABadRequest(string query)
     {

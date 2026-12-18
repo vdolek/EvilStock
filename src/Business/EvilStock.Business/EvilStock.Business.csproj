@@ -13,7 +13,13 @@
     <PackageReference Include="Microsoft.Extensions.Identity.Core" />
     <PackageReference Include="Microsoft.IdentityModel.JsonWebTokens" />
     <PackageReference Include="NBitcoin" />
+    <PackageReference Include="QuestPDF" />
   </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Taxes\Fonts\*.ttf" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\..\Api\EvilStock.Api.Contract\EvilStock.Api.Contract.csproj" />
     <ProjectReference Include="..\..\Data\EvilStock.Data\EvilStock.Data.csproj" />

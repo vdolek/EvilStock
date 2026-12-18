@@ -2408,7 +2408,7 @@
         "tags": [
           "TaxReport"
         ],
-        "summary": "The tax report of the year, rate kind and tax rate as in the report, as a CSV of its sales or an XLSX workbook.",
+        "summary": "The tax report of the year, rate kind and tax rate as in the report, as a CSV of its sales, an XLSX workbook, or a full\nPDF or one for the tax office.",
         "operationId": "ExportTaxReport",
         "parameters": [
           {
@@ -6725,7 +6725,9 @@
       "TaxExportFormat": {
         "enum": [
           "Csv",
-          "Xlsx"
+          "Xlsx",
+          "FullPdf",
+          "OfficePdf"
         ]
       },
       "TaxFilingItem": {

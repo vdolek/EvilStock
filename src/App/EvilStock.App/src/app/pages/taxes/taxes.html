@@ -41,7 +41,7 @@
           [icon]="item.icon"
           [busy]="exporting() === item.format"
           [attr.aria-label]="'Stáhnout ' + item.label"
-          (click)="export(item.format)"
+          (click)="export(item)"
         >
           {{ item.label }}
         </button>

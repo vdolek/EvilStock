@@ -40,6 +40,30 @@ public class TaxExportTests
         }
     }
 
+    [Test]
+    public void BothPdfsRenderWithTheEmbeddedFont()
+    {
+        var report = Report(Sale("Acme", "Invest", 1234.5m)) with
+        {
+            Filing = [new TaxFilingItem { Line = TaxFilingLine.SecuritiesIncome, Attachment = 2, Row = "D", Value = 1235 }],
+        };
+
+        var full = TaxExportPdf.Full(report, new DateOnly(2026, 12, 18));
+        var office = TaxExportPdf.Office(report, new DateOnly(2026, 12, 18));
+
+        if (Environment.GetEnvironmentVariable("TAX_PDF_DIR") is { } directory)
+        {
+            File.WriteAllBytes(Path.Combine(directory, "full.pdf"), full);
+            File.WriteAllBytes(Path.Combine(directory, "office.pdf"), office);
+        }
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(Encoding.ASCII.GetString(full, 0, 5), Is.EqualTo("%PDF-"));
+            Assert.That(Encoding.ASCII.GetString(office, 0, 5), Is.EqualTo("%PDF-"));
+        }
+    }
+
     private static TaxSaleItem Sale(string name, string accountName, decimal income)
     {
         return new TaxSaleItem
