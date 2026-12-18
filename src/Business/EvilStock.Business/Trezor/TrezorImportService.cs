@@ -71,7 +71,8 @@ internal sealed class TrezorImportService(
         // The uploads of all coin accounts pair transfers together, so they take turns.
         await locks.AcquireForTransaction(LockName.CryptoImport, token);
 
-        var item = await this.Import(accountId, exports, started, token);
+        if (await this.Import(accountId, exports, started, token) is not { } item)
+            return TrezorImportFailure.AccountNotFound;
 
         await transaction.CommitAsync(token);
 
@@ -91,8 +92,14 @@ internal sealed class TrezorImportService(
         return item;
     }
 
-    private async Task<TrezorImportItem> Import(Guid accountId, IReadOnlyList<IReadOnlyList<TrezorRow>> exports, DateTime started, CancellationToken token)
+    /// <summary>
+    /// The saved upload, or <see langword="null"/> when a delete of the account finished while the upload waited.
+    /// </summary>
+    private async Task<TrezorImportItem?> Import(Guid accountId, IReadOnlyList<IReadOnlyList<TrezorRow>> exports, DateTime started, CancellationToken token)
     {
+        if (!await dbContext.Accounts.AnyAsync(account => account.Id == accountId, token))
+            return null;
+
         var run = runs.Start(DataSource.Trezor, accountId, started);
         var known = await ledger.ListDedupeKeys(accountId, token);
 

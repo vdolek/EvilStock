@@ -213,6 +213,10 @@ internal sealed class ShareEntryService(
         await using var transaction = await dbContext.Database.BeginTransactionAsync(token);
         await locks.AcquireForTransaction(LockName.ShareEntry, token);
 
+        // A delete of the account may have finished while the entry waited.
+        if (!await dbContext.Accounts.AnyAsync(stored => stored.Id == account.AccountId, token))
+            return ShareEntryFailure.AccountNotFound;
+
         var portfolioId = await this.ResolvePortfolio(account, token);
         var planned = plan(portfolioId);
 

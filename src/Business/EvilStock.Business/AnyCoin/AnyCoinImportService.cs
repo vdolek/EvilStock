@@ -48,6 +48,10 @@ internal sealed class AnyCoinImportService(
             // The purchases pair with the arrivals a Trezor upload brings.
             await locks.AcquireForTransaction(LockName.CryptoImport, token);
 
+            // A delete of the account may have finished while the upload waited.
+            if (!await dbContext.Accounts.AnyAsync(account => account.Id == accountId, token))
+                return AnyCoinImportFailure.AccountNotFound;
+
             var item = await this.Import(accountId, rows, started, token);
 
             await transaction.CommitAsync(token);
