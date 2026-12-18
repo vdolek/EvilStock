@@ -134,7 +134,7 @@ public static class Allocation
 
         var (parts, other) = Parts(series.Complete(days.Count), disjoint, named);
 
-        return new AllocationSet(start, to, days, totals, parts, other, [.. withoutPrice]);
+        return new AllocationSet(start, to, ledger.FirstDayOf(portfolioIds), days, totals, parts, other, [.. withoutPrice]);
     }
 
     /// <summary>
