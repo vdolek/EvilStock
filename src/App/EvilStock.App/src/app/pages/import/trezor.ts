@@ -17,9 +17,8 @@ import { WalletDownload } from './wallet-download';
       icon="shield-lock"
       subtitle="Stažení z veřejných adres, nákupy z AnyCoinu a exporty Trezor Suite"
       [crumbs]="crumbs"
-    >
-      <app-price-pending #prices />
-    </app-page-header>
+    />
+    <app-price-pending #prices />
     <app-columns>
       <app-account-upload
         main

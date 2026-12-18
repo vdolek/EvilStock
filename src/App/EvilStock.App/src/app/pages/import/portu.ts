@@ -16,9 +16,8 @@ import { RunHistory } from './run-history';
       icon="building-bank"
       subtitle="Export transakcí z Portu, jeden soubor CSV za účet"
       [crumbs]="crumbs"
-    >
-      <app-price-pending #prices />
-    </app-page-header>
+    />
+    <app-price-pending #prices />
     <app-columns>
       <app-account-upload
         main

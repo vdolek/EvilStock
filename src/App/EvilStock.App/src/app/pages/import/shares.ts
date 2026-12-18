@@ -14,9 +14,8 @@ import { PricePending } from './price-pending';
       icon="briefcase"
       subtitle="Akcie zaměstnavatele se zapisují ručně"
       [crumbs]="crumbs"
-    >
-      <app-price-pending #prices />
-    </app-page-header>
+    />
+    <app-price-pending #prices />
     <app-columns>
       <app-employee-shares main (changed)="prices.refresh()" />
     </app-columns>

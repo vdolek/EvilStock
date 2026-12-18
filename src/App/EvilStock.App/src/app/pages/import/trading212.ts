@@ -16,9 +16,8 @@ import { Trading212Download } from './trading212-download';
       icon="chart-candle"
       subtitle="Účet Invest se stahuje automaticky"
       [crumbs]="crumbs"
-    >
-      <app-price-pending #prices />
-    </app-page-header>
+    />
+    <app-price-pending #prices />
     <app-columns>
       <app-trading212-download main (downloaded)="runs.reload(); prices.refresh()" />
     </app-columns>
