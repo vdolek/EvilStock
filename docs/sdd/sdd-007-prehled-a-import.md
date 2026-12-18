@@ -132,6 +132,8 @@ aktivum s názvem, druhem a počtem portfolií, kusy, průměrná nákupní cena
 nerealizovaný zisk v korunách, nerealizovaný zisk v procentech a realizovaný zisk za období, každý
 ve vlastním sloupci. Řádek jde rozbalit na portfolia, která aktivum drží, s týmiž sloupci kromě
 ceny a podílu. V úzké kartě tabulka nemá cenu ani podíl. Volba druhu zúží tabulku na Akcie a ETF, Krypto nebo Hotovost a je součástí adresy.
+Volba měny zúží tabulku na měny kotace aktiv nebo Krypto, kombinuje se s volbou druhu a je součástí
+adresy; ukáže se, má-li tabulka aspoň dvě měny.
 Vypínač Skrýt prodaná skryje aktiva s nulovými kusy a ukáže jejich počet; je zapnutý.
 
 Řádek štítku, portfolia i aktiva je odkaz na jeho detail a nese na konci šipku; najetí myší ho

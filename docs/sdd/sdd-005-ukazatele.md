@@ -91,6 +91,24 @@ v ceně dne. Úrok patří měně, ve které je vyplacen. Hotovost pořizovací 
 nerealizovaný a realizovaný zisk nemá. Aktivum sloučené z více portfolií sčítá kusy, pořizovací
 ceny a zisky; jeho cena je hodnota dělená kusy.
 
+### Zisk podle měn
+
+Zisk za období se dělí na díly podle měny a každý díl na cenu, výnosy a poplatky a kurz. Součet
+částí je zisk dílu a součet dílů je Zisk za období.
+
+- Díl aktiva je jeho měna kotace; hotovost patří své měně. Kryptoměny jsou jeden díl Krypto bez
+  ohledu na měnu kotace.
+- Kurz dne je změna kurzu ČNB proti předchozímu dni krát kusy držené na konci předchozího dne krát
+  cena dne v měně kotace. Má ho jen díl cizí měny; koruna a krypto kurz nemají.
+- Výnosy a poplatky jsou dividendy, úroky, odměny, poplatky, daně, poplatek obchodu a rozdíl směny
+  měn proti kurzu ČNB. Dividenda patří dílu svého aktiva, úrok, poplatek a daň dílu své měny,
+  odměna dílu získaného aktiva, rozdíl směny dílu přijaté cizí měny, při směně do korun
+  odevzdané.
+- Cena je zbytek zisku dílu: pohyb cen v měně kotace a rozdíl ceny obchodu proti závěrečné ceně
+  dne.
+- Přesun přes hranici výběru přičte dílu aktiva hodnotu dne minus pořizovací cenu jako cenu.
+  Vklad, výběr a přesun uvnitř výběru díly nemění.
+
 ### Přesun
 
 - Přesun uvnitř výběru se v ukazatelích neprojeví, kromě poplatku.
@@ -113,6 +131,10 @@ ceny a zisky; jeho cena je hodnota dělená kusy.
 - Daně: počítat / nepočítat. Platí nepočítat.
 - Pořizovací cena prodaných kusů: vážený průměr / FIFO. Platí vážený průměr; FIFO přijde
   s daněmi.
+- Kurz u kryptoměny: přes kotaci v dolarech / žádný. Platí žádný; krypto je samostatný díl, ne
+  dolar.
+- Části zisku podle měn: cena a kurz / cena, výnosy a poplatky a kurz. Platí tři části; výnosy
+  a poplatky se v ceně ztrácejí.
 - Zisk aktiva za období: nerealizovaný ke dni / změna za období. Platí změna za období; konec
   odpovídá dlaždici Zisk.
 
