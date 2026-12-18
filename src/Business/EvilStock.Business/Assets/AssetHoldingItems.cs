@@ -18,7 +18,7 @@ internal static class AssetHoldingItems
             .ToDictionaryAsync(static portfolio => portfolio.Id, token);
     }
 
-    public static AssetHoldingItem Item(AssetHolding holding, Dictionary<Guid, PortfolioName> portfolios)
+    public static AssetHoldingItem Item(AssetHolding holding, Dictionary<Guid, PortfolioName> portfolios, IReadOnlyDictionary<Guid, HistoryAsset> assets)
     {
         var asset = holding.Asset;
         var cash = asset.Kind == AssetKind.Currency;
@@ -29,6 +29,7 @@ internal static class AssetHoldingItems
             Name = AssetNames.Display(asset.Kind, asset.Symbol, asset.Name),
             Symbol = asset.Symbol,
             Kind = asset.Kind,
+            Currency = AssetCurrency.Key(asset, assets),
             Isin = asset.Isin,
             Quantity = holding.Quantity,
             Price = holding.Price,

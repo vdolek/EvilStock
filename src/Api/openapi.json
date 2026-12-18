@@ -3272,6 +3272,13 @@
           "kind": {
             "$ref": "#/components/schemas/AssetKind"
           },
+          "currency": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The symbol of the currency the asset is quoted in, of cash its own, `Crypto` for a coin; none for an asset\nquoted in no currency."
+          },
           "isin": {
             "type": [
               "null",

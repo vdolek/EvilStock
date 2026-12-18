@@ -20,6 +20,12 @@ public sealed record AssetHoldingItem
 
     public required AssetKind Kind { get; init; }
 
+    /// <summary>
+    /// The symbol of the currency the asset is quoted in, of cash its own, <c>Crypto</c> for a coin; none for an asset
+    /// quoted in no currency.
+    /// </summary>
+    public string? Currency { get; init; }
+
     public string? Isin { get; init; }
 
     public required decimal Quantity { get; init; }

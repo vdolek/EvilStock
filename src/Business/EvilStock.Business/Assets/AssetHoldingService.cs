@@ -29,12 +29,13 @@ internal sealed class AssetHoldingService(ApplicationDbContext dbContext, TimePr
         var inputs = await HistoryInputs.Load(dbContext, lastDay, token);
         var holdings = Calculate(inputs, selection, from, lastDay);
         var portfolios = await AssetHoldingItems.ListPortfolios(dbContext, selection, token);
+        var assets = inputs.Assets.ToDictionary(static asset => asset.Id);
 
         return new AssetHoldingsItem
         {
             From = holdings.From,
             To = holdings.To,
-            Assets = [.. holdings.Assets.Select(holding => AssetHoldingItems.Item(holding, portfolios))],
+            Assets = [.. holdings.Assets.Select(holding => AssetHoldingItems.Item(holding, portfolios, assets))],
         };
     }
 
