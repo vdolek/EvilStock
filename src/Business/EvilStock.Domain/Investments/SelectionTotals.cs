@@ -158,25 +158,50 @@ internal sealed class SelectionTotals(InvestmentLedger ledger, IReadOnlySet<Guid
         if (transfer && otherPortfolioId is { } other && portfolioIds.Contains(other))
             return new Flows(0, 0, 0);
 
-        var (deposit, withdrawal, inflow, outflow, investedChange) = transaction.Kind switch
-        {
-            TransactionKind.Deposit or TransactionKind.Vesting => (market, 0m, market, 0m, market),
-            TransactionKind.TransferIn when otherPortfolioId is null => (market, 0m, market, 0m, market),
-            TransactionKind.Withdrawal => (0m, market, 0m, market, -market),
-            TransactionKind.TransferOut when otherPortfolioId is null => (0m, market, 0m, market, -market),
-            TransactionKind.TransferIn => (0m, 0m, market, 0m, costMoved),
-            TransactionKind.TransferOut => (0m, 0m, 0m, market, -costMoved),
-            TransactionKind.Buy or TransactionKind.Sell or TransactionKind.CurrencyExchange or TransactionKind.Dividend
-                or TransactionKind.CapitalReturn or TransactionKind.Fee or TransactionKind.Interest or TransactionKind.StockSplit
-                or TransactionKind.Reward or TransactionKind.Exchange => (0m, 0m, 0m, 0m, 0m),
-            _ => throw new UnreachableException(),
-        };
+        var (deposit, withdrawal, inflow, outflow, investedChange) = Change(transaction.Kind, market, costMoved, otherPortfolioId);
 
         this.deposits += deposit;
         this.withdrawals += withdrawal;
         this.invested += investedChange;
 
         return new Flows(inflow, outflow, outflow > 0 ? -investedChange : 0);
+    }
+
+    /// <summary>
+    /// The investment change a booked transaction makes to the selection, at its value of the day: none for a split, dust,
+    /// a transaction of another portfolio and a transfer within the selection.
+    /// </summary>
+    public static decimal InvestedChange(BookedTransaction booked, IReadOnlySet<Guid> portfolioIds)
+    {
+        var (transaction, market, costMoved, dust, otherPortfolioId, _, _) = booked;
+
+        if (transaction.Kind == TransactionKind.StockSplit || !portfolioIds.Contains(transaction.PortfolioId) || dust)
+            return 0;
+
+        if (transaction.Kind is TransactionKind.TransferOut or TransactionKind.TransferIn && otherPortfolioId is { } other && portfolioIds.Contains(other))
+            return 0;
+
+        return Change(transaction.Kind, market, costMoved, otherPortfolioId).InvestedChange;
+    }
+
+    /// <summary>
+    /// What a transaction into or out of the selection deposits, withdraws, brings, takes and invests.
+    /// </summary>
+    private static TransactionChange Change(TransactionKind kind, decimal market, decimal costMoved, Guid? otherPortfolioId)
+    {
+        return kind switch
+        {
+            TransactionKind.Deposit or TransactionKind.Vesting => new(market, 0m, market, 0m, market),
+            TransactionKind.TransferIn when otherPortfolioId is null => new(market, 0m, market, 0m, market),
+            TransactionKind.Withdrawal => new(0m, market, 0m, market, -market),
+            TransactionKind.TransferOut when otherPortfolioId is null => new(0m, market, 0m, market, -market),
+            TransactionKind.TransferIn => new(0m, 0m, market, 0m, costMoved),
+            TransactionKind.TransferOut => new(0m, 0m, 0m, market, -costMoved),
+            TransactionKind.Buy or TransactionKind.Sell or TransactionKind.CurrencyExchange or TransactionKind.Dividend
+                or TransactionKind.CapitalReturn or TransactionKind.Fee or TransactionKind.Interest or TransactionKind.StockSplit
+                or TransactionKind.Reward or TransactionKind.Exchange => new(0m, 0m, 0m, 0m, 0m),
+            _ => throw new UnreachableException(),
+        };
     }
 
     /// <summary>
@@ -205,4 +230,6 @@ internal sealed class SelectionTotals(InvestmentLedger ledger, IReadOnlySet<Guid
 
         return new Valuation(total, priced);
     }
+
+    private readonly record struct TransactionChange(decimal Deposit, decimal Withdrawal, decimal Inflow, decimal Outflow, decimal InvestedChange);
 }
