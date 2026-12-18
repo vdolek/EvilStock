@@ -1,4 +1,4 @@
-import { signal } from '@angular/core';
+import { computed, signal } from '@angular/core';
 import { firstValueFrom, Observable } from 'rxjs';
 import type { Platform } from '../../../api/generated/model';
 import { TransactionKind } from '../../../api/generated/model';
@@ -7,22 +7,32 @@ import type { IconName } from '../../../ui/icon/icons';
 import { formatExactQuantity, formatMoney } from '../../../ui/format';
 import type { PortfolioNames } from '../../../investments/names';
 
-/** One request on a transfer at a time; after success it stays busy until the transfers reload. */
+/**
+ * One request on a transfer at a time, named by the action that sent it; after success it stays running until the
+ * transfers reload.
+ */
 export class TransferDecision {
-  readonly busy = signal(false);
+  /** The action whose request runs. */
+  readonly running = signal<string | undefined>(undefined);
+  readonly busy = computed(() => this.running() !== undefined);
   readonly failed = signal<string | undefined>(undefined);
 
-  async run(request: Observable<unknown>, failure: string, done: () => void): Promise<void> {
-    this.busy.set(true);
+  async run(action: string, request: Observable<unknown>, failure: string, done: () => void): Promise<void> {
+    this.running.set(action);
     this.failed.set(undefined);
     try {
       await firstValueFrom(request, { defaultValue: undefined });
     } catch {
       this.failed.set(failure);
-      this.busy.set(false);
+      this.running.set(undefined);
       return;
     }
     done();
+  }
+
+  /** Ends the run once the transfers reloaded. */
+  finish(): void {
+    this.running.set(undefined);
   }
 }
 

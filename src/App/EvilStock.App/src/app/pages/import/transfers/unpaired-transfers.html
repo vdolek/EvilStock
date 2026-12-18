@@ -72,6 +72,7 @@
                     type="button"
                     [icon]="transfer.kind === outgoing ? 'transfer-out' : 'transfer-in'"
                     [small]="true"
+                    [busy]="decision.running() === transfer.transactionId"
                     [disabled]="decision.busy()"
                     [attr.aria-describedby]="'transfer-' + transfer.transactionId"
                     (click)="confirm(transfer)"
