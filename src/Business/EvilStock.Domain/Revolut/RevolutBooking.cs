@@ -64,7 +64,8 @@ public static class RevolutBooking
             RevolutRowType.Buy => Purchase(row, row.Value!),
             RevolutRowType.Sell => Sale(row, row.Value!.Currency, row.Value.Amount - row.Fees!.Amount),
             RevolutRowType.Send => Sending(row),
-            RevolutRowType.StakingReward or RevolutRowType.LearnReward => [Transaction(row, TransactionKind.Reward, "reward", Coin(row, row.Quantity))],
+            RevolutRowType.StakingReward => [Transaction(row, TransactionKind.StakingReward, "reward", Coin(row, row.Quantity))],
+            RevolutRowType.LearnReward => [Transaction(row, TransactionKind.Reward, "reward", Coin(row, row.Quantity))],
             RevolutRowType.Stake or RevolutRowType.Unstake => throw new UnreachableException(),
             _ => throw new UnreachableException(),
         };

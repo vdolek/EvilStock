@@ -94,11 +94,15 @@ public class RevolutBookingTests
     {
         var booking = Book(
             "TON,Staking reward,0.5,,,,\"Mar 4, 2024, 1:00:00 AM\"",
+            "TON,Learn reward,0.2,,,,\"Mar 4, 2024, 2:00:00 AM\"",
             "TON,Stake,10,50.00 CZK,500.00 CZK,0.00 CZK,\"Mar 5, 2024, 1:00:00 AM\"");
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(Describe(booking), Is.EqualTo([(TransactionKind.Reward, new[] { ("GRAM", 0.5m) })]));
+            Assert.That(
+                Describe(booking),
+                Is.EqualTo([(TransactionKind.StakingReward, new[] { ("GRAM", 0.5m) }), (TransactionKind.Reward, new[] { ("GRAM", 0.2m) })]),
+                "only a reward for staking is an income of the holder");
             Assert.That(booking.Transactions[0].Portfolio, Is.EqualTo("GRAM"), "the portfolio is named by the asset");
             Assert.That(booking.Unbooked.Select(static row => row.Type), Is.EqualTo([RevolutRowType.Stake]));
         }

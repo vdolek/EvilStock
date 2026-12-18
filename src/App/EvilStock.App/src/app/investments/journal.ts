@@ -25,6 +25,7 @@ export const kindLooks: Record<JournalKind, JournalLook> = {
   [JournalKind.CapitalReturn]: { label: 'Navrácení kapitálu', icon: 'arrow-back-up', tone: income },
   [JournalKind.Interest]: { label: 'Úrok', icon: 'percentage', tone: income },
   [JournalKind.Reward]: { label: 'Odměna', icon: 'award', tone: income },
+  [JournalKind.StakingReward]: { label: 'Odměna ze stakingu', icon: 'coins', tone: income },
   [JournalKind.Fee]: { label: 'Poplatek', icon: 'receipt-tax', tone: 'kind-fee' },
   [JournalKind.Transfer]: { label: 'Přesun', icon: 'arrows-exchange', tone: neutral },
   [JournalKind.Exchange]: { label: 'Výměna', icon: 'replace', tone: neutral },

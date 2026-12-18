@@ -81,7 +81,7 @@ public class RevolutImportServiceTests
             Assert.That(portfolios.Order(StringComparer.Ordinal), Is.EqualTo(["BTC", "XYZ"]), "each coin has its portfolio");
             Assert.That(coins[0], Is.EqualTo(new { Symbol = "BTC", PriceSource = PriceSource.Yahoo, PriceSymbol = (string?)"BTC-USD", Quote = "USD" }));
             Assert.That(coins[1], Is.EqualTo(new { Symbol = "XYZ", PriceSource = PriceSource.None, PriceSymbol = (string?)null, Quote = "CZK" }));
-            Assert.That(kinds, Is.EqualTo([TransactionKind.Deposit, TransactionKind.Buy, TransactionKind.Reward]));
+            Assert.That(kinds, Is.EqualTo([TransactionKind.Deposit, TransactionKind.Buy, TransactionKind.StakingReward]));
             Assert.That(records, Is.EqualTo(3), "a row is kept once, also without a transaction");
         }
     }

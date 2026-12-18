@@ -34,4 +34,9 @@ public enum TransactionKind
     /// Employee shares released to the holder; a deposit of the shares at their value of the day.
     /// </summary>
     Vesting,
+
+    /// <summary>
+    /// A reward for staking coins, unlike other rewards an income of the holder.
+    /// </summary>
+    StakingReward,
 }

@@ -20,7 +20,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261218142208_BenchmarkValues";
+    public override string LastMigrationId => "20261218171200_StakingRewards";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -36,7 +36,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "KeySource", new[] { "Trading212", "NodeReal" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "Platform", new[] { "Portu", "Trading212", "Revolut", "Trezor", "EmployeeShares" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "PriceSource", new[] { "None", "Cnb", "Yahoo" });
-        NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "TransactionKind", new[] { "Deposit", "Withdrawal", "Buy", "Sell", "CurrencyExchange", "Dividend", "CapitalReturn", "Fee", "TransferOut", "TransferIn", "Interest", "StockSplit", "Reward", "Exchange", "Vesting" });
+        NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "TransactionKind", new[] { "Deposit", "Withdrawal", "Buy", "Sell", "CurrencyExchange", "Dividend", "CapitalReturn", "Fee", "TransferOut", "TransferIn", "Interest", "StockSplit", "Reward", "Exchange", "Vesting", "StakingReward" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "WalletNetwork", new[] { "Bitcoin", "Ethereum", "BnbSmartChain", "Solana", "Xrp" });
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
