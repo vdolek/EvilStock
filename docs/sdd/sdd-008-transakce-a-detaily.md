@@ -87,10 +87,13 @@ tabulka Aktiva sloučená přes portfolia
 
 ### Cesty
 
-Na detail se přichází z řádků tabulek Přehledu a z odkazů v seznamech transakcí. Celý řádek
+Na detail se přichází z řádků tabulek Přehledu, z řádků Rozložení na Alokaci
+([SDD-010](sdd-010-alokace.md)), z odkazů v seznamech transakcí a z jiného detailu. Celý řádek
 tabulky je odkaz se šipkou na konci. Každá část cesty
 nad nadpisem je odkaz; Přehled se otevře se stejným výběrem a obdobím, Aktiva s tabulkou Aktiva.
-Období detailu je součástí adresy a cesta zpět ho přenese. Na mobilu je nad nadpisem jen odkaz
+Období detailu je součástí adresy a cesta zpět ho přenese. Tlačítko zpět vede na stránku, ze
+které uživatel přišel, se stejným výběrem a obdobím, a nese její název, například Zpět na
+Alokaci; detail otevřený přímo z adresy vede zpět na Přehled. Na mobilu je nad nadpisem jen odkaz
 zpět na předchozí část cesty.
 
 Seznamy, grafy a dlaždice zůstávají po změně filtru nebo období zešedlé, dokud nedorazí nový
@@ -110,3 +113,4 @@ obsah. Částky skrývá soukromý režim.
 
 - [SDD-005](sdd-005-ukazatele.md): ukazatele aktiva, které detail aktiva a tabulka Aktiva ukazují.
 - [SDD-007](sdd-007-prehled-a-import.md): navigace a řádky tabulek Přehledu vedou sem.
+- [SDD-010](sdd-010-alokace.md): řádky Rozložení vedou sem.

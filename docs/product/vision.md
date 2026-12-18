@@ -18,6 +18,8 @@ odpoví, kolik majetek měl, kolik do něj bylo vloženo a jak se jeho hodnota v
 - Přesun mezi vlastními portfolii celkový zisk nemění.
 - Celek je v korunách.
 - Aplikace odhadne budoucí hodnotu výběru z jeho historie ve třech scénářích.
+- Aplikace ukáže, jak se hodnota výběru dělí podle druhu aktiva, platformy, účtu, štítku,
+  portfolia a aktiva, ke dni i v čase.
 
 ## Zdroje dat
 

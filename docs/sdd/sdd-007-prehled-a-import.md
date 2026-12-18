@@ -8,7 +8,7 @@
 
 Co ukazují stránky Přehled, Import a Nastavení, v jakých stavech a jak se ovládají. Výpočet
 ukazatelů patří [SDD-005](sdd-005-ukazatele.md), stránka Transakce a detaily
-[SDD-008](sdd-008-transakce-a-detaily.md), stránka Projekce [SDD-009](sdd-009-projekce.md),
+[SDD-008](sdd-008-transakce-a-detaily.md), stránka Projekce [SDD-009](sdd-009-projekce.md), stránka Alokace [SDD-010](sdd-010-alokace.md),
 nahrávání a stahování
 [SDD-006](sdd-006-zdroje-dat.md), přihlášení a změna hesla [SDD-003](sdd-003-prihlaseni.md),
 vzhled, komponenty a soukromý režim [SDD-002](sdd-002-vzhled.md).
@@ -17,8 +17,8 @@ vzhled, komponenty a soukromý režim [SDD-002](sdd-002-vzhled.md).
 
 ### Navigace
 
-Aplikace má Přehled, Transakce, Projekce, Import a Nastavení, v tomto pořadí i v dolním menu na
-mobilu. Přehled je úvodní stránka. Import má podstránky Stav zdrojů, Portu, Trading 212, Revolut, Trezor, Zaměstnanecké akcie, Ceny a kurzy a Přesuny.
+Aplikace má Přehled, Transakce, Analýzy, Import a Nastavení, v tomto pořadí i v dolním menu na
+mobilu. Přehled je úvodní stránka. Analýzy mají podstránky Alokace a Projekce. Import má podstránky Stav zdrojů, Portu, Trading 212, Revolut, Trezor, Zaměstnanecké akcie, Ceny a kurzy a Přesuny.
 Nastavení má podstránky Štítky, Připojení, Adresy peněženky a Účet.
 
 Zdroj v navigaci nese tečku svého stavu: zelenou v pořádku, žlutou při varování nebo starých
@@ -131,7 +131,7 @@ Tabulka Aktiva má řádek za každé aktivum výběru, stejné aktivum z více 
 aktivum s názvem, druhem a počtem portfolií, kusy, průměrná nákupní cena, cena, hodnota, podíl,
 nerealizovaný zisk v korunách, nerealizovaný zisk v procentech a realizovaný zisk za období, každý
 ve vlastním sloupci. Řádek jde rozbalit na portfolia, která aktivum drží, s týmiž sloupci kromě
-ceny a podílu. V úzké kartě tabulka nemá cenu ani podíl. Volba druhu zúží tabulku na Akcie a ETF, Krypto nebo Hotovost.
+ceny a podílu. V úzké kartě tabulka nemá cenu ani podíl. Volba druhu zúží tabulku na Akcie a ETF, Krypto nebo Hotovost a je součástí adresy.
 Vypínač Skrýt prodaná skryje aktiva s nulovými kusy a ukáže jejich počet; je zapnutý.
 
 Řádek štítku, portfolia i aktiva je odkaz na jeho detail a nese na konci šipku; najetí myší ho
