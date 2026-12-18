@@ -8,8 +8,15 @@
   />
   <div class="head">
     <ul class="legend" aria-label="Legenda">
-      @for (part of parts(); track part.name) {
-        <li [class]="part.tone"><span class="swatch" [class.line]="tags()"></span>{{ part.name }}</li>
+      @for (part of parts(); track part.key) {
+        <li
+          [class]="part.tone"
+          [class.dim]="state.active() !== undefined && state.active() !== part.key"
+          (pointerenter)="state.active.set(part.key)"
+          (pointerleave)="state.active.set(undefined)"
+        >
+          <span class="swatch" [class.line]="tags()"></span>{{ part.name }}
+        </li>
       }
     </ul>
     @if (selection.zoom()?.back?.period; as back) {
@@ -27,6 +34,8 @@
     [tooltip]="tooltip()"
     [amounts]="state.unit() === 'value'"
     [max]="max()"
+    [highlighted]="state.active()"
+    (hoverSeries)="state.active.set($event)"
     [selectable]="item().days.length > 1"
     (selectRange)="selection.zoomTo($event.from, $event.to)"
   />
