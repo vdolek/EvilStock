@@ -1,6 +1,6 @@
 <div class="page">
   @if (accounts.error()) {
-    <app-page-header heading="Projekce" />
+    <app-page-header heading="Projekce" [crumbs]="crumbs" />
     <app-alert tone="error">
       Projekci se nepodařilo načíst.
       <button appButton type="button" icon="refresh" variant="ghost" [small]="true" (click)="accounts.reload()">
@@ -8,10 +8,10 @@
       </button>
     </app-alert>
   } @else if (!accounts.hasValue()) {
-    <app-page-header heading="Projekce" />
+    <app-page-header heading="Projekce" [crumbs]="crumbs" />
     <app-card><app-spinner text="Načítám projekci…" [block]="true" /></app-card>
   } @else if (selection.tree().length === 0) {
-    <app-page-header heading="Projekce" />
+    <app-page-header heading="Projekce" [crumbs]="crumbs" />
     <app-card>
       <app-empty-state icon="trending-up" text="Zatím tu nejsou žádné transakce. Nahrajte export z Portu.">
         <a appButton variant="primary" icon="upload" routerLink="/import/portu">Nahrát soubor</a>
@@ -19,7 +19,7 @@
     </app-card>
   } @else {
     <div class="top">
-      <app-page-header heading="Projekce" [subtitle]="subtitle()" />
+      <app-page-header heading="Projekce" [crumbs]="crumbs" [subtitle]="subtitle()" />
       <div class="toolbar">
         <div class="horizon" role="group" aria-label="Období projekce">
           <app-date-range-input

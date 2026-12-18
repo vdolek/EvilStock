@@ -28,9 +28,14 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/transactions/transactions').then((m) => m.Transactions),
       },
       {
+        path: 'analyses',
+        title: 'Analýzy · EvilStock',
+        loadComponent: () => import('./pages/analyses/analyses').then((m) => m.Analyses),
+      },
+      {
         path: 'projection',
         title: 'Projekce · EvilStock',
-        data: { wide: true } satisfies PageData,
+        data: { wide: true, back: '/analyses', heading: 'Projekce' } satisfies PageData,
         loadComponent: () => import('./pages/projection/projection').then((m) => m.Projection),
       },
       {
