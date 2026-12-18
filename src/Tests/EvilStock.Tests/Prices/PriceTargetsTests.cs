@@ -33,8 +33,8 @@ public class PriceTargetsTests
 
         Assert.That(
             targets.Select(static target => (target.AssetId, target.From)),
-            Is.EqualTo([(Eur, new DateOnly(2026, 3, 3)), (Fund, new DateOnly(2026, 3, 3))]),
-            "neither an asset no source prices, nor one never held, nor the koruna");
+            Is.EqualTo([(Eur, new DateOnly(2025, 12, 25)), (Fund, new DateOnly(2026, 3, 3))]),
+            "neither an asset no source prices, nor one never held, nor the koruna; a currency rate from 1 January");
     }
 
     [Test]

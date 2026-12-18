@@ -15,7 +15,7 @@ public static class PriceTargets
 
     /// <summary>
     /// Every asset with an entry and every quote asset of one, each from its last stored day, or from its first entry
-    /// where nothing is stored that far back, less the overlap.
+    /// where nothing is stored that far back, less the overlap. A currency rate starts on 1 January of that entry's year.
     /// </summary>
     public static List<PriceTarget> List(IReadOnlyList<AssetFirstDay> firstDays, IReadOnlyList<StoredPriceRange> stored, IReadOnlyList<PricedAsset> assets)
     {
@@ -39,8 +39,11 @@ public static class PriceTargets
                 {
                     var asset = assetsById[pair.Key];
 
+                    // The uniform tax rate of a year averages the rates of all its months.
+                    var neededDay = asset.PriceSource == PriceSource.Cnb ? new DateOnly(pair.Value.Year, 1, 1) : pair.Value;
+
                     // History missing before the first stored day is downloaded whole.
-                    var from = storedById.TryGetValue(pair.Key, out var range) && range.First <= pair.Value ? range.Last : pair.Value;
+                    var from = storedById.TryGetValue(pair.Key, out var range) && range.First <= neededDay ? range.Last : neededDay;
 
                     return new PriceTarget(asset.Id, asset.PriceSource, asset.PriceSymbol, asset.Symbol, asset.Isin, asset.QuoteSymbol, from.AddDays(-OverlapDays));
                 })

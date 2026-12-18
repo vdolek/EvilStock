@@ -100,7 +100,7 @@ public class PriceDownloadServiceTests
     [Test]
     public async Task ADownloadStoresEverySourceAndRecordsItsRuns()
     {
-        (DataSource, ImportOutcome, int)[] expected = [(DataSource.Cnb, ImportOutcome.Succeeded, 11), (DataSource.Yahoo, ImportOutcome.Succeeded, 12), (DataSource.Csu, ImportOutcome.Succeeded, 1)];
+        (DataSource, ImportOutcome, int)[] expected = [(DataSource.Cnb, ImportOutcome.Succeeded, 12), (DataSource.Yahoo, ImportOutcome.Succeeded, 12), (DataSource.Csu, ImportOutcome.Succeeded, 1)];
 
         var item = await this.Download();
 
@@ -112,7 +112,7 @@ public class PriceDownloadServiceTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(this.cnb.Years, Is.EqualTo([2026]));
+            Assert.That(this.cnb.Years, Is.EqualTo([2025, 2026]), "rates from a week before 1 January of the first transaction's year");
             Assert.That(runs.Select(static run => (run.Source, run.Outcome, run.NewRows)), Is.EqualTo(expected), "the ČNB run also stores the repo rate, the Yahoo run the benchmark funds");
             Assert.That(item.Skipped, Is.False);
         }
@@ -516,7 +516,7 @@ public class PriceDownloadServiceTests
     }
 
     [Test]
-    public async Task EuroRatesStoredFromTheFirstTransactionAreDownloadedFromAWeekBefore()
+    public async Task EuroRatesStoredFromTheFirstTransactionAreDownloadedFromJanuary()
     {
         await using (var context = TestDatabase.CreateContext(this.connectionString))
         {
@@ -524,11 +524,13 @@ public class PriceDownloadServiceTests
             await context.SaveChangesAsync();
         }
 
+        this.cnb.Rates.Add(new CnbRate("EUR", new DateOnly(2026, 1, 2), 24));
+
         await this.Download();
 
         var days = await this.StoredDays(Asset.EurId);
 
-        Assert.That(days[0], Is.EqualTo(FirstEntry.AddDays(-8)), "the comparison needs a rate on the day before the first transaction");
+        Assert.That(days[0], Is.EqualTo(new DateOnly(2026, 1, 2)), "the uniform tax rate needs every month-end rate of the first transaction's year");
     }
 
     [Test]
