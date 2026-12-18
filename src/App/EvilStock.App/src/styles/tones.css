@@ -78,3 +78,7 @@
 .part-other {
   --tone-color: var(--color-part-other);
 }
+
+.part-total {
+  --tone-color: var(--color-text);
+}

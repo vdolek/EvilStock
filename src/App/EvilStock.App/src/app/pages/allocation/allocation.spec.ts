@@ -8,6 +8,7 @@ import type { AccountItem, AllocationItem, AllocationPartItem, TagItem } from '.
 import { Component, input } from '@angular/core';
 import { ChartSeries, LineChart } from '../../ui/line-chart/line-chart';
 import { Allocation } from './allocation';
+import { CurrencyEffectCard } from './currency-effect-card';
 import { HistoryCard } from './history-card';
 
 /** Stands in for the chart, which needs a canvas. */
@@ -22,6 +23,7 @@ class ChartStub {
   readonly amounts = input<unknown>();
   readonly max = input<unknown>();
   readonly selectable = input<unknown>();
+  readonly zeroLine = input<unknown>();
 }
 
 const classic: AccountItem = {
@@ -68,6 +70,10 @@ async function setup(address = '/', tags: TagItem[] = []) {
     providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     configureTestBed: (testBed) => {
       testBed.overrideComponent(HistoryCard, { remove: { imports: [LineChart] }, add: { imports: [ChartStub] } });
+      testBed.overrideComponent(CurrencyEffectCard, {
+        remove: { imports: [LineChart] },
+        add: { imports: [ChartStub] },
+      });
     },
   });
   http = TestBed.inject(HttpTestingController);

@@ -53,3 +53,22 @@ export function effectRows(item: AllocationItem, parts: readonly PartRow[]): Eff
 export function effectTotal(effect: CurrencyEffectItem, total: number): Omit<EffectRow, 'key' | 'name' | 'tone'> {
   return { value: total, profit: effect.profit, price: effect.price, income: effect.income, fx: effect.fx };
 }
+
+/** A line of the rate's effect summed up to each day, in the colour of its tone. */
+export interface EffectLine {
+  readonly name: string;
+  readonly tone: string;
+  readonly values: readonly number[];
+}
+
+/** Celkem and each foreign currency that has its days; none without a foreign currency. */
+export function effectLines(item: AllocationItem, rows: readonly EffectRow[]): EffectLine[] {
+  const effect = item.currencyEffect;
+  if (!effect) return [];
+  const days = new Map(effect.parts.map((part) => [part.key, part.fxDays ?? undefined]));
+  const currencies = rows.flatMap((row) => {
+    const values = days.get(row.key);
+    return values ? [{ name: row.name, tone: row.tone, values }] : [];
+  });
+  return currencies.length > 0 ? [{ name: 'Celkem', tone: 'part-total', values: effect.fxDays }, ...currencies] : [];
+}

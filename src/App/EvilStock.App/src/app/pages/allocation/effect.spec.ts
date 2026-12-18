@@ -1,5 +1,5 @@
 import type { AllocationItem } from '../../api/generated/model';
-import { effectRows } from './effect';
+import { effectLines, effectRows } from './effect';
 import type { PartRow } from './parts';
 
 const row = (key: string, value: number, tone: string): PartRow => ({
@@ -42,5 +42,42 @@ describe('effectRows', () => {
       ['CZK', 300, undefined, undefined],
       ['Krypto', 500, undefined, undefined],
     ]);
+  });
+});
+
+describe('effectLines', () => {
+  const item = (fxDays: number[] | null): AllocationItem => ({
+    from: '2026-01-01',
+    to: '2026-01-02',
+    total: 0,
+    parts: [],
+    days: ['2026-01-01', '2026-01-02'],
+    totals: [],
+    assetsWithoutPrice: [],
+    currencyEffect: {
+      profit: 0,
+      price: 0,
+      income: 0,
+      fx: -5,
+      fxDays: [0, -5],
+      parts: [
+        { key: 'CZK', assetCount: 1, cash: 0, profit: 0, price: 0, income: 0 },
+        { key: 'USD', assetCount: 1, cash: 0, profit: 0, price: 0, income: 0, fx: -5, fxDays },
+      ],
+    },
+  });
+  const parts = [row('CZK', 1, 'part-1'), row('USD', 1, 'part-4')];
+
+  it('draws Celkem and each foreign currency with its days', () => {
+    const source = item([0, -5]);
+    expect(effectLines(source, effectRows(source, parts))).toEqual([
+      { name: 'Celkem', tone: 'part-total', values: [0, -5] },
+      { name: 'USD', tone: 'part-4', values: [0, -5] },
+    ]);
+  });
+
+  it('draws nothing without a foreign currency', () => {
+    const source = item(null);
+    expect(effectLines(source, effectRows(source, parts))).toEqual([]);
   });
 });
