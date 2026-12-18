@@ -1,0 +1,302 @@
+using EvilBrains.EvilStock.Domain.Investments;
+using EvilBrains.EvilStock.Domain.Taxes;
+
+namespace EvilBrains.EvilStock.Tests.Taxes;
+
+public class TaxReportTests
+{
+    private static readonly Guid Czk = Guid.CreateVersion7();
+
+    private static readonly Guid Usd = Guid.CreateVersion7();
+
+    private static readonly Guid Stock = Guid.CreateVersion7();
+
+    private static readonly Guid CzechStock = Guid.CreateVersion7();
+
+    private static readonly Guid Coin = Guid.CreateVersion7();
+
+    private static readonly Guid Usdc = Guid.CreateVersion7();
+
+    private static readonly Guid LookAlike = Guid.CreateVersion7();
+
+    private static readonly Guid Account = Guid.CreateVersion7();
+
+    private static readonly Guid Portfolio = Guid.CreateVersion7();
+
+    private static readonly HistoryAsset[] Assets =
+    [
+        new(Czk, AssetKind.Currency, QuoteAssetId: null, "CZK"),
+        new(Usd, AssetKind.Currency, Czk, "USD"),
+        new(Stock, AssetKind.Stock, Usd, "ACME", "US0000000001"),
+        new(CzechStock, AssetKind.Stock, Czk, "CZCO", "CZ0000000001"),
+        new(Coin, AssetKind.Crypto, Usd, "COIN"),
+        new(Usdc, AssetKind.Crypto, Usd, "USDC"),
+        new(LookAlike, AssetKind.Crypto, Usd, "USDX"),
+    ];
+
+    // One dollar is 20 korunas every day of 2023 to 2026.
+    private static readonly HistoryPrice[] FlatRates = [new(Usd, new DateOnly(2023, 1, 1), 20)];
+
+    [Test]
+    public void SalesWithinTheLimitAreExempt()
+    {
+        var report = Calculate([Sale(Stock, "2026-05-01", 2000, Lot("2026-01-05", 10, 1000))]);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(report.Securities.WithinLimit, Is.True);
+            Assert.That(report.Securities.Sales.Single().Status, Is.EqualTo(TaxSaleStatus.ExemptLimit));
+            Assert.That(report.Securities.Base, Is.Zero);
+            Assert.That(report.Filing, Is.Empty);
+        }
+    }
+
+    [Test]
+    public void AboveTheLimitLotsHeldOverThreeYearsAreExemptAndTheRestIsTaxed()
+    {
+        var report = Calculate(
+        [
+            Sale(Stock, "2026-05-01", 6000, Lot("2022-01-05", 10, 1000), Lot("2025-01-05", 10, 2000)),
+            Sale(Stock, "2026-06-01", 2000, Lot("2025-02-05", 5, 1200)),
+        ]);
+        var sales = report.Securities.Sales;
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(report.Securities.LimitIncome, Is.EqualTo(160_000m), "every sale counts towards the limit");
+            Assert.That(sales.Select(static sale => sale.Status), Is.EqualTo([TaxSaleStatus.PartlyExempt, TaxSaleStatus.Taxable]));
+            Assert.That(sales[0].ExemptIncome, Is.EqualTo(60_000m));
+            Assert.That(report.Securities.TaxableIncome, Is.EqualTo(100_000m));
+            Assert.That(report.Securities.Expenses, Is.EqualTo(64_000m));
+            Assert.That(report.Securities.Tax, Is.EqualTo(36_000m * 0.23m));
+            Assert.That(
+                report.Filing.Select(static row => (row.Row, row.Line, row.Value)),
+                Is.EqualTo([
+                    ("D", TaxFilingLine.SecuritiesIncome, 100_000m),
+                    ("D", TaxFilingLine.SecuritiesExpenses, 64_000m),
+                    ("D", TaxFilingLine.SecuritiesDifference, 36_000m),
+                    ("207", TaxFilingLine.OtherIncome, 100_000m),
+                    ("208", TaxFilingLine.OtherExpenses, 64_000m),
+                    ("209", TaxFilingLine.OtherBase, 36_000m),
+                ]));
+        }
+    }
+
+    [Test]
+    public void TheHoldingTestPassesTheDayAfterThreeYears()
+    {
+        var report = Calculate(
+        [
+            Sale(Stock, "2026-03-10", 6000, Lot("2023-03-10", 1, 100)),
+            Sale(Stock, "2026-03-11", 6000, Lot("2023-03-10", 1, 100)),
+        ]);
+
+        Assert.That(report.Securities.Sales.Select(static sale => sale.Status), Is.EqualTo([TaxSaleStatus.Taxable, TaxSaleStatus.ExemptTest]));
+    }
+
+    [Test]
+    public void ALossIsOffsetAgainstTheGainsOfTheYear()
+    {
+        var report = Calculate(
+        [
+            Sale(Stock, "2026-05-01", 6000, Lot("2025-01-05", 10, 4000)),
+            Sale(Stock, "2026-06-01", 1000, Lot("2025-02-05", 10, 3000)),
+        ]);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(report.Securities.Sales.Select(static sale => sale.Status), Is.EqualTo([TaxSaleStatus.Taxable, TaxSaleStatus.LossOffset]));
+            Assert.That(report.Securities.Base, Is.Zero, "the loss of 40 000 Kč offsets the gain of 40 000 Kč");
+        }
+    }
+
+    [Test]
+    public void ASaleFeeIsAnExpenseOfTheTaxablePart()
+    {
+        var report = Calculate([Sale(Stock, "2026-05-01", 6000, Lot("2025-01-05", 10, 4000)) with { Fee = new TaxAmount(Usd, 50) }]);
+
+        Assert.That(report.Securities.Expenses, Is.EqualTo(81_000m));
+    }
+
+    [Test]
+    public void AnEmoneyTokenIsOutsideTheLimitAndTheTest()
+    {
+        var report = Calculate(
+        [
+            Sale(Coin, "2026-05-01", 1000, Lot("2025-01-05", 1, 500)),
+            Sale(Usdc, "2026-05-01", 1000, Lot("2022-01-05", 1000, 1000)),
+        ]);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(report.Crypto.LimitIncome, Is.EqualTo(20_000m));
+            Assert.That(report.Crypto.Sales.Select(static sale => sale.Status), Is.EqualTo([TaxSaleStatus.ExemptLimit, TaxSaleStatus.Taxable]));
+            Assert.That(report.Crypto.TaxableIncome, Is.EqualTo(20_000m));
+        }
+    }
+
+    [Test]
+    public void TheCryptoHoldingTestAppliesToSalesFrom15February2025()
+    {
+        TaxDisposal[] sales =
+        [
+            Sale(Coin, "2025-02-14", 5000, Lot("2020-01-05", 1, 100)),
+            Sale(Coin, "2025-02-15", 5000, Lot("2020-01-05", 1, 100)),
+        ];
+
+        var report = Calculate(sales, year: 2025);
+
+        Assert.That(report.Crypto.Sales.Select(static sale => sale.Status), Is.EqualTo([TaxSaleStatus.Taxable, TaxSaleStatus.ExemptTest]));
+    }
+
+    [Test]
+    public void CryptoIncomeExemptByTheTestAbove40MillionIsTaxedInProportion()
+    {
+        var report = Calculate([Sale(Coin, "2026-05-01", 2_500_000, Lot("2020-01-05", 10, 0))]);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(report.Crypto.Exempt, Is.EqualTo(40_000_000m));
+            Assert.That(report.Crypto.TaxableIncome, Is.EqualTo(10_000_000m));
+            Assert.That(report.Warnings.Select(static warning => warning.Kind), Does.Contain(TaxReportWarningKind.ExemptNotice));
+        }
+    }
+
+    [Test]
+    public void TheUniformRateConvertsTheIncomeByTheYearOfTheSaleAndTheCostByTheYearOfPurchase()
+    {
+        HistoryPrice[] prices =
+        [
+            .. Enumerable.Range(1, 12).Select(static month => new HistoryPrice(Usd, new DateOnly(2025, month, 28), 22)),
+            .. Enumerable.Range(1, 12).Select(static month => new HistoryPrice(Usd, new DateOnly(2026, month, 28), 24)),
+            new(Usd, new DateOnly(2026, 5, 1), 25),
+        ];
+        TaxDisposal[] sales = [Sale(Stock, "2026-05-01", 6000, Lot("2025-03-05", 10, 4000))];
+
+        var daily = Calculate(sales, prices: prices);
+        var uniform = Calculate(sales, prices: prices, rate: TaxRateKind.Uniform);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That((daily.Securities.TaxableIncome, daily.Securities.Expenses), Is.EqualTo((150_000m, 88_000m)), "the daily rates of the sale and of the purchase");
+            Assert.That((uniform.Securities.TaxableIncome, uniform.Securities.Expenses), Is.EqualTo((144_000m, 88_000m)), "the uniform rates of 2026 and 2025");
+        }
+    }
+
+    [Test]
+    public void ForeignDividendsCreditTheTaxWithheldUpToFifteenPercentPerCountry()
+    {
+        HistoryTransaction[] transactions =
+        [
+            Dividend(Stock, "2026-03-01", net: 85, gross: 100),
+            Dividend(Stock, "2026-06-01", net: 70, gross: 100),
+            Dividend(CzechStock, "2026-06-01", net: 85, gross: null),
+        ];
+
+        var report = Calculate([], transactions);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(report.Foreign.Gross, Is.EqualTo(4000m), "the Czech dividend is outside the return");
+            Assert.That(report.Foreign.Withheld, Is.EqualTo(900m));
+            Assert.That(report.Foreign.Credit, Is.EqualTo(600m), "fifteen percent of the gross");
+            Assert.That(report.Foreign.ToPay, Is.Zero);
+            Assert.That(report.Filing.Single(static row => row.Line == TaxFilingLine.TaxAfterCredit).Value, Is.Zero);
+        }
+    }
+
+    [Test]
+    public void ADividendWithoutItsGrossAmountWarns()
+    {
+        var report = Calculate([], [Dividend(Stock, "2026-03-01", net: 85, gross: null)]);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(report.Foreign.Gross, Is.EqualTo(1700m));
+            Assert.That(report.Warnings.Single().Kind, Is.EqualTo(TaxReportWarningKind.MissingGross));
+        }
+    }
+
+    [Test]
+    public void AGrantIsIncomeTaxedAtTheRateOfItsAccountAndYear()
+    {
+        TaxGrant[] grants = [new(Guid.CreateVersion7(), Account, Stock, Day("2026-04-01"), 10, new TaxAmount(Usd, 1000))];
+
+        var withRate = Calculate([], grants: grants, shareRate: 0.4581m);
+        var without = Calculate([], grants: grants);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(withRate.Shares.Tax, Is.EqualTo(20_000m * 0.4581m));
+            Assert.That(withRate.Filing.Single().Line, Is.EqualTo(TaxFilingLine.SharesIncome));
+            Assert.That(without.Shares.Tax, Is.Zero);
+            Assert.That(without.Warnings.Single().Kind, Is.EqualTo(TaxReportWarningKind.MissingShareRate));
+        }
+    }
+
+    [Test]
+    public void ACoinThatLooksLikeAStablecoinWarns()
+    {
+        var report = Calculate([Sale(LookAlike, "2026-05-01", 100, Lot("2026-01-05", 100, 100))]);
+
+        Assert.That(report.Warnings.Single().Kind, Is.EqualTo(TaxReportWarningKind.UnknownStablecoin));
+    }
+
+    private static TaxReportSet Calculate(
+        TaxDisposal[] disposals,
+        HistoryTransaction[]? transactions = null,
+        TaxGrant[]? grants = null,
+        decimal? shareRate = null,
+        HistoryPrice[]? prices = null,
+        TaxRateKind rate = TaxRateKind.Daily,
+        int year = 2026)
+    {
+        IReadOnlyList<HistoryTransaction> history = transactions ?? [];
+        var lots = new TaxLotSet([.. disposals], [], grants is null ? [] : [.. grants], []);
+        var rates = new TaxRates(Assets, prices ?? FlatRates, Day("2026-12-31"));
+        var shareRates = shareRate is { } known ? new Dictionary<Guid, decimal> { [Account] = known } : [];
+        var input = new TaxReportInput(year, lots, rates, Assets, history, [new TaxPortfolio(Portfolio, Account, Platform.Trading212, Automatic: false)], shareRates);
+
+        return TaxReport.Calculate(input, rate, 0.23m);
+    }
+
+    private static DateOnly Day(string day)
+    {
+        return DateOnly.Parse(day, CultureInfo.InvariantCulture);
+    }
+
+    private static TaxLot Lot(string acquired, decimal quantity, decimal costUsd)
+    {
+        return new TaxLot(Account, Stock, Day(acquired), quantity, new TaxAmount(Usd, costUsd));
+    }
+
+    private static TaxDisposal Sale(Guid assetId, string day, decimal incomeUsd, params TaxLot[] lots)
+    {
+        return new TaxDisposal(
+            Guid.CreateVersion7(),
+            Portfolio,
+            Account,
+            Day(day),
+            TaxDisposalKind.Sale,
+            assetId,
+            lots.Sum(static lot => lot.Quantity),
+            new TaxAmount(Usd, incomeUsd),
+            Fee: null,
+            [.. lots.Select(lot => lot with { AssetId = assetId })]);
+    }
+
+    private static HistoryTransaction Dividend(Guid assetId, string day, decimal net, decimal? gross)
+    {
+        return new HistoryTransaction(
+            Guid.CreateVersion7(),
+            Portfolio,
+            Day(day),
+            TransactionKind.Dividend,
+            TransferOutTransactionId: null,
+            Confirmed: false,
+            [new HistoryEntry(Usd, net)],
+            assetId,
+            GrossAmount: gross,
+            GrossAssetId: gross is null ? null : Usd);
+    }
+}
