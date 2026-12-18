@@ -186,6 +186,9 @@
           </table>
         }
       </app-card>
+
+      <app-tax-sales [section]="data.securities" [year]="data.year" />
+      <app-tax-sales [section]="data.crypto" [year]="data.year" />
     </div>
   </app-busy-overlay>
 } @else {

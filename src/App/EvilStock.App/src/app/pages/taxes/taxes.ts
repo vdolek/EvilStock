@@ -22,6 +22,7 @@ import { Segmented, SegmentedOption } from '../../ui/segmented/segmented';
 import { Select } from '../../ui/select/select';
 import { Spinner } from '../../ui/spinner/spinner';
 import { StatTile } from '../../ui/stat-tile/stat-tile';
+import { TaxSales } from './tax-sales';
 import { filingPlace, filingTexts, warningGroups } from './tax-texts';
 
 /** The rate kinds as the address names them. */
@@ -65,6 +66,7 @@ export const taxesHelp = {
     Select,
     Spinner,
     StatTile,
+    TaxSales,
   ],
   templateUrl: './taxes.html',
   styleUrls: ['../page.css', './taxes.css'],
