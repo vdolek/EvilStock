@@ -8,11 +8,13 @@ public static class AnnualReturn
     private const double DaysInYear = 365;
 
     /// <summary>
-    /// The annual rate of <paramref name="periodReturn"/> over <paramref name="length"/> days; none for a period of a
-    /// year or shorter.
+    /// The annual rate of <paramref name="periodReturn"/> from the close of <paramref name="dayBefore"/> to
+    /// <paramref name="to"/>; none for a period of a calendar year or shorter.
     /// </summary>
-    public static double? OrDefault(double periodReturn, int length)
+    public static double? OrDefault(double periodReturn, DateOnly dayBefore, DateOnly to)
     {
-        return length > DaysInYear ? Math.Pow(1 + periodReturn, DaysInYear / length) - 1 : null;
+        var length = to.DayNumber - dayBefore.DayNumber;
+
+        return dayBefore.AddYears(1) < to ? Math.Pow(1 + periodReturn, DaysInYear / length) - 1 : null;
     }
 }
