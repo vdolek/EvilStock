@@ -50,12 +50,14 @@
                   <app-badge tone="warning" icon="alert-triangle">Nenastaveno</app-badge>
                 }
               </td>
-              <td class="end numeric" data-label="Sazba">{{ rate(year) }}</td>
-              <td class="end numeric" data-label="Příjem z přidělení">
-                <span appPrivate>{{ money(year.income) }}</span>
+              <td class="end" data-label="Sazba">
+                <span class="numeric">{{ rate(year) }}</span>
               </td>
-              <td class="end numeric" data-label="Daň a pojistné">
-                <span appPrivate>{{ money(year.tax) }}</span>
+              <td class="end" data-label="Příjem z přidělení">
+                <span class="numeric" appPrivate>{{ money(year.income) }}</span>
+              </td>
+              <td class="end" data-label="Daň a pojistné">
+                <span class="numeric" appPrivate>{{ money(year.tax) }}</span>
               </td>
               <td class="actions">
                 <button
