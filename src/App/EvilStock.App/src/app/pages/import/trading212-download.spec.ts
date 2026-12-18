@@ -30,7 +30,7 @@ describe('Trading212Download', () => {
   it('says where the key is set and offers no download without it', async () => {
     await setup(trading212Off);
 
-    const card = screen.getByRole('region', { name: 'Trading 212' });
+    const card = screen.getByRole('region', { name: 'Stažení účtu' });
     expect(within(card).getByRole('link', { name: 'Nastavit v Připojení' }).getAttribute('href')).toBe(
       '/settings/connections',
     );
@@ -39,7 +39,7 @@ describe('Trading212Download', () => {
 
   it('asks for a download and follows it until a newer run', async () => {
     const downloaded = await setup(trading212On);
-    const card = screen.getByRole('region', { name: 'Trading 212' });
+    const card = screen.getByRole('region', { name: 'Stažení účtu' });
 
     await userEvent.setup().click(within(card).getByRole('button', { name: 'Stáhnout teď' }));
     await respond('POST', '/api/trading212-downloads', null, 202);

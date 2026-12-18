@@ -4,20 +4,22 @@ import { Columns } from '../../ui/columns/columns';
 import { PageHeader } from '../../ui/page-header/page-header';
 import { AccountUpload } from './account-upload';
 import { importCrumbs } from './crumbs';
-import { PriceSources } from './price-sources';
+import { PricePending } from './price-pending';
 import { RunHistory } from './run-history';
 import { WalletDownload } from './wallet-download';
 
 @Component({
   selector: 'app-trezor',
-  imports: [AccountUpload, Columns, PageHeader, PriceSources, RunHistory, WalletDownload],
+  imports: [AccountUpload, Columns, PageHeader, PricePending, RunHistory, WalletDownload],
   template: `
     <app-page-header
       heading="Trezor"
       icon="shield-lock"
       subtitle="Stažení z veřejných adres, nákupy z AnyCoinu a exporty Trezor Suite"
       [crumbs]="crumbs"
-    />
+    >
+      <app-price-pending #prices />
+    </app-page-header>
     <app-columns>
       <app-account-upload
         main
@@ -26,9 +28,8 @@ import { WalletDownload } from './wallet-download';
         (accountAdded)="runs.reloadNames()"
       />
       <app-wallet-download side (downloaded)="runs.reload(); prices.refresh()" />
-      <app-price-sources side #prices />
     </app-columns>
-    <app-run-history #runs [sources]="sources" [automatic]="true" (deleted)="prices.reload()" />
+    <app-run-history #runs [sources]="sources" [automatic]="true" />
   `,
   styleUrl: '../page.css',
 })

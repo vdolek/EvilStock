@@ -4,19 +4,21 @@ import { Columns } from '../../ui/columns/columns';
 import { PageHeader } from '../../ui/page-header/page-header';
 import { AccountUpload } from './account-upload';
 import { importCrumbs } from './crumbs';
-import { PriceSources } from './price-sources';
+import { PricePending } from './price-pending';
 import { RunHistory } from './run-history';
 
 @Component({
   selector: 'app-portu',
-  imports: [AccountUpload, Columns, PageHeader, PriceSources, RunHistory],
+  imports: [AccountUpload, Columns, PageHeader, PricePending, RunHistory],
   template: `
     <app-page-header
       heading="Portu"
       icon="building-bank"
       subtitle="Export transakcí z Portu, jeden soubor CSV za účet"
       [crumbs]="crumbs"
-    />
+    >
+      <app-price-pending #prices />
+    </app-page-header>
     <app-columns>
       <app-account-upload
         main
@@ -24,9 +26,8 @@ import { RunHistory } from './run-history';
         (uploaded)="runs.reload(); prices.refresh()"
         (accountAdded)="runs.reloadNames()"
       />
-      <app-price-sources side #prices />
     </app-columns>
-    <app-run-history #runs [sources]="sources" (deleted)="prices.reload()" />
+    <app-run-history #runs [sources]="sources" />
   `,
   styleUrl: '../page.css',
 })

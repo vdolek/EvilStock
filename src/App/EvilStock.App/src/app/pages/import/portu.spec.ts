@@ -36,7 +36,7 @@ describe('Portu', () => {
     await respond('GET', '/api/accounts', [classic]);
     await respond('GET', '/api/price-downloads', { ...state, pending: true });
 
-    expect(await screen.findByText(/Stahuji ceny nově nahraných transakcí/)).toBeTruthy();
+    expect(await screen.findByRole('link', { name: /Stahuji ceny nových transakcí/ })).toBeTruthy();
 
     const controller = TestBed.inject(HttpTestingController);
     const poll = await waitFor(() => controller.expectOne({ method: 'GET', url: '/api/price-downloads' }), {
@@ -44,8 +44,7 @@ describe('Portu', () => {
     });
     poll.flush(state);
 
-    await waitFor(() => {
-      expect(screen.queryByText(/Stahuji ceny nově nahraných transakcí/)).toBeNull();
-    });
+    expect(await screen.findByRole('link', { name: 'Ceny stažené' })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: /Stahuji ceny/ })).toBeNull();
   }, 10_000);
 });
