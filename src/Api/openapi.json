@@ -620,6 +620,95 @@
         }
       }
     },
+    "/api/benchmark-comparison": {
+      "get": {
+        "tags": [
+          "BenchmarkComparison"
+        ],
+        "summary": "The selection, chosen as by the investment history, against at most three benchmarks, from\nthe selection's first transaction without from, to today without to.",
+        "operationId": "GetBenchmarkComparison",
+        "parameters": [
+          {
+            "name": "portfolioIds",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
+          {
+            "name": "tagIds",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
+          {
+            "name": "untagged",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "benchmarks",
+            "in": "query",
+            "schema": {
+              "maxItems": 3,
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/Benchmark"
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BenchmarkComparisonItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/import-runs": {
       "get": {
         "tags": [
@@ -3536,6 +3625,276 @@
         },
         "description": "An asset a portfolio held in the range with no price to value it; it counts zero."
       },
+      "Benchmark": {
+        "enum": [
+          "Sp500",
+          "MsciWorld",
+          "MsciAcwi",
+          "Nasdaq100",
+          "Bitcoin",
+          "CzechInflation",
+          "SavingsAccount"
+        ],
+        "description": "A series the Srovnání page compares a selection with."
+      },
+      "BenchmarkComparisonItem": {
+        "required": [
+          "period",
+          "value",
+          "days",
+          "years",
+          "benchmarks"
+        ],
+        "type": "object",
+        "properties": {
+          "period": {
+            "$ref": "#/components/schemas/InvestmentPeriodItem"
+          },
+          "firstDay": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The day of the selection's first transaction; none without one.",
+            "format": "date"
+          },
+          "value": {
+            "type": "number",
+            "description": "The value of the selection at the end of the period.",
+            "format": "double"
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BenchmarkSelectionDayItem"
+            }
+          },
+          "years": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BenchmarkYearItem"
+            },
+            "description": "The time-weighted return of the selection in each calendar year of the period."
+          },
+          "benchmarks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BenchmarkItem"
+            },
+            "description": "The chosen benchmarks in the order asked."
+          }
+        },
+        "description": "The selection over the period against the chosen benchmarks, amounts in CZK, returns as fractions."
+      },
+      "BenchmarkDayItem": {
+        "required": [
+          "return",
+          "shadowValue"
+        ],
+        "type": "object",
+        "properties": {
+          "return": {
+            "type": "number",
+            "format": "double"
+          },
+          "shadowValue": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "description": "The return of a benchmark since the start of the period and the value of its shadow portfolio at the end of a day."
+      },
+      "BenchmarkItem": {
+        "required": [
+          "benchmark"
+        ],
+        "type": "object",
+        "properties": {
+          "benchmark": {
+            "$ref": "#/components/schemas/Benchmark"
+          },
+          "firstDay": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "lastDay": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "result": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/BenchmarkResultItem"
+              }
+            ]
+          }
+        },
+        "description": "A benchmark with the first and the last day its source has a value for; the comparison is missing where the\nbenchmark has no level on the day before the period."
+      },
+      "BenchmarkResultItem": {
+        "required": [
+          "return",
+          "returnAnnual",
+          "returnDifference",
+          "returnDifferenceAnnual",
+          "shadowValue",
+          "moneyWeightedReturn",
+          "moneyWeightedReturnAnnual",
+          "valueDifference",
+          "days",
+          "years"
+        ],
+        "type": "object",
+        "properties": {
+          "return": {
+            "type": "number",
+            "format": "double"
+          },
+          "returnAnnual": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "returnDifference": {
+            "type": "number",
+            "format": "double"
+          },
+          "returnDifferenceAnnual": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "shadowValue": {
+            "type": "number",
+            "format": "double"
+          },
+          "moneyWeightedReturn": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "moneyWeightedReturnAnnual": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "valueDifference": {
+            "type": "number",
+            "format": "double"
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BenchmarkDayItem"
+            },
+            "description": "One a day of the selection, in the same order."
+          },
+          "years": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BenchmarkYearReturnItem"
+            },
+            "description": "One a year of the selection, in the same order."
+          }
+        },
+        "description": "A benchmark over the period: its return and the shadow portfolio. A difference is the selection's figure minus the\nbenchmark's. An annual figure exists only for a period longer than a year, a money-weighted one only where a rate\nsolves the flows."
+      },
+      "BenchmarkSelectionDayItem": {
+        "required": [
+          "day",
+          "value",
+          "deposited",
+          "timeWeightedReturn"
+        ],
+        "type": "object",
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date"
+          },
+          "value": {
+            "type": "number",
+            "format": "double"
+          },
+          "deposited": {
+            "type": "number",
+            "format": "double"
+          },
+          "timeWeightedReturn": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "description": "The selection at the end of a day: its value, the value at the start of the period plus the flows since, and its\ntime-weighted return since the start of the period."
+      },
+      "BenchmarkYearItem": {
+        "required": [
+          "year",
+          "from",
+          "to",
+          "return"
+        ],
+        "type": "object",
+        "properties": {
+          "year": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "return": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "description": "A return of a calendar year from `From` to `To`; the period cuts the first and the last year."
+      },
+      "BenchmarkYearReturnItem": {
+        "required": [
+          "year",
+          "return",
+          "difference"
+        ],
+        "type": "object",
+        "properties": {
+          "year": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "return": {
+            "type": "number",
+            "format": "double"
+          },
+          "difference": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "description": "The return of a benchmark in a calendar year and the selection's return minus it."
+      },
       "ConfirmedTransferItem": {
         "required": [
           "transactionId",
@@ -3751,7 +4110,8 @@
           "Revolut",
           "Trezor",
           "AnyCoin",
-          "Blockchain"
+          "Blockchain",
+          "Csu"
         ]
       },
       "DepositMode": {
@@ -4826,7 +5186,8 @@
       "PriceSourceStateItem": {
         "required": [
           "source",
-          "assetCount"
+          "assetCount",
+          "benchmarkCount"
         ],
         "type": "object",
         "properties": {
@@ -4836,6 +5197,11 @@
           "assetCount": {
             "type": "integer",
             "description": "The held assets the source prices.",
+            "format": "int32"
+          },
+          "benchmarkCount": {
+            "type": "integer",
+            "description": "The benchmarks of the comparison the source gives values for.",
             "format": "int32"
           },
           "lastRun": {
@@ -6273,6 +6639,9 @@
     },
     {
       "name": "Auth"
+    },
+    {
+      "name": "BenchmarkComparison"
     },
     {
       "name": "ImportRuns"

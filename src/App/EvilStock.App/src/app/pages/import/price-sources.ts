@@ -79,14 +79,27 @@ export class PriceSources {
   }
 
   protected sourceName(source: PriceSourceStateItem): string {
-    return source.source === DataSource.Cnb ? 'ČNB' : 'Yahoo Finance';
+    switch (source.source) {
+      case DataSource.Cnb:
+        return 'ČNB';
+      case DataSource.Csu:
+        return 'ČSÚ';
+      default:
+        return 'Yahoo Finance';
+    }
   }
 
   protected sourceScope(source: PriceSourceStateItem): string {
     const count = source.assetCount;
-    return source.source === DataSource.Cnb
-      ? `Kurzy ${formatCount(count)} ${plural(count, 'měny', 'měn', 'měn')}`
-      : `Ceny ${formatCount(count)} ${plural(count, 'aktiva', 'aktiv', 'aktiv')}`;
+    const benchmarks = `${formatCount(source.benchmarkCount)} ${plural(source.benchmarkCount, 'benchmark', 'benchmarky', 'benchmarků')}`;
+    switch (source.source) {
+      case DataSource.Cnb:
+        return `Kurzy ${formatCount(count)} ${plural(count, 'měny', 'měn', 'měn')} · ${benchmarks}`;
+      case DataSource.Csu:
+        return `Inflace · ${benchmarks}`;
+      default:
+        return `Ceny ${formatCount(count)} ${plural(count, 'aktiva', 'aktiv', 'aktiv')} · ${benchmarks}`;
+    }
   }
 
   protected newRows(count: number): string {

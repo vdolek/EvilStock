@@ -1,16 +1,19 @@
 using System.Net;
 using EvilBrains.EvilStock.Api.Contract.ImportRuns;
 using EvilBrains.EvilStock.Api.Contract.Prices;
+using EvilBrains.EvilStock.Business.Benchmarks;
 using EvilBrains.EvilStock.Business.Lock;
 using EvilBrains.EvilStock.Business.Prices;
 using EvilBrains.EvilStock.Business.Trading212;
 using EvilBrains.EvilStock.Data;
 using EvilBrains.EvilStock.Data.Entities;
+using EvilBrains.EvilStock.Domain.Benchmarks;
 using EvilBrains.EvilStock.Domain.Investments;
 using EvilBrains.EvilStock.Domain.Prices;
 using EvilBrains.EvilStock.Domain.Prices.Cnb;
 using EvilBrains.EvilStock.Tests.Data;
 using EvilBrains.EvilStock.Tests.Prices.Cnb;
+using EvilBrains.EvilStock.Tests.Prices.Csu;
 using EvilBrains.EvilStock.Tests.Prices.Yahoo;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -31,6 +34,8 @@ public class PriceDownloadServiceTests
     private Guid fundId;
 
     private FakeCnbClient cnb = null!;
+
+    private FakeCsuClient csu = null!;
 
     private FakeYahooClient yahoo = null!;
 
@@ -68,6 +73,7 @@ public class PriceDownloadServiceTests
         await using var context = TestDatabase.CreateContext(this.connectionString);
         await context.Prices.ExecuteDeleteAsync();
         await context.Splits.ExecuteDeleteAsync();
+        await context.BenchmarkValues.ExecuteDeleteAsync();
         await context.ImportRuns.ExecuteDeleteAsync();
         await context.Transactions.Where(static transaction => transaction.Entries.Any(static entry => entry.Asset!.Kind == AssetKind.Stock)).ExecuteDeleteAsync();
         await context.Assets.Where(static asset => asset.Kind == AssetKind.Stock).ExecuteDeleteAsync();
@@ -76,16 +82,26 @@ public class PriceDownloadServiceTests
         this.cnb = new FakeCnbClient();
         this.cnb.Rates.AddRange(Enumerable.Range(0, 11).Select(static day => new CnbRate("EUR", new DateOnly(2026, 3, 1).AddDays(day), 25)));
         this.cnb.Rates.Add(new CnbRate("USD", new DateOnly(2026, 3, 10), 21));
+        this.cnb.RepoRates.Add(new DayClose(new DateOnly(2025, 5, 9), 3.5m));
+
+        this.csu = new FakeCsuClient();
+        this.csu.Changes.Add(new DayClose(new DateOnly(2026, 2, 28), 0.3m));
 
         this.clock = new FixedClock(new DateTimeOffset(2026, 3, 11, 12, 0, 0, TimeSpan.Zero));
         this.yahoo = new FakeYahooClient();
         this.yahoo.Charts[FundSymbol] = Chart("EUR", 50);
+
+        foreach (var benchmark in BenchmarkSymbols.Priced)
+            this.yahoo.Charts[BenchmarkSymbols.YahooOrDefault(benchmark)!] = BenchmarkChart("EUR");
+
         this.trading212Downloads = new Trading212DownloadSignal();
     }
 
     [Test]
     public async Task ADownloadStoresEverySourceAndRecordsItsRuns()
     {
+        (DataSource, ImportOutcome, int)[] expected = [(DataSource.Cnb, ImportOutcome.Succeeded, 10), (DataSource.Yahoo, ImportOutcome.Succeeded, 12), (DataSource.Csu, ImportOutcome.Succeeded, 1)];
+
         var item = await this.Download();
 
         await using var context = TestDatabase.CreateContext(this.connectionString);
@@ -97,7 +113,7 @@ public class PriceDownloadServiceTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(this.cnb.Years, Is.EqualTo([2026]));
-            Assert.That(runs.Select(static run => (run.Source, run.Outcome, run.NewRows)), Is.EqualTo([(DataSource.Cnb, ImportOutcome.Succeeded, 9), (DataSource.Yahoo, ImportOutcome.Succeeded, 2)]));
+            Assert.That(runs.Select(static run => (run.Source, run.Outcome, run.NewRows)), Is.EqualTo(expected), "the ČNB run also stores the repo rate, the Yahoo run the benchmark funds");
             Assert.That(item.Skipped, Is.False);
         }
     }
@@ -156,7 +172,7 @@ public class PriceDownloadServiceTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(stored, Is.False);
-            Assert.That(yahooRun.Outcome, Is.EqualTo(ImportOutcome.Failed));
+            Assert.That(yahooRun.Outcome, Is.EqualTo(ImportOutcome.Failed), "the benchmark funds do not make a run without asset prices succeed");
             Assert.That(yahooRun.Warnings, Has.Count.EqualTo(1));
         }
     }
@@ -423,7 +439,7 @@ public class PriceDownloadServiceTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(usdAfterFailure, Is.EqualTo([new DateOnly(2024, 6, 3)]), "no rate is stored past the failed year");
-            Assert.That(eurAfterFailure, Is.Not.Empty, "a currency needed only after the failed year is stored");
+            Assert.That(eurAfterFailure, Is.Empty, "the benchmark funds need EUR from the first transaction, before the failed year");
             Assert.That(cnbRun.Outcome, Is.EqualTo(ImportOutcome.SucceededWithWarnings));
             Assert.That(cnbRun.Warnings, Is.EqualTo(["ČNB, rok 2025: HttpRequestException"]));
             Assert.That(usd, Is.EqualTo([new DateOnly(2024, 6, 3), new DateOnly(2025, 6, 3), new DateOnly(2026, 3, 10)]), "the next download fills the failed year");
@@ -433,11 +449,14 @@ public class PriceDownloadServiceTests
     [Test]
     public async Task TheStateBeforeAnyDownloadHasNoRunAndNoNextDownload()
     {
+        (DataSource, int, ImportRunItem?)[] expected = [(DataSource.Cnb, 1, null), (DataSource.Csu, 0, null), (DataSource.Yahoo, 1, null)];
+
         var state = await this.State();
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(state.Sources.Select(static source => (source.Source, source.AssetCount, source.LastRun)), Is.EqualTo([(DataSource.Cnb, 1, (ImportRunItem?)null), (DataSource.Yahoo, 1, null)]), "only held assets and their currencies count");
+            Assert.That(state.Sources.Select(static source => (source.Source, source.AssetCount, source.LastRun)), Is.EqualTo(expected), "only held assets and their currencies count");
+            Assert.That(state.Sources.Select(static source => source.BenchmarkCount), Is.EqualTo([1, 1, 5]));
             Assert.That(state.IntervalMinutes, Is.EqualTo(60));
             Assert.That(state.NextDownload, Is.Null);
         }
@@ -460,6 +479,105 @@ public class PriceDownloadServiceTests
             Assert.That(yahooRun?.Warnings, Has.Count.EqualTo(1));
             Assert.That(state.NextDownload, Is.EqualTo(started + TimeSpan.FromHours(1)));
         }
+    }
+
+    [Test]
+    public async Task TheBenchmarkFundsAreDownloadedFromTheFirstTransactionThenFromTheLastStoredDay()
+    {
+        await this.Download();
+
+        var first = this.yahoo.Requests.Single(static request => string.Equals(request.Symbol, "SXR8.DE", StringComparison.Ordinal)).From;
+
+        this.yahoo.Requests.Clear();
+        await this.Download(PriceDownloadTrigger.Manual);
+
+        var next = this.yahoo.Requests.Single(static request => string.Equals(request.Symbol, "SXR8.DE", StringComparison.Ordinal)).From;
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(first, Is.EqualTo(FirstEntry.AddDays(-7)), "the first download reaches a week before the first transaction");
+            Assert.That(next, Is.EqualTo(Today.AddDays(-7)), "the next download reaches a week before the last stored day");
+            Assert.That(await this.BenchmarkDays(Benchmark.Sp500), Is.EqualTo([FirstEntry.AddDays(-7), Today]));
+        }
+    }
+
+    [Test]
+    public async Task ABenchmarkFundInAnotherCurrencyIsNotStored()
+    {
+        this.yahoo.Charts["SXR8.DE"] = BenchmarkChart("USD");
+
+        var item = await this.Download();
+        var yahooRun = item.Sources.Single(static source => source.Source == DataSource.Yahoo);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(await this.BenchmarkDays(Benchmark.Sp500), Is.Empty);
+            Assert.That(await this.BenchmarkDays(Benchmark.MsciWorld), Is.EqualTo([FirstEntry.AddDays(-7), Today]));
+            Assert.That(yahooRun.Warnings, Is.EqualTo(["SXR8.DE: cena v USD, srovnání počítá s EUR; nic se neuložilo"]));
+        }
+    }
+
+    [Test]
+    public async Task AFailureOfTheCsuLeavesTheOtherSourcesSucceeded()
+    {
+        this.csu.Failure = new HttpRequestException("unreachable");
+
+        var item = await this.Download();
+
+        (DataSource, ImportOutcome)[] expected = [(DataSource.Cnb, ImportOutcome.Succeeded), (DataSource.Csu, ImportOutcome.Failed), (DataSource.Yahoo, ImportOutcome.Succeeded)];
+
+        Assert.That(item.Sources.Select(static source => (source.Source, source.Outcome)), Is.EqualTo(expected));
+    }
+
+    [Test]
+    public async Task TheCnbRunFailsWhenNoYearOfRatesComesEvenWithTheRepoRates()
+    {
+        this.cnb.FailingYears.UnionWith(Enumerable.Range(2000, 31));
+
+        var item = await this.Download();
+        var cnbRun = item.Sources.Single(static source => source.Source == DataSource.Cnb);
+
+        Assert.That(cnbRun.Outcome, Is.EqualTo(ImportOutcome.Failed), "the repo rates do not make a run without rates succeed");
+    }
+
+    [Test]
+    public async Task AFailureOfTheRepoRatesIsAWarningOfTheCnbRun()
+    {
+        this.cnb.RepoFailure = new HttpRequestException("unreachable");
+
+        var item = await this.Download();
+        var cnbRun = item.Sources.Single(static source => source.Source == DataSource.Cnb);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(cnbRun.Outcome, Is.EqualTo(ImportOutcome.SucceededWithWarnings));
+            Assert.That(cnbRun.Warnings, Is.EqualTo(["ČNB, repo sazba: HttpRequestException"]));
+        }
+    }
+
+    [Test]
+    public async Task OnlyAChangedValueOfTheIndexIsWrittenAndItsRunMakesNoDownloadDue()
+    {
+        await this.Download();
+
+        var pending = (await this.State()).Pending;
+
+        this.csu.Changes[0] = this.csu.Changes[0] with { Close = 0.4m };
+        this.csu.Changes.Add(new DayClose(new DateOnly(2026, 1, 31), 0.1m));
+
+        var again = await this.Download(PriceDownloadTrigger.Manual);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(pending, Is.False, "a ČSÚ run with new rows is no import");
+            Assert.That(again.Sources.Single(static source => source.Source == DataSource.Csu).NewRows, Is.EqualTo(1), "a changed month is rewritten, not added");
+            Assert.That(await this.BenchmarkDays(Benchmark.CzechInflation), Is.EqualTo([new DateOnly(2026, 1, 31), new DateOnly(2026, 2, 28)]));
+        }
+    }
+
+    private static PriceChart BenchmarkChart(string currency)
+    {
+        return new PriceChart(currency, [new DayClose(FirstEntry.AddDays(-7), 98), new DayClose(Today, 100)], Splits: []);
     }
 
     private static PriceChart Chart(string currency, decimal todaysClose)
@@ -525,6 +643,17 @@ public class PriceDownloadServiceTests
             .ToListAsync();
     }
 
+    private async Task<List<DateOnly>> BenchmarkDays(Benchmark benchmark)
+    {
+        await using var context = TestDatabase.CreateContext(this.connectionString);
+
+        return await context.BenchmarkValues
+            .Where(value => value.Benchmark == benchmark)
+            .Select(static value => value.Day)
+            .OrderBy(static day => day)
+            .ToListAsync();
+    }
+
     private async Task AddImportRun(int newRows)
     {
         await using var context = TestDatabase.CreateContext(this.connectionString);
@@ -543,6 +672,8 @@ public class PriceDownloadServiceTests
 
     private PriceDownloadService Service(ApplicationDbContext context)
     {
-        return new PriceDownloadService(context, new PostgresDistributedLock(context), this.cnb, this.yahoo, this.trading212Downloads, Options.Create(new DownloadOptions()), this.clock, NullLogger<PriceDownloadService>.Instance);
+        var benchmarks = new BenchmarkDownloader(context, this.cnb, this.csu, this.yahoo);
+
+        return new PriceDownloadService(context, new PostgresDistributedLock(context), this.cnb, this.yahoo, benchmarks, this.trading212Downloads, Options.Create(new DownloadOptions()), this.clock, NullLogger<PriceDownloadService>.Instance);
     }
 }

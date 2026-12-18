@@ -136,7 +136,7 @@ export class Import {
   }
 
   protected accountsText(row: SourceRow): string {
-    if (row.link.page === ImportPage.Prices) return 'ČNB, Yahoo Finance';
+    if (row.link.page === ImportPage.Prices) return 'ČNB, ČSÚ, Yahoo Finance';
     return row.status.accounts.length > 0 ? row.status.accounts.join(', ') : '–';
   }
 

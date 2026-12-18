@@ -103,7 +103,7 @@ export class TooltipControl {
   }
 }
 
-/** A `TooltipControl` with the text given in the template. */
+/** A `TooltipControl` with the text given in the template; an empty text gives no tooltip. */
 @Directive({ selector: '[appTooltip]' })
 export class Tooltip {
   readonly text = input.required<string>({ alias: 'appTooltip' });
@@ -116,6 +116,7 @@ export class Tooltip {
   readonly control = new TooltipControl(inject<ElementRef<HTMLElement>>(ElementRef).nativeElement, () => {
     const replacement = this.replacement();
     if (replacement !== undefined) return { text: replacement };
-    return { text: this.text(), heading: this.tooltipHeading(), private: this.tooltipPrivate() };
+    const text = this.text();
+    return text ? { text, heading: this.tooltipHeading(), private: this.tooltipPrivate() } : undefined;
   });
 }
