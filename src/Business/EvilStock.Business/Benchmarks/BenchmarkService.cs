@@ -28,7 +28,7 @@ internal sealed class BenchmarkService(ApplicationDbContext dbContext, TimeProvi
         if (InvestmentSelection.RangeFailure(from, lastDay, today) is { } failure)
             return failure;
 
-        if ((tagIds is { Count: > 0 } || untagged) && portfolioIds is { Count: > 0 })
+        if (InvestmentSelection.IsMixed(portfolioIds, tagIds, untagged))
             return InvestmentHistoryFailure.MixedSelection;
 
         var (selection, _) = await InvestmentSelection.Resolve(dbContext, portfolioIds, tagIds, untagged, token);
