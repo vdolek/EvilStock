@@ -5,6 +5,7 @@ import { map } from 'rxjs';
 import type { GetAllocationParams } from '../../api/generated/model';
 import { AllocationDimension } from '../../api/generated/model';
 import { Selection } from '../../investments/selection';
+import type { Unit } from './series';
 
 /** What the value of the selection splits by, as the address names it. */
 export type SplitBy = 'kind' | 'platform' | 'account' | 'tag' | 'portfolio' | 'asset';
@@ -33,6 +34,11 @@ export class AllocationState {
   private readonly selection = inject(Selection);
 
   readonly by = toSignal(this.route.queryParamMap.pipe(map(readSplit)), { requireSync: true });
+  /** What the chart shows; the shares are the default. */
+  readonly unit = toSignal(
+    this.route.queryParamMap.pipe(map((params): Unit => (params.get('unit') === 'value' ? 'value' : 'share'))),
+    { requireSync: true },
+  );
 
   /** The allocation query, once the selection is known and the range valid. */
   readonly params = computed<GetAllocationParams | undefined>(
@@ -44,9 +50,17 @@ export class AllocationState {
   );
 
   chooseSplit(by: SplitBy): void {
+    this.update({ by: by === 'kind' ? null : by });
+  }
+
+  chooseUnit(unit: Unit): void {
+    this.update({ unit: unit === 'share' ? null : unit });
+  }
+
+  private update(queryParams: Record<string, string | null>): void {
     void this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: { by: by === 'kind' ? null : by },
+      queryParams,
       queryParamsHandling: 'merge',
       replaceUrl: true,
     });

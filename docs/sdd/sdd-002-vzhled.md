@@ -113,8 +113,8 @@ Prvek, který se na stránkách opakuje, je komponenta, ne kopie stylu.
   ztlumí. Barvy výsečí jsou kategorická paleta dílů osmi barev a šedá pro Ostatní.
 - `app-line-chart` — čárový graf řad v čase s popiskem dne pod ukazatelem i prstem a s výběrem
   úseku tažením, který klávesa Esc zruší. Umí plochu, čáru plnou, čárkovanou a tečkovanou, pás
-mezi dvěma řadami a svislou čáru s popiskem. Barvy a písma bere z tokenů. Nadpis a legenda stojí
-  mimo graf.
+  mezi dvěma řadami, svislou čáru s popiskem a skládané plochy nebo čáry v barvách dílů s osou od
+  nuly. Barvy a písma bere z tokenů. Nadpis a legenda stojí mimo graf.
 
 ### Stálost rozvržení
 

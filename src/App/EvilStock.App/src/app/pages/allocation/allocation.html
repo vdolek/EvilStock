@@ -87,14 +87,19 @@
                   <app-empty-state icon="chart-donut" text="Výběr nemá ke konci období žádnou hodnotu." />
                 </app-card>
               } @else {
-                <app-breakdown-card
-                  [breakdown]="parts"
-                  [total]="data.total"
-                  [day]="data.to"
-                  [tags]="shownBy() === 'tag'"
-                  [mode]="selection.mode()"
-                  [assetsWithoutPrice]="data.assetsWithoutPrice"
-                />
+                <div class="cards">
+                  <app-breakdown-card
+                    [breakdown]="parts"
+                    [total]="data.total"
+                    [day]="data.to"
+                    [tags]="shownBy() === 'tag'"
+                    [mode]="selection.mode()"
+                    [assetsWithoutPrice]="data.assetsWithoutPrice"
+                  />
+                  @if (data.days.length > 0) {
+                    <app-history-card [item]="data" [breakdown]="parts" [tags]="shownBy() === 'tag'" />
+                  }
+                </div>
               }
             </app-busy-overlay>
           }

@@ -22,7 +22,7 @@ test('the allocation keeps the selection and period of the address and a part op
   if (isMobile) await page.getByRole('link', { name: 'Analýzy' }).click();
   await page.getByRole('link', { name: /^Alokace/ }).click();
   await expect(page).toHaveURL(/\/allocation\?/);
-  await expect(page.getByRole('region', { name: 'Rozložení' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Rozložení', exact: true })).toBeVisible();
 
   if (isMobile) await page.getByRole('combobox', { name: 'Rozdělit podle' }).selectOption('portfolio');
   else await page.getByRole('button', { name: 'Portfolio' }).click();

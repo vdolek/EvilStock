@@ -5,7 +5,24 @@ import { Router, provideRouter } from '@angular/router';
 import { render, screen, waitFor, within } from '@testing-library/angular';
 import { userEvent } from '@testing-library/user-event';
 import type { AccountItem, AllocationItem, AllocationPartItem, TagItem } from '../../api/generated/model';
+import { Component, input } from '@angular/core';
+import { ChartSeries, LineChart } from '../../ui/line-chart/line-chart';
 import { Allocation } from './allocation';
+import { HistoryCard } from './history-card';
+
+/** Stands in for the chart, which needs a canvas. */
+@Component({ selector: 'app-line-chart', template: '' })
+class ChartStub {
+  readonly label = input<string>();
+  readonly days = input<unknown>();
+  readonly series = input<readonly ChartSeries[]>([]);
+  readonly formatAxis = input<unknown>();
+  readonly formatDay = input<unknown>();
+  readonly tooltip = input<unknown>();
+  readonly amounts = input<unknown>();
+  readonly max = input<unknown>();
+  readonly selectable = input<unknown>();
+}
 
 const classic: AccountItem = {
   id: '0193a000-0000-7000-8000-000000000001',
@@ -20,7 +37,15 @@ const classic: AccountItem = {
 const stocks: TagItem = { id: 't1', name: 'Akcie', portfolioIds: ['0193a000-0000-7000-8000-000000000101'] };
 
 function allocation(parts: AllocationPartItem[], total = 1000): AllocationItem {
-  return { from: '2026-01-02', to: '2026-12-16', total, parts, days: [], totals: [], assetsWithoutPrice: [] };
+  return {
+    from: '2026-01-02',
+    to: '2026-12-16',
+    total,
+    parts,
+    days: ['2026-01-02', '2026-12-16'],
+    totals: [1000, total],
+    assetsWithoutPrice: [],
+  };
 }
 
 const kinds = allocation([
@@ -39,7 +64,12 @@ function respond(body: AllocationItem = kinds): Promise<TestRequest['request']> 
 }
 
 async function setup(address = '/', tags: TagItem[] = []) {
-  await render(Allocation, { providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])] });
+  await render(Allocation, {
+    providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+    configureTestBed: (testBed) => {
+      testBed.overrideComponent(HistoryCard, { remove: { imports: [LineChart] }, add: { imports: [ChartStub] } });
+    },
+  });
   http = TestBed.inject(HttpTestingController);
   await TestBed.inject(Router).navigateByUrl(address);
   (await waitFor(() => http.expectOne('/api/accounts'))).flush([classic]);
@@ -105,5 +135,22 @@ describe('Allocation', () => {
 
     const note = (await screen.findByText(/aspoň jedno vybrané portfolio/)).textContent.replace(/\s+/g, ' ');
     expect(note).toMatch(/součet podílů je 140,0\s%/);
+  });
+
+  it('switches the chart between shares and values in the address without asking again', async () => {
+    await setup();
+    await respond(
+      allocation([
+        { key: 'Fund', kind: 'Fund', value: 750, values: [500, 750] },
+        { key: 'Crypto', kind: 'Crypto', value: 250, values: [500, 250] },
+      ]),
+    );
+    const chart = await screen.findByRole('region', { name: 'Vývoj rozložení' });
+    expect(within(chart).getByRole('list', { name: 'Legenda' }).textContent).toContain('ETF a fondy');
+
+    await userEvent.click(within(chart).getByRole('button', { name: 'Hodnota v Kč' }));
+
+    expect(TestBed.inject(Router).url).toBe('/?unit=value');
+    http.expectNone((candidate) => candidate.url === '/api/allocation');
   });
 });
