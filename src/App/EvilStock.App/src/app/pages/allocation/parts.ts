@@ -27,6 +27,8 @@ export interface PartRow {
 
 /** The list of the parts: those shown, and past the limit the rest folded into Ostatní. */
 export interface Breakdown {
+  /** Every part in the order of the response, also those worth nothing at the end. */
+  readonly parts: readonly PartRow[];
   readonly rows: readonly PartRow[];
   readonly rest: readonly PartRow[];
   /** The sum of the rest; none where nothing is folded. */
@@ -88,17 +90,20 @@ export function breakdown(item: AllocationItem, context: PartContext): Breakdown
       tone: tone <= toneLimit ? `part-${String(tone)}` : 'part-other',
     };
   });
-  // A part worth nothing at the end keeps its colour for the chart but has no row.
-  const rows = all.filter((row) => Math.round(row.value) !== 0);
-  const folds = context.by !== 'tag' && rows.length > toneLimit;
-  const rest = folds ? rows.slice(toneLimit) : [];
+  // A part worth nothing at the end keeps its colour for the chart but has no row; past the limit the parts fold
+  // into Ostatní as the chart folds them, except of the overlapping tags.
+  const shown = (rows: readonly PartRow[]) => rows.filter((row) => Math.round(row.value) !== 0);
+  const folds = context.by !== 'tag';
+  const rows = shown(folds ? all.slice(0, toneLimit) : all);
+  const rest = folds ? shown(all.slice(toneLimit)) : [];
   const restValue = rest.reduce((sum, row) => sum + row.value, 0);
   return {
-    rows: folds ? rows.slice(0, toneLimit) : rows,
+    parts: all,
+    rows,
     rest,
-    other: folds ? { value: restValue, share: share(restValue) } : undefined,
-    donut: context.by !== 'tag' && !folds && rows.length > 0,
-    shareSum: rows.reduce((sum, row) => sum + row.share, 0),
+    other: rest.length > 0 ? { value: restValue, share: share(restValue) } : undefined,
+    donut: folds && rest.length === 0 && rows.length > 0,
+    shareSum: [...rows, ...rest].reduce((sum, row) => sum + row.share, 0),
   };
 }
 

@@ -69,6 +69,29 @@ describe('breakdown', () => {
     expect(result.donut).toBe(false);
   });
 
+  it('folds by the order of the response, so that a part sold by the end leaves its colour and place empty', () => {
+    const parts = Array.from({ length: 9 }, (_, index) => ({
+      key: `Stock-S${String(index)}`,
+      kind: 'Stock' as const,
+      symbol: `S${String(index)}`,
+      value: index === 3 ? 0 : 100 - index,
+    }));
+
+    const result = breakdown(item(parts), context('asset'));
+
+    expect(result.rows.map((row) => row.tone)).toEqual([
+      'part-1',
+      'part-2',
+      'part-3',
+      'part-5',
+      'part-6',
+      'part-7',
+      'part-8',
+    ]);
+    expect(result.rest.map((row) => row.key)).toEqual(['Stock-S8']);
+    expect(result.donut).toBe(false);
+  });
+
   it('lists every overlapping tag without a donut and sums their shares', () => {
     const tags = Array.from({ length: 9 }, (_, index) => ({
       key: `t${String(index)}`,
