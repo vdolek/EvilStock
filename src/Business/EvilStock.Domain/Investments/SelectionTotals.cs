@@ -7,8 +7,6 @@ namespace EvilBrains.EvilStock.Domain.Investments;
 /// </summary>
 internal sealed class SelectionTotals(InvestmentLedger ledger, IReadOnlySet<Guid> portfolioIds, DateOnly firstDay)
 {
-    private const double DaysInYear = 365;
-
     // A day whose base is below this share of the highest earlier value has no return.
     private const decimal MinBaseShare = 0.01m;
 
@@ -24,7 +22,7 @@ internal sealed class SelectionTotals(InvestmentLedger ledger, IReadOnlySet<Guid
 
     private readonly SortedSet<int> withoutPrice = [];
 
-    private readonly List<(int Offset, decimal Flow)> flows = [];
+    private readonly List<DayFlow> flows = [];
 
     private readonly List<HistoryDay> days = [];
 
@@ -102,7 +100,7 @@ internal sealed class SelectionTotals(InvestmentLedger ledger, IReadOnlySet<Guid
             this.timeWeighted *= (double)(numerator / denominator);
 
         if (inflow != outflow)
-            this.flows.Add((day.DayNumber - this.dayBefore.DayNumber, inflow - outflow));
+            this.flows.Add(new DayFlow(day.DayNumber - this.dayBefore.DayNumber, inflow - outflow));
 
         this.periodOutflows += outflow;
         this.periodInvestedOutflows += investedOutflow;
@@ -122,69 +120,20 @@ internal sealed class SelectionTotals(InvestmentLedger ledger, IReadOnlySet<Guid
     public History History(DateOnly to)
     {
         var length = to.DayNumber - this.dayBefore.DayNumber;
-        var years = length / DaysInYear;
-        var longerThanYear = length > DaysInYear;
-        var moneyWeighted = MoneyWeightedRate(this.start.Value, this.flows, length, this.value);
+        var moneyWeighted = MoneyWeightedReturn.Rate(this.start.Value, this.flows, length, this.value);
         var period = new HistoryPeriod(
             this.FirstDay,
             to,
+            this.start.Value,
             this.deposits - this.start.Deposits,
             this.withdrawals - this.start.Withdrawals,
             this.value - this.start.Value - (this.invested - this.start.Invested),
             this.timeWeighted - 1,
-            longerThanYear ? Math.Pow(this.timeWeighted, 1 / years) - 1 : null,
+            AnnualReturn.OrDefault(this.timeWeighted - 1, length),
             moneyWeighted,
-            longerThanYear && moneyWeighted is { } rate ? Math.Pow(1 + rate, 1 / years) - 1 : null);
+            moneyWeighted is { } rate ? AnnualReturn.OrDefault(rate, length) : null);
 
         return new History(this.days, period, [.. this.withoutPrice.Select(ledger.AssetId)], this.unpairedTransfers, this.transferValues, this.inflows, this.outflows);
-    }
-
-    /// <summary>
-    /// The rate over the whole period at which the start value and the flows, each for the rest of the period from its
-    /// day's offset, grow into the end value; found by bisection, <see langword="null"/> where no rate between −100 % and
-    /// 100 000 % solves them.
-    /// </summary>
-    private static double? MoneyWeightedRate(decimal startValue, IReadOnlyList<(int Offset, decimal Flow)> flows, int length, decimal endValue)
-    {
-        if (startValue == 0 && flows.Count == 0)
-            return null;
-
-        var startAmount = (double)startValue;
-        var endAmount = (double)endValue;
-        var amounts = flows.Select(static flow => (double)flow.Flow).ToArray();
-        var exponents = flows.Select(flow => (length - flow.Offset) / (double)length).ToArray();
-
-        double Excess(double rate)
-        {
-            var grown = startAmount * (1 + rate);
-
-            for (var flow = 0; flow < amounts.Length; flow++)
-                grown += amounts[flow] * Math.Pow(1 + rate, exponents[flow]);
-
-            return grown - endAmount;
-        }
-
-        var low = -0.9999;
-        var high = 1000d;
-        var lowExcess = Excess(low);
-        var highExcess = Excess(high);
-
-        if (double.IsNaN(lowExcess) || double.IsNaN(highExcess) || Math.Sign(lowExcess) == Math.Sign(highExcess))
-            return null;
-
-        var lowSign = Math.Sign(lowExcess);
-
-        for (var iteration = 0; iteration < 200; iteration++)
-        {
-            var middle = (low + high) / 2;
-
-            if (Math.Sign(Excess(middle)) == lowSign)
-                low = middle;
-            else
-                high = middle;
-        }
-
-        return (low + high) / 2;
     }
 
     /// <summary>
