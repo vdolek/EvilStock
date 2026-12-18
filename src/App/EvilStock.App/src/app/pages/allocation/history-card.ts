@@ -51,7 +51,8 @@ export class HistoryCard {
     }));
   });
   protected readonly formatAxis = computed(() => (this.state.unit() === 'share' ? formatAxisShare : formatCompact));
-  protected readonly max = computed(() => (this.state.unit() === 'share' ? 1 : undefined));
+  /** The stacked shares fill the axis; tags can reach past it or below zero. */
+  protected readonly max = computed(() => (this.state.unit() === 'share' && !this.tags() ? 1 : undefined));
   protected readonly tooltip = computed(() => {
     const parts = this.parts();
     return (index: number): ChartTooltipRow[] =>

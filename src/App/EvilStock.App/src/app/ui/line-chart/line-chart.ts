@@ -98,7 +98,7 @@ export type ChartScenario = 'pessimistic' | 'realistic' | 'optimistic';
 
 /**
  * A row of the day's popup; `trend` colours the text as a gain or a loss, `scenario` in the scenario's colour. `tone`
- * is the class of a dot's colour before the label, and `share` a percentage after the text, readable in the private
+ * is the class of a dot's colour before the label, and `share` a percentage after an amount, readable in the private
  * mode.
  */
 export interface ChartTooltipRow {
@@ -532,8 +532,7 @@ export class LineChart {
                 const label = `<span class="chart-label">${dot}${escape(row.label)}</span>`;
                 if (row.share === undefined)
                   return `${label}<span class="${valueClass}${trend}${tone}">${escape(row.text)}</span>`;
-                const amount = this.amounts() ? ' class="private-value"' : '';
-                return `${label}<span class="chart-value"><span${amount}>${escape(row.text)}</span><span class="chart-share">${escape(row.share)}</span></span>`;
+                return `${label}<span class="chart-value"><span class="private-value">${escape(row.text)}</span><span class="chart-share">${escape(row.share)}</span></span>`;
               })
               .join('');
             return `<div class="chart-tooltip"><span class="chart-day">${escape(formatDay(day))}</span>${rows}<span class="tooltip-arrow"></span></div>`;
