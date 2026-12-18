@@ -1,4 +1,5 @@
 using EvilBrains.EvilStock.Business.Accounts;
+using EvilBrains.EvilStock.Business.Allocations;
 using EvilBrains.EvilStock.Business.AnyCoin;
 using EvilBrains.EvilStock.Business.Assets;
 using EvilBrains.EvilStock.Business.Auth;
@@ -162,6 +163,7 @@ public static class Bootstrap
         services.AddScoped<ImportRunRecorder>();
         services.AddScoped<IInvestmentHistoryService, InvestmentHistoryService>();
         services.AddScoped<IProjectionService, ProjectionService>();
+        services.AddScoped<IAllocationService, AllocationService>();
         services.AddScoped<IAssetHoldingService, AssetHoldingService>();
         services.AddScoped<IAssetDetailService, AssetDetailService>();
         services.AddScoped<ITransactionListService, TransactionListService>();

@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Controllers;
 using Microsoft.AspNetCore.Mvc.Formatters;
 using Microsoft.AspNetCore.Routing;
@@ -34,22 +35,7 @@ public static class Bootstrap
     public static IServiceCollection AddEvilStockApi(this IServiceCollection services)
     {
         services
-            .AddControllers(static options =>
-            {
-                // JSON only, so the OpenAPI document lists one media type per body.
-                options.OutputFormatters.RemoveType<StringOutputFormatter>();
-
-                var output = options.OutputFormatters
-                    .OfType<SystemTextJsonOutputFormatter>()
-                    .Single();
-                output.SupportedMediaTypes.Remove("text/json");
-
-                var input = options.InputFormatters
-                    .OfType<SystemTextJsonInputFormatter>()
-                    .Single();
-                input.SupportedMediaTypes.Remove("text/json");
-                input.SupportedMediaTypes.Remove("application/*+json");
-            })
+            .AddControllers(KeepJsonOnly)
             .AddApplicationPart(typeof(Bootstrap).Assembly)
             .AddJsonOptions(static options =>
             {
@@ -78,6 +64,14 @@ public static class Bootstrap
                 return Task.CompletedTask;
             });
 
+            // A nullable enum property must not put null among the enum's values; the property states it.
+            options.AddSchemaTransformer(static (schema, _, _) =>
+            {
+                schema.Enum?.Remove(null!);
+
+                return Task.CompletedTask;
+            });
+
             options.AddDocumentTransformer(static (document, _, _) =>
             {
                 document.Info.Title = "EvilStock API";
@@ -87,6 +81,23 @@ public static class Bootstrap
         });
 
         return services;
+    }
+
+    private static void KeepJsonOnly(MvcOptions options)
+    {
+        // JSON only, so the OpenAPI document lists one media type per body.
+        options.OutputFormatters.RemoveType<StringOutputFormatter>();
+
+        var output = options.OutputFormatters
+            .OfType<SystemTextJsonOutputFormatter>()
+            .Single();
+        output.SupportedMediaTypes.Remove("text/json");
+
+        var input = options.InputFormatters
+            .OfType<SystemTextJsonInputFormatter>()
+            .Single();
+        input.SupportedMediaTypes.Remove("text/json");
+        input.SupportedMediaTypes.Remove("application/*+json");
     }
 
     /// <summary>
