@@ -211,8 +211,16 @@ internal sealed class CurrencyEffects
         if (transaction.Kind == TransactionKind.StockSplit || !this.portfolioIds.Contains(transaction.PortfolioId))
             return;
 
+        var invested = SelectionTotals.InvestedChange(booked, this.portfolioIds);
+
+        if (transaction.Kind is TransactionKind.TransferIn or TransactionKind.TransferOut)
+        {
+            this.CountTransfer(booked, invested);
+            return;
+        }
+
         var market = booked.Entries.Sum(static entry => Math.Sign(entry.Quantity) * entry.Market);
-        var result = market - SelectionTotals.InvestedChange(booked, this.portfolioIds);
+        var result = market - invested;
         var fee = transaction.Kind is TransactionKind.Buy or TransactionKind.Sell ? this.FeeValue(booked) : 0;
 
         if (result == 0 && fee == 0)
@@ -228,6 +236,38 @@ internal sealed class CurrencyEffects
                 : -fee;
 
         this.incomes[key] = this.incomes.GetValueOrDefault(key) + income;
+    }
+
+    /// <summary>
+    /// Adds each moved asset's value of the day minus its share of the investment to its own part.
+    /// </summary>
+    private void CountTransfer(BookedTransaction booked, decimal invested)
+    {
+        var costs = booked.Entries.Sum(static entry => Math.Abs(entry.Cost));
+        var markets = booked.Entries.Sum(static entry => entry.Market);
+
+        foreach (var entry in booked.Entries)
+        {
+            var result = (Math.Sign(entry.Quantity) * entry.Market) - Portion(invested, Math.Abs(entry.Cost), costs, entry.Market, markets);
+
+            if (result == 0)
+                continue;
+
+            var key = this.keys[entry.Asset] ?? AssetCurrency.Koruna;
+
+            this.profits[key] = this.profits.GetValueOrDefault(key) + result;
+        }
+    }
+
+    /// <summary>
+    /// An entry's portion of a transfer's investment: by its cost, by its value where nothing has a cost.
+    /// </summary>
+    private static decimal Portion(decimal invested, decimal cost, decimal costs, decimal market, decimal markets)
+    {
+        if (costs != 0)
+            return invested * cost / costs;
+
+        return markets != 0 ? invested * market / markets : 0;
     }
 
     /// <summary>
