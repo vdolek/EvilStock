@@ -89,7 +89,7 @@ internal sealed class ShareTaxYearService(ApplicationDbContext dbContext, TimePr
         return deleted == 0 ? ShareTaxYearFailure.YearNotFound : null;
     }
 
-    private static ShareTaxYearItem Item(int year, ShareTaxSetting? setting, decimal income)
+    private static ShareTaxYearItem Item(int year, ShareTaxSetting? setting, GrantIncome? income)
     {
         var marginal = setting is null ? (decimal?)null : ShareTaxRate.Marginal(setting);
 
@@ -98,8 +98,9 @@ internal sealed class ShareTaxYearService(ApplicationDbContext dbContext, TimePr
             Year = year,
             Setting = setting is null ? null : Contract(setting),
             Marginal = marginal,
-            Income = income,
-            Tax = income * marginal,
+            Income = income?.Amount ?? 0,
+            Incomplete = income?.Incomplete ?? false,
+            Tax = (income?.Amount ?? 0) * marginal,
         };
     }
 
@@ -154,9 +155,10 @@ internal sealed class ShareTaxYearService(ApplicationDbContext dbContext, TimePr
     }
 
     /// <summary>
-    /// The income from the account's grants by year, in CZK at the daily ČNB rate.
+    /// The income from the account's grants by year, in CZK at the daily ČNB rate; a grant without a price or a rate is
+    /// left out and marks its year incomplete.
     /// </summary>
-    private async Task<Dictionary<int, decimal>> Incomes(Guid accountId, CancellationToken token)
+    private async Task<Dictionary<int, GrantIncome>> Incomes(Guid accountId, CancellationToken token)
     {
         var today = PragueCalendar.Today(clock);
         var accounts = await dbContext.Portfolios.ToDictionaryAsync(static portfolio => portfolio.Id, static portfolio => portfolio.AccountId, token);
@@ -165,10 +167,28 @@ internal sealed class ShareTaxYearService(ApplicationDbContext dbContext, TimePr
         var rates = new TaxRates(inputs.Assets, inputs.Prices, today);
 
         return lots.Grants
-            .Where(grant => grant.AccountId == accountId && grant.Value is not null)
+            .Where(grant => grant.AccountId == accountId)
             .GroupBy(static grant => grant.Day.Year)
-            .ToDictionary(
-                static group => group.Key,
-                group => group.Sum(grant => grant.Value!.Amount * (rates.Daily(grant.Value.CurrencyId, grant.Day) ?? 0)));
+            .ToDictionary(static group => group.Key, group => YearIncome(group, rates));
     }
+
+    private static GrantIncome YearIncome(IEnumerable<TaxGrant> grants, TaxRates rates)
+    {
+        var amount = 0m;
+        var incomplete = false;
+
+        foreach (var grant in grants)
+        {
+            var rate = grant.Value is null ? null : rates.Daily(grant.Value.CurrencyId, grant.Day);
+
+            if (rate is null)
+                incomplete = true;
+            else
+                amount += grant.Value!.Amount * rate.Value;
+        }
+
+        return new GrantIncome(amount, incomplete);
+    }
+
+    private sealed record GrantIncome(decimal Amount, bool Incomplete);
 }

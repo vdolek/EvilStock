@@ -22,8 +22,8 @@ const business: ShareTaxYearSetting = {
 
 const years: ShareTaxYearsItem = {
   years: [
-    { year: 2026, setting: null, marginal: null, income: 120_000, tax: null },
-    { year: 2025, setting: business, marginal: 0.4581, income: 100_000, tax: 45_810 },
+    { year: 2026, setting: null, marginal: null, income: 120_000, incomplete: true, tax: null },
+    { year: 2025, setting: business, marginal: 0.4581, income: 100_000, incomplete: false, tax: 45_810 },
   ],
   defaults: [
     business,
@@ -59,6 +59,7 @@ describe('ShareTaxCard', () => {
     expect(within(table).getByText('Nenastaveno')).toBeTruthy();
     expect(within(table).getByText('45,81 %')).toBeTruthy();
     expect(within(table).getByText('45 810 Kč')).toBeTruthy();
+    expect(screen.getByRole('status').textContent).toContain('Rok 2026');
   });
 
   it('sets a year with the defaults of the chosen method', async () => {

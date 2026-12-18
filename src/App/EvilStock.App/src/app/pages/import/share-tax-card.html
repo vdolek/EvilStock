@@ -79,6 +79,12 @@
       </table>
     }
 
+    @if (incompleteYears()) {
+      <app-alert tone="warning">
+        Rok {{ incompleteYears() }}: některé přidělení nemá cenu akcie nebo kurz ČNB, příjem a daň ho nezahrnují.
+      </app-alert>
+    }
+
     <app-share-tax-dialog
       [accountId]="accountId()"
       [accountName]="accountName()"

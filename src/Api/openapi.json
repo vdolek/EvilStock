@@ -6122,7 +6122,8 @@
       "ShareTaxYearItem": {
         "required": [
           "year",
-          "income"
+          "income",
+          "incomplete"
         ],
         "type": "object",
         "properties": {
@@ -6150,6 +6151,10 @@
           "income": {
             "type": "number",
             "format": "double"
+          },
+          "incomplete": {
+            "type": "boolean",
+            "description": "A grant of the year has no price or no ČNB rate on its day, so the income and the tax leave it out."
           },
           "tax": {
             "type": [

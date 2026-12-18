@@ -14,5 +14,10 @@ public sealed record ShareTaxYearItem
 
     public required decimal Income { get; init; }
 
+    /// <summary>
+    /// A grant of the year has no price or no ČNB rate on its day, so the income and the tax leave it out.
+    /// </summary>
+    public required bool Incomplete { get; init; }
+
     public decimal? Tax { get; init; }
 }

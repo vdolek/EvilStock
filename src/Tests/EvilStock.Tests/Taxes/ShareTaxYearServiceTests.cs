@@ -66,6 +66,20 @@ public class ShareTaxYearServiceTests
     }
 
     [Test]
+    public async Task AGrantWithoutAPriceMarksItsYearIncomplete()
+    {
+        var (accountId, shareId) = await this.CreateAccount(Platform.EmployeeShares);
+
+        await this.Vest(accountId, "2025-01-10", 5);
+        await this.Vest(accountId, "2025-03-10", 10);
+        await this.AddPrices(new Price { AssetId = shareId, Day = new DateOnly(2025, 3, 10), Close = 50 }, new Price { AssetId = Asset.UsdId, Day = new DateOnly(2025, 1, 2), Close = 23 });
+
+        var listed = (ShareTaxYearsItem)(await this.Run(async service => await service.ListShareTaxYears(accountId, CancellationToken.None))).Value!;
+
+        Assert.That(listed.Years.Select(static year => (year.Year, year.Income, year.Incomplete)), Is.EqualTo([(2025, 11_500m, true)]), "the grant before the first price is left out and flagged");
+    }
+
+    [Test]
     public async Task AnotherAccountOrAYearOutOfRangeIsRefused()
     {
         var (otherId, _) = await this.CreateAccount(Platform.Revolut);

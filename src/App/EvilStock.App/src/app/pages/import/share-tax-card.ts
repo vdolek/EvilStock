@@ -30,6 +30,16 @@ export class ShareTaxCard {
   protected readonly editing = signal(false);
   /** The year the dialog edits; none when it adds one. */
   protected readonly edited = signal<ShareTaxYearItem | undefined>(undefined);
+  /** The years with a grant that has no price or no rate, so their income leaves it out. */
+  protected readonly incompleteYears = computed(() =>
+    this.years.hasValue()
+      ? this.years
+          .value()
+          .years.filter((year) => year.incomplete)
+          .map((year) => year.year)
+          .join(', ')
+      : '',
+  );
   protected readonly takenYears = computed(() =>
     this.years.hasValue()
       ? this.years
