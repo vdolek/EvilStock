@@ -237,7 +237,7 @@ internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, T
         };
     }
 
-    private static InvestmentPeriodItem PeriodItem(HistoryPeriod period)
+    internal static InvestmentPeriodItem PeriodItem(HistoryPeriod period)
     {
         return new InvestmentPeriodItem
         {

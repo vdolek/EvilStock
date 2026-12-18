@@ -170,6 +170,7 @@ public static class Bootstrap
         services.AddScoped<AnyCoinPurchasePairing>();
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<BenchmarkDownloader>();
+        services.AddScoped<IBenchmarkService, BenchmarkService>();
         services.AddScoped<CryptoTransferPairing>();
         services.AddScoped<IImportRunService, ImportRunService>();
         services.AddScoped<ISourceKeyService, SourceKeyService>();
