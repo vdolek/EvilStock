@@ -2403,6 +2403,70 @@
         }
       }
     },
+    "/api/tax-report/export": {
+      "get": {
+        "tags": [
+          "TaxReport"
+        ],
+        "summary": "The tax report of the year, rate kind and tax rate as in the report, as a CSV of its sales or an XLSX workbook.",
+        "operationId": "ExportTaxReport",
+        "parameters": [
+          {
+            "name": "year",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "rate",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/TaxRateKind"
+            }
+          },
+          {
+            "name": "taxRate",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/TaxExportFormat"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/Stream"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/trading212-downloads": {
       "get": {
         "tags": [
@@ -6547,6 +6611,10 @@
         },
         "description": "A stock Yahoo Finance offers for a search."
       },
+      "Stream": {
+        "type": "string",
+        "format": "binary"
+      },
       "TagCreate": {
         "required": [
           "name"
@@ -6652,6 +6720,12 @@
           "Sale",
           "Exchange",
           "Outflow"
+        ]
+      },
+      "TaxExportFormat": {
+        "enum": [
+          "Csv",
+          "Xlsx"
         ]
       },
       "TaxFilingItem": {
