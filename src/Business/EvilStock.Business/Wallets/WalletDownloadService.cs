@@ -72,6 +72,12 @@ internal sealed class WalletDownloadService(
             foreach (var accountId in accounts)
                 await this.Download(accountId, token);
         }
+        catch (Exception exception) when (!token.IsCancellationRequested)
+        {
+            Spans.Fail(span, exception);
+
+            throw;
+        }
         finally
         {
             signal.MarkRunning(value: false);
@@ -193,6 +199,11 @@ internal sealed class WalletDownloadService(
 
             var networkReads = new List<AddressRead>();
 
+            using var span = Spans.Source.StartActivity("Read wallet network");
+
+            span?.SetTag("network", network.Key.ToString());
+            span?.SetTag("addresses", network.Count());
+
             // A source that answers slowly page after page does not hold the lock for longer.
             using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
 
@@ -204,10 +215,12 @@ internal sealed class WalletDownloadService(
                     networkReads.Add(new AddressRead(address.Id, address.Cursor, await reader.Read(address.Address, address.Cursor, deadline.Token)));
 
                 reads.AddRange(networkReads);
+                span?.SetTag("moves", networkReads.Sum(static read => read.Read.Moves.Count));
             }
             catch (Exception exception) when ((IsSourceFailure(exception) || exception is OperationCanceledException) && !token.IsCancellationRequested)
             {
                 unread.Failed.Add(network.Key);
+                Spans.Fail(span, exception);
                 logger.LogWarning(exception, "Wallet download of account {AccountId} could not read {Network}", accountId, network.Key);
             }
         }
