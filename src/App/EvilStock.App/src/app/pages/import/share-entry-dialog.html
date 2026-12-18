@@ -113,7 +113,7 @@
         <app-icon name="info-circle" />
         <span>
           @if (held() !== undefined) {
-            V držení je <span appPrivate>{{ formatCount(held()!) }} ks</span>.
+            V držení je <span appPrivate>{{ formatQuantity(held()!) }} ks</span>.
           }
           {{ sale() ? 'Prodej je výběr čistého výnosu z účtu.' : 'Přidělení je vklad akcií v ceně toho dne.' }}
         </span>
@@ -127,7 +127,7 @@
       }
     </form>
   }
-  <button dialogActions appButton type="button" icon="x" [disabled]="form().submitting()" (click)="open.set(false)">
+  <button dialogActions appButton type="button" icon="x" [waiting]="form().submitting()" (click)="open.set(false)">
     Zrušit
   </button>
   <button
@@ -138,7 +138,6 @@
     variant="primary"
     icon="plus"
     [busy]="form().submitting()"
-    [disabled]="form().submitting()"
   >
     {{ sale() ? 'Zapsat prodej' : 'Zapsat přidělení' }}
   </button>

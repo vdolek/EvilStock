@@ -78,7 +78,8 @@
                     variant="ghost"
                     icon="arrow-back-up"
                     [small]="true"
-                    [disabled]="decision.busy()"
+                    [busy]="decision.running() === transfer.transactionId"
+                    [waiting]="decision.busy()"
                     [attr.aria-describedby]="'confirmed-' + transfer.transactionId"
                     (click)="takeBack(transfer)"
                   >

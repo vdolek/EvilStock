@@ -125,7 +125,7 @@
   @if (deleteFailed()) {
     <app-alert tone="error">Import se nepodařilo smazat.</app-alert>
   }
-  <button dialogActions appButton type="button" icon="x" [disabled]="deleting()" (click)="confirming.set(undefined)">
+  <button dialogActions appButton type="button" icon="x" [waiting]="deleting()" (click)="confirming.set(undefined)">
     Zrušit
   </button>
   <button
@@ -135,7 +135,6 @@
     variant="danger"
     icon="trash"
     [busy]="deleting()"
-    [disabled]="deleting()"
     (click)="deleteRun(confirming()!)"
   >
     Smazat import

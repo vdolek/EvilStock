@@ -72,7 +72,8 @@
                     type="button"
                     [icon]="transfer.kind === outgoing ? 'transfer-out' : 'transfer-in'"
                     [small]="true"
-                    [disabled]="decision.busy()"
+                    [busy]="decision.running() === transfer.transactionId"
+                    [waiting]="decision.busy()"
                     [attr.aria-describedby]="'transfer-' + transfer.transactionId"
                     (click)="confirm(transfer)"
                   >
@@ -84,7 +85,7 @@
                       type="button"
                       icon="arrows-exchange"
                       [small]="true"
-                      [disabled]="decision.busy()"
+                      [waiting]="decision.busy()"
                       [attr.aria-describedby]="'transfer-' + transfer.transactionId"
                       (click)="exchanging.set(transfer)"
                     >
@@ -153,7 +154,7 @@
     variant="primary"
     icon="arrows-exchange"
     [busy]="decision.busy()"
-    [disabled]="decision.busy() || !chosen()"
+    [disabled]="!chosen()"
     (click)="exchange()"
   >
     Potvrdit výměnu

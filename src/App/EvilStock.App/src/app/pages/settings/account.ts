@@ -11,8 +11,7 @@ import { Card } from '../../ui/card/card';
 import { Field } from '../../ui/field/field';
 import { InputFrame } from '../../ui/input-frame/input-frame';
 import { Columns } from '../../ui/columns/columns';
-import { PrivateMode } from '../../ui/private/private-mode';
-import { Switch } from '../../ui/switch/switch';
+import { PrivacyChoice } from '../../ui/private/privacy-choice';
 import { PageHeader } from '../../ui/page-header/page-header';
 import { PasswordToggle } from '../../ui/password-toggle/password-toggle';
 import { settingsCrumbs } from './crumbs';
@@ -32,7 +31,19 @@ type Outcome = 'changed' | 'locked' | 'failed';
 
 @Component({
   selector: 'app-account',
-  imports: [Alert, Button, Card, Columns, Field, FormField, FormRoot, InputFrame, PageHeader, PasswordToggle, Switch],
+  imports: [
+    Alert,
+    Button,
+    Card,
+    Columns,
+    Field,
+    FormField,
+    FormRoot,
+    InputFrame,
+    PageHeader,
+    PasswordToggle,
+    PrivacyChoice,
+  ],
   templateUrl: './account.html',
   styleUrls: ['../page.css', './account.css'],
 })
@@ -40,7 +51,6 @@ export class Account {
   private readonly auth = inject(AuthService);
   private readonly session = inject(Session);
   protected readonly signOut = inject(SignOut);
-  protected readonly privateMode = inject(PrivateMode);
   protected readonly crumbs = settingsCrumbs;
 
   protected readonly email = computed(() => this.session.user()?.email ?? '');

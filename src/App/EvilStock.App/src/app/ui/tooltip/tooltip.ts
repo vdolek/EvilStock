@@ -3,63 +3,119 @@ import { createTooltipLayer, placeTooltip } from './tooltip-layer';
 
 let nextTooltipId = 0;
 
+export interface TooltipContent {
+  text: string;
+  heading?: string;
+  /** The text is an amount or a quantity: blurred in the private mode. */
+  private?: boolean;
+}
+
 /**
- * A short explanation of its element with an arrow towards it: shows on hover, focus and a press, closes on leaving,
- * Esc or a press elsewhere. The element names it as its description. The styles are in `src/styles/tooltip.css`.
+ * A short explanation of `host` with an arrow towards it: shows on hover, focus and a press, closes on leaving, Esc or
+ * a press elsewhere. While `content` gives nothing, there is no tooltip. The host names it as its description. Created
+ * in an injection context; the styles are in `src/styles/tooltip.css`.
  */
-@Directive({
-  selector: '[appTooltip]',
-  host: {
-    '[attr.aria-describedby]': 'id',
-    '(mouseenter)': 'open.set(true)',
-    '(mouseleave)': 'leave()',
-    '(focus)': 'open.set(true)',
-    '(blur)': 'open.set(false)',
-    '(click)': 'open.set(true)',
-    '(document:keydown.escape)': 'open.set(false)',
-    '(document:pointerdown)': 'closeOutside($event)',
-  },
-})
+export class TooltipControl {
+  readonly open = signal(false);
+  private readonly id = `tooltip-${String(nextTooltipId++)}`;
+
+  constructor(
+    private readonly host: HTMLElement,
+    content: () => TooltipContent | undefined,
+  ) {
+    const document = inject(DOCUMENT);
+    const { tip, pointer } = createTooltipLayer(document);
+    tip.id = this.id;
+    // The top layer keeps it above a modal dialog.
+    tip.popover = 'manual';
+
+    const show = (): void => {
+      this.open.set(true);
+    };
+    const hide = (): void => {
+      this.open.set(false);
+    };
+    const listeners: [EventTarget, string, (event: Event) => void][] = [
+      [host, 'mouseenter', show],
+      [
+        host,
+        'mouseleave',
+        () => {
+          if (host.ownerDocument.activeElement !== host) hide();
+        },
+      ],
+      [host, 'focus', show],
+      [host, 'blur', hide],
+      [host, 'click', show],
+      [
+        document,
+        'keydown',
+        (event) => {
+          if (event instanceof KeyboardEvent && event.key === 'Escape') hide();
+        },
+      ],
+      [
+        document,
+        'pointerdown',
+        (event) => {
+          if (event.target instanceof Node && !host.contains(event.target)) hide();
+        },
+      ],
+    ];
+    for (const [target, type, listener] of listeners) target.addEventListener(type, listener);
+    inject(DestroyRef).onDestroy(() => {
+      for (const [target, type, listener] of listeners) target.removeEventListener(type, listener);
+      tip.remove();
+    });
+
+    afterRenderEffect((onCleanup) => {
+      const shown = content();
+      this.describe(shown !== undefined);
+      if (shown) {
+        tip.replaceChildren(
+          ...(shown.heading ? [Object.assign(document.createElement('strong'), { textContent: shown.heading })] : []),
+          Object.assign(document.createElement('span'), {
+            textContent: shown.text,
+            className: shown.private ? 'private-value' : '',
+          }),
+          pointer,
+        );
+      }
+      const visible = shown !== undefined && this.open();
+      tip.hidden = !visible;
+      if (!visible) return;
+      tip.showPopover();
+      const stop = placeTooltip(this.host, tip, pointer);
+      onCleanup(() => {
+        stop();
+        if (tip.isConnected) tip.hidePopover();
+      });
+    });
+  }
+
+  private describe(described: boolean): void {
+    const ids = new Set((this.host.getAttribute('aria-describedby') ?? '').split(' ').filter(Boolean));
+    if (described === ids.has(this.id)) return;
+    if (described) ids.add(this.id);
+    else ids.delete(this.id);
+    if (ids.size > 0) this.host.setAttribute('aria-describedby', [...ids].join(' '));
+    else this.host.removeAttribute('aria-describedby');
+  }
+}
+
+/** A `TooltipControl` with the text given in the template. */
+@Directive({ selector: '[appTooltip]' })
 export class Tooltip {
   readonly text = input.required<string>({ alias: 'appTooltip' });
   readonly tooltipHeading = input<string>();
   /** The text is an amount or a quantity: blurred in the private mode. */
   readonly tooltipPrivate = input(false);
+  /** Shown instead of the text while set; a busy `appButton` sets it. */
+  readonly replacement = signal<string | undefined>(undefined);
 
-  protected readonly id = `tooltip-${String(nextTooltipId++)}`;
-  protected readonly open = signal(false);
-  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
-
-  constructor() {
-    const document = inject(DOCUMENT);
-    const { tip, pointer } = createTooltipLayer(document);
-    tip.id = this.id;
-    inject(DestroyRef).onDestroy(() => {
-      tip.remove();
-    });
-
-    afterRenderEffect((onCleanup) => {
-      const heading = this.tooltipHeading();
-      tip.replaceChildren(
-        ...(heading ? [Object.assign(document.createElement('strong'), { textContent: heading })] : []),
-        Object.assign(document.createElement('span'), {
-          textContent: this.text(),
-          className: this.tooltipPrivate() ? 'private-value' : '',
-        }),
-        pointer,
-      );
-      tip.hidden = !this.open();
-      if (!this.open()) return;
-      const stop = placeTooltip(this.host, tip, pointer);
-      onCleanup(stop);
-    });
-  }
-
-  protected leave(): void {
-    if (this.host.ownerDocument.activeElement !== this.host) this.open.set(false);
-  }
-
-  protected closeOutside(event: PointerEvent): void {
-    if (event.target instanceof Node && !this.host.contains(event.target)) this.open.set(false);
-  }
+  readonly control = new TooltipControl(inject<ElementRef<HTMLElement>>(ElementRef).nativeElement, () => {
+    const replacement = this.replacement();
+    if (replacement !== undefined) return { text: replacement };
+    return { text: this.text(), heading: this.tooltipHeading(), private: this.tooltipPrivate() };
+  });
 }

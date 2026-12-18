@@ -307,7 +307,7 @@ smazat; smazání se potvrzuje v modalu a transakce nemaže.
 
 ### Nastavení: účet
 
-Stránka ukazuje přihlášeného uživatele, vypínač soukromého režimu a změnu hesla.
+Stránka ukazuje přihlášeného uživatele, přepínač soukromého režimu a změnu hesla.
 
 ## Rozhodnutí
 
