@@ -126,5 +126,43 @@
         dividendy, úroky a odměny minus poplatky, daně a horší kurz směny proti ČNB. Cena: vše ostatní.
       </span>
     </p>
+    @if (lines().length > 0) {
+      <section class="chart" aria-labelledby="effect-chart-heading">
+        <div class="head">
+          <h3 id="effect-chart-heading" class="chart-heading">
+            <app-icon name="chart-line" />Jak se vliv kurzu načítal od začátku období
+          </h3>
+          @if (selection.zoom()?.back?.period; as back) {
+            <button
+              appButton
+              type="button"
+              variant="ghost"
+              icon="zoom-reset"
+              [small]="true"
+              (click)="selection.zoomOut()"
+            >
+              {{ zoomBackLabels[back] }}
+            </button>
+          }
+        </div>
+        <ul class="legend" aria-label="Legenda vlivu kurzu">
+          @for (line of lines(); track line.name) {
+            <li [class]="line.tone"><span class="swatch line"></span>{{ line.name }}</li>
+          }
+        </ul>
+        <app-line-chart
+          label="Graf vlivu kurzu"
+          [days]="item().days"
+          [series]="series()"
+          [formatAxis]="formatCompact"
+          [formatDay]="formatDay"
+          [tooltip]="tooltip()"
+          [amounts]="true"
+          [zeroLine]="true"
+          [selectable]="item().days.length > 1"
+          (selectRange)="selection.zoomTo($event.from, $event.to)"
+        />
+      </section>
+    }
   }
 </app-card>

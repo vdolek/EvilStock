@@ -70,6 +70,57 @@ td {
   margin-top: 0.125rem;
 }
 
+.chart {
+  margin-top: var(--space-5);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.chart-heading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-medium);
+  --icon-size: var(--icon-size-small);
+}
+
+.chart-heading app-icon {
+  color: var(--color-icon);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-caption);
+  list-style: none;
+}
+
+.legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.swatch.line {
+  width: 0.625rem;
+  height: 0.1875rem;
+  margin: 0;
+  border-radius: var(--radius-pill);
+}
+
 /* Where the card is narrow, both rates share a column and the value leaves. */
 @container (max-width: 84rem) {
   .rate,
