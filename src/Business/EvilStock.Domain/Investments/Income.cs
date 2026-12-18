@@ -222,16 +222,15 @@ public static class Income
 
         public void BookDay(DateOnly day, List<BookedTransaction> booked)
         {
-            foreach (var transaction in booked)
-            {
-                if (!this.portfolioIds.Contains(transaction.Transaction.PortfolioId))
-                    continue;
+            var selected = booked.FindAll(transaction => this.portfolioIds.Contains(transaction.Transaction.PortfolioId));
 
-                if (transaction.Transaction.Kind == TransactionKind.StockSplit)
-                    this.Split(transaction);
-                else if (this.Payout(transaction) is { } payout)
+            foreach (var transaction in selected)
+            {
+                if (transaction.Transaction.Kind != TransactionKind.StockSplit && this.Payout(transaction) is { } payout)
                     this.Payouts.Add(payout);
             }
+
+            this.Split(selected);
 
             if (day < this.valuedFrom)
                 return;
@@ -282,14 +281,24 @@ public static class Income
         }
 
         /// <summary>
-        /// A split multiplies the factor of its asset by the pieces after it over the pieces before.
+        /// The splits of a day multiply the factor of each asset by the pieces held before the day and split over the
+        /// pieces held before the day, as if the day split before its trades.
         /// </summary>
-        private void Split(BookedTransaction booked)
+        private void Split(List<BookedTransaction> selected)
         {
-            foreach (var group in booked.Entries.GroupBy(entry => this.keys[entry.Asset], StringComparer.Ordinal))
+            var split = selected
+                .FindAll(static transaction => transaction.Transaction.Kind == TransactionKind.StockSplit)
+                .SelectMany(static transaction => transaction.Entries)
+                .GroupBy(entry => this.keys[entry.Asset], StringComparer.Ordinal);
+
+            foreach (var group in split)
             {
-                var after = this.Held(group.Key);
-                var before = after - group.Sum(static entry => entry.Quantity);
+                var changed = selected
+                    .SelectMany(static transaction => transaction.Entries)
+                    .Where(entry => string.Equals(this.keys[entry.Asset], group.Key, StringComparison.Ordinal))
+                    .Sum(static entry => entry.Quantity);
+                var before = this.Held(group.Key) - changed;
+                var after = before + group.Sum(static entry => entry.Quantity);
 
                 if (before > 0 && after > 0)
                     this.splitFactors[group.Key] = this.SplitFactor(group.Key) * after / before;
