@@ -15,6 +15,6 @@ public static class AnnualReturn
     {
         var length = to.DayNumber - dayBefore.DayNumber;
 
-        return dayBefore.AddYears(1) < to ? Math.Pow(1 + periodReturn, DaysInYear / length) - 1 : null;
+        return dayBefore < to.AddYears(-1) ? Math.Pow(1 + periodReturn, DaysInYear / length) - 1 : null;
     }
 }
