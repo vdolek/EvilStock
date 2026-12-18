@@ -10,6 +10,7 @@ import {
   input,
   output,
   signal,
+  untracked,
 } from '@angular/core';
 import type { EChartsType } from 'echarts/core';
 import { axisLabels, columnLabels } from './axis';
@@ -18,10 +19,13 @@ import { DayRange } from '../calendar/day';
 import { RangeDrag, columnRange } from './range';
 import { ChartMarkers, MarkerGroup, groupMarkers } from './markers';
 import { placeTooltip } from './tooltip-place';
+import { weekSample } from './weeks';
 import { amountScale } from '../private/amount-scale';
 
 /** The space between the day's line and its popup, in pixels, which the popup's arrow almost fills. */
 const tooltipGap = 10;
+/** Starts the echarts id of a series with a key. */
+const keyPrefix = 'key:';
 
 /** The sizes ECharts gives a popup's position: of its content and of the chart. */
 interface TooltipSize {
@@ -69,6 +73,8 @@ export interface ChartSeries {
   color?: string;
   /** A `line` or `area` drawn `bold` stands out over the others, which `thin` draws lighter. */
   weight?: 'bold' | 'thin';
+  /** What names a `stacked` or `line` series to `highlighted` and `hoverSeries`. */
+  key?: string;
 }
 
 /** A vertical line at a day with a label at its top, such as today. */
@@ -155,11 +161,12 @@ function escape(text: string): string {
 })
 export class LineChart {
   readonly label = input.required<string>();
-  /** Calendar days of the API, one per value of every series. */
+  /** Calendar days of the API, one per value of every series; a long daily series is drawn one point a week. */
   readonly days = input.required<readonly string[]>();
   readonly series = input.required<readonly ChartSeries[]>();
   readonly formatAxis = input.required<(value: number) => string>();
   readonly formatDay = input.required<(day: string) => string>();
+  /** The rows of the popup of the day at an index of `days`. */
   readonly tooltip = input.required<(index: number) => readonly ChartTooltipRow[]>();
   /** The values are amounts: the value axis and the popup's values blur in the private mode. */
   readonly amounts = input(false);
@@ -182,25 +189,101 @@ export class LineChart {
   readonly mark = input<ChartMark>();
   /** The top of the value axis, which then starts at zero. */
   readonly max = input<number>();
+  /** The key of the `stacked` or `line` series drawn out while the others fade. */
+  readonly highlighted = input<string>();
+  /** The key of the `stacked` or `line` series under the pointer, none once it leaves. */
+  readonly hoverSeries = output<string | undefined>();
 
-  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
-  private readonly chart = signal<EChartsType | undefined>(undefined);
-  private readonly labels = computed(() => {
+  /** The axis label of each given day. */
+  private readonly givenLabels = computed(() => {
     const columns = this.columns();
     return columns ? columnLabels(columns) : axisLabels(this.days());
   });
+  /**
+   * The indexes of the given days the chart draws; none where it draws all. The days of labels, markers, trades and
+   * the mark stay, and so do the days a stepped line or the strip changes.
+   */
+  private readonly kept = computed(() => {
+    if (this.columns()) return undefined;
+    const stepped = [
+      ...this.series()
+        .filter((series) => series.kind === 'step')
+        .map((series) => series.values),
+      ...[this.strip()?.values].filter((values) => values !== undefined),
+    ];
+    const pinned = [
+      ...this.givenLabels().flatMap((label, index) => (label ? [index] : [])),
+      ...(this.markers()?.items ?? []).map((marker) => marker.index),
+      ...(this.points() ?? []).map((point) => point.index),
+      ...[this.mark()?.index].filter((index) => index !== undefined),
+      ...stepped.flatMap((values) =>
+        values.flatMap((value, index) => (index > 0 && value !== values[index - 1] ? [index] : [])),
+      ),
+    ];
+    return weekSample(this.days(), pinned);
+  });
+  /** The drawn index of each kept given index. */
+  private readonly drawnIndex = computed(() => new Map(this.kept()?.map((given, drawn) => [given, drawn])));
+  private readonly drawnDays = computed(() => this.pick(this.days()));
+  private readonly drawnSeries = computed(() =>
+    this.series().map((series) => ({ ...series, values: this.pick(series.values) })),
+  );
+  private readonly drawnTooltip = computed(() => {
+    const tooltip = this.tooltip();
+    const kept = this.kept();
+    return kept ? (index: number) => tooltip(kept[index] ?? index) : tooltip;
+  });
+  private readonly drawnMarkers = computed(() => {
+    const markers = this.markers();
+    return (
+      markers && {
+        ...markers,
+        items: markers.items.map((marker) => ({ ...marker, index: this.drawnAt(marker.index) })),
+      }
+    );
+  });
+  private readonly drawnPoints = computed(() =>
+    this.points()?.map((point) => ({ ...point, index: this.drawnAt(point.index) })),
+  );
+  private readonly drawnStrip = computed(() => {
+    const strip = this.strip();
+    return strip && { ...strip, values: this.pick(strip.values) };
+  });
+  private readonly drawnSpread = computed(() => {
+    const band = this.spread();
+    return band && { lower: this.pick(band.lower), upper: this.pick(band.upper) };
+  });
+  private readonly drawnMark = computed(() => {
+    const mark = this.mark();
+    return mark && { ...mark, index: this.drawnAt(mark.index) };
+  });
+
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly chart = signal<EChartsType | undefined>(undefined);
+  private readonly labels = computed(() => this.pick(this.givenLabels()));
 
   /** Amounts show multiplied by the factor of the private mode's sample amounts. */
   private readonly shown = computed(() => {
     const scale = this.amounts() ? amountScale() : 1;
     const times = (value: number | null) => (value === null ? null : value * scale);
-    const band = this.spread();
+    const band = this.drawnSpread();
     return {
-      series: this.series().map((series) => ({ ...series, values: series.values.map(times) })),
+      series: this.drawnSeries().map((series) => ({ ...series, values: series.values.map(times) })),
       band: band && { lower: band.lower.map(times), upper: band.upper.map(times) },
-      points: (this.points() ?? []).map((point) => ({ ...point, value: point.value * scale })),
+      points: (this.drawnPoints() ?? []).map((point) => ({ ...point, value: point.value * scale })),
     };
   });
+
+  /** The values at the drawn days. */
+  private pick<T>(values: readonly T[]): readonly T[] {
+    const kept = this.kept();
+    return kept ? kept.map((index) => values[index]) : values;
+  }
+
+  /** The drawn index of a given index that the sample pins. */
+  private drawnAt(index: number): number {
+    return this.drawnIndex().get(index) ?? index;
+  }
 
   private destroyed = false;
   private observer?: ResizeObserver;
@@ -222,11 +305,23 @@ export class LineChart {
       if (chart) this.draw(chart);
     });
 
+    effect(() => {
+      const chart = this.chart();
+      const key = this.highlighted();
+      if (chart) this.highlight(chart, key);
+    });
+
     inject(DestroyRef).onDestroy(() => {
       this.destroyed = true;
       this.observer?.disconnect();
       this.chart()?.dispose();
     });
+  }
+
+  /** Draws out the series with the key and fades the others; with none, draws all alike. */
+  private highlight(chart: EChartsType, key: string | undefined): void {
+    chart.dispatchAction({ type: 'downplay' });
+    if (key !== undefined) chart.dispatchAction({ type: 'highlight', seriesId: keyPrefix + key });
   }
 
   private async load(): Promise<void> {
@@ -239,6 +334,20 @@ export class LineChart {
       chart.resize();
     });
     this.observer.observe(this.host);
+    // An area or its line reports only its series' index, which leads to the id that carries the key.
+    chart.on('mouseover', { componentType: 'series' }, (event: { seriesIndex?: number }) => {
+      const { series } = chart.getOption() as { series?: { id?: unknown }[] };
+      const id = event.seriesIndex === undefined ? undefined : series?.[event.seriesIndex]?.id;
+      this.hoverSeries.emit(
+        typeof id === 'string' && id.startsWith(keyPrefix) ? id.slice(keyPrefix.length) : undefined,
+      );
+    });
+    chart.on('mouseout', { componentType: 'series' }, () => {
+      this.hoverSeries.emit(undefined);
+    });
+    chart.on('globalout', () => {
+      this.hoverSeries.emit(undefined);
+    });
     // Covers the labels of the value axis, which the canvas draws.
     const veil = this.host.ownerDocument.createElement('span');
     veil.className = 'chart-axis-veil';
@@ -285,7 +394,9 @@ export class LineChart {
     if (!span) return;
     const columns = this.columns();
     const end = this.indexAt(event);
-    const chosen = columns ? columnRange(columns, span.start, end ?? span.end) : this.drag.finish(this.days(), end);
+    const chosen = columns
+      ? columnRange(columns, span.start, end ?? span.end)
+      : this.drag.finish(this.drawnDays(), end);
     this.clearRange();
     if (chosen) this.selectRange.emit(chosen);
   }
@@ -317,7 +428,7 @@ export class LineChart {
     const range = this.drag.span;
     const band = this.band;
     if (!chart || !range || !band) return;
-    const days = this.days();
+    const days = this.drawnDays();
     const formatDay = this.formatDay();
     const [first, last] = [range.start, range.end]
       .map((index) => Math.min(Math.max(Math.round(index), 0), days.length - 1))
@@ -334,7 +445,7 @@ export class LineChart {
   }
 
   private columnWidth(chart: EChartsType): number {
-    if (this.days().length < 2) return this.host.clientWidth;
+    if (this.drawnDays().length < 2) return this.host.clientWidth;
     const [first] = chart.convertToPixel({ gridIndex: 0 }, [0, 0]);
     const [second] = chart.convertToPixel({ gridIndex: 0 }, [1, 0]);
     return second - first;
@@ -343,9 +454,9 @@ export class LineChart {
   /** Draws the rail's marks where the chart puts their days, unless they are already there. */
   private placeMarkers(chart: EChartsType): void {
     const rail = this.host.querySelector<HTMLElement>('.chart-markers');
-    const markers = this.markers();
+    const markers = this.drawnMarkers();
     if (!rail || !markers) return;
-    const days = this.days();
+    const days = this.drawnDays();
     const placed = markers.items
       .filter((marker) => marker.index >= 0 && marker.index < days.length)
       .map((marker) => ({ marker, x: chart.convertToPixel({ gridIndex: 0 }, [marker.index, 0])[0] }));
@@ -358,7 +469,7 @@ export class LineChart {
   }
 
   private markerButton(group: MarkerGroup, markers: ChartMarkers): HTMLButtonElement {
-    const days = this.days();
+    const days = this.drawnDays();
     const formatDay = this.formatDay();
     const indexes = group.markers.map((marker) => marker.index);
     const first = Math.min(...indexes);
@@ -401,7 +512,7 @@ export class LineChart {
   ): void {
     this.hideMarker();
     const document = this.host.ownerDocument;
-    const days = this.days();
+    const days = this.drawnDays();
     const formatDay = this.formatDay();
     const tip = document.createElement('div');
     tip.className = 'chart-marker-tip';
@@ -461,19 +572,19 @@ export class LineChart {
   private draw(chart: EChartsType): void {
     this.drawn = true;
     // A change of the markers draws the chart again, which places them.
-    this.markers();
+    this.drawnMarkers();
     this.railKey = '';
     const style = getComputedStyle(this.host);
     const token = (name: string) => style.getPropertyValue(name).trim();
     const font = token('--font-family');
     const numeric = token('--font-family-numeric');
     const labels = this.labels();
-    const days = this.days();
-    const tooltip = this.tooltip();
+    const days = this.drawnDays();
+    const tooltip = this.drawnTooltip();
     const formatDay = this.formatDay();
     const formatAxis = this.formatAxis();
     const columns = this.columns();
-    const strip = this.strip();
+    const strip = this.drawnStrip();
     const valueClass = this.amounts() ? 'chart-value private-value' : 'chart-value';
     const xAxis = {
       type: 'category' as const,
@@ -492,7 +603,7 @@ export class LineChart {
     const max = this.max();
     const yAxis = {
       type: 'value' as const,
-      scale: !columns && max === undefined && !this.series().some((series) => series.kind === 'stacked'),
+      scale: !columns && max === undefined && !this.drawnSeries().some((series) => series.kind === 'stacked'),
       ...(max === undefined ? {} : { min: 0, max, interval: max / 4 }),
       splitNumber: 4,
       splitLine: { lineStyle: { color: token('--color-divider') } },
@@ -509,7 +620,7 @@ export class LineChart {
               { left, right: 8, top: 8, bottom: stripHeight + stripGap + dayLabelsHeight },
               { left, right: 8, bottom: dayLabelsHeight, height: stripHeight },
             ]
-          : { left: 0, right: 8, top: this.mark() ? 32 : 8, bottom: 0, containLabel: true },
+          : { left: 0, right: 8, top: this.drawnMark() ? 32 : 8, bottom: 0, containLabel: true },
         textStyle: { fontFamily: font },
         tooltip: {
           trigger: 'axis',
@@ -599,14 +710,20 @@ export class LineChart {
               return {
                 type: 'line',
                 name: series.name,
+                ...(series.key === undefined ? {} : { id: keyPrefix + series.key, triggerLineEvent: true }),
                 data: [...series.values],
                 showSymbol: false,
                 symbolSize: 7,
+                emphasis:
+                  series.key === undefined
+                    ? { disabled: true }
+                    : { focus: 'series', lineStyle: { width: 2 }, areaStyle: { opacity: 0.7 } },
+                blur: { lineStyle: { opacity: 0.25 }, areaStyle: { opacity: 0.12 } },
                 ...(series.kind === 'stacked'
                   ? {
                       stack: 'parts',
-                      lineStyle: { color, width: 1 },
-                      areaStyle: { color, opacity: 0.85 },
+                      lineStyle: { color, width: 1.6 },
+                      areaStyle: { color, opacity: 0.55 },
                     }
                   : { lineStyle: lineWeight(color, series.weight, 2), z: series.weight === 'bold' ? 4 : 3, ...zero }),
                 itemStyle: { color, borderColor: token('--color-background') },
@@ -693,6 +810,11 @@ export class LineChart {
       },
       { notMerge: true },
     );
+    // A new option clears the series' highlight.
+    this.highlight(
+      chart,
+      untracked(() => this.highlighted()),
+    );
   }
 
   /** Puts the day's popup beside the line of the day the pointer is at, its arrow at the day's point of the first line. */
@@ -728,8 +850,8 @@ export class LineChart {
   /** The band, the mark, the trades and the strip. */
   private extraSeries(token: (name: string) => string): object[] {
     const { points, band } = this.shown();
-    const strip = this.strip();
-    const mark = this.mark();
+    const strip = this.drawnStrip();
+    const mark = this.drawnMark();
     const hidden = { symbol: 'none', silent: true, lineStyle: { opacity: 0 }, emphasis: { disabled: true } };
     return [
       ...(band
@@ -769,7 +891,7 @@ export class LineChart {
                   borderColor: token('--color-border'),
                   backgroundColor: token('--color-surface-raised'),
                 },
-                data: [{ xAxis: this.days()[mark.index] }],
+                data: [{ xAxis: this.drawnDays()[mark.index] }],
               },
             },
           ]
