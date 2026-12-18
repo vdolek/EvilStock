@@ -3,11 +3,11 @@ import { Columns } from '../../ui/columns/columns';
 import { PageHeader } from '../../ui/page-header/page-header';
 import { importCrumbs } from './crumbs';
 import { EmployeeShares } from './employee-shares';
-import { PriceSources } from './price-sources';
+import { PricePending } from './price-pending';
 
 @Component({
   selector: 'app-shares',
-  imports: [Columns, EmployeeShares, PageHeader, PriceSources],
+  imports: [Columns, EmployeeShares, PageHeader, PricePending],
   template: `
     <app-page-header
       heading="Zaměstnanecké akcie"
@@ -15,9 +15,9 @@ import { PriceSources } from './price-sources';
       subtitle="Akcie zaměstnavatele se zapisují ručně"
       [crumbs]="crumbs"
     />
+    <app-price-pending #prices />
     <app-columns>
       <app-employee-shares main (changed)="prices.refresh()" />
-      <app-price-sources side #prices />
     </app-columns>
   `,
   styleUrl: '../page.css',

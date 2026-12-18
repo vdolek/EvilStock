@@ -1,4 +1,17 @@
 <app-card heading="Zaměstnanecké akcie" icon="briefcase" subtitle="Ruční zápis přidělení a prodejů akcií">
+  <button
+    cardActions
+    appButton
+    type="button"
+    icon="plus"
+    variant="ghost"
+    [small]="true"
+    aria-label="Nový účet zaměstnaneckých akcií"
+    aria-haspopup="dialog"
+    (click)="addingAccount.set(true)"
+  >
+    Nový účet
+  </button>
   <div class="toolbar">
     @if (shareAccounts().length === 1) {
       <p class="account-select sole">
@@ -19,17 +32,7 @@
     <button
       appButton
       type="button"
-      icon="plus"
-      aria-label="Nový účet zaměstnaneckých akcií"
-      aria-haspopup="dialog"
-      [collapseOnMobile]="true"
-      (click)="addingAccount.set(true)"
-    >
-      <span class="collapsible">Nový účet</span>
-    </button>
-    <button
-      appButton
-      type="button"
+      class="new-entry"
       variant="primary"
       icon="plus"
       aria-haspopup="dialog"

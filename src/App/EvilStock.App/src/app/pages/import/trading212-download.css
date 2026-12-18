@@ -58,3 +58,39 @@ app-card {
 .download {
   width: 100%;
 }
+
+@media (min-width: 40rem) {
+  .status {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-5);
+  }
+
+  .last {
+    flex: 1 1 20rem;
+    padding-bottom: 0;
+    border-bottom: 0;
+  }
+
+  .run-head {
+    justify-content: flex-start;
+    align-items: center;
+  }
+
+  .next {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-4);
+    padding-top: 0;
+  }
+
+  .download {
+    width: auto;
+  }
+
+  .next app-alert {
+    flex-basis: 100%;
+  }
+}

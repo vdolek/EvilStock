@@ -122,7 +122,8 @@
 }
 
 @media (max-width: 40rem) {
-  .account-select {
+  .account-select,
+  .new-entry {
     flex-basis: 100%;
   }
 

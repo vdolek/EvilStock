@@ -187,8 +187,9 @@ na Přesuny. Stáhnout vše teď vyžádá stažení všech automatických zdroj
 
 ### Import: stránka zdroje
 
-Každý zdroj má stránku se stejnou stavbou: nahoře stav a hlavní akce, vedle účty zdroje s počtem
-portfolií a transakcí a dnem dat, pod tím historie běhů jen tohoto zdroje.
+Každý zdroj má stránku se stejnou stavbou: nahoře stav a hlavní akce přes celou šířku, u Trezoru
+vedle sebe nahrání souborů a stažení z adres, pod tím historie běhů jen tohoto zdroje. Stav cen
+a kurzů je jen na stránce Ceny a kurzy.
 
 Historie běhů je od nejnovějšího a stránkuje se po 20: čas, účet nebo zdroj, výsledek, počet
 nových řádků a poznámka s chybou nebo prvním varováním. Běh s více varováními má v poznámce
@@ -257,8 +258,10 @@ a varování. Stránka ukazuje čas dalšího plánovaného stažení a aktiva b
 Stáhnout teď spustí stažení a po dobu běhu ukazuje průběh; běží-li už jiné stažení, stránka to
 řekne.
 
-Nahrání, které přidá transakce, spustí na serveru hned stažení cen. Import i Přehled do jeho
-konce ukazují, že se stahuje, a po něm se obnoví.
+Nahrání, které přidá transakce, spustí na serveru hned stažení cen. Přehled do jeho konce ukazuje,
+že se stahuje, a po něm se obnoví. Stránka zdroje po nahrání nebo stažení ukáže v hlavičce odkaz
+na Ceny a kurzy: do konce stažení „Stahuji ceny nových transakcí“, po něm „Ceny stažené“. Na mobilu
+plave nad dolním menu.
 
 ### Import: přesuny
 

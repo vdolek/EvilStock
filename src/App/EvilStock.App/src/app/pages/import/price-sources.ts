@@ -58,12 +58,6 @@ export class PriceSources {
     return new Date(next).getTime() <= Date.now();
   }
 
-  /** Follows the download an upload may have started, even one that ends before the state loads. */
-  refresh(): void {
-    this.follow.expect();
-    this.state.reload();
-  }
-
   /** Loads the state again, after the assets changed. */
   reload(): void {
     this.state.reload();
