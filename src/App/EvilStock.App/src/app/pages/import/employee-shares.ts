@@ -90,6 +90,11 @@ export class EmployeeShares {
     if (event.target instanceof HTMLSelectElement) this.chosen.set(event.target.value);
   }
 
+  /** Reads the accounts again after another card changed them. */
+  reloadAccounts(): void {
+    this.accounts.reload();
+  }
+
   protected accountCreated(account: AccountItem): void {
     this.chosen.set(account.id);
     this.accounts.reload();

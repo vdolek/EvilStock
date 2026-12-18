@@ -210,6 +210,18 @@ Smazání nahrání AnyCoinu vrátí jeho spárované příchody mezi nespárova
 jako Smazáno a smazat jde pak předchozí běh účtu. Smazané stažení přinese další stažení znovu.
 Stažení cen a kurzů smazat nejde.
 
+### Import: účty
+
+Stránky Portu, Trading 212, Revolut, Trezor a Zaměstnanecké akcie mají kartu Účty se všemi účty
+platformy: název, u zaměstnaneckých akcií symbol akcie, a počet portfolií. Účet jde přejmenovat
+v modalu; název je v platformě jedinečný. Účet Trading 212 přejmenovat nejde. Účet jde smazat;
+smazání se potvrzuje v modalu, který vyjmenuje, co zmizí: portfolia, transakce, běhy v historii
+importů, adresy peněženky, rozpojené přesuny jiných účtů a nákupy AnyCoinu bez příchodu. Smaže
+se účet, jeho portfolia s transakcemi a štítky portfolií, všechny jeho běhy i se surovými řádky,
+adresy peněženky a zdanění přidělení. Přesun jiného účtu spárovaný s jeho transakcí čeká na
+druhou stranu znovu. Štítky, aktiva a ceny zůstanou. Smazaný účet Trading 212 další stažení
+založí znovu a stáhne celou historii.
+
 ### Import: nahrání souboru
 
 Kde je jen jeden účet, výběr účtu se nenabízí a stránka ten účet jen jmenuje; platí to pro

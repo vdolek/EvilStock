@@ -60,6 +60,11 @@ export class Trading212Download {
   protected readonly formatDateTime = formatDateTime;
   protected readonly formatTime = formatTime;
 
+  /** Reads the state again after another card changed the account. */
+  reload(): void {
+    this.state.reload();
+  }
+
   /** Whether the next scheduled download is due already; the worker checks every minute. */
   protected due(next: string): boolean {
     return new Date(next).getTime() <= Date.now();
