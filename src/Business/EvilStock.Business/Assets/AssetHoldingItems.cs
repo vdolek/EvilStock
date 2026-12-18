@@ -1,4 +1,5 @@
 using EvilBrains.EvilStock.Api.Contract.Assets;
+using EvilBrains.EvilStock.Business.Investments;
 using EvilBrains.EvilStock.Data;
 using EvilBrains.EvilStock.Domain.Investments;
 using Microsoft.EntityFrameworkCore;

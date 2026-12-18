@@ -1,9 +1,9 @@
-namespace EvilBrains.EvilStock.Domain.Investments;
+namespace EvilBrains.EvilStock.Business.Investments;
 
 /// <summary>
 /// An amount in koruna as the API answers it: rounded to the haléř, half away from zero.
 /// </summary>
-public static class Koruna
+internal static class Koruna
 {
     public static decimal Round(decimal amount)
     {
