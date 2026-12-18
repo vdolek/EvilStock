@@ -55,6 +55,7 @@ public class AssetHoldingServiceTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(item.Assets.Select(static asset => (asset.Key, asset.Name, asset.Quantity)), Is.EqualTo([("isin-IE0000000001", "Example Fund", 2m), ("currency-CZK", "Česká koruna", -196m)]), "the deposit of the other portfolio is left out");
+            Assert.That(item.Assets.Select(static asset => asset.Currency), Is.EqualTo(["CZK", "CZK"]), "a fund goes by its quote, cash by itself");
             Assert.That(item.Assets[0].Income, Is.EqualTo(4m), "the stored dividend names its fund");
             Assert.That(item.Assets[0].Portfolios.Single().Name, Is.EqualTo("Tagged"));
             Assert.That(item.From, Is.EqualTo(Monday));

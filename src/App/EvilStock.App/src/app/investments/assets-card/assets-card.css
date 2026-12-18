@@ -2,9 +2,28 @@
   color: var(--color-text-muted);
 }
 
-.kinds {
+.filters {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
   padding: var(--space-3) var(--space-5);
   border-bottom: var(--border-width) solid var(--color-border);
+}
+
+.currencies {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.currencies app-chips {
+  min-width: 0;
+}
+
+.label {
+  flex: none;
+  font-size: var(--font-size-label);
+  color: var(--color-text-muted);
 }
 
 .error {

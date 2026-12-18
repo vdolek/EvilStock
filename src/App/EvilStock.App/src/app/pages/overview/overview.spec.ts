@@ -944,6 +944,43 @@ describe('Overview', () => {
     expect(TestBed.inject(Router).url).toBe('/?table=assets&kinds=securities,crypto');
   });
 
+  it('shows the assets of the address currencies and kinds and skips a currency no asset has', async () => {
+    await setup([classic], [], '/?table=assets&kinds=securities&currencies=USD,JPY');
+    await respondHistory();
+    const request = await waitFor(() => http.expectOne((candidate) => candidate.url === '/api/asset-holdings'));
+    request.flush({
+      from: '2026-01-02',
+      to: today,
+      assets: [
+        { ...fund('VWCE', [assetPart('a', 'Akciové', 3)]), currency: 'EUR' },
+        { ...fund('VOO', [assetPart('a', 'Akciové', 2)]), currency: 'USD' },
+        { ...fund('USD', [assetPart('a', 'Akciové', 5)]), kind: 'Currency', currency: 'USD' },
+        { ...fund('BTC', [assetPart('b', 'Dluhopisové', 1)]), kind: 'Crypto', currency: 'Crypto' },
+      ],
+    });
+
+    const table = await screen.findByRole('table', { name: 'Aktiva' });
+    expect(
+      within(table)
+        .getAllByRole('rowheader')
+        .map((cell) => cell.textContent),
+    ).toEqual([expect.stringContaining('VOO')]);
+    const currencies = screen.getByRole('group', { name: 'Měna' });
+    expect(
+      within(currencies)
+        .getAllByRole('button')
+        .map((button) => button.textContent.trim()),
+    ).toEqual([
+      expect.stringMatching(/^Vše/),
+      expect.stringMatching(/^EUR/),
+      expect.stringMatching(/^USD/),
+      expect.stringMatching(/^Krypto/),
+    ]);
+
+    await userEvent.click(within(currencies).getByRole('button', { name: /Krypto/ }));
+    expect(TestBed.inject(Router).url).toBe('/?table=assets&kinds=securities&currencies=USD,crypto');
+  });
+
   it('sorts the assets by the unrealized profit over the cost of the pieces held', async () => {
     await setup();
     await respondHistory();

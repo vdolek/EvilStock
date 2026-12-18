@@ -39,7 +39,7 @@ internal sealed class AssetDetailService(ApplicationDbContext dbContext, TimePro
         {
             From = history.Days.Count > 0 ? history.Days[0].Day : lastDay,
             To = lastDay,
-            Holding = AssetHoldingItems.Item(holding, portfolios),
+            Holding = AssetHoldingItems.Item(holding, portfolios, inputs.Assets.ToDictionary(static asset => asset.Id)),
             Days =
             [
                 .. history.Days.Select(static day => new AssetDayItem

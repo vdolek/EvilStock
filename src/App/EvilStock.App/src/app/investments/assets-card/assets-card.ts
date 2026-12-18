@@ -13,7 +13,8 @@ import { formatCount, plural } from '../../ui/format';
 import { Spinner } from '../../ui/spinner/spinner';
 import { Switch } from '../../ui/switch/switch';
 import { AssetsTable } from '../assets-table/assets-table';
-import { AssetGroup } from '../filter';
+import { IconName } from '../../ui/icon/icons';
+import { AssetGroup, compareCurrencies, cryptoCurrency } from '../filter';
 import { Selection } from '../selection';
 
 const assetGroups: Record<AssetKind, AssetGroup> = {
@@ -29,6 +30,17 @@ const assetGroupChips: readonly ChipOption<AssetGroup>[] = [
   { value: 'cash', label: 'Hotovost', icon: 'wallet' },
 ];
 
+const currencyIcons: Record<string, IconName> = {
+  CZK: 'currency-krone-czech',
+  EUR: 'currency-euro',
+  USD: 'currency-dollar',
+  GBP: 'currency-pound',
+  [cryptoCurrency]: 'currency-bitcoin',
+};
+
+/** The currency filter's value of an asset: the code of its currency or `crypto`; none for an asset without a currency. */
+const currencyOf = (asset: AssetHoldingItem) => (asset.currency === 'Crypto' ? cryptoCurrency : asset.currency);
+
 /** An asset of which no piece is held. */
 const isSold = (asset: AssetHoldingItem) => Math.abs(asset.quantity) < 1e-9;
 
@@ -42,14 +54,27 @@ const isSold = (asset: AssetHoldingItem) => Math.abs(asset.quantity) < 1e-9;
         Skrýt prodaná <span class="count">({{ soldCount() }})</span>
       </app-switch>
       <ng-container ngProjectAs="[cardActions]"><ng-content select="[cardActions]" /></ng-container>
-      <app-chips
-        class="kinds"
-        label="Druh aktiva"
-        [options]="kindChips()"
-        [allCount]="allAssets().length"
-        [value]="selection.kinds()"
-        (valueChange)="selection.chooseKinds($event)"
-      />
+      <div class="filters">
+        <app-chips
+          label="Druh aktiva"
+          [options]="kindChips()"
+          [allCount]="allAssets().length"
+          [value]="selection.kinds()"
+          (valueChange)="selection.chooseKinds($event)"
+        />
+        @if (currencyChips().length > 1) {
+          <div class="currencies">
+            <span class="label" aria-hidden="true">Měna</span>
+            <app-chips
+              label="Měna"
+              [options]="currencyChips()"
+              [allCount]="allAssets().length"
+              [value]="currencies()"
+              (valueChange)="selection.chooseCurrencies($event)"
+            />
+          </div>
+        }
+      </div>
       @if (holdings.error()) {
         <app-alert class="error" tone="error">
           Aktiva se nepodařilo načíst.
@@ -101,10 +126,34 @@ export class AssetsCard {
       count: this.allAssets().filter((asset) => assetGroups[asset.kind] === chip.value).length,
     })),
   );
+  protected readonly currencyChips = computed<ChipOption<string>[]>(() =>
+    [...new Set(this.allAssets().map(currencyOf))]
+      .filter((currency) => currency !== undefined && currency !== null)
+      .sort(compareCurrencies)
+      .map((currency) => ({
+        value: currency,
+        label: currency === cryptoCurrency ? 'Krypto' : currency,
+        icon: currencyIcons[currency] ?? 'currency',
+        count: this.allAssets().filter((asset) => currencyOf(asset) === currency).length,
+      })),
+  );
+  /** The checked currencies the assets have; a currency of the address no asset has is not used. */
+  protected readonly currencies = computed<ReadonlySet<string>>(
+    () =>
+      new Set(
+        this.currencyChips()
+          .filter((chip) => this.selection.currencies().has(chip.value))
+          .map((chip) => chip.value),
+      ),
+  );
   protected readonly shownAssets = computed(() => {
     const kinds = this.selection.kinds();
+    const currencies = this.currencies();
     return this.allAssets().filter(
-      (asset) => !(this.hideSold() && isSold(asset)) && (kinds.size === 0 || kinds.has(assetGroups[asset.kind])),
+      (asset) =>
+        !(this.hideSold() && isSold(asset)) &&
+        (kinds.size === 0 || kinds.has(assetGroups[asset.kind])) &&
+        (currencies.size === 0 || currencies.has(currencyOf(asset) ?? '')),
     );
   });
   protected readonly count = computed(() => {
