@@ -47,7 +47,7 @@ describe('AccountList', () => {
     expect(
       within(list)
         .getAllByRole('listitem')
-        .map((item) => item.textContent?.trim().split(/\s+/)[0]),
+        .map((item) => item.textContent.trim().split(/\s+/)[0]),
     ).toEqual(['Klasický', 'DIP']);
   });
 
