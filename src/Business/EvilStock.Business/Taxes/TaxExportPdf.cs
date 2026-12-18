@@ -121,14 +121,20 @@ internal static class TaxExportPdf
                     if (taxable.Count == 0)
                         continue;
 
+                    var income = taxable.Sum(static sale => sale.TaxableIncome);
+                    var expenses = taxable.Sum(static sale => sale.TaxableExpenses);
+                    string[][] rows =
+                    [
+                        .. taxable.Select(static sale => new[] { Day(sale.Day), sale.Symbol, Quantity(sale.Quantity), Money(sale.TaxableIncome), Money(sale.TaxableExpenses) }),
+                        ["", Bold("Celkem"), "", Bold(Money(income)), Bold(Money(expenses))],
+                    ];
+
+                    // The return claims expenses only up to the income (§ 10 odst. 4).
+                    if (expenses > income)
+                        rows = [.. rows, ["", Bold("Uplatněno do výše příjmů"), "", "", Bold(Money(income))]];
+
                     Heading(column, section.Category == TaxCategory.Crypto ? "Rozpis zdanitelných převodů kryptoaktiv" : "Rozpis zdanitelných prodejů cenných papírů");
-                    Table(
-                        column,
-                        TaxableColumns,
-                        [
-                            .. taxable.Select(static sale => new[] { Day(sale.Day), sale.Symbol, Quantity(sale.Quantity), Money(sale.TaxableIncome), Money(sale.TaxableExpenses) }),
-                            ["", Bold("Celkem"), "", Bold(Money(taxable.Sum(static sale => sale.TaxableIncome))), Bold(Money(taxable.Sum(static sale => sale.TaxableExpenses)))],
-                        ]);
+                    Table(column, TaxableColumns, rows);
                 }
 
                 if (report.Foreign.Countries.Count > 0)
