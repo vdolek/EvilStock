@@ -1,6 +1,6 @@
 import { Component, computed, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import type { TaxSaleItem, TaxSectionItem } from '../../api/generated/model';
+import type { TaxSaleItem, TaxSaleLotItem, TaxSaleStatus, TaxSectionItem } from '../../api/generated/model';
 import { Badge } from '../../ui/badge/badge';
 import { Card } from '../../ui/card/card';
 import { DataList } from '../../ui/data-list/data-list';
@@ -42,6 +42,12 @@ export class TaxSales {
   protected readonly formatSignedMoney = formatSignedMoney;
   protected readonly formatHeld = formatHeld;
   protected readonly formatHeldRange = formatHeldRange;
+
+  /** A lot of a sale the limit exempted is exempt by the limit; otherwise by its holding test. */
+  protected lotStatus(sale: TaxSaleItem, lot: TaxSaleLotItem): TaxSaleStatus {
+    if (sale.status === 'ExemptLimit') return 'ExemptLimit';
+    return lot.exempt ? 'ExemptTest' : 'Taxable';
+  }
 
   protected toggle(sale: TaxSaleItem): void {
     this.open.update((open) => {

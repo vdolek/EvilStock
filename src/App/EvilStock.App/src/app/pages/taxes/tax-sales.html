@@ -61,7 +61,11 @@
               <app-trend appPrivate [value]="sale.result" [text]="formatSignedMoney(sale.result)" />
             </td>
             <td class="held" data-label="Držení">
-              <span class="numeric">{{ formatHeldRange(sale.heldDaysMin, sale.heldDaysMax) }}</span>
+              @if (sale.lots.length > 0) {
+                <span class="numeric">{{ formatHeldRange(sale.heldDaysMin, sale.heldDaysMax) }}</span>
+              } @else {
+                <span class="none">–</span>
+              }
             </td>
             <td class="status">
               <app-badge [tone]="status.tone" [icon]="status.icon">{{ status.label }}</app-badge>
@@ -105,7 +109,7 @@
                   <span class="numeric">{{ formatHeld(lot.heldDays) }}</span>
                 </td>
                 <td class="status">
-                  @let lotStatus = statusBadges[lot.exempt ? 'ExemptTest' : 'Taxable'];
+                  @let lotStatus = statusBadges[lotStatus(sale, lot)];
                   <app-badge [tone]="lotStatus.tone" [icon]="lotStatus.icon">{{ lotStatus.label }}</app-badge>
                 </td>
                 <td class="toggle"></td>
