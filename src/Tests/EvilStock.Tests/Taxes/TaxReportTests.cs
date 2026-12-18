@@ -199,6 +199,24 @@ public class TaxReportTests
     }
 
     [Test]
+    public void OnlyTheReportYearWithoutAUniformRateFallsBackToTheDailyOne()
+    {
+        HistoryPrice[] prices =
+        [
+            new(Usd, new DateOnly(2024, 12, 31), 21),
+            .. Enumerable.Range(1, 12).Select(static month => new HistoryPrice(Usd, new DateOnly(2026, month, 28), 24)),
+        ];
+        TaxDisposal[] sales = [Sale(Stock, "2026-05-01", 6000, Lot("2024-12-31", 10, 4000))];
+        HistoryPrice[] partial = [.. prices.Where(static price => price.Day.Month > 1)];
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(Calculate(sales, prices: prices, rate: TaxRateKind.Uniform).Fallback, Is.False, "a cost of a year without a uniform rate");
+            Assert.That(Calculate(sales, prices: partial, rate: TaxRateKind.Uniform).Fallback, Is.True, "a report year without January");
+        }
+    }
+
+    [Test]
     public void ForeignDividendsCreditTheTaxWithheldUpToFifteenPercentPerCountry()
     {
         HistoryTransaction[] transactions =
