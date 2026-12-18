@@ -1,10 +1,11 @@
-import { Component, computed, inject, linkedSignal } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
+import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
-import { map } from 'rxjs';
-import { getTaxReportResource } from '../../api/generated';
+import { firstValueFrom, map } from 'rxjs';
+import { TaxReportService, getTaxReportResource } from '../../api/generated';
 import type { GetTaxReportParams, TaxFilingItem, TaxReportItem, TaxSectionItem } from '../../api/generated/model';
-import { TaxRateKind } from '../../api/generated/model';
+import { TaxExportFormat, TaxRateKind } from '../../api/generated/model';
 import { analysisCrumbs } from '../../shell/navigation';
 import { Alert } from '../../ui/alert/alert';
 import { BusyOverlay } from '../../ui/busy-overlay/busy-overlay';
@@ -15,6 +16,7 @@ import { DataList } from '../../ui/data-list/data-list';
 import { formatMoney, formatShare } from '../../ui/format';
 import { Help } from '../../ui/help/help';
 import { Icon } from '../../ui/icon/icon';
+import type { IconName } from '../../ui/icon/icons';
 import { LimitMeter } from '../../ui/limit-meter/limit-meter';
 import { PageHeader } from '../../ui/page-header/page-header';
 import { Private } from '../../ui/private/private';
@@ -31,6 +33,11 @@ import { filingPlace, filingTexts, warningGroups } from './tax-texts';
 const rateParams: Record<TaxRateKind, string> = { Daily: 'daily', Uniform: 'uniform' };
 
 export const taxRates = [23, 15] as const;
+
+const exportFormats: { format: TaxExportFormat; label: string; icon: IconName }[] = [
+  { format: TaxExportFormat.Xlsx, label: 'Excel', icon: 'file-spreadsheet' },
+  { format: TaxExportFormat.Csv, label: 'CSV', icon: 'download' },
+];
 
 /** The report the address asks for; the server chooses what it leaves out. */
 function readParams(params: ParamMap): GetTaxReportParams {
@@ -78,6 +85,8 @@ export const taxesHelp = {
 export class Taxes {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  private readonly reports = inject(TaxReportService);
+  private readonly document = inject(DOCUMENT);
 
   protected readonly crumbs = analysisCrumbs;
   protected readonly help = taxesHelp;
@@ -126,6 +135,10 @@ export class Taxes {
     return `Podklad k přiznání za rok ${String(data.year)}${data.yearOpen ? ' · rok ještě neskončil, čísla se mohou změnit' : ''}`;
   });
 
+  protected readonly exportFormats = exportFormats;
+  protected readonly exporting = signal<TaxExportFormat | null>(null);
+  protected readonly exportFailed = signal(false);
+
   protected readonly formatMoney = formatMoney;
   protected readonly formatShare = formatShare;
   protected readonly filingPlace = filingPlace;
@@ -146,6 +159,28 @@ export class Taxes {
 
   protected chooseTaxRate(taxRate: string): void {
     this.update({ taxRate });
+  }
+
+  /** Downloads the report shown, at its year, rate and tax rate, as a file of the format. */
+  protected async export(format: TaxExportFormat): Promise<void> {
+    const data = this.data();
+    if (!data || this.exporting()) return;
+    this.exporting.set(format);
+    this.exportFailed.set(false);
+    try {
+      const file = await firstValueFrom(
+        this.reports.exportTaxReport({ year: data.year, rate: data.rate, taxRate: data.taxRate, format }),
+      );
+      const link = this.document.createElement('a');
+      link.href = URL.createObjectURL(file);
+      link.download = `dane-${String(data.year)}.${format.toLowerCase()}`;
+      link.click();
+      URL.revokeObjectURL(link.href);
+    } catch {
+      this.exportFailed.set(true);
+    } finally {
+      this.exporting.set(null);
+    }
   }
 
   /** The value of a row as the return takes it: whole crowns without spaces. */

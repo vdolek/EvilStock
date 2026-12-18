@@ -187,6 +187,21 @@ describe('Taxes', () => {
     expect(TestBed.inject(Router).url).toBe('/?year=2026&rate=daily&taxRate=15');
   });
 
+  it('downloads the report shown at its year, rate and tax rate', async () => {
+    const user = userEvent.setup();
+    await setup();
+    await respond(report({ rate: 'Daily', taxRate: 15 }));
+
+    await user.click(await screen.findByRole('button', { name: 'Stáhnout Excel' }));
+    const request = http.expectOne((candidate) => candidate.url === '/api/tax-report/export').request;
+
+    expect(request.params.get('year')).toBe('2026');
+    expect(request.params.get('rate')).toBe('Daily');
+    expect(request.params.get('taxRate')).toBe('15');
+    expect(request.params.get('format')).toBe('Xlsx');
+    expect(request.responseType).toBe('blob');
+  });
+
   it('keeps the last report and its controls when a recalculation fails', async () => {
     const user = userEvent.setup();
     await setup();

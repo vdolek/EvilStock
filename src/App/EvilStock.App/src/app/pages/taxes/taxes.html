@@ -32,7 +32,25 @@
         }
       </select>
     </app-select>
+    <span class="exports">
+      @for (item of exportFormats; track item.format) {
+        <button
+          appButton
+          type="button"
+          variant="ghost"
+          [icon]="item.icon"
+          [busy]="exporting() === item.format"
+          [attr.aria-label]="'Stáhnout ' + item.label"
+          (click)="export(item.format)"
+        >
+          {{ item.label }}
+        </button>
+      }
+    </span>
   </div>
+  @if (exportFailed()) {
+    <app-alert tone="error">Soubor se nepodařilo připravit. Zkuste to znovu.</app-alert>
+  }
   <p class="comparison">
     Odhad daně a pojistného: <span appPrivate>{{ rateComparison() }}</span>
   </p>
