@@ -46,6 +46,9 @@ export class Layout {
     { initialValue: this.pageData() },
   );
 
+  /** An analysis is shown, so the mobile bar's Analýzy is current. */
+  protected readonly inAnalyses = computed(() => this.page().back === '/analyses');
+
   private pageData(): PageData {
     let route: ActivatedRouteSnapshot = this.router.routerState.snapshot.root;
     while (route.firstChild) route = route.firstChild;

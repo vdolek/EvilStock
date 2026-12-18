@@ -19,7 +19,8 @@ test('the projection keeps the selection and the overview period of the address 
   await expect(page).toHaveURL(/portfolios=/);
   const selected = new URL(page.url()).searchParams.get('portfolios') ?? '';
 
-  await page.getByRole('link', { name: 'Projekce' }).click();
+  if (isMobile) await page.getByRole('link', { name: 'Analýzy' }).click();
+  await page.getByRole('link', { name: /^Projekce/ }).click();
   await expect(page).toHaveURL(/\/projection\?/);
   await expect(page.getByRole('heading', { level: 1, name: 'Projekce' })).toBeAttached();
   await expect(page.getByText(/^1 z \d+ portfoli[aí] · Portu/).first()).toBeVisible();

@@ -23,6 +23,7 @@ async function setup() {
       provideHttpClientTesting(),
       provideRouter([
         { path: 'import/portu', component: Blank, data: { back: '/import', heading: 'Portu' } },
+        { path: 'projection', component: Blank, data: { back: '/analyses', heading: 'Projekce' } },
         { path: 'transactions', component: Blank, data: { named: 'Transakce' } },
         { path: 'portfolios/:id', component: Blank, data: { back: '/', investment: true, named: 'portfolio' } },
         { path: 'assets/:key', component: Blank, data: { back: '/', investment: true, named: 'aktivum' } },
@@ -93,6 +94,18 @@ describe('Layout', () => {
     expect(await back()).toBe('Zpět na portfolio');
     await router.navigateByUrl('/portfolios/p?period=month');
     expect(await back()).toBe('Zpět na Transakce');
+  });
+
+  it('marks Analýzy of the mobile bar on an analysis', async () => {
+    await setup();
+    const analyses = screen.getByRole('link', { name: 'Analýzy', hidden: true });
+    expect(analyses.getAttribute('aria-current')).toBeNull();
+
+    await TestBed.inject(Router).navigateByUrl('/projection');
+
+    await waitFor(() => {
+      expect(analyses.getAttribute('aria-current')).toBe('page');
+    });
   });
 
   it('stays signed in and says so when the sign-out fails', async () => {

@@ -1,5 +1,6 @@
 import { ImportPage } from '../api/generated/model';
 import type { LinkListItem } from '../ui/link-list/link-list';
+import type { Crumb } from '../ui/page-header/page-header';
 
 /** A page of the import with its source. */
 export interface ImportPageLink extends LinkListItem {
@@ -59,6 +60,19 @@ export const transfersPage: LinkListItem = {
   label: 'Přesuny',
   description: 'Nespárované, potvrzené ručně a spárované automaticky',
 };
+
+/** The analyses of the selection, in the order of the panel. */
+export const analysisPages: readonly LinkListItem[] = [
+  {
+    link: '/projection',
+    icon: 'trending-up',
+    label: 'Projekce',
+    description: 'Odhad hodnoty do budoucna ve třech scénářích',
+  },
+];
+
+/** The path above an analysis. */
+export const analysisCrumbs: readonly Crumb[] = [{ label: 'Analýzy', link: '/analyses' }];
 
 /** The pages of the settings, in the order of the panel. */
 export const settingsPages: readonly LinkListItem[] = [

@@ -1,5 +1,5 @@
 import { Component, input } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { type Params, RouterLink } from '@angular/router';
 import { Icon } from '../icon/icon';
 import { IconName } from '../icon/icons';
 
@@ -19,7 +19,7 @@ export interface LinkListItem {
     <ul [attr.aria-label]="label()">
       @for (item of items(); track item.link) {
         <li>
-          <a [routerLink]="item.link">
+          <a [routerLink]="item.link" [queryParams]="queryParams()">
             <span class="mark"><app-icon [name]="item.icon" /></span>
             <span class="texts">
               <span class="label">{{ item.label }}</span>
@@ -38,4 +38,6 @@ export interface LinkListItem {
 export class LinkList {
   readonly items = input.required<readonly LinkListItem[]>();
   readonly label = input.required<string>();
+  /** The query every link carries. */
+  readonly queryParams = input<Params | null>(null);
 }
