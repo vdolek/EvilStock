@@ -65,8 +65,10 @@ export interface ChartSeries {
   values: readonly (number | null)[];
   kind: 'area' | 'faint' | 'step' | 'dashed' | 'dotted' | 'bar' | 'level' | 'stacked' | 'line';
   tone?: ChartTone;
-  /** The token of the colour of a `stacked` or `line` series. */
+  /** The token of the colour of a `stacked`, `line` or `area` series. */
   color?: string;
+  /** A `line` or `area` drawn `bold` stands out over the others, which `thin` draws lighter. */
+  weight?: 'bold' | 'thin';
 }
 
 /** A vertical line at a day with a label at its top, such as today. */
@@ -111,6 +113,13 @@ export interface ChartTooltipRow {
 }
 
 const escapes: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+
+/** The style of a line by its weight: a bold one is wider with a glow in its colour, a thin one narrower and paler. */
+function lineWeight(color: string, weight: ChartSeries['weight'], width: number) {
+  if (weight === 'bold') return { color, width: 3, shadowColor: color, shadowBlur: 10 };
+  if (weight === 'thin') return { color, width: 1.5, opacity: 0.8 };
+  return { color, width };
+}
 
 function escape(text: string): string {
   return text.replace(/[&<>"']/g, (character) => escapes[character] ?? character);
@@ -551,6 +560,18 @@ export class LineChart {
         series: [
           ...this.shown().series.map((series, index) => {
             const [line, area, areaEnd] = toneTokens[series.tone ?? 'value'];
+            const zero =
+              index === 0 && this.zeroLine()
+                ? {
+                    markLine: {
+                      silent: true,
+                      symbol: 'none',
+                      label: { show: false },
+                      lineStyle: { color: token('--color-chart-zero'), type: 'solid', width: 1 },
+                      data: [{ yAxis: 0 }],
+                    },
+                  }
+                : {};
             if (series.kind === 'bar')
               return {
                 type: 'bar',
@@ -587,7 +608,7 @@ export class LineChart {
                       lineStyle: { color, width: 1 },
                       areaStyle: { color, opacity: 0.85 },
                     }
-                  : { lineStyle: { color, width: 2 } }),
+                  : { lineStyle: lineWeight(color, series.weight, 2), z: series.weight === 'bold' ? 4 : 3, ...zero }),
                 itemStyle: { color, borderColor: token('--color-background') },
               };
             }
@@ -604,18 +625,6 @@ export class LineChart {
                   data: [{ yAxis: series.values[0] ?? 0 }],
                 },
               };
-            const zero =
-              index === 0 && this.zeroLine()
-                ? {
-                    markLine: {
-                      silent: true,
-                      symbol: 'none',
-                      label: { show: false },
-                      lineStyle: { color: token('--color-chart-zero'), type: 'solid', width: 1 },
-                      data: [{ yAxis: 0 }],
-                    },
-                  }
-                : {};
             if (series.kind === 'dashed' || series.kind === 'dotted') {
               const color = series.kind === 'dashed' ? token(line) : token('--color-text-muted');
               return {
@@ -649,7 +658,8 @@ export class LineChart {
                   data: [...series.values],
                   showSymbol: false,
                   symbolSize: 9,
-                  lineStyle: { color: token(line), width: 2 },
+                  z: series.weight === 'bold' ? 4 : 2,
+                  lineStyle: lineWeight(token(series.color ?? line), series.weight, 2),
                   itemStyle: { color: token(line), borderColor: token('--color-background') },
                   areaStyle: {
                     color: {

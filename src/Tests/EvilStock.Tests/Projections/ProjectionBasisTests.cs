@@ -86,7 +86,7 @@ public class ProjectionBasisTests
         for (var day = first; day <= last; day = day.AddDays(1))
             days.Add(new HistoryDay(day, 0, deposits(day), 0, 0, 0, 0, 0, timeWeightedReturn(day)));
 
-        var period = new HistoryPeriod(first, last, days[^1].Deposits - depositsBefore, 0, 0, 0, TimeWeightedReturnAnnual: null, MoneyWeightedReturn: null, MoneyWeightedReturnAnnual: null);
+        var period = new HistoryPeriod(first, last, 0, days[^1].Deposits - depositsBefore, 0, 0, 0, TimeWeightedReturnAnnual: null, MoneyWeightedReturn: null, MoneyWeightedReturnAnnual: null);
 
         return new History(days, period, [], [], new Dictionary<Guid, decimal?>(), [], []);
     }

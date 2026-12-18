@@ -20,4 +20,9 @@ public enum DataSource
     /// The transactions of a Trezor account read from its public addresses.
     /// </summary>
     Blockchain,
+
+    /// <summary>
+    /// The consumer price index of the Czech Statistical Office.
+    /// </summary>
+    Csu,
 }
