@@ -15,7 +15,10 @@ public sealed record TaxSectionItem
 
     public required decimal LimitIncome { get; init; }
 
-    public required decimal Limit { get; init; }
+    /// <summary>
+    /// The limit of the year; none for crypto-assets before 2025.
+    /// </summary>
+    public decimal? Limit { get; init; }
 
     public required bool WithinLimit { get; init; }
 

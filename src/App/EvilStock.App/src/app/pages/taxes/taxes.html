@@ -6,6 +6,11 @@
     <button appButton type="button" icon="refresh" variant="ghost" [small]="true" (click)="report.reload()">
       Zkusit znovu
     </button>
+    @if (params().year) {
+      <button appButton type="button" icon="calendar" variant="ghost" [small]="true" (click)="currentYear()">
+        Aktuální rok
+      </button>
+    }
   </app-alert>
 } @else if (data(); as data) {
   <div class="toolbar">
@@ -70,11 +75,13 @@
             [detail]="sectionState(section)"
             [detailValue]="section.base > 0 ? 'daň ' + data.taxRate + ' % ' + formatMoney(section.tax) : undefined"
           >
-            <app-limit-meter
-              [label]="securities ? 'Limit cenných papírů' : 'Limit kryptoaktiv'"
-              [value]="section.limitIncome"
-              [limit]="section.limit"
-            />
+            @if (section.limit; as limit) {
+              <app-limit-meter
+                [label]="securities ? 'Limit cenných papírů' : 'Limit kryptoaktiv'"
+                [value]="section.limitIncome"
+                [limit]="limit"
+              />
+            }
             <dl class="lines">
               <div>
                 <dt>Příjmy celkem</dt>

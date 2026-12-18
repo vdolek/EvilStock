@@ -80,12 +80,16 @@ export class Taxes {
   protected readonly params = toSignal(this.route.queryParamMap.pipe(map(readParams)), { requireSync: true });
   protected readonly report = getTaxReportResource(this.params);
   /** The report shown; the last one stays while the next one loads. */
-  protected readonly data = linkedSignal<{ value?: TaxReportItem; loading: boolean }, TaxReportItem | undefined>({
+  protected readonly data = linkedSignal<
+    { value?: TaxReportItem; loading: boolean; failed: boolean },
+    TaxReportItem | undefined
+  >({
     source: () => ({
       value: this.report.hasValue() ? this.report.value() : undefined,
       loading: this.report.isLoading(),
+      failed: this.report.error() !== undefined,
     }),
-    computation: (source, previous) => (source.loading ? previous?.value : source.value),
+    computation: (source, previous) => (source.loading || source.failed ? previous?.value : source.value),
   });
 
   protected readonly rateOptions = computed<SegmentedOption<TaxRateKind>[]>(() =>
@@ -125,6 +129,11 @@ export class Taxes {
     this.update({ year });
   }
 
+  /** Leaves the year to the server, which takes the current one. */
+  protected currentYear(): void {
+    this.update({ year: null });
+  }
+
   protected chooseRate(rate: TaxRateKind): void {
     this.update({ rate: rateParams[rate] });
   }
@@ -145,7 +154,7 @@ export class Taxes {
     return section.base > 0 ? 'dílčí základ daně' : 'základ nula, do přiznání nic';
   }
 
-  private update(queryParams: Record<string, string>): void {
+  private update(queryParams: Record<string, string | null>): void {
     void this.router.navigate([], {
       queryParams,
       queryParamsHandling: 'merge',

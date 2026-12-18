@@ -33,7 +33,8 @@ internal sealed class TaxSales(TaxReportInput input, TaxConverter converter, dec
         var limitIncome = drafts
             .Where(static draft => !draft.Emoney)
             .Sum(static draft => draft.Income);
-        var withinLimit = (category == TaxCategory.Securities || input.Year >= FirstCryptoLimitYear) && limitIncome <= Limit;
+        decimal? limit = category == TaxCategory.Securities || input.Year >= FirstCryptoLimitYear ? Limit : null;
+        var withinLimit = limitIncome <= limit;
 
         // The part of the income the holding test exempts above the cap is taxed, sale by sale in proportion.
         var testExempt = withinLimit ? 0 : drafts.Sum(static draft => draft.Income * draft.ExemptShare);
@@ -49,6 +50,7 @@ internal sealed class TaxSales(TaxReportInput input, TaxConverter converter, dec
             category,
             sales.Sum(static sale => sale.Income),
             limitIncome,
+            limit,
             withinLimit,
             sales.Sum(static sale => sale.ExemptIncome),
             taxableIncome,

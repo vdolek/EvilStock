@@ -110,4 +110,37 @@ describe('Taxes', () => {
     expect(lower.params.get('taxRate')).toBe('15');
     expect(TestBed.inject(Router).url).toBe('/?year=2026&rate=daily&taxRate=15');
   });
+
+  it('keeps the last report and its controls when a recalculation fails', async () => {
+    const user = userEvent.setup();
+    await setup();
+    await respond();
+
+    await user.selectOptions(await screen.findByRole('combobox', { name: 'Rok' }), '2025');
+    await waitFor(() => {
+      TestBed.tick();
+      const request = http.expectOne((candidate) => candidate.url === '/api/tax-report');
+      request.flush({ title: 'Failed' }, { status: 500, statusText: 'Server Error' });
+    });
+
+    expect(await screen.findByText(/Daně se nepodařilo přepočítat/)).toBeTruthy();
+    expect(screen.getByRole('combobox', { name: 'Rok' })).toBeTruthy();
+  });
+
+  it('offers the current year when the year of the address fails', async () => {
+    const user = userEvent.setup();
+    await setup('/?year=2030');
+    await waitFor(() => {
+      TestBed.tick();
+      const requests = http
+        .match((candidate) => candidate.url === '/api/tax-report')
+        .filter((request) => !request.cancelled);
+      expect(requests.length).toBeGreaterThan(0);
+      for (const request of requests) request.flush({ title: 'Invalid' }, { status: 400, statusText: 'Bad Request' });
+    });
+
+    await user.click(await screen.findByRole('button', { name: 'Aktuální rok' }));
+    await respond();
+    expect(TestBed.inject(Router).url).toBe('/');
+  });
 });

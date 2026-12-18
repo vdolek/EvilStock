@@ -150,6 +150,18 @@ public class TaxReportTests
     }
 
     [Test]
+    public void CryptoHasNoLimitBefore2025()
+    {
+        var report = Calculate([Sale(Coin, "2024-05-01", 100, Lot("2024-01-05", 1, 50))], year: 2024);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That((report.Crypto.Limit, report.Crypto.WithinLimit), Is.EqualTo(((decimal?)null, false)));
+            Assert.That(report.Securities.Limit, Is.EqualTo(100_000m));
+        }
+    }
+
+    [Test]
     public void CryptoIncomeExemptByTheTestAbove40MillionIsTaxedInProportion()
     {
         var report = Calculate([Sale(Coin, "2026-05-01", 2_500_000, Lot("2020-01-05", 10, 0))]);
