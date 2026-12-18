@@ -18,6 +18,7 @@ import { DayRange } from '../calendar/day';
 import { RangeDrag, columnRange } from './range';
 import { ChartMarkers, MarkerGroup, groupMarkers } from './markers';
 import { placeTooltip } from './tooltip-place';
+import { amountScale } from '../private/amount-scale';
 
 /** The space between the day's line and its popup, in pixels, which the popup's arrow almost fills. */
 const tooltipGap = 10;
@@ -167,6 +168,18 @@ export class LineChart {
   private readonly labels = computed(() => {
     const columns = this.columns();
     return columns ? columnLabels(columns) : axisLabels(this.days());
+  });
+
+  /** Amounts show multiplied by the factor of the private mode's sample amounts. */
+  private readonly shown = computed(() => {
+    const scale = this.amounts() ? amountScale() : 1;
+    const times = (value: number | null) => (value === null ? null : value * scale);
+    const band = this.spread();
+    return {
+      series: this.series().map((series) => ({ ...series, values: series.values.map(times) })),
+      band: band && { lower: band.lower.map(times), upper: band.upper.map(times) },
+      points: (this.points() ?? []).map((point) => ({ ...point, value: point.value * scale })),
+    };
   });
 
   private destroyed = false;
@@ -516,7 +529,7 @@ export class LineChart {
           : yAxis,
         axisPointer: { link: [{ xAxisIndex: 'all' }] },
         series: [
-          ...this.series().map((series, index) => {
+          ...this.shown().series.map((series, index) => {
             const [line, area, areaEnd] = toneTokens[series.tone ?? 'value'];
             if (series.kind === 'bar')
               return {
@@ -647,7 +660,7 @@ export class LineChart {
     const value =
       index === undefined
         ? undefined
-        : this.series().find(
+        : this.shown().series.find(
             (series) => series.kind !== 'bar' && series.kind !== 'level' && series.values[index] != null,
           )?.values[index];
     const pointY = value == null ? pointerY : chart.convertToPixel({ gridIndex: 0 }, [index ?? 0, value])[1];
@@ -666,9 +679,8 @@ export class LineChart {
 
   /** The band, the mark, the trades and the strip. */
   private extraSeries(token: (name: string) => string): object[] {
-    const points = this.points() ?? [];
+    const { points, band } = this.shown();
     const strip = this.strip();
-    const band = this.spread();
     const mark = this.mark();
     const hidden = { symbol: 'none', silent: true, lineStyle: { opacity: 0 }, emphasis: { disabled: true } };
     return [
@@ -756,8 +768,8 @@ export class LineChart {
 
   /** The width of the widest label the value axis can show, with its gap. */
   private axisWidth(formatAxis: (value: number) => string, numeric: string): number {
-    const values = this.series()
-      .flatMap((series) => series.values)
+    const values = this.shown()
+      .series.flatMap((series) => series.values)
       .filter((value): value is number => value !== null);
     const max = Math.max(0, ...values);
     const min = Math.min(0, ...values);

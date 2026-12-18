@@ -1,6 +1,7 @@
 import { Component, input, model } from '@angular/core';
 import { Icon } from '../icon/icon';
 import { IconName } from '../icon/icons';
+import { Tooltip } from '../tooltip/tooltip';
 import type { ChartTone } from '../line-chart/line-chart';
 
 export interface SegmentedOption<T extends string> {
@@ -16,29 +17,42 @@ export interface SegmentedOption<T extends string> {
 /** One choice of several side by side; each is a button that is pressed when chosen. */
 @Component({
   selector: 'app-segmented',
-  imports: [Icon],
+  imports: [Icon, Tooltip],
   template: `
     @for (option of options(); track option.value) {
-      <button
-        type="button"
-        [attr.aria-pressed]="option.value === value()"
-        [disabled]="disabled()"
-        [class]="option.tone ? 'colored tone-' + option.tone : ''"
-        [attr.aria-label]="option.shortLabel ? option.label : null"
-        (click)="value.set(option.value)"
-      >
-        @if (option.tone) {
-          <span class="dot" aria-hidden="true"></span>
-        }
-        @if (option.icon; as icon) {
-          <app-icon [name]="icon" />
-        }
-        @if (option.shortLabel; as shortLabel) {
-          <span class="long">{{ option.label }}</span><span class="short">{{ shortLabel }}</span>
-        } @else {
-          {{ option.label }}
-        }
-      </button>
+      @if (iconOnly() && option.icon) {
+        <button
+          type="button"
+          [attr.aria-pressed]="option.value === value()"
+          [disabled]="disabled()"
+          [attr.aria-label]="option.label"
+          [appTooltip]="option.label"
+          (click)="value.set(option.value)"
+        >
+          <app-icon [name]="option.icon" />
+        </button>
+      } @else {
+        <button
+          type="button"
+          [attr.aria-pressed]="option.value === value()"
+          [disabled]="disabled()"
+          [class]="option.tone ? 'colored tone-' + option.tone : ''"
+          [attr.aria-label]="option.shortLabel ? option.label : null"
+          (click)="value.set(option.value)"
+        >
+          @if (option.tone) {
+            <span class="dot" aria-hidden="true"></span>
+          }
+          @if (option.icon; as icon) {
+            <app-icon [name]="icon" />
+          }
+          @if (option.shortLabel; as shortLabel) {
+            <span class="long">{{ option.label }}</span><span class="short">{{ shortLabel }}</span>
+          } @else {
+            {{ option.label }}
+          }
+        </button>
+      }
     }
   `,
   styleUrl: './segmented.css',
@@ -49,4 +63,6 @@ export class Segmented<T extends string> {
   readonly label = input.required<string>();
   readonly value = model.required<T>();
   readonly disabled = input(false);
+  /** Each option shows its icon alone, its label in a tooltip. */
+  readonly iconOnly = input(false);
 }

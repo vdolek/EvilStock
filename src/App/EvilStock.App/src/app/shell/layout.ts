@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import {
   type ActivatedRouteSnapshot,
@@ -14,19 +14,23 @@ import { Alert } from '../ui/alert/alert';
 import { Button } from '../ui/button/button';
 import { Icon } from '../ui/icon/icon';
 import { PrivateMode } from '../ui/private/private-mode';
+import { PrivacyChoice, privacyChoices } from '../ui/private/privacy-choice';
+import { Sheet } from '../ui/sheet/sheet';
 import { InvestmentLinks, pageActive } from '../investments/investment-links';
 import { type PageData } from './navigation';
 import { Panel } from './panel';
 
 @Component({
   selector: 'app-layout',
-  imports: [Alert, Button, Icon, Panel, RouterLink, RouterLinkActive, RouterOutlet],
+  imports: [Alert, Button, Icon, Panel, PrivacyChoice, RouterLink, RouterLinkActive, RouterOutlet, Sheet],
   templateUrl: './layout.html',
   styleUrl: './layout.css',
 })
 export class Layout {
   protected readonly signOut = inject(SignOut);
   protected readonly privateMode = inject(PrivateMode);
+  protected readonly privacy = computed(() => privacyChoices[this.privateMode.mode()]);
+  protected readonly privacyOpen = signal(false);
   protected readonly links = inject(InvestmentLinks);
   protected readonly pageActive = pageActive;
   private readonly router = inject(Router);

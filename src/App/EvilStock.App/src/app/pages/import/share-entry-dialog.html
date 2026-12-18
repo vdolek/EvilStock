@@ -113,7 +113,7 @@
         <app-icon name="info-circle" />
         <span>
           @if (held() !== undefined) {
-            V držení je <span appPrivate>{{ formatCount(held()!) }} ks</span>.
+            V držení je <span appPrivate>{{ formatQuantity(held()!) }} ks</span>.
           }
           {{ sale() ? 'Prodej je výběr čistého výnosu z účtu.' : 'Přidělení je vklad akcií v ceně toho dne.' }}
         </span>

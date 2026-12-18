@@ -9,7 +9,7 @@ import { Button } from '../../ui/button/button';
 import { DateInput } from '../../ui/date-input/date-input';
 import { Dialog } from '../../ui/dialog/dialog';
 import { Field } from '../../ui/field/field';
-import { formatCount } from '../../ui/format';
+import { formatQuantity } from '../../ui/format';
 import { Icon } from '../../ui/icon/icon';
 import { InputFrame } from '../../ui/input-frame/input-frame';
 import { Private } from '../../ui/private/private';
@@ -100,7 +100,7 @@ export class ShareEntryDialog {
   protected readonly sale = computed(() => this.kind() === ShareEntryKind.Sale);
   protected readonly today = today;
   protected readonly firstDay = firstDay;
-  protected readonly formatCount = formatCount;
+  protected readonly formatQuantity = formatQuantity;
 
   /** Why the server refused the last entry. */
   protected readonly refused = signal<Refusal | undefined>(undefined);

@@ -1,4 +1,7 @@
 // The one place that formats numbers, dates and sizes for display.
+// Amounts and quantities show multiplied by the factor of the private mode's sample amounts; prices of one piece do not.
+
+import { amountScale, scaled } from './private/amount-scale';
 
 const integer = new Intl.NumberFormat('cs-CZ', { maximumFractionDigits: 0 });
 const dateTime = new Intl.DateTimeFormat('cs-CZ', {
@@ -90,22 +93,24 @@ function crowns(value: number): string {
 
 /** A quantity of an asset to four decimals, below one to four significant digits: `12,1235`, `0,002581`. */
 export function formatQuantity(value: number): string {
-  return (Math.abs(value) < 1 ? fourDigits : quantity).format(value);
+  const shown = scaled(value);
+  return (Math.abs(shown) < 1 ? fourDigits : quantity).format(shown);
 }
 
-/** A quantity of an asset to the digits a number holds: `0,00258111`. */
+/** A quantity of an asset to the digits a number holds: `0,00258111`; a sample quantity as `formatQuantity`. */
 export function formatExactQuantity(value: number): string {
-  return exactQuantity.format(value);
+  // A sample quantity has no exact digits to show.
+  return amountScale() === 1 ? exactQuantity.format(value) : formatQuantity(value);
 }
 
 /** Crowns from 100 Kč, hellers below where there are any: `1 486 250 Kč`, `49 Kč`, `0,40 Kč`, `0,0012 Kč`. */
 export function formatMoney(value: number): string {
-  return `${crowns(value)} Kč`;
+  return `${crowns(scaled(value))} Kč`;
 }
 
 /** Crowns with a sign, rounded as `formatMoney`: `+274 250 Kč`, `-2 100 Kč`, `+1,23 Kč`. */
 export function formatSignedMoney(value: number): string {
-  const text = crowns(value);
+  const text = crowns(scaled(value));
   return `${value > 0 && text !== '0' ? '+' : ''}${text} Kč`;
 }
 
@@ -116,16 +121,20 @@ export function formatUnitPrice(value: number): string {
 
 /** An amount in a currency named by its symbol, two decimals, below a cent two significant digits: `8,40 USD`. */
 export function formatCurrency(value: number, symbol: string): string {
+  return currencyAmount(scaled(value), symbol);
+}
+
+function currencyAmount(value: number, symbol: string): string {
   const size = Math.abs(value);
   return `${(size >= noise && size < 0.01 ? twoDigits : hellers).format(size < noise ? 0 : value)} ${symbol}`;
 }
 
 /** A price of one piece in a currency, two decimals or four significant digits: `60,82 EUR`, `0,4012 USD`. */
 export function formatCurrencyUnitPrice(value: number, symbol: string): string {
-  if (Math.abs(value) >= 1) return formatCurrency(value, symbol);
+  if (Math.abs(value) >= 1) return currencyAmount(value, symbol);
   const precise = fourDigits.format(value);
   const decimals = precise.split(',')[1]?.length ?? 0;
-  return decimals > 2 ? `${precise} ${symbol}` : formatCurrency(value, symbol);
+  return decimals > 2 ? `${precise} ${symbol}` : currencyAmount(value, symbol);
 }
 
 const percentOptions: Intl.NumberFormatOptions = { style: 'percent', signDisplay: 'exceptZero' };

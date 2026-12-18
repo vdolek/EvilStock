@@ -108,6 +108,7 @@ Prvek, který se na stránkách opakuje, je komponenta, ne kopie stylu.
 - `app-busy-overlay` — obal obsahu, který se načítá znovu: starý obsah zůstane zešedlý
   a neaktivní, nad ním běží linka a stav s ikonou načítání.
 - `appPrivate` — značka hodnoty, kterou soukromý režim rozmaže.
+- `app-privacy-choice` — přepínač soukromého režimu: Vypnuto, Rozmazat, Upravit.
 - `app-line-chart` — čárový graf řad v čase s popiskem dne pod ukazatelem i prstem a s výběrem
   úseku tažením, který klávesa Esc zruší. Umí plochu, čáru plnou, čárkovanou a tečkovanou, pás
 mezi dvěma řadami a svislou čáru s popiskem. Barvy a písma bere z tokenů. Nadpis a legenda stojí
@@ -135,14 +136,24 @@ výběru i stránkování zůstává aktivní a další změna předchozí nač�
 
 ### Soukromý režim
 
-Soukromý režim rozmaže všechny částky, množství mincí a počty kusů akcií, včetně osy a popisku
-grafu a polí formuláře, která je nesou. Procenta, podíly, počty transakcí, data a názvy zůstávají
-čitelné a barva zisku a ztráty pod rozmazáním prosvítá. Zapíná se vypínačem v levém panelu, na
-mobilu ikonou v horní liště, a v Nastavení. Zařízení si ho pamatuje.
+Soukromý režim má tři stavy: Vypnuto, Rozmazat a Upravit. Volí se přepínačem v levém panelu,
+na mobilu ikonou v horní liště, která otevře panel s volbou, a v Nastavení. Zařízení si ho
+pamatuje.
+
+Rozmazat rozmaže všechny částky, množství mincí a počty kusů akcií, včetně osy a popisku grafu
+a polí formuláře, která je nesou. Procenta, podíly, počty transakcí, data a názvy zůstávají
+čitelné a barva zisku a ztráty pod rozmazáním prosvítá.
+
+Upravit ukáže místo skutečných částek, množství mincí a počtů kusů ukázkové: všechny jsou
+vynásobené jedním náhodným číslem od 0,3 do 3, mimo rozmezí 0,75 až 1,33. Číslo se vylosuje
+při každém zapnutí a platí až do vypnutí. Součty, zisky a procenta proto sedí; ceny za kus,
+procenta, podíly, počty transakcí, data a názvy jsou skutečné. Nahoře na každé stránce je
+banner „Ukázkové částky“ s tlačítkem Vypnout; jak se částky upravují, neříká. Ruční zápis
+zaměstnaneckých akcií je v tomto stavu zakázaný.
 
 ### Desktop a mobil
 
-Na desktopu je vlevo panel s logem, navigací, vypínačem soukromého režimu, přihlášeným
+Na desktopu je vlevo panel s logem, navigací, přepínačem soukromého režimu, přihlášeným
 uživatelem a odhlášením. Navigace má Přehled, Transakce, Projekci a skupiny Import a Nastavení
 s podstránkami; položka může nést tečku stavu nebo počet. Obsah je vpravo od panelu, vystředěný
 a nejvýš 1560 px široký, na Přehledu 1760 px.
@@ -176,7 +187,10 @@ a bez lišty prohlížeče. Offline režim nemá; bez spojení se serverem nefun
 - Modal: vlastní vrstva / nativní `dialog`. Platí nativní `dialog`; fokus a Esc řeší prohlížeč.
 - Umístění tooltipu a plovoucího panelu: vlastní výpočet / knihovna. Platí `@floating-ui/dom`
   uvnitř komponent aplikace; vzhled zůstává vlastní.
-- Soukromý režim: skrýt hodnoty / rozmazat. Platí rozmazat; rozvržení stránky se nemění.
+- Soukromý režim: skrýt hodnoty / rozmazat / ukázkové částky. Platí rozmazat i ukázkové
+  částky jako dva stavy; rozvržení stránky se nemění.
+- Ukázkové částky: jeden násobek pro vše / jiný pro každé portfolio. Platí jeden násobek;
+  poměry mezi portfolii zůstávají skutečné.
 - Kalendář: prohlížeče / vlastní / knihovna. Platí knihovna cally uvnitř komponenty aplikace;
   vzhled zůstává vlastní.
 - Zvýraznění hledaného textu: knihovna / vlastní. Platí vlastní.

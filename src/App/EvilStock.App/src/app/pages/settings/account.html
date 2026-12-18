@@ -19,12 +19,10 @@
   </app-card>
 
   <app-card main heading="Zobrazení" icon="eye">
-    <app-switch
-      class="private-setting"
-      hint="Rozmaže částky, množství mincí a kusy akcií; procenta zůstanou. Pamatuje si ho toto zařízení."
-      [(checked)]="privateMode.on"
-      ><strong>Soukromý režim</strong></app-switch
-    >
+    <div class="private-setting">
+      <strong>Soukromý režim</strong>
+      <app-privacy-choice [hint]="true" />
+    </div>
   </app-card>
 
   <app-card side heading="Změna hesla" icon="key">

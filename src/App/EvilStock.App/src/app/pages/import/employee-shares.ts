@@ -11,9 +11,18 @@ import { Card } from '../../ui/card/card';
 import { DataList } from '../../ui/data-list/data-list';
 import { Dialog } from '../../ui/dialog/dialog';
 import { EmptyState } from '../../ui/empty-state/empty-state';
-import { formatCount, formatCurrency, formatCurrencyUnitPrice, formatDay, formatMoney, plural } from '../../ui/format';
+import {
+  formatCount,
+  formatCurrency,
+  formatCurrencyUnitPrice,
+  formatDay,
+  formatMoney,
+  formatQuantity,
+  plural,
+} from '../../ui/format';
 import { Icon } from '../../ui/icon/icon';
 import { Private } from '../../ui/private/private';
+import { PrivateMode } from '../../ui/private/private-mode';
 import { Select } from '../../ui/select/select';
 import { StatTile } from '../../ui/stat-tile/stat-tile';
 import { ShareAccountDialog } from './share-account-dialog';
@@ -45,6 +54,7 @@ const rates = new Intl.NumberFormat('cs-CZ', { minimumFractionDigits: 2, maximum
 })
 export class EmployeeShares {
   private readonly shares = inject(ShareEntriesService);
+  protected readonly privateMode = inject(PrivateMode);
 
   /** After every entry or delete the server saved. */
   readonly changed = output();
@@ -143,7 +153,7 @@ export class EmployeeShares {
   }
 
   protected quantity(entry: ShareEntryItem): string {
-    return `${entry.kind === ShareEntryKind.Vesting ? '+' : '−'}${formatCount(entry.quantity)}`;
+    return `${entry.kind === ShareEntryKind.Vesting ? '+' : '−'}${formatQuantity(entry.quantity)}`;
   }
 
   protected unitPrice(price: number | null | undefined, currency: string | undefined): string {
@@ -155,6 +165,7 @@ export class EmployeeShares {
   }
 
   protected readonly formatCount = formatCount;
+  protected readonly formatQuantity = formatQuantity;
   protected readonly formatDay = formatDay;
   protected readonly vesting = ShareEntryKind.Vesting;
 }

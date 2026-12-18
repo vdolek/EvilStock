@@ -6,6 +6,8 @@ import { Router, provideRouter } from '@angular/router';
 import { render, screen, waitFor } from '@testing-library/angular';
 import { userEvent } from '@testing-library/user-event';
 import { Session } from '../auth/session';
+import { amountScale } from '../ui/private/amount-scale';
+import { PrivateMode } from '../ui/private/private-mode';
 import { Layout } from './layout';
 
 @Component({ template: '' })
@@ -39,6 +41,11 @@ async function signOut(controller: HttpTestingController, status: number) {
 }
 
 describe('Layout', () => {
+  afterEach(() => {
+    localStorage.clear();
+    amountScale.set(1);
+  });
+
   it('signs out and opens the sign-in page', async () => {
     const { controller, session } = await setup();
 
@@ -67,5 +74,17 @@ describe('Layout', () => {
 
     expect((await screen.findByRole('alert')).textContent).toContain('zůstáváte přihlášeni');
     expect(session.user()).toEqual(user);
+  });
+
+  it('marks the sample amounts on every page and turns them off', async () => {
+    await setup();
+    const privateMode = TestBed.inject(PrivateMode);
+    privateMode.choose('sample');
+
+    expect((await screen.findByText('Ukázkové částky.')).closest('app-alert')).toBeTruthy();
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Vypnout' }));
+
+    expect(privateMode.mode()).toBe('off');
+    expect(screen.queryByText('Ukázkové částky.')).toBeNull();
   });
 });

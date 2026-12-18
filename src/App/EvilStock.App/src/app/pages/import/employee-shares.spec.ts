@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { render, screen, waitFor, within } from '@testing-library/angular';
 import { userEvent } from '@testing-library/user-event';
 import type { AccountItem, ShareEntriesItem } from '../../api/generated/model';
+import { amountScale } from '../../ui/private/amount-scale';
 import { EmployeeShares } from './employee-shares';
 import { dollarMicros, parseDollars } from './share-entry-dialog';
 
@@ -74,6 +75,8 @@ async function openEntry(user: ReturnType<typeof userEvent.setup>) {
 describe('EmployeeShares', () => {
   afterEach(() => {
     TestBed.inject(HttpTestingController).verify();
+    localStorage.clear();
+    amountScale.set(1);
   });
 
   it('renders the stock, its value and the entries of the first account', async () => {
@@ -82,6 +85,15 @@ describe('EmployeeShares', () => {
     expect(await screen.findByRole('table', { name: 'Zápisy' })).toBeTruthy();
     expect(screen.getByText('5 880 Kč')).toBeTruthy();
     expect(screen.getByText('Cena 12,00 EUR · kurz ČNB 24,50')).toBeTruthy();
+  });
+
+  it('keeps new entries closed while the sample amounts show', async () => {
+    localStorage.setItem('evilstock.private-mode', 'sample');
+    localStorage.setItem('evilstock.private-scale', '2');
+    await setup();
+
+    expect(screen.getByRole('button', { name: 'Nový zápis' })).toHaveProperty('disabled', true);
+    expect(screen.getByText(/nejde zapisovat/)).toBeTruthy();
   });
 
   it('finds a stock, verifies it, fills the name and creates the account with its symbol', async () => {

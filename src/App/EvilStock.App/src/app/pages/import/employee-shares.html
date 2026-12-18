@@ -33,12 +33,18 @@
       variant="primary"
       icon="plus"
       aria-haspopup="dialog"
-      [disabled]="account() === undefined || accounts.isLoading()"
+      [disabled]="account() === undefined || accounts.isLoading() || privateMode.sample()"
       (click)="entering.set(true)"
     >
       Nový zápis
     </button>
   </div>
+
+  @if (privateMode.sample()) {
+    <app-alert class="loaded" tone="info" iconName="masks-theater">
+      Při ukázkových částkách nejde zapisovat; zápis je zase možný po jejich vypnutí.
+    </app-alert>
+  }
 
   @if (accounts.error()) {
     <app-alert class="loaded" tone="error">
@@ -68,7 +74,7 @@
           label="V držení"
           icon="coins"
           [amount]="true"
-          [value]="formatCount(shares.held) + ' ks'"
+          [value]="formatQuantity(shares.held) + ' ks'"
           detail="Akcie účtu se po založení nemění"
           [compact]="true"
         />
@@ -185,7 +191,7 @@
   >
     @if (confirming(); as entry) {
       <p class="lead">
-        Zápis {{ kindName(entry) }} <span appPrivate>{{ formatCount(entry.quantity) }} ks</span> z
+        Zápis {{ kindName(entry) }} <span appPrivate>{{ formatQuantity(entry.quantity) }} ks</span> z
         {{ formatDay(entry.day) }} se odebere z evidence. Počet kusů v držení se přepočítá.
       </p>
     }
