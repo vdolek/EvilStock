@@ -26,7 +26,12 @@ public static class Bootstrap
                         npgsql.UseEvilStockMigrations();
 
                         // The event lands in the log store as an entry of its own for every query.
-                        npgsql.ConfigureDataSource(static source => source.ConfigureTracing(static tracing => tracing.EnableFirstResponseEvent(false)));
+                        npgsql.ConfigureDataSource(
+                            static source => source.ConfigureTracing(
+                                static tracing => tracing
+                                    .EnableFirstResponseEvent(false)
+                                    .ConfigureCommandSpanNameProvider(static command => SqlSpanName.Of(command.CommandText))
+                                    .ConfigureBatchSpanNameProvider(SqlSpanName.Of)));
                     });
                 options.UseQueryTrackingBehavior(QueryTrackingBehavior.NoTracking);
 

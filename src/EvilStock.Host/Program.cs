@@ -161,7 +161,7 @@ builder.Services
                 .AddSource(Spans.SourceName)
                 .AddSource("System.Net.Http")
                 .AddNpgsql()
-                .AddProcessor<WalletRequestRedaction>();
+                .AddProcessor<OutgoingRequestSpans>();
 
             if (otlp)
                 tracing.AddOtlpExporter();
