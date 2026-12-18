@@ -61,6 +61,13 @@ button.part:hover,
   background: rgb(255 255 255 / 5%);
 }
 
+.part-icon {
+  margin-right: var(--space-2);
+  vertical-align: -0.125em;
+  color: var(--color-icon);
+  --icon-size: var(--icon-size-small);
+}
+
 .swatch {
   width: 0.625rem;
   height: 0.625rem;

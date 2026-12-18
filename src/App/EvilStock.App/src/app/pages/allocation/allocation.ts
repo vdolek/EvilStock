@@ -23,11 +23,13 @@ import { Spinner } from '../../ui/spinner/spinner';
 import { Tooltip } from '../../ui/tooltip/tooltip';
 import { AllocationState, SplitBy } from './allocation-state';
 import { BreakdownCard } from './breakdown-card';
+import { CurrencyEffectCard } from './currency-effect-card';
 import { HistoryCard } from './history-card';
 import { breakdown } from './parts';
 
 const splitOptions: readonly (SegmentedOption<SplitBy> & { icon: IconName })[] = [
   { value: 'kind', label: 'Druh aktiva', icon: 'category' },
+  { value: 'currency', label: 'Měna', icon: 'currency' },
   { value: 'platform', label: 'Platforma', icon: 'building-bank' },
   { value: 'account', label: 'Účet', icon: 'wallet' },
   { value: 'tag', label: 'Štítek', icon: 'tags' },
@@ -35,7 +37,7 @@ const splitOptions: readonly (SegmentedOption<SplitBy> & { icon: IconName })[] =
   { value: 'asset', label: 'Aktivum', icon: 'coin' },
 ];
 
-/** How the value of the selection splits by kind, platform, account, tag, portfolio or asset. */
+/** How the value of the selection splits by kind, currency, platform, account, tag, portfolio or asset. */
 @Component({
   selector: 'app-allocation',
   imports: [
@@ -45,6 +47,7 @@ const splitOptions: readonly (SegmentedOption<SplitBy> & { icon: IconName })[] =
     Button,
     Card,
     CopyLink,
+    CurrencyEffectCard,
     EmptyState,
     HistoryCard,
     PageHeader,

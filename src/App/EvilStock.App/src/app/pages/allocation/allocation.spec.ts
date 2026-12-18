@@ -96,6 +96,47 @@ describe('Allocation', () => {
     expect(fund.getAttribute('href')).toBe('/?period=year&table=assets&kinds=securities');
   });
 
+  it('splits by currency from the address and shows the effect of the rate only then', async () => {
+    await setup('/?by=currency&period=year');
+    const request = await respond({
+      ...allocation([
+        { key: 'EUR', kind: 'Currency', name: 'Euro', symbol: 'EUR', value: 600 },
+        { key: 'CZK', kind: 'Currency', name: 'Česká koruna', symbol: 'CZK', value: 400 },
+      ]),
+      currencyEffect: {
+        profit: 90,
+        price: 70,
+        income: 50,
+        fx: -30,
+        fxDays: [0, -30],
+        parts: [
+          { key: 'EUR', assetCount: 2, cash: 0, rateFrom: 25, rateTo: 24, profit: 40, price: 50, income: 20, fx: -30 },
+          { key: 'CZK', assetCount: 1, cash: 0, profit: 50, price: 20, income: 30 },
+        ],
+      },
+    });
+
+    expect(request.params.get('by')).toBe('Currency');
+    const parts = await screen.findByRole('list', { name: 'Díly' });
+    expect(
+      within(parts)
+        .getByRole('link', { name: /Euro \(EUR\)/ })
+        .getAttribute('href'),
+    ).toBe('/?period=year&table=assets&currencies=EUR');
+    const table = screen.getByRole('table', { name: 'Vliv kurzu podle měn' });
+    const koruna = within(table).getByRole('row', { name: /CZK/ });
+    expect(within(koruna).getAllByRole('cell').at(-1)?.textContent.trim()).toBe('–');
+    expect(within(table).getByRole('row', { name: /EUR/ }).textContent).toMatch(/25,000\s→\s24,000/);
+  });
+
+  it('shows no effect of the rate for another split', async () => {
+    await setup('/?period=year');
+    await respond();
+
+    await screen.findByRole('list', { name: 'Díly' });
+    expect(screen.queryByRole('region', { name: 'Vliv kurzu' })).toBeNull();
+  });
+
   it('writes the split to the address and asks again', async () => {
     await setup();
     await respond();

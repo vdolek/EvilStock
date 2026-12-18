@@ -119,6 +119,13 @@ export function formatUnitPrice(value: number): string {
   return `${(Math.abs(value) < 1000 ? fourDigits : money).format(value)} Kč`;
 }
 
+const rate = number({ minimumFractionDigits: 3, maximumFractionDigits: 3 });
+
+/** An exchange rate in crowns for one unit, three decimals: `25,180`. */
+export function formatRate(value: number): string {
+  return rate.format(value);
+}
+
 /** An amount in a currency named by its symbol, two decimals, below a cent two significant digits: `8,40 USD`. */
 export function formatCurrency(value: number, symbol: string): string {
   return currencyAmount(scaled(value), symbol);

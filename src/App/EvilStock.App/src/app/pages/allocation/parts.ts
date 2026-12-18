@@ -1,11 +1,12 @@
 import type { Params } from '@angular/router';
-import type { AllocationItem, AllocationPartItem } from '../../api/generated/model';
+import type { AllocationItem, AllocationPartItem, CurrencyEffectPartItem } from '../../api/generated/model';
 import { AssetKind } from '../../api/generated/model';
-import type { AssetGroup } from '../../investments/filter';
+import { type AssetGroup, cryptoCurrency, currencyIcon } from '../../investments/filter';
 import { type PortfolioNames, platformNames } from '../../investments/names';
 import { untaggedName } from '../../investments/selection';
 import { assetKindNames } from '../../investments/assets-table/assets-table';
 import { formatCount, plural } from '../../ui/format';
+import type { IconName } from '../../ui/icon/icons';
 import type { SplitBy } from './allocation-state';
 
 /** The parts with a colour of their own; the rest share the colour of Ostatní. */
@@ -16,6 +17,9 @@ export interface PartRow {
   readonly key: string;
   readonly name: string;
   readonly detail: string;
+  /** The value of the part's cash, which the detail names after itself. */
+  readonly cash?: number;
+  readonly icon?: IconName;
   readonly value: number;
   /** The value over the selection's value. */
   readonly share: number;
@@ -63,6 +67,9 @@ const kindTones: Record<AssetKind, number> = {
   [AssetKind.Currency]: 4,
 };
 
+/** The currencies with a colour of their own; the others take the next colours in their order. */
+const currencyTones: Partial<Record<string, number>> = { CZK: 1, EUR: 2, Crypto: 3, USD: 4 };
+
 const kindGroups: Record<AssetKind, AssetGroup> = {
   [AssetKind.Fund]: 'securities',
   [AssetKind.Stock]: 'securities',
@@ -80,10 +87,17 @@ const kindDetails: Record<AssetKind, string> = {
 /** The allocation's parts as rows; past the limit, except of the overlapping tags, the rest folds into Ostatní. */
 export function breakdown(item: AllocationItem, context: PartContext): Breakdown {
   const share = (value: number) => (item.total === 0 ? 0 : value / item.total);
+  const effects = new Map(item.currencyEffect?.parts.map((part) => [part.key, part]));
+  const otherCurrencies = item.parts.filter((part) => currencyTones[part.key] === undefined).map((part) => part.key);
+  const toneOf = (part: AllocationPartItem, index: number) => {
+    if (context.by === 'kind' && part.kind) return kindTones[part.kind];
+    if (context.by === 'currency') return currencyTones[part.key] ?? 5 + otherCurrencies.indexOf(part.key);
+    return index + 1;
+  };
   const all = item.parts.map((part, index): PartRow => {
-    const tone = context.by === 'kind' && part.kind ? kindTones[part.kind] : index + 1;
+    const tone = toneOf(part, index);
     return {
-      ...describe(part, context),
+      ...describe(part, context, effects.get(part.key)),
       key: part.key,
       value: part.value,
       share: share(part.value),
@@ -107,7 +121,18 @@ export function breakdown(item: AllocationItem, context: PartContext): Breakdown
   };
 }
 
-function describe(part: AllocationPartItem, context: PartContext): Pick<PartRow, 'name' | 'detail' | 'link'> {
+/** The name of a currency part: `Euro (EUR)`, or `Krypto`. */
+export function currencyName(part: Pick<AllocationPartItem, 'key' | 'name' | 'symbol'>): string {
+  if (part.key === 'Crypto') return 'Krypto';
+  const symbol = part.symbol ?? part.key;
+  return part.name && part.name !== symbol ? `${part.name} (${symbol})` : symbol;
+}
+
+function describe(
+  part: AllocationPartItem,
+  context: PartContext,
+  effect: CurrencyEffectPartItem | undefined,
+): Pick<PartRow, 'name' | 'detail' | 'cash' | 'icon' | 'link'> {
   const ids = part.portfolioIds ?? [];
   const count = `${formatCount(ids.length)} ${plural(ids.length, 'portfolio', 'portfolia', 'portfolií')}`;
   const overview = (queryParams: Params) => ({ commands: ['/'], queryParams });
@@ -118,6 +143,17 @@ function describe(part: AllocationPartItem, context: PartContext): Pick<PartRow,
         name: kindNames[kind],
         detail: kindDetails[kind],
         link: overview({ ...context.selection, table: 'assets', kinds: kindGroups[kind] }),
+      };
+    }
+    case 'currency': {
+      const currency = part.key === 'Crypto' ? cryptoCurrency : part.key;
+      const assets = effect?.assetCount ?? 0;
+      return {
+        name: currencyName(part),
+        detail: `${formatCount(assets)} ${plural(assets, 'aktivum', 'aktiva', 'aktiv')}`,
+        cash: effect && Math.round(effect.cash) !== 0 && part.key !== 'Crypto' ? effect.cash : undefined,
+        icon: currencyIcon(currency),
+        link: overview({ ...context.selection, table: 'assets', currencies: currency }),
       };
     }
     case 'platform': {

@@ -99,6 +99,9 @@
                   @if (data.days.length > 0) {
                     <app-history-card [item]="data" [breakdown]="parts" [tags]="shownBy() === 'tag'" />
                   }
+                  @if (shownBy() === 'currency' && data.currencyEffect) {
+                    <app-currency-effect-card [item]="data" [parts]="parts.parts" />
+                  }
                 </div>
               }
             </app-busy-overlay>

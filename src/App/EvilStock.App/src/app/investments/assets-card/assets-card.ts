@@ -13,8 +13,7 @@ import { formatCount, plural } from '../../ui/format';
 import { Spinner } from '../../ui/spinner/spinner';
 import { Switch } from '../../ui/switch/switch';
 import { AssetsTable } from '../assets-table/assets-table';
-import { IconName } from '../../ui/icon/icons';
-import { AssetGroup, compareCurrencies, cryptoCurrency } from '../filter';
+import { AssetGroup, compareCurrencies, cryptoCurrency, currencyIcon } from '../filter';
 import { Selection } from '../selection';
 
 const assetGroups: Record<AssetKind, AssetGroup> = {
@@ -29,14 +28,6 @@ const assetGroupChips: readonly ChipOption<AssetGroup>[] = [
   { value: 'crypto', label: 'Krypto', icon: 'coin' },
   { value: 'cash', label: 'Hotovost', icon: 'wallet' },
 ];
-
-const currencyIcons: Record<string, IconName> = {
-  CZK: 'currency-krone-czech',
-  EUR: 'currency-euro',
-  USD: 'currency-dollar',
-  GBP: 'currency-pound',
-  [cryptoCurrency]: 'currency-bitcoin',
-};
 
 /** The currency filter's value of an asset: the code of its currency or `crypto`; none for an asset without a currency. */
 const currencyOf = (asset: AssetHoldingItem) => (asset.currency === 'Crypto' ? cryptoCurrency : asset.currency);
@@ -133,7 +124,7 @@ export class AssetsCard {
       .map((currency) => ({
         value: currency,
         label: currency === cryptoCurrency ? 'Krypto' : currency,
-        icon: currencyIcons[currency] ?? 'currency',
+        icon: currencyIcon(currency),
         count: this.allAssets().filter((asset) => currencyOf(asset) === currency).length,
       })),
   );
