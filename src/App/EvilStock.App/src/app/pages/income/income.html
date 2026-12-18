@@ -1,0 +1,181 @@
+<div class="page">
+  @if (accounts.error()) {
+    <app-page-header heading="Příjmy" [crumbs]="crumbs" />
+    <app-alert tone="error">
+      Příjmy se nepodařilo načíst.
+      <button appButton type="button" icon="refresh" variant="ghost" [small]="true" (click)="accounts.reload()">
+        Zkusit znovu
+      </button>
+    </app-alert>
+  } @else if (!accounts.hasValue()) {
+    <app-page-header heading="Příjmy" [crumbs]="crumbs" />
+    <app-card><app-spinner text="Načítám příjmy…" [block]="true" /></app-card>
+  } @else if (selection.tree().length === 0) {
+    <app-page-header heading="Příjmy" [crumbs]="crumbs" />
+    <app-card>
+      <app-empty-state icon="coins" text="Zatím tu nejsou žádné transakce. Nahrajte export z Portu.">
+        <a appButton variant="primary" icon="upload" routerLink="/import/portu">Nahrát soubor</a>
+      </app-empty-state>
+    </app-card>
+  } @else {
+    <div class="top">
+      <app-page-header heading="Příjmy" [crumbs]="crumbs" [subtitle]="selection.description()" />
+      <div class="toolbar">
+        <app-period-picker class="period" [start]="firstTransaction()" />
+        <app-copy-link class="copy" />
+        <button
+          appButton
+          class="download"
+          type="button"
+          icon="refresh"
+          [iconOnly]="true"
+          [small]="true"
+          [busy]="prices.downloading()"
+          aria-label="Stáhnout ceny"
+          appTooltip="Stáhnout ceny"
+          (click)="prices.download()"
+        ></button>
+      </div>
+    </div>
+
+    @if (prices.pending()) {
+      <app-alert tone="info">Stahuji ceny nově nahraných transakcí. Příjmy se pak samy obnoví.</app-alert>
+    }
+    @switch (prices.outcome()) {
+      @case ('skipped') {
+        <app-alert tone="info">Právě běží jiné stažení. Příjmy obnovte za chvíli.</app-alert>
+      }
+      @case ('failed') {
+        <app-alert tone="error">Stažení se nepodařilo spustit. Zkuste to znovu.</app-alert>
+      }
+    }
+
+    <div class="board">
+      <app-selection-picker />
+
+      <div class="side">
+        @if (income.error()) {
+          <app-alert tone="error">
+            Příjmy se nepodařilo načíst.
+            <button appButton type="button" icon="refresh" variant="ghost" [small]="true" (click)="income.reload()">
+              Zkusit znovu
+            </button>
+          </app-alert>
+        } @else if (data(); as data) {
+          <app-busy-overlay [busy]="income.isLoading()" text="Přepočítávám příjmy…">
+            <div class="cards">
+              <section class="tiles" aria-label="Ukazatele">
+                <app-stat-tile
+                  class="tile-period"
+                  label="Za období"
+                  icon="calendar-dollar"
+                  [amount]="true"
+                  [value]="formatMoney(data.net)"
+                  detail="sražená daň"
+                  [detailValue]="formatMoney(data.withheldTax)"
+                />
+                <app-stat-tile
+                  class="tile-average"
+                  label="Průměr měsíčně"
+                  icon="calendar-stats"
+                  [amount]="true"
+                  [value]="
+                    data.monthlyAverage !== null && data.monthlyAverage !== undefined
+                      ? formatMoney(data.monthlyAverage)
+                      : '–'
+                  "
+                  [detail]="monthsText(data.monthCount)"
+                />
+                <app-stat-tile
+                  class="tile-year"
+                  label="Posledních 12 měsíců"
+                  icon="calendar-repeat"
+                  [help]="help.lastYear"
+                  [amount]="true"
+                  [value]="formatMoney(data.lastYear)"
+                  detail="meziročně"
+                  [detailValue]="
+                    data.yearChange !== null && data.yearChange !== undefined ? formatPercent(data.yearChange) : '–'
+                  "
+                  [detailTrend]="data.yearChange ?? undefined"
+                >
+                  <span class="phone-yield numeric"
+                    >výnosnost
+                    {{ data.yield !== null && data.yield !== undefined ? formatShare(data.yield) : '–' }}</span
+                  >
+                </app-stat-tile>
+                <app-stat-tile
+                  class="tile-yield"
+                  label="Výnosnost"
+                  icon="percentage"
+                  [help]="help.yield"
+                  [value]="data.yield !== null && data.yield !== undefined ? formatShare(data.yield) : '–'"
+                  detail="ročně z průměrné hodnoty"
+                />
+                <app-stat-tile
+                  class="tile-forecast"
+                  label="Odhad na 12 měsíců"
+                  icon="crystal-ball"
+                  [help]="help.forecast"
+                  [amount]="true"
+                  [value]="data.forecast !== null && data.forecast !== undefined ? formatMoney(data.forecast) : '–'"
+                  [detail]="
+                    data.forecast !== null && data.forecast !== undefined ? 'měsíčně' : 'jen u období končícího dnes'
+                  "
+                  [detailValue]="
+                    data.forecast !== null && data.forecast !== undefined
+                      ? '≈ ' + formatMoney(data.forecast / 12)
+                      : undefined
+                  "
+                />
+              </section>
+
+              @if (data.rewardsWithoutPrice > 0) {
+                <app-alert tone="warning">
+                  {{ formatCount(data.rewardsWithoutPrice) }}
+                  {{ data.rewardsWithoutPrice === 1 ? 'odměna ze stakingu nemá' : 'odměn ze stakingu nemá' }} cenu dne a
+                  počítá se nulou. Stáhněte ceny.
+                </app-alert>
+              }
+
+              <app-card heading="Po aktivech" icon="list-details" [flush]="true">
+                <app-segmented
+                  cardActions
+                  class="kinds"
+                  label="Druh příjmu"
+                  [options]="kindOptions"
+                  [value]="state.kind()"
+                  (valueChange)="state.chooseKind($event)"
+                />
+                @if (rows().length === 0) {
+                  <app-empty-state icon="coins" text="Výběr v období nemá žádné příjmy tohoto druhu." />
+                } @else {
+                  <app-income-table
+                    [rows]="rows()"
+                    [forecast]="data.forecast !== null && data.forecast !== undefined"
+                    [linkParams]="selection.linkParams()"
+                  />
+                }
+              </app-card>
+
+              <p class="sources">
+                <app-icon name="info-circle" />
+                <span>
+                  Částky v Kč kurzem ČNB ke dni výplaty. Hrubou částku a srážkovou daň dává Portu i Trading 212; úroky a
+                  staking jsou bez srážky. Vrácení kapitálu a odměny Learn se do příjmů nepočítají. Odměna stakingu se
+                  oceňuje cenou mince v den připsání.
+                </span>
+              </p>
+            </div>
+          </app-busy-overlay>
+        } @else if (selection.rangeError()) {
+          <app-card>
+            <app-empty-state icon="calendar" text="Upravte období a příjmy se spočítají." />
+          </app-card>
+        } @else {
+          <app-card><app-spinner text="Počítám příjmy…" [block]="true" /></app-card>
+        }
+      </div>
+    </div>
+  }
+</div>

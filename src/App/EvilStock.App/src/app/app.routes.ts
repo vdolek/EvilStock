@@ -51,6 +51,12 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/comparison/comparison').then((m) => m.Comparison),
       },
       {
+        path: 'income',
+        title: 'Příjmy · EvilStock',
+        data: { wide: true, back: '/analyses', heading: 'Příjmy', named: 'Příjmy' } satisfies PageData,
+        loadComponent: () => import('./pages/income/income').then((m) => m.Income),
+      },
+      {
         path: 'assets/:key',
         title: 'Aktivum · EvilStock',
         data: { wide: true, back: '/', heading: 'Aktivum', investment: true, named: 'aktivum' } satisfies PageData,
