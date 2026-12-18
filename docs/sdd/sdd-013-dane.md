@@ -58,7 +58,7 @@ Kurzy měn se stahují od 1. ledna roku první transakce v měně.
 
 Úhrn příjmů ze všech prodejů cenných papírů roku do 100 000 Kč je osvobozený celý. Nad ním je
 osvobozená část prodeje z dávek držených déle než tři roky a zbytek je zdanitelný. Do úhrnu se počítají i prodeje, které test
-tří let splní. Do roku 2025 platí pro test strop 40 000 000 Kč osvobozených příjmů.
+tří let splní. V roce 2025 platí pro test strop 40 000 000 Kč osvobozených příjmů.
 
 Dílčí základ je zdanitelný příjem minus výdaje zdanitelných dávek, nejméně nula; ztráta jednoho
 prodeje se započte se zisky jiných prodejů cenných papírů téhož roku. Odhad daně je základ krát

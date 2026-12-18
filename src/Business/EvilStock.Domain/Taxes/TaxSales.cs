@@ -10,10 +10,10 @@ internal sealed class TaxSales(TaxReportInput input, TaxConverter converter, dec
     // § 4 odst. 1 písm. t) and zj) ZDP.
     private const decimal Limit = 100_000;
 
-    // § 4 odst. 3 ZDP; for securities until 2025.
+    // § 4 odst. 3 ZDP; for securities only in 2025.
     private const decimal TestCap = 40_000_000;
 
-    private const int LastSecuritiesCapYear = 2025;
+    private const int SecuritiesCapYear = 2025;
 
     private const int FirstCryptoLimitYear = 2025;
 
@@ -37,7 +37,7 @@ internal sealed class TaxSales(TaxReportInput input, TaxConverter converter, dec
 
         // The part of the income the holding test exempts above the cap is taxed, sale by sale in proportion.
         var testExempt = withinLimit ? 0 : drafts.Sum(static draft => draft.Income * draft.ExemptShare);
-        var capped = (category == TaxCategory.Crypto || input.Year <= LastSecuritiesCapYear) && testExempt > TestCap;
+        var capped = (category == TaxCategory.Crypto || input.Year == SecuritiesCapYear) && testExempt > TestCap;
         var taxedShare = capped ? (testExempt - TestCap) / testExempt : 0;
 
         var sales = drafts.ConvertAll(draft => Sale(draft, withinLimit && !draft.Emoney, taxedShare));

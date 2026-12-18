@@ -21,6 +21,16 @@ public enum TaxReportWarningKind
     MissingGross,
 
     /// <summary>
+    /// A dividend from an asset without an ISIN; its source country is unknown and it counts as foreign.
+    /// </summary>
+    UnknownCountry,
+
+    /// <summary>
+    /// A dividend or interest paid in pieces, not in cash; it is not in the report.
+    /// </summary>
+    IncomeWithoutCash,
+
+    /// <summary>
     /// The uniform rate of the year is provisional.
     /// </summary>
     ProvisionalRate,

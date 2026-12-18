@@ -163,6 +163,21 @@ public class TaxReportTests
     }
 
     [Test]
+    public void SecuritiesExemptByTheTestAreCappedOnlyIn2025()
+    {
+        TaxDisposal[] sales = [Sale(Stock, "2025-05-01", 2_500_000, Lot("2020-01-05", 10, 0))];
+
+        var capped = Calculate(sales, year: 2025);
+        var before = Calculate([.. sales.Select(static sale => sale with { Day = new DateOnly(2024, 5, 1) })], year: 2024);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(capped.Securities.TaxableIncome, Is.EqualTo(10_000_000m));
+            Assert.That(before.Securities.TaxableIncome, Is.Zero, "no cap before 2025");
+        }
+    }
+
+    [Test]
     public void TheUniformRateConvertsTheIncomeByTheYearOfTheSaleAndTheCostByTheYearOfPurchase()
     {
         HistoryPrice[] prices =

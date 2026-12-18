@@ -29,7 +29,10 @@ internal static class TaxForeign
             var cash = transaction.Entries.FirstOrDefault(entry => currencies.Contains(entry.AssetId));
 
             if (cash is null)
+            {
+                warnings.Add(new TaxReportWarning(TaxReportWarningKind.IncomeWithoutCash, transaction.Id, transaction.Day, AssetId: transaction.SubjectAssetId));
                 continue;
+            }
 
             var country = transaction.Kind == TransactionKind.Interest
                 ? PlatformCountry(platforms[transaction.PortfolioId])
@@ -37,6 +40,9 @@ internal static class TaxForeign
 
             if (string.Equals(country, Czechia, StringComparison.Ordinal))
                 continue;
+
+            if (country.Length == 0 && transaction.SubjectAssetId is not null)
+                warnings.Add(new TaxReportWarning(TaxReportWarningKind.UnknownCountry, transaction.Id, transaction.Day, AssetId: transaction.SubjectAssetId));
 
             var net = converter.Czk(new TaxAmount(cash.AssetId, cash.Quantity), transaction.Day);
 
