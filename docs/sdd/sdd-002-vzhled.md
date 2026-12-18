@@ -156,16 +156,16 @@ zaměstnaneckých akcií je v tomto stavu zakázaný.
 ### Desktop a mobil
 
 Na desktopu je vlevo panel s logem, navigací, přepínačem soukromého režimu, přihlášeným
-uživatelem a odhlášením. Navigace má Přehled, Transakce, Projekci a skupiny Import a Nastavení
+uživatelem a odhlášením. Navigace má Přehled, Transakce a skupiny Analýzy, Import a Nastavení
 s podstránkami; položka může nést tečku stavu nebo počet. Obsah je vpravo od panelu, vystředěný
 a nejvýš 1560 px široký, na Přehledu 1760 px.
 
 Pod šířkou 640 px se zmenší nadpis stránky, tlačítko formuláře se roztáhne přes celou šířku
 a řádek seznamu se zalomí do více řádků; seznam se nikdy neposouvá do strany.
 
-Na mobilu panel není. Hlavní navigace je lišta u spodního okraje: Přehled, Transakce, Projekce,
+Na mobilu panel není. Hlavní navigace je lišta u spodního okraje: Přehled, Transakce, Analýzy,
 Import a Nastavení vedle sebe, každá s ikonou a krátkým popiskem, aktivní v barvě akcentu.
-Import a Nastavení otevřou seznam svých podstránek; podstránka má v horní liště šipku zpět a svůj název. Horní
+Analýzy, Import a Nastavení otevřou seznam svých podstránek; podstránka má v horní liště šipku zpět a svůj název. Horní
 lišta jinak nese logo a ikonu soukromého režimu.
 
 Aplikace se dá nainstalovat do telefonu i počítače jako samostatná aplikace s vlastní ikonou
@@ -182,8 +182,10 @@ a bez lišty prohlížeče. Offline režim nemá; bez spojení se serverem nefun
   nativní chování formuláře a odkazu.
 - Graf: vlastní kresba / knihovna. Platí knihovna Apache ECharts uvnitř komponenty aplikace;
   stránky znají jen komponentu.
-- Navigace na desktopu: horní lišta / levý panel. Platí levý panel; podstránky Importu
+- Navigace na desktopu: horní lišta / levý panel. Platí levý panel; podstránky Analýz, Importu
   a Nastavení jsou vidět najednou.
+- Analytické stránky na mobilu: položka za každou / jedna položka Analýzy. Platí jedna položka;
+  lišta zůstává na pěti položkách.
 - Šířka obsahu: celé okno / strop. Platí strop; na širokém monitoru zůstává obsah uprostřed.
 - Úprava a potvrzení: přímo v řádku / v modalu. Platí modal.
 - Modal: vlastní vrstva / nativní `dialog`. Platí nativní `dialog`; fokus a Esc řeší prohlížeč.

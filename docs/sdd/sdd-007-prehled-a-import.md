@@ -17,8 +17,8 @@ vzhled, komponenty a soukromý režim [SDD-002](sdd-002-vzhled.md).
 
 ### Navigace
 
-Aplikace má Přehled, Transakce, Projekce, Import a Nastavení, v tomto pořadí i v dolním menu na
-mobilu. Přehled je úvodní stránka. Import má podstránky Stav zdrojů, Portu, Trading 212, Revolut, Trezor, Zaměstnanecké akcie, Ceny a kurzy a Přesuny.
+Aplikace má Přehled, Transakce, Analýzy, Import a Nastavení, v tomto pořadí i v dolním menu na
+mobilu. Přehled je úvodní stránka. Analýzy mají podstránky Alokace a Projekce. Import má podstránky Stav zdrojů, Portu, Trading 212, Revolut, Trezor, Zaměstnanecké akcie, Ceny a kurzy a Přesuny.
 Nastavení má podstránky Štítky, Připojení, Adresy peněženky a Účet.
 
 Zdroj v navigaci nese tečku svého stavu: zelenou v pořádku, žlutou při varování nebo starých

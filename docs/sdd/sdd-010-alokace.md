@@ -14,7 +14,7 @@ detaily, na které díly vedou, [SDD-008](sdd-008-transakce-a-detaily.md).
 
 ### Výběr a období
 
-Alokace má výběr Štítky a Portfolia, období, tlačítko Stáhnout ceny a odkaz na výběr jako
+Alokace je první podstránka Analýz. Má výběr Štítky a Portfolia, období, tlačítko Stáhnout ceny a odkaz na výběr jako
 Přehled a sdílí s ním výběr a období v adrese. Volba Rozdělit podle a jednotka grafu jsou
 součástí adresy.
 
