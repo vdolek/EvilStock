@@ -1,0 +1,32 @@
+.split {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.split-label {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-medium);
+}
+
+.split-select {
+  display: none;
+}
+
+@media (max-width: 40rem) {
+  .download {
+    order: 1;
+  }
+
+  .split-label,
+  .split-buttons {
+    display: none;
+  }
+
+  .split-select {
+    display: flex;
+    flex: 1;
+  }
+}

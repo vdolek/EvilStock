@@ -30,18 +30,18 @@
           icon="refresh"
           [iconOnly]="true"
           [small]="true"
-          [busy]="downloading()"
+          [busy]="prices.downloading()"
           aria-label="Stáhnout ceny"
           appTooltip="Stáhnout ceny"
-          (click)="downloadPrices()"
+          (click)="prices.download()"
         ></button>
       </div>
     </div>
 
-    @if (pricesPending()) {
+    @if (prices.pending()) {
       <app-alert tone="info">Stahuji ceny nově nahraných transakcí. Přehled se pak sám obnoví.</app-alert>
     }
-    @switch (downloadOutcome()) {
+    @switch (prices.outcome()) {
       @case ('skipped') {
         <app-alert tone="info">Právě běží jiné stažení. Přehled obnovte za chvíli.</app-alert>
       }

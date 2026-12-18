@@ -9,7 +9,7 @@ import { PageHeader } from '../../ui/page-header/page-header';
   selector: 'app-analyses',
   imports: [LinkList, PageHeader],
   template: `
-    <app-page-header heading="Analýzy" icon="chart-dots" subtitle="Projekce hodnoty výběru" />
+    <app-page-header heading="Analýzy" icon="chart-dots" subtitle="Alokace a projekce hodnoty výběru" />
     <app-link-list label="Analýzy" [items]="pages" [queryParams]="links.params()" />
   `,
   styleUrl: '../page.css',

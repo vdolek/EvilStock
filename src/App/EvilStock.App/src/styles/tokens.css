@@ -53,6 +53,16 @@
   --color-scenario-pessimistic: #f59e42;
   --color-scenario-realistic: #e7ecf3;
   --color-scenario-optimistic: #2fd08a;
+  /* The parts of an allocation, in the order of their assignment; the rest folds into the last. */
+  --color-part-1: #338ced;
+  --color-part-2: #e76624;
+  --color-part-3: #00a888;
+  --color-part-4: #d28e05;
+  --color-part-5: #e24d8b;
+  --color-part-6: #0aac23;
+  --color-part-7: #9887ef;
+  --color-part-8: #eb6263;
+  --color-part-other: #5f6a7d;
   --color-chart-band: rgb(106 85 245 / 16%);
   --color-chart-hatch: rgb(0 0 0 / 40%);
   --color-backdrop: rgb(0 0 0 / 60%);

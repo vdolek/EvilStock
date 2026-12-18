@@ -109,6 +109,8 @@ Prvek, který se na stránkách opakuje, je komponenta, ne kopie stylu.
   a neaktivní, nad ním běží linka a stav s ikonou načítání.
 - `appPrivate` — značka hodnoty, kterou soukromý režim rozmaže.
 - `app-privacy-choice` — přepínač soukromého režimu: Vypnuto, Rozmazat, Upravit.
+- `app-donut` — koláč s otvorem a obsahem uprostřed; najetí na výseč ji zvýrazní a ostatní
+  ztlumí. Barvy výsečí jsou kategorická paleta dílů osmi barev a šedá pro Ostatní.
 - `app-line-chart` — čárový graf řad v čase s popiskem dne pod ukazatelem i prstem a s výběrem
   úseku tažením, který klávesa Esc zruší. Umí plochu, čáru plnou, čárkovanou a tečkovanou, pás
 mezi dvěma řadami a svislou čáru s popiskem. Barvy a písma bere z tokenů. Nadpis a legenda stojí

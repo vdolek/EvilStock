@@ -1,0 +1,123 @@
+<app-card heading="Rozložení" icon="chart-donut" [subtitle]="subtitle()">
+  @if (tags()) {
+    <app-alert class="note" [tone]="overlaps() ? 'warning' : 'info'">
+      <span>
+        @if (mode() === 'portfolios') {
+          Ukazuje se každý štítek, který má aspoň jedno vybrané portfolio, s hodnotou jen vybraných portfolií.
+        } @else {
+          Ukazují se vybrané štítky.
+        }
+        @if (overlaps()) {
+          Některá portfolia mají víc štítků a počítají se v každém z nich, součet podílů je
+          {{ formatShare(breakdown().shareSum) }}. Podíl je hodnota štítku dělená hodnotou výběru,
+          <span appPrivate>{{ formatMoney(total()) }}</span>.
+        }
+      </span>
+    </app-alert>
+  }
+  @if (assetsWithoutPrice().length > 0) {
+    <app-alert class="note" tone="info" iconName="coin-off">
+      <span
+        ><strong>{{ withoutPrice() }}</strong> Počítá se s hodnotou 0 Kč.</span
+      >
+    </app-alert>
+  }
+  <div class="body" [class.with-donut]="breakdown().donut">
+    @if (breakdown().donut) {
+      <app-donut [slices]="slices()" [(active)]="active">
+        @if (activeRow(); as row) {
+          <span class="caption">{{ row.name }}</span>
+          <span class="amount">{{ formatShare(row.share) }}</span>
+          <span class="caption" appPrivate>{{ formatMoney(row.value) }}</span>
+        } @else {
+          <span class="caption">Celkem</span>
+          <span class="amount" appPrivate>{{ formatMoney(total()) }}</span>
+        }
+      </app-donut>
+    }
+    <ul class="parts" aria-label="Díly">
+      @for (row of breakdown().rows; track row.key) {
+        <li>
+          @if (row.link; as link) {
+            <a
+              class="part"
+              [class]="row.tone"
+              [class.active]="active() === row.key"
+              [routerLink]="link.commands"
+              [queryParams]="link.queryParams"
+              (pointerenter)="active.set(row.key)"
+              (pointerleave)="active.set(undefined)"
+              (focus)="active.set(row.key)"
+              (blur)="active.set(undefined)"
+            >
+              <ng-container *ngTemplateOutlet="cells; context: { $implicit: row, value: row.value }" />
+              <app-icon class="chevron" name="chevron-right" />
+            </a>
+          } @else {
+            <div
+              class="part"
+              [class]="row.tone"
+              [class.active]="active() === row.key"
+              (pointerenter)="active.set(row.key)"
+              (pointerleave)="active.set(undefined)"
+            >
+              <ng-container *ngTemplateOutlet="cells; context: { $implicit: row, value: row.value }" />
+            </div>
+          }
+        </li>
+      }
+      @if (breakdown().other; as other) {
+        <li>
+          <button
+            type="button"
+            class="part part-other"
+            [attr.aria-expanded]="restShown()"
+            (click)="restShown.set(!restShown())"
+          >
+            <ng-container
+              *ngTemplateOutlet="
+                cells;
+                context: {
+                  $implicit: {
+                    name: 'Ostatní (' + breakdown().rest.length + ')',
+                    detail: restShown() ? 'Sbalit' : 'Rozbalit',
+                    value: other.value,
+                    share: other.share,
+                  },
+                }
+              "
+            />
+            <app-icon class="chevron" [name]="restShown() ? 'chevron-up' : 'chevron-down'" />
+          </button>
+        </li>
+        @if (restShown()) {
+          @for (row of breakdown().rest; track row.key) {
+            <li>
+              @if (row.link; as link) {
+                <a class="part rest" [class]="row.tone" [routerLink]="link.commands" [queryParams]="link.queryParams">
+                  <ng-container *ngTemplateOutlet="cells; context: { $implicit: row }" />
+                  <app-icon class="chevron" name="chevron-right" />
+                </a>
+              } @else {
+                <div class="part rest" [class]="row.tone">
+                  <ng-container *ngTemplateOutlet="cells; context: { $implicit: row }" />
+                </div>
+              }
+            </li>
+          }
+        }
+      }
+    </ul>
+  </div>
+</app-card>
+
+<ng-template #cells let-row>
+  <span class="swatch"></span>
+  <span class="names">
+    <span class="name">{{ row.name }}</span>
+    <span class="detail">{{ row.detail }}</span>
+  </span>
+  <app-part-bar class="bar" [value]="bar(row)" />
+  <span class="value" appPrivate>{{ formatMoney(row.value) }}</span>
+  <span class="share">{{ formatShare(row.share) }}</span>
+</ng-template>

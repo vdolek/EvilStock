@@ -1,0 +1,36 @@
+import { expect, test } from './fixtures';
+import { uploadNewAccount } from './upload';
+
+test('the allocation keeps the selection and period of the address and a part opens its detail', async ({
+  page,
+  isMobile,
+}) => {
+  const id = crypto.randomUUID().slice(0, 8);
+  const portfolio = `Portfolio ${id}`;
+  const shown = `E2E ${id}`;
+  await uploadNewAccount(page, shown, portfolio);
+  await expect(page.getByRole('dialog', { name: 'Import je hotový' })).toBeVisible();
+
+  await page.goto('/?mode=portfolios&period=year');
+  if (isMobile) await page.getByRole('button', { name: /^Výběr:/ }).click();
+  await page.getByRole('searchbox', { name: 'Hledat portfolio nebo účet' }).fill(portfolio);
+  await page.getByRole('checkbox', { name: shown }).check();
+  if (isMobile) await page.getByRole('button', { name: 'Použít' }).click();
+  await expect(page).toHaveURL(/portfolios=/);
+  const selected = new URL(page.url()).searchParams.get('portfolios') ?? '';
+
+  if (isMobile) await page.getByRole('link', { name: 'Analýzy' }).click();
+  await page.getByRole('link', { name: /^Alokace/ }).click();
+  await expect(page).toHaveURL(/\/allocation\?/);
+  await expect(page.getByRole('region', { name: 'Rozložení' })).toBeVisible();
+
+  if (isMobile) await page.getByRole('combobox', { name: 'Rozdělit podle' }).selectOption('portfolio');
+  else await page.getByRole('button', { name: 'Portfolio' }).click();
+  await expect(page).toHaveURL(/by=portfolio/);
+  await page.getByRole('list', { name: 'Díly' }).getByRole('link').first().click();
+
+  await expect(page).toHaveURL(/\/portfolios\//);
+  const address = new URL(page.url()).searchParams;
+  expect(address.get('portfolios')).toBe(selected);
+  expect(address.get('period')).toBe('year');
+});
