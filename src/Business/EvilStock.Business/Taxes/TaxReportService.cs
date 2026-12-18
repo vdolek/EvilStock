@@ -72,6 +72,7 @@ internal sealed class TaxReportService(ApplicationDbContext dbContext, TimeProvi
             Filing = [.. chosen.Filing.Select(static row => new TaxFilingItem { Line = row.Line, Attachment = row.Attachment, Row = row.Row, Value = row.Value })],
             Warnings = [.. chosen.Warnings.Select(warning => Warning(warning, assets, accounts))],
             Estimate = chosen.Estimate,
+            Outlook = reportYear == today.Year ? Outlook(TaxOutlook.Calculate(input, chosen, today), assets, accounts) : null,
         };
     }
 
@@ -190,6 +191,52 @@ internal sealed class TaxReportService(ApplicationDbContext dbContext, TimeProvi
                     Income = grant.Income,
                     Rate = grant.Rate,
                     Tax = grant.Tax,
+                }),
+            ],
+        };
+    }
+
+    private static TaxOutlookItem Outlook(TaxOutlookSet outlook, Dictionary<Guid, HistoryAsset> assets, Dictionary<Guid, AccountRow> accounts)
+    {
+        return new TaxOutlookItem
+        {
+            SecuritiesLeft = outlook.SecuritiesLeft,
+            CryptoLeft = outlook.CryptoLeft,
+            Lots =
+            [
+                .. outlook.Lots.Select(lot => new TaxOutlookLotItem
+                {
+                    Category = lot.Category,
+                    AssetKey = AssetKey.Of(assets[lot.AssetId]),
+                    Symbol = assets[lot.AssetId].Symbol,
+                    Name = assets[lot.AssetId].Name,
+                    AccountId = lot.AccountId,
+                    AccountName = accounts[lot.AccountId].Name,
+                    Platform = accounts[lot.AccountId].Platform,
+                    Acquired = lot.Acquired,
+                    ExemptFrom = lot.ExemptFrom,
+                    Quantity = lot.Quantity,
+                    Value = lot.Value,
+                    Cost = lot.Cost,
+                    Gain = lot.Gain,
+                }),
+            ],
+            Shares =
+            [
+                .. outlook.Shares.Select(shares => new TaxOutlookSharesItem
+                {
+                    AccountId = shares.AccountId,
+                    AccountName = accounts[shares.AccountId].Name,
+                    Symbol = assets[shares.AssetId].Symbol,
+                    Granted = shares.Granted,
+                    GrantedQuantity = shares.GrantedQuantity,
+                    GrantRate = shares.GrantRate,
+                    GrantTax = shares.GrantTax,
+                    Held = shares.Held,
+                    Value = shares.Value,
+                    SaleTax = shares.SaleTax,
+                    Net = shares.Net,
+                    Incomplete = shares.Incomplete,
                 }),
             ],
         };

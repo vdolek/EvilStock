@@ -297,7 +297,7 @@ public class TaxReportTests
         int year = 2026)
     {
         IReadOnlyList<HistoryTransaction> history = transactions ?? [];
-        var lots = new TaxLotSet([.. disposals], [], grants is null ? [] : [.. grants], []);
+        var lots = new TaxLotSet([.. disposals], [], grants is null ? [] : [.. grants], [], []);
         var rates = new TaxRates(Assets, prices ?? FlatRates, Day("2026-12-31"));
         var shareRates = shareRate is { } known ? new Dictionary<Guid, decimal> { [Account] = known } : [];
         var input = new TaxReportInput(year, lots, rates, Assets, history, [new TaxPortfolio(Portfolio, Account, Platform.Trading212, Automatic: false)], shareRates);

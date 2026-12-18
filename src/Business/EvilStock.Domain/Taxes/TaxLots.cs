@@ -30,6 +30,15 @@ public static class TaxLots
             }
         }
 
-        return new TaxLotSet(book.Disposals, book.OpenLots(), book.Grants, book.Warnings);
+        var open = book.OpenLots();
+        var czkPrices = new Dictionary<Guid, decimal>();
+
+        foreach (var assetId in open.Select(static lot => lot.AssetId).Distinct())
+        {
+            if (ledger.IndexOf(assetId) is { } index && ledger.CzkPrice(index) is { } price)
+                czkPrices[assetId] = price;
+        }
+
+        return new TaxLotSet(book.Disposals, open, book.Grants, book.Warnings, czkPrices);
     }
 }
