@@ -6,6 +6,7 @@ using EvilBrains.EvilStock.Business.Auth;
 using EvilBrains.EvilStock.Business.Benchmarks;
 using EvilBrains.EvilStock.Business.Crypto;
 using EvilBrains.EvilStock.Business.ImportRuns;
+using EvilBrains.EvilStock.Business.Incomes;
 using EvilBrains.EvilStock.Business.Investments;
 using EvilBrains.EvilStock.Business.Lock;
 using EvilBrains.EvilStock.Business.Portu;
@@ -179,6 +180,7 @@ public static class Bootstrap
         services.AddScoped<IInvestmentHistoryService, InvestmentHistoryService>();
         services.AddScoped<IProjectionService, ProjectionService>();
         services.AddScoped<IAllocationService, AllocationService>();
+        services.AddScoped<IIncomeService, IncomeService>();
         services.AddScoped<IAssetHoldingService, AssetHoldingService>();
         services.AddScoped<IAssetDetailService, AssetDetailService>();
         services.AddScoped<ITransactionListService, TransactionListService>();
