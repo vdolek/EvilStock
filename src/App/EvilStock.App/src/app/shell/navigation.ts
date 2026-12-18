@@ -64,6 +64,12 @@ export const transfersPage: LinkListItem = {
 /** The analyses of the selection, in the order of the panel. */
 export const analysisPages: readonly LinkListItem[] = [
   {
+    link: '/allocation',
+    icon: 'chart-donut',
+    label: 'Alokace',
+    description: 'Jak se hodnota dělí podle druhu, platformy, štítku nebo aktiva',
+  },
+  {
     link: '/projection',
     icon: 'trending-up',
     label: 'Projekce',

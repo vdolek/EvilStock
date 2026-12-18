@@ -115,6 +115,7 @@ export const icons = {
     'M12 13.99v.01',
     'M12 17v.01',
   ],
+  category: ['M4 4h6v6h-6l0 -6', 'M14 4h6v6h-6l0 -6', 'M4 14h6v6h-6l0 -6', 'M14 17a3 3 0 1 0 6 0a3 3 0 1 0 -6 0'],
   'chart-area-line': ['M4 19l4 -6l4 2l4 -5l4 4l0 5l-16 0', 'M4 12l3 -4l4 2l5 -6l4 4'],
   'chart-candle': [
     'M4 7a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v3a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1l0 -3',

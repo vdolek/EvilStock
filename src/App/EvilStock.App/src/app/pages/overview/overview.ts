@@ -1,12 +1,8 @@
 import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { firstValueFrom, interval } from 'rxjs';
-import {
-  PriceDownloadsService,
-  getInvestmentHistoryResource,
-  getPriceDownloadStateResource,
-} from '../../api/generated';
+import { interval } from 'rxjs';
+import { getInvestmentHistoryResource } from '../../api/generated';
 import type { InvestmentHistoryItem } from '../../api/generated/model';
 import { AssetsCard } from '../../investments/assets-card/assets-card';
 import { CopyLink } from '../../investments/copy-link';
@@ -15,6 +11,7 @@ import { HistorySummary } from '../../investments/history-summary/history-summar
 import { Holding, HoldingsTable } from '../../investments/holdings-table/holdings-table';
 import { periodNames } from '../../investments/period';
 import { PeriodPicker } from '../../investments/period-picker';
+import { priceDownload } from '../../investments/price-download';
 import { Selection, untaggedId, untaggedName } from '../../investments/selection';
 import { SelectionPicker } from '../../investments/selection-picker';
 import { Alert } from '../../ui/alert/alert';
@@ -29,7 +26,6 @@ import { Segmented, SegmentedOption } from '../../ui/segmented/segmented';
 import { Spinner } from '../../ui/spinner/spinner';
 import { Switch } from '../../ui/switch/switch';
 import { Tooltip } from '../../ui/tooltip/tooltip';
-import { followPendingDownload } from '../import/pending-download';
 
 /** A portfolio worth nothing in whole crowns. */
 const isEmpty = (holding: Holding) => Math.round(holding.value) === 0;
@@ -63,7 +59,6 @@ const defaultSort: Sort = { column: 'value', direction: 'descending' };
   host: { '(document:visibilitychange)': 'selection.refreshToday()' },
 })
 export class Overview {
-  private readonly downloads = inject(PriceDownloadsService);
   protected readonly selection = inject(Selection);
   protected readonly accounts = this.selection.accounts;
   protected readonly tree = this.selection.tree;
@@ -145,17 +140,9 @@ export class Overview {
   });
   /** The last day of the history shown, which staleness is judged against. */
   protected readonly shownTo = computed(() => this.data()?.period.to ?? this.selection.to());
-  protected readonly downloading = signal(false);
-  private readonly priceState = getPriceDownloadStateResource();
-  /** A download of newly imported data; the history reloads once it ends. */
-  protected readonly pricesPending = followPendingDownload(
-    this.priceState,
-    (value) => value.pending,
-    () => {
-      this.history.reload();
-    },
-  ).pending;
-  protected readonly downloadOutcome = signal<'skipped' | 'failed' | undefined>(undefined);
+  protected readonly prices = priceDownload(() => {
+    this.history.reload();
+  });
 
   protected readonly periodName = computed(() => periodNames[this.period()]);
 
@@ -165,19 +152,5 @@ export class Overview {
       .subscribe(() => {
         this.selection.refreshToday();
       });
-  }
-
-  protected async downloadPrices(): Promise<void> {
-    this.downloading.set(true);
-    this.downloadOutcome.set(undefined);
-    try {
-      const item = await firstValueFrom(this.downloads.createPriceDownload());
-      if (item.skipped) this.downloadOutcome.set('skipped');
-      this.history.reload();
-    } catch {
-      this.downloadOutcome.set('failed');
-    } finally {
-      this.downloading.set(false);
-    }
   }
 }

@@ -42,3 +42,39 @@
 .scenario-optimistic {
   --tone-color: var(--color-scenario-optimistic);
 }
+
+.part-1 {
+  --tone-color: var(--color-part-1);
+}
+
+.part-2 {
+  --tone-color: var(--color-part-2);
+}
+
+.part-3 {
+  --tone-color: var(--color-part-3);
+}
+
+.part-4 {
+  --tone-color: var(--color-part-4);
+}
+
+.part-5 {
+  --tone-color: var(--color-part-5);
+}
+
+.part-6 {
+  --tone-color: var(--color-part-6);
+}
+
+.part-7 {
+  --tone-color: var(--color-part-7);
+}
+
+.part-8 {
+  --tone-color: var(--color-part-8);
+}
+
+.part-other {
+  --tone-color: var(--color-part-other);
+}

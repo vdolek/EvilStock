@@ -1,0 +1,111 @@
+<div class="page">
+  @if (accounts.error()) {
+    <app-page-header heading="Alokace" [crumbs]="crumbs" />
+    <app-alert tone="error">
+      Alokaci se nepodařilo načíst.
+      <button appButton type="button" icon="refresh" variant="ghost" [small]="true" (click)="accounts.reload()">
+        Zkusit znovu
+      </button>
+    </app-alert>
+  } @else if (!accounts.hasValue()) {
+    <app-page-header heading="Alokace" [crumbs]="crumbs" />
+    <app-card><app-spinner text="Načítám alokaci…" [block]="true" /></app-card>
+  } @else if (selection.tree().length === 0) {
+    <app-page-header heading="Alokace" [crumbs]="crumbs" />
+    <app-card>
+      <app-empty-state icon="chart-donut" text="Zatím tu nejsou žádné transakce. Nahrajte export z Portu.">
+        <a appButton variant="primary" icon="upload" routerLink="/import/portu">Nahrát soubor</a>
+      </app-empty-state>
+    </app-card>
+  } @else {
+    <div class="top">
+      <app-page-header heading="Alokace" [crumbs]="crumbs" [subtitle]="selection.description()" />
+      <div class="toolbar">
+        <app-period-picker class="period" [start]="firstTransaction()" />
+        <app-copy-link class="copy" />
+        <button
+          appButton
+          class="download"
+          type="button"
+          icon="refresh"
+          [iconOnly]="true"
+          [small]="true"
+          [busy]="prices.downloading()"
+          aria-label="Stáhnout ceny"
+          appTooltip="Stáhnout ceny"
+          (click)="prices.download()"
+        ></button>
+      </div>
+    </div>
+
+    @if (prices.pending()) {
+      <app-alert tone="info">Stahuji ceny nově nahraných transakcí. Alokace se pak sama obnoví.</app-alert>
+    }
+    @switch (prices.outcome()) {
+      @case ('skipped') {
+        <app-alert tone="info">Právě běží jiné stažení. Alokaci obnovte za chvíli.</app-alert>
+      }
+      @case ('failed') {
+        <app-alert tone="error">Stažení se nepodařilo spustit. Zkuste to znovu.</app-alert>
+      }
+    }
+
+    <div class="board">
+      <app-selection-picker />
+
+      <div class="side">
+        <div class="split">
+          <span class="split-label" aria-hidden="true">Rozdělit podle</span>
+          <app-segmented
+            class="split-buttons"
+            label="Rozdělit podle"
+            [options]="splitOptions"
+            [value]="state.by()"
+            (valueChange)="state.chooseSplit($event)"
+          />
+          <app-select class="split-select" icon="arrows-split-2">
+            <select aria-label="Rozdělit podle" [value]="state.by()" (change)="chooseSplit($event)">
+              @for (option of splitOptions; track option.value) {
+                <option [value]="option.value" [selected]="option.value === state.by()">{{ option.label }}</option>
+              }
+            </select>
+          </app-select>
+        </div>
+
+        @if (allocation.error()) {
+          <app-alert tone="error">
+            Alokaci se nepodařilo načíst.
+            <button appButton type="button" icon="refresh" variant="ghost" [small]="true" (click)="allocation.reload()">
+              Zkusit znovu
+            </button>
+          </app-alert>
+        } @else if (data(); as data) {
+          @if (breakdown(); as parts) {
+            <app-busy-overlay [busy]="allocation.isLoading()" text="Přepočítávám alokaci…">
+              @if (parts.rows.length === 0) {
+                <app-card heading="Rozložení" icon="chart-donut">
+                  <app-empty-state icon="chart-donut" text="Výběr nemá ke konci období žádnou hodnotu." />
+                </app-card>
+              } @else {
+                <app-breakdown-card
+                  [breakdown]="parts"
+                  [total]="data.total"
+                  [day]="data.to"
+                  [tags]="shownBy() === 'tag'"
+                  [mode]="selection.mode()"
+                  [assetsWithoutPrice]="data.assetsWithoutPrice"
+                />
+              }
+            </app-busy-overlay>
+          }
+        } @else if (selection.rangeError()) {
+          <app-card>
+            <app-empty-state icon="calendar" text="Upravte období a alokace se spočítá." />
+          </app-card>
+        } @else {
+          <app-card><app-spinner text="Počítám alokaci…" [block]="true" /></app-card>
+        }
+      </div>
+    </div>
+  }
+</div>
