@@ -1,0 +1,62 @@
+<app-card heading="Výhled" icon="calendar-event" subtitle="Co letos zbývá do limitu a co splní časový test do 3 měsíců">
+  <div class="body">
+    @if (limits().length > 0) {
+      <dl class="limits">
+        @for (limit of limits(); track limit.label) {
+          <div class="limit">
+            <dt>{{ limit.label }}</dt>
+            @if (limit.left > 0) {
+              <dd class="left numeric gain" appPrivate>{{ formatMoney(limit.left) }}</dd>
+              <dd class="hint">příjmu z prodejů zůstává osvobozeno</dd>
+            } @else {
+              <dd class="left warning">vyčerpán</dd>
+              <dd class="hint">další prodej pod 3 roky je zdanitelný</dd>
+            }
+          </div>
+        }
+      </dl>
+    }
+
+    @if (outlook().lots.length === 0) {
+      <app-empty-state icon="calendar-event" text="Do 3 měsíců žádná dávka časový test nesplní." />
+    } @else {
+      <table appDataList aria-label="Dávky, které brzy splní časový test">
+        <thead>
+          <tr>
+            <th scope="col">Aktivum</th>
+            <th scope="col" class="end">Kusy</th>
+            <th scope="col" class="end">Osvobozeno od</th>
+            <th scope="col" class="end">Nerealizovaný zisk</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (lot of outlook().lots; track lot.accountId + lot.assetKey + lot.acquired) {
+            <tr>
+              <th scope="row" class="name">
+                <span class="mark numeric" aria-hidden="true">{{ lot.symbol.slice(0, 4) }}</span>
+                <span class="names">
+                  <a class="symbol" [routerLink]="['/assets', lot.assetKey]">{{ lot.symbol }}</a>
+                  <span class="where">{{ lot.accountName }} · z {{ formatDay(lot.acquired) }}</span>
+                </span>
+              </th>
+              <td class="end" data-label="Kusy"><app-quantity class="numeric" [value]="lot.quantity" /></td>
+              <td class="end" data-label="Osvobozeno od">
+                <span class="when">
+                  <span class="numeric">{{ formatDay(lot.exemptFrom) }}</span>
+                  <span class="hint">{{ until(lot.exemptFrom) }}</span>
+                </span>
+              </td>
+              <td class="end" data-label="Nerealizovaný zisk">
+                @if (lot.gain !== null && lot.gain !== undefined) {
+                  <app-trend appPrivate [value]="lot.gain" [text]="formatSignedMoney(lot.gain)" />
+                } @else {
+                  <span class="none">–</span>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </div>
+</app-card>

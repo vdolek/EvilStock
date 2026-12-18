@@ -1,0 +1,52 @@
+:host {
+  display: block;
+}
+
+.lines {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.lines div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+  font-size: var(--font-size-label);
+}
+
+.lines dt {
+  display: flex;
+  flex-direction: column;
+  color: var(--color-text-muted);
+}
+
+.lines dd {
+  margin: 0;
+  white-space: nowrap;
+}
+
+.hint {
+  font-size: var(--font-size-caption);
+}
+
+.loss {
+  color: var(--color-loss);
+}
+
+.split {
+  padding-top: var(--space-3);
+  border-top: var(--border-width) solid var(--color-border);
+}
+
+.total dt,
+.total dd {
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text);
+}
+
+app-alert {
+  margin-top: var(--space-4);
+}

@@ -4,7 +4,7 @@ namespace EvilBrains.EvilStock.Api.Contract.Taxes;
 
 /// <summary>
 /// The tax report of a year: the years it can be made for, newest first; the rate kind and the income tax rate it uses,
-/// in percent; both rate kinds with their estimates; the sections, the rows of the return and the warnings.
+/// in percent; both rate kinds with their estimates; the sections, the rows of the return, the warnings and the outlook.
 /// </summary>
 public sealed record TaxReportItem
 {
@@ -34,6 +34,11 @@ public sealed record TaxReportItem
     public required IReadOnlyList<TaxFilingItem> Filing { get; init; }
 
     public required IReadOnlyList<TaxWarningItem> Warnings { get; init; }
+
+    /// <summary>
+    /// The outlook of an open year; none for a closed one.
+    /// </summary>
+    public TaxOutlookItem? Outlook { get; init; }
 
     /// <summary>
     /// The taxes and the insurance of the report in CZK.

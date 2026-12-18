@@ -115,9 +115,30 @@
   color: var(--color-text-muted);
 }
 
+.outlook {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: var(--space-5);
+  align-items: start;
+}
+
+.outlook.alone {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.shares {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
 @container (max-width: 75rem) {
   .tiles {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .outlook {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

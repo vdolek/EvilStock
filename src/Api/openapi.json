@@ -6742,6 +6742,184 @@
         },
         "description": "The foreign dividends and interest of the year in CZK: the gross base, the tax withheld abroad, the credit, the tax\nof the base, what remains to pay, and the source countries."
       },
+      "TaxOutlookItem": {
+        "required": [
+          "lots",
+          "shares"
+        ],
+        "type": "object",
+        "properties": {
+          "securitiesLeft": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "cryptoLeft": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "lots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TaxOutlookLotItem"
+            }
+          },
+          "shares": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TaxOutlookSharesItem"
+            }
+          }
+        },
+        "description": "The outlook of the current year in CZK: the income left to the limit of each kind where the year has one, the lots\nthat pass the time test within three months and the employee shares accounts after tax."
+      },
+      "TaxOutlookLotItem": {
+        "required": [
+          "category",
+          "assetKey",
+          "symbol",
+          "accountId",
+          "accountName",
+          "platform",
+          "acquired",
+          "exemptFrom",
+          "quantity"
+        ],
+        "type": "object",
+        "properties": {
+          "category": {
+            "$ref": "#/components/schemas/TaxCategory"
+          },
+          "assetKey": {
+            "type": "string"
+          },
+          "symbol": {
+            "type": "string"
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "accountName": {
+            "type": "string"
+          },
+          "platform": {
+            "$ref": "#/components/schemas/Platform"
+          },
+          "acquired": {
+            "type": "string",
+            "format": "date"
+          },
+          "exemptFrom": {
+            "type": "string",
+            "format": "date"
+          },
+          "quantity": {
+            "type": "number",
+            "format": "double"
+          },
+          "value": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "cost": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "gain": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          }
+        },
+        "description": "An open lot that passes the time test soon: its first exempt day, its value today, its cost and its gain in CZK; no\ncost or gain where the cost is unknown, no value or gain without a price."
+      },
+      "TaxOutlookSharesItem": {
+        "required": [
+          "accountId",
+          "accountName",
+          "symbol",
+          "granted",
+          "grantedQuantity",
+          "grantTax",
+          "held",
+          "value",
+          "saleTax",
+          "net",
+          "incomplete"
+        ],
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "accountName": {
+            "type": "string"
+          },
+          "symbol": {
+            "type": "string"
+          },
+          "granted": {
+            "type": "number",
+            "format": "double"
+          },
+          "grantedQuantity": {
+            "type": "number",
+            "format": "double"
+          },
+          "grantRate": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "grantTax": {
+            "type": "number",
+            "format": "double"
+          },
+          "held": {
+            "type": "number",
+            "format": "double"
+          },
+          "value": {
+            "type": "number",
+            "format": "double"
+          },
+          "saleTax": {
+            "type": "number",
+            "format": "double"
+          },
+          "net": {
+            "type": "number",
+            "format": "double"
+          },
+          "incomplete": {
+            "type": "boolean"
+          }
+        },
+        "description": "An employee shares account after tax in CZK: granted in the year with the marginal rate as a fraction and the tax,\nheld today with its value, the tax of a sale today and the value left; incomplete where a held lot has no price or\nno cost."
+      },
       "TaxRateKind": {
         "enum": [
           "Daily",
@@ -6848,13 +7026,24 @@
               "$ref": "#/components/schemas/TaxWarningItem"
             }
           },
+          "outlook": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The outlook of an open year; none for a closed one.",
+                "$ref": "#/components/schemas/TaxOutlookItem"
+              }
+            ]
+          },
           "estimate": {
             "type": "number",
             "description": "The taxes and the insurance of the report in CZK.",
             "format": "double"
           }
         },
-        "description": "The tax report of a year: the years it can be made for, newest first; the rate kind and the income tax rate it uses,\nin percent; both rate kinds with their estimates; the sections, the rows of the return and the warnings."
+        "description": "The tax report of a year: the years it can be made for, newest first; the rate kind and the income tax rate it uses,\nin percent; both rate kinds with their estimates; the sections, the rows of the return, the warnings and the outlook."
       },
       "TaxReportWarningKind": {
         "enum": [

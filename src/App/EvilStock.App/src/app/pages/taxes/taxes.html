@@ -189,6 +189,19 @@
 
       <app-tax-sales [section]="data.securities" [year]="data.year" />
       <app-tax-sales [section]="data.crypto" [year]="data.year" />
+
+      @if (data.outlook; as outlook) {
+        <div class="outlook" [class.alone]="outlook.shares.length === 0">
+          <app-tax-outlook [outlook]="outlook" />
+          @if (outlook.shares.length > 0) {
+            <div class="shares">
+              @for (shares of outlook.shares; track shares.accountId) {
+                <app-tax-shares [shares]="shares" [year]="data.year" [taxRate]="data.taxRate" />
+              }
+            </div>
+          }
+        </div>
+      }
     </div>
   </app-busy-overlay>
 } @else {
