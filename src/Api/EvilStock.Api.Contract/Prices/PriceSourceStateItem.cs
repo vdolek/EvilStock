@@ -12,5 +12,10 @@ public sealed record PriceSourceStateItem
     /// </summary>
     public required int AssetCount { get; init; }
 
+    /// <summary>
+    /// The benchmarks of the comparison the source gives values for.
+    /// </summary>
+    public required int BenchmarkCount { get; init; }
+
     public ImportRunItem? LastRun { get; init; }
 }

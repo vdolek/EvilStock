@@ -88,6 +88,8 @@ Prvek, který se na stránkách opakuje, je komponenta, ne kopie stylu.
 - `app-stat-tile` — dlaždice s ikonou, popiskem, velkým číslem a druhým řádkem; popisek může
   nést nápovědu.
 - `app-segmented` — přepínač jedné volby z několika vedle sebe.
+- `app-chips` — řada čipů, z nichž jde zvolit několik naráz. Čip Vše volbu zruší; bez něj jde
+  počet volby omezit a při dosažení stropu zbylé čipy zvolit nejde. Čip může nést barvu.
 - `app-check-tree` — strom nebo seznam řádků se zaškrtávátkem, ikonou a volitelným počtem; rodič
   je zaškrtnutý, částečně zaškrtnutý nebo prázdný. Hledání ho zúží a nalezený text zvýrazní.
 - `app-highlight` — text se zvýrazněnou částí, která odpovídá hledání; nerozlišuje velká a malá
@@ -112,7 +114,7 @@ Prvek, který se na stránkách opakuje, je komponenta, ne kopie stylu.
 - `app-donut` — koláč s otvorem a obsahem uprostřed; najetí na výseč ji zvýrazní a ostatní
   ztlumí. Barvy výsečí jsou kategorická paleta dílů osmi barev a šedá pro Ostatní.
 - `app-line-chart` — čárový graf řad v čase s popiskem dne pod ukazatelem i prstem a s výběrem
-  úseku tažením, který klávesa Esc zruší. Umí plochu, čáru plnou, čárkovanou a tečkovanou, pás
+  úseku tažením, který klávesa Esc zruší. Umí plochu, čáru plnou, čárkovanou a tečkovanou, i v barvě dílu, pás
   mezi dvěma řadami, svislou čáru s popiskem a skládané plochy nebo čáry v barvách dílů s osou od
   nuly. Barvy a písma bere z tokenů. Nadpis a legenda stojí mimo graf.
 

@@ -25,11 +25,11 @@ internal sealed class SourceStatusService(
         new(ImportPage.Revolut, [Platform.Revolut], [DataSource.Revolut]),
         new(ImportPage.Trezor, [Platform.Trezor], [DataSource.Trezor, DataSource.AnyCoin, DataSource.Blockchain]),
         new(ImportPage.EmployeeShares, [Platform.EmployeeShares], []),
-        new(ImportPage.Prices, [], [DataSource.Cnb, DataSource.Yahoo]),
+        new(ImportPage.Prices, [], [DataSource.Cnb, DataSource.Csu, DataSource.Yahoo]),
     ];
 
     private static readonly IReadOnlyList<DataSource> Downloads =
-        [DataSource.Trading212, DataSource.Blockchain, DataSource.Cnb, DataSource.Yahoo];
+        [DataSource.Trading212, DataSource.Blockchain, DataSource.Cnb, DataSource.Csu, DataSource.Yahoo];
 
     public async Task<IReadOnlyList<SourceStatusItem>> ListSourceStatuses(CancellationToken token)
     {

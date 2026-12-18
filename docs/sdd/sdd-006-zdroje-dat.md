@@ -21,7 +21,8 @@ selže. Co transakce znamená, patří [SDD-004](sdd-004-evidence-investic.md).
 | Trezor | blockchain podle veřejných adres, nebo export z Trezor Suite | transakce |
 | AnyCoin | soubor CSV k účtu Trezor | částky zaplacené za nákupy poslané do Trezoru |
 | Zaměstnanecké akcie | ruční zápis | přidělení a prodeje akcií |
-| ČNB | API | kurzy |
+| ČNB | API a soubor | kurzy a 2T repo sazba |
+| ČSÚ | API | měsíční změna indexu spotřebitelských cen |
 | Yahoo Finance | API | ceny akcií, fondů a kryptoměn |
 
 ### Nahrání souboru
@@ -112,6 +113,10 @@ aplikace podle ISIN a měny. Kde zdroj aktivum nevede nebo mu část historie ch
 z vlastních nákupů a prodejů, mezi nimi poslední známá. Kryptoměna, jejíž symbol u zdroje cen
 aplikace nezná, zdroj ceny nemá.
 
+Ceny benchmarků Srovnání ([SDD-011](sdd-011-srovnani.md)), repo sazba a inflace se stahují
+spolu s cenami a kurzy, od první transakce evidence, a nejsou v žádném portfoliu. Ceny
+benchmarků musí přijít v eurech; jinou měnu stažení neuloží a upozorní na ni.
+
 Název aktiva přichází se stahováním cen od zdroje cen; u kryptoměny bez měny kotace. Měna má
 název pevný. Aktivum bez názvu ukazuje místo něj symbol.
 
@@ -164,5 +169,6 @@ uložit nejde a zdroj se nestahuje. Z proměnných prostředí se klíče zdroj�
 
 ## Dopady
 
+- [SDD-011](sdd-011-srovnani.md): benchmarky Srovnání berou ceny, repo sazbu a inflaci ze stahování.
 - [SDD-001](sdd-001-architektura.md): stahování běží v procesu aplikace a ve více instancích se
   o něj dělí přes databázi; šifrovací klíč klíčů zdrojů je tajemství z proměnné prostředí.

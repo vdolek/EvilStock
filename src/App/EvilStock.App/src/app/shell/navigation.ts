@@ -49,7 +49,7 @@ export const importPages: readonly ImportPageLink[] = [
     link: '/import/prices',
     icon: 'coins',
     label: 'Ceny a kurzy',
-    description: 'Automaticky · ČNB a Yahoo Finance',
+    description: 'Automaticky · ČNB, ČSÚ a Yahoo Finance',
   },
 ];
 
@@ -74,6 +74,12 @@ export const analysisPages: readonly LinkListItem[] = [
     icon: 'trending-up',
     label: 'Projekce',
     description: 'Odhad hodnoty do budoucna ve třech scénářích',
+  },
+  {
+    link: '/comparison',
+    icon: 'scale',
+    label: 'Srovnání',
+    description: 'Výnos výběru proti indexům, Bitcoinu, inflaci a spořicímu účtu',
   },
 ];
 

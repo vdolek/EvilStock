@@ -79,6 +79,10 @@
   --tone-color: var(--color-part-other);
 }
 
+.chart-selection {
+  --tone-color: var(--color-chart-line);
+}
+
 .part-total {
   --tone-color: var(--color-text);
 }
