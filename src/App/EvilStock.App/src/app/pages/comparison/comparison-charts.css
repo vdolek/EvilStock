@@ -39,8 +39,8 @@
   border-top: 2px solid var(--tone-color);
 }
 
-.swatch.dashed {
-  border-top-style: dashed;
+.swatch.bold {
+  border-top-width: 3px;
 }
 
 .swatch.dotted {

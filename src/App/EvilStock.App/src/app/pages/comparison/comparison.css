@@ -47,15 +47,15 @@
   gap: var(--space-3);
 }
 
-/* The line of the row in the charts: the selection solid, a benchmark dashed in its colour. */
+/* The line of the row in the charts: the selection bold, a benchmark in its colour. */
 .mark {
   flex: none;
   width: 0.875rem;
-  border-top: 2px dashed var(--tone-color);
+  border-top: 2px solid var(--tone-color);
 }
 
 .selected .mark {
-  border-top: 2px solid var(--color-chart-line);
+  border-top: 3px solid var(--color-chart-line);
 }
 
 .titles {

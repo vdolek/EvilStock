@@ -18,12 +18,12 @@ const chartOptions: readonly SegmentedOption<ComparisonChart>[] = [
   { value: 'shadow', label: 'Stínové portfolio', icon: 'ghost-2' },
 ];
 
-/** A line of a chart's legend: `line` solid, `dashed` in the benchmark's colour, `dotted` muted. */
+/** A line of a chart's legend: `bold` the selection, `line` a benchmark in its colour, `dotted` muted. */
 interface LegendItem {
   name: string;
   /** The name on a phone. */
   shortName: string;
-  style: 'line' | 'dashed' | 'dotted';
+  style: 'bold' | 'line' | 'dotted';
   tone: string;
 }
 
@@ -73,20 +73,20 @@ export class ComparisonCharts {
   );
 
   protected readonly returnLegend = computed<LegendItem[]>(() => [
-    { name: 'Výběr', shortName: 'Výběr', style: 'line', tone: 'chart-selection' },
+    { name: 'Výběr', shortName: 'Výběr', style: 'bold', tone: 'chart-selection' },
     ...this.benchmarks().map((benchmark) => ({
       name: benchmark.name,
       shortName: benchmark.shortName,
-      style: 'dashed' as const,
+      style: 'line' as const,
       tone: benchmark.tone,
     })),
   ]);
   protected readonly shadowLegend = computed<LegendItem[]>(() => [
-    { name: 'Hodnota výběru', shortName: 'Výběr', style: 'line', tone: 'chart-selection' },
+    { name: 'Hodnota výběru', shortName: 'Výběr', style: 'bold', tone: 'chart-selection' },
     ...this.benchmarks().map((benchmark) => ({
       name: `Stínové · ${benchmark.name}`,
       shortName: benchmark.shortName,
-      style: 'dashed' as const,
+      style: 'line' as const,
       tone: benchmark.tone,
     })),
     { name: 'Vloženo', shortName: 'Vloženo', style: 'dotted', tone: '' },
@@ -97,21 +97,31 @@ export class ComparisonCharts {
       name: 'Výběr',
       kind: 'line',
       color: '--color-chart-line',
+      weight: 'bold',
       values: this.item().days.map((day) => day.timeWeightedReturn),
     },
     ...this.benchmarks().map((benchmark) => ({
       name: benchmark.name,
-      kind: 'dashed' as const,
+      kind: 'line' as const,
       color: `--color-${benchmark.tone}`,
+      weight: 'thin' as const,
       values: benchmark.returns,
     })),
   ]);
   protected readonly shadowSeries = computed<ChartSeries[]>(() => [
-    { name: 'Hodnota výběru', kind: 'area', tone: 'value', values: this.item().days.map((day) => day.value) },
+    {
+      name: 'Hodnota výběru',
+      kind: 'area',
+      tone: 'value',
+      color: '--color-chart-line',
+      weight: 'bold',
+      values: this.item().days.map((day) => day.value),
+    },
     ...this.benchmarks().map((benchmark) => ({
       name: `Stínové · ${benchmark.name}`,
-      kind: 'dashed' as const,
+      kind: 'line' as const,
       color: `--color-${benchmark.tone}`,
+      weight: 'thin' as const,
       values: benchmark.shadowValues,
     })),
     { name: 'Vloženo', kind: 'dotted', values: this.item().days.map((day) => day.deposited) },
