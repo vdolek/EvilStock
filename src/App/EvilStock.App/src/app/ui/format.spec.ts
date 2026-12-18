@@ -4,6 +4,7 @@ import {
   formatCurrencyUnitPrice,
   formatMoney,
   formatPercent,
+  formatPoints,
   formatQuantity,
   formatShare,
   formatSignedMoney,
@@ -62,5 +63,13 @@ describe('formatPercent', () => {
     expect(formatPercent(0.00042)).toBe('+0,042\u00a0%');
     expect(formatShare(0.00042)).toBe('0,042\u00a0%');
     expect(formatAnnualPercent(0.000004)).toBe('+0,0004\u00a0% ročně');
+  });
+});
+
+describe('formatPoints', () => {
+  it('shows a difference of returns in percentage points with a sign and one decimal', () => {
+    expect(formatPoints(0.033)).toBe('+3,3\u00a0p.\u00a0b.');
+    expect(formatPoints(-0.0156)).toBe('-1,6\u00a0p.\u00a0b.');
+    expect(formatPoints(0)).toBe('0,0\u00a0p.\u00a0b.');
   });
 });

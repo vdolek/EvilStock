@@ -34,6 +34,8 @@ export function sourceLabel(run: ImportRunItem, names?: PortfolioNames): string 
   switch (run.source) {
     case DataSource.Cnb:
       return 'ČNB';
+    case DataSource.Csu:
+      return 'ČSÚ';
     case DataSource.Yahoo:
       return 'Yahoo Finance';
     case DataSource.Portu:
@@ -82,6 +84,7 @@ function runKind(run: ImportRunItem): 'upload' | 'download' | 'walletDownload' {
     case DataSource.AnyCoin:
       return 'upload';
     case DataSource.Cnb:
+    case DataSource.Csu:
     case DataSource.Yahoo:
     case DataSource.Trading212:
       return 'download';

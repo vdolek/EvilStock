@@ -80,8 +80,9 @@ export const anyCoinImported: AnyCoinImportItem = {
 
 export const state: PriceDownloadStateItem = {
   sources: [
-    { source: 'Cnb', assetCount: 2, lastRun: null },
-    { source: 'Yahoo', assetCount: 14, lastRun: null },
+    { source: 'Cnb', assetCount: 2, benchmarkCount: 1, lastRun: null },
+    { source: 'Csu', assetCount: 0, benchmarkCount: 1, lastRun: null },
+    { source: 'Yahoo', assetCount: 14, benchmarkCount: 5, lastRun: null },
   ],
   intervalMinutes: 60,
   nextDownload: null,

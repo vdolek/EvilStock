@@ -13,7 +13,7 @@ import { RunHistory } from './run-history';
     <app-page-header
       heading="Ceny a kurzy"
       icon="coins"
-      subtitle="Kurzy ČNB a ceny z Yahoo Finance se stahují automaticky"
+      subtitle="Kurzy ČNB, inflace ČSÚ a ceny z Yahoo Finance se stahují automaticky"
       [crumbs]="crumbs"
     />
     <app-columns>
@@ -25,5 +25,5 @@ import { RunHistory } from './run-history';
 })
 export class Prices {
   protected readonly crumbs = importCrumbs;
-  protected readonly sources = [DataSource.Cnb, DataSource.Yahoo];
+  protected readonly sources = [DataSource.Cnb, DataSource.Csu, DataSource.Yahoo];
 }
