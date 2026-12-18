@@ -73,7 +73,7 @@ u Vývoje rozložení. Bez cizí měny graf chybí.
 
 Díly mají kategorickou paletu osmi barev a šedou pro Ostatní. Druh aktiva má barvu pevnou:
 ETF a fondy první, Akcie druhou, Krypto třetí, Hotovost čtvrtou. Měna má barvu pevnou: koruna
-první, euro druhou, Krypto třetí, dolar čtvrtou, další měny od páté podle pořadí. Ostatní rozdělení barví díly
+první, euro druhou, Krypto třetí, dolar čtvrtou, další měny od páté podle pořadí a po osmé barvy chybějících pevných měn. Ostatní rozdělení barví díly
 podle pořadí; koláč, seznam i graf mají stejné přiřazení.
 
 ### Mobil
