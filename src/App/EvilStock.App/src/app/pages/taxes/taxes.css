@@ -1,0 +1,146 @@
+:host {
+  container-type: inline-size;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+}
+
+.rate {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.comparison {
+  margin: calc(var(--space-3) * -1) 0 0;
+  font-size: var(--font-size-caption);
+  color: var(--color-text-muted);
+}
+
+.tone-gain {
+  --tone-color: var(--color-gain);
+}
+
+.tone-warning {
+  --tone-color: var(--color-warning);
+}
+
+.tone-info {
+  --tone-color: var(--color-info);
+}
+
+.tone-accent {
+  --tone-color: var(--color-accent);
+}
+
+.warning {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.items {
+  font-size: var(--font-size-caption);
+  color: var(--color-text-muted);
+}
+
+.cards {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.lines {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.lines div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+  font-size: var(--font-size-label);
+}
+
+.lines dt {
+  color: var(--color-text-muted);
+}
+
+.lines dd {
+  margin: 0;
+  white-space: nowrap;
+}
+
+.gain {
+  color: var(--color-gain);
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  --icon-size: var(--icon-size-small);
+  font-size: var(--font-size-label);
+}
+
+.place {
+  white-space: nowrap;
+  color: var(--color-accent-text);
+}
+
+.value {
+  font-weight: var(--font-weight-semibold);
+}
+
+.copy {
+  width: 1%;
+  text-align: right;
+}
+
+.empty {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+@container (max-width: 75rem) {
+  .tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 40rem) {
+  .tiles {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .toolbar > *,
+  .rate app-segmented {
+    flex: 1 1 100%;
+  }
+
+  .rate {
+    flex: 1 1 100%;
+  }
+
+  .place,
+  .what {
+    flex: 1 1 100%;
+  }
+
+  .copy {
+    width: auto;
+  }
+}

@@ -1,0 +1,193 @@
+<app-page-header heading="Daně" icon="receipt-tax" [crumbs]="crumbs" [subtitle]="subtitle()" />
+
+@if (report.error() && !data()) {
+  <app-alert tone="error">
+    Daně se nepodařilo spočítat.
+    <button appButton type="button" icon="refresh" variant="ghost" [small]="true" (click)="report.reload()">
+      Zkusit znovu
+    </button>
+    @if (params().year) {
+      <button appButton type="button" icon="calendar" variant="ghost" [small]="true" (click)="currentYear()">
+        Aktuální rok
+      </button>
+    }
+  </app-alert>
+} @else if (data(); as data) {
+  <div class="toolbar">
+    <app-select class="year" icon="calendar">
+      <select aria-label="Rok" [value]="data.year" (change)="chooseYear($any($event.target).value)">
+        @for (year of data.years; track year) {
+          <option [value]="year" [selected]="year === data.year">{{ year }}</option>
+        }
+      </select>
+    </app-select>
+    <span class="rate">
+      <app-segmented label="Kurz" [options]="rateOptions()" [value]="data.rate" (valueChange)="chooseRate($event)" />
+      <app-help heading="Který kurz je výhodnější" [text]="help.rate" />
+    </span>
+    <app-select class="tax-rate" icon="percentage">
+      <select aria-label="Sazba daně" (change)="chooseTaxRate($any($event.target).value)">
+        @for (rate of taxRates; track rate) {
+          <option [value]="rate" [selected]="rate === data.taxRate">Sazba daně {{ rate }} %</option>
+        }
+      </select>
+    </app-select>
+  </div>
+  <p class="comparison">
+    Odhad daně a pojistného: <span appPrivate>{{ rateComparison() }}</span>
+  </p>
+
+  @if (report.error()) {
+    <app-alert tone="error">
+      Daně se nepodařilo přepočítat.
+      <button appButton type="button" icon="refresh" variant="ghost" [small]="true" (click)="report.reload()">
+        Zkusit znovu
+      </button>
+    </app-alert>
+  }
+
+  @for (group of warnings(); track group.kind) {
+    <app-alert [tone]="group.tone">
+      <span class="warning">
+        {{ group.text }}
+        @if (group.items.length) {
+          <span class="items">{{ group.items.join(', ') }}</span>
+        }
+      </span>
+      @if (group.link; as link) {
+        <a appButton variant="ghost" [small]="true" icon="arrow-right" [routerLink]="link.path">{{ link.label }}</a>
+      }
+    </app-alert>
+  }
+
+  <app-busy-overlay [busy]="report.isLoading()" text="Přepočítávám daně…">
+    <div class="cards">
+      <section class="tiles" aria-label="Souhrn">
+        @for (section of [data.securities, data.crypto]; track section.category) {
+          @let securities = section.category === 'Securities';
+          <app-stat-tile
+            [label]="securities ? 'Cenné papíry · § 10' : 'Kryptoaktiva · § 10'"
+            [icon]="securities ? 'chart-candle' : 'currency-bitcoin'"
+            [edge]="true"
+            [class]="section.withinLimit ? 'tone-gain' : 'tone-warning'"
+            [amount]="true"
+            [value]="formatMoney(section.base)"
+            [detail]="sectionState(section)"
+            [detailValue]="section.base > 0 ? 'daň ' + data.taxRate + ' % ' + formatMoney(section.tax) : undefined"
+          >
+            @if (section.limit; as limit) {
+              <app-limit-meter
+                [label]="securities ? 'Limit cenných papírů' : 'Limit kryptoaktiv'"
+                [value]="section.limitIncome"
+                [limit]="limit"
+              />
+            }
+            <dl class="lines">
+              <div>
+                <dt>Příjmy celkem</dt>
+                <dd class="numeric" appPrivate>{{ formatMoney(section.income) }}</dd>
+              </div>
+              <div>
+                <dt>Osvobozeno</dt>
+                <dd class="numeric gain" appPrivate>{{ formatMoney(section.exempt) }}</dd>
+              </div>
+              <div>
+                <dt>Zdanitelné příjmy</dt>
+                <dd class="numeric" appPrivate>{{ formatMoney(section.taxableIncome) }}</dd>
+              </div>
+              <div>
+                <dt>Výdaje</dt>
+                <dd class="numeric" appPrivate>{{ formatMoney(section.expenses) }}</dd>
+              </div>
+            </dl>
+          </app-stat-tile>
+        }
+
+        <app-stat-tile
+          label="Dividendy a úroky · § 8"
+          icon="gift"
+          [edge]="true"
+          class="tone-info"
+          [amount]="true"
+          [value]="formatMoney(data.foreign.toPay)"
+          detail="daň k doplacení po zápočtu"
+        >
+          <dl class="lines">
+            <div>
+              <dt>Ze zahraničí hrubě</dt>
+              <dd class="numeric" appPrivate>{{ formatMoney(data.foreign.gross) }}</dd>
+            </div>
+            <div>
+              <dt>Daň 15 %</dt>
+              <dd class="numeric" appPrivate>{{ formatMoney(data.foreign.tax) }}</dd>
+            </div>
+            <div>
+              <dt>Sraženo v zahraničí</dt>
+              <dd class="numeric" appPrivate>{{ formatMoney(data.foreign.withheld) }}</dd>
+            </div>
+            <div>
+              <dt>Zápočet</dt>
+              <dd class="numeric gain" appPrivate>{{ formatMoney(-data.foreign.credit) }}</dd>
+            </div>
+          </dl>
+          <a class="link" routerLink="/income"><app-icon name="coins" />Příjmy po měsících</a>
+        </app-stat-tile>
+
+        <app-stat-tile
+          label="Zaměstnanecké akcie · § 7"
+          icon="briefcase"
+          [edge]="true"
+          class="tone-accent"
+          [amount]="true"
+          [value]="formatMoney(data.shares.tax)"
+          detail="daň a pojistné z přidělení"
+        >
+          <dl class="lines">
+            <div>
+              <dt>Příjem z přidělení</dt>
+              <dd class="numeric" appPrivate>{{ formatMoney(data.shares.income) }}</dd>
+            </div>
+            <div>
+              <dt>Přidělení</dt>
+              <dd class="numeric">{{ data.shares.grants.length }}</dd>
+            </div>
+          </dl>
+          <a class="link" routerLink="/import/employee-shares"><app-icon name="settings" />Zdanění u účtu</a>
+        </app-stat-tile>
+      </section>
+
+      <app-card heading="Do přiznání" icon="file-pencil" subtitle="Hodnoty k vyplnění, zaokrouhlené na celé koruny">
+        @if (data.filing.length === 0) {
+          <p class="empty">Za rok {{ data.year }} se nic nevyplňuje.</p>
+        } @else {
+          <table appDataList aria-label="Do přiznání">
+            <thead>
+              <tr>
+                <th scope="col">Kde</th>
+                <th scope="col">Co</th>
+                <th scope="col" class="end">Hodnota</th>
+                <th scope="col" aria-label="Kopírovat"></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of data.filing; track row.line) {
+                <tr>
+                  <th scope="row" class="place">{{ filingPlace(row) }}</th>
+                  <td class="what">{{ filingTexts[row.line] }}</td>
+                  <td class="end">
+                    <span class="numeric value" appPrivate>{{ formatMoney(row.value) }}</span>
+                  </td>
+                  <td class="copy">
+                    <app-copy-value [value]="filingValue(row)" [label]="'Zkopírovat ' + filingPlace(row)" />
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+      </app-card>
+    </div>
+  </app-busy-overlay>
+} @else {
+  <app-card><app-spinner text="Počítám daně…" [block]="true" /></app-card>
+}

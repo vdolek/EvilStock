@@ -1,0 +1,164 @@
+import { Component, computed, inject, linkedSignal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
+import { map } from 'rxjs';
+import { getTaxReportResource } from '../../api/generated';
+import type { GetTaxReportParams, TaxFilingItem, TaxReportItem, TaxSectionItem } from '../../api/generated/model';
+import { TaxRateKind } from '../../api/generated/model';
+import { analysisCrumbs } from '../../shell/navigation';
+import { Alert } from '../../ui/alert/alert';
+import { BusyOverlay } from '../../ui/busy-overlay/busy-overlay';
+import { Button } from '../../ui/button/button';
+import { Card } from '../../ui/card/card';
+import { CopyValue } from '../../ui/copy-value/copy-value';
+import { DataList } from '../../ui/data-list/data-list';
+import { formatMoney, formatShare } from '../../ui/format';
+import { Help } from '../../ui/help/help';
+import { Icon } from '../../ui/icon/icon';
+import { LimitMeter } from '../../ui/limit-meter/limit-meter';
+import { PageHeader } from '../../ui/page-header/page-header';
+import { Private } from '../../ui/private/private';
+import { Segmented, SegmentedOption } from '../../ui/segmented/segmented';
+import { Select } from '../../ui/select/select';
+import { Spinner } from '../../ui/spinner/spinner';
+import { StatTile } from '../../ui/stat-tile/stat-tile';
+import { filingPlace, filingTexts, warningGroups } from './tax-texts';
+
+/** The rate kinds as the address names them. */
+const rateParams: Record<TaxRateKind, string> = { Daily: 'daily', Uniform: 'uniform' };
+
+export const taxRates = [23, 15] as const;
+
+/** The report the address asks for; the server chooses what it leaves out. */
+function readParams(params: ParamMap): GetTaxReportParams {
+  const year = Number(params.get('year'));
+  const rate = params.get('rate');
+  const taxRate = Number(params.get('taxRate'));
+  return {
+    ...(Number.isInteger(year) && year > 0 ? { year } : {}),
+    ...(rate === 'daily' ? { rate: TaxRateKind.Daily } : rate === 'uniform' ? { rate: TaxRateKind.Uniform } : {}),
+    ...(taxRates.some((known) => known === taxRate) ? { taxRate } : {}),
+  };
+}
+
+export const taxesHelp = {
+  rate: 'Jednotný kurz je průměr kurzů ČNB k poslednímu dni každého měsíce roku a platí pro celé přiznání: všechny příjmy a výdaje v cizí měně za rok. Denní kurz je kurz ČNB dne události. Výhodnější je kurz s nižším odhadem daně a pojistného celkem (§ 7, § 8 a § 10).',
+};
+
+/** The tax report of a year: the sales, the foreign dividends and interest, the share grants and the rows of the return. */
+@Component({
+  selector: 'app-taxes',
+  imports: [
+    Alert,
+    BusyOverlay,
+    Button,
+    Card,
+    CopyValue,
+    DataList,
+    Help,
+    Icon,
+    LimitMeter,
+    PageHeader,
+    Private,
+    RouterLink,
+    Segmented,
+    Select,
+    Spinner,
+    StatTile,
+  ],
+  templateUrl: './taxes.html',
+  styleUrls: ['../page.css', './taxes.css'],
+})
+export class Taxes {
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+
+  protected readonly crumbs = analysisCrumbs;
+  protected readonly help = taxesHelp;
+  protected readonly taxRates = taxRates;
+
+  protected readonly params = toSignal(this.route.queryParamMap.pipe(map(readParams)), { requireSync: true });
+  protected readonly report = getTaxReportResource(this.params);
+  /** The report shown; the last one stays while the next one loads. */
+  protected readonly data = linkedSignal<
+    { value?: TaxReportItem; loading: boolean; failed: boolean },
+    TaxReportItem | undefined
+  >({
+    source: () => ({
+      value: this.report.hasValue() ? this.report.value() : undefined,
+      loading: this.report.isLoading(),
+      failed: this.report.error() !== undefined,
+    }),
+    computation: (source, previous) => (source.loading || source.failed ? previous?.value : source.value),
+  });
+
+  protected readonly rateOptions = computed<SegmentedOption<TaxRateKind>[]>(() =>
+    (this.data()?.rateOptions ?? [])
+      .filter((option) => option.available)
+      .map((option) => ({
+        value: option.kind,
+        label: option.kind === TaxRateKind.Daily ? 'Denní kurz ČNB' : 'Jednotný kurz',
+        shortLabel: option.kind === TaxRateKind.Daily ? 'Denní ČNB' : 'Jednotný',
+        ...(option.better && this.data()?.rateOptions.filter((other) => other.available).length === 2
+          ? { icon: 'thumb-up' as const }
+          : {}),
+      })),
+  );
+  protected readonly rateComparison = computed(() =>
+    (this.data()?.rateOptions ?? [])
+      .map((option) =>
+        option.available
+          ? `${option.kind === TaxRateKind.Daily ? 'denní kurz' : 'jednotný kurz'}${option.provisional ? ' (předběžný)' : ''} ${formatMoney(option.estimate)}${option.better ? ' (výhodnější)' : ''}`
+          : 'jednotný kurz rok nemá',
+      )
+      .join(' · '),
+  );
+  protected readonly warnings = computed(() => warningGroups(this.data()?.warnings ?? []));
+  protected readonly subtitle = computed(() => {
+    const data = this.data();
+    if (!data) return 'Podklad k přiznání';
+    return `Podklad k přiznání za rok ${String(data.year)}${data.yearOpen ? ' · rok ještě neskončil, čísla se mohou změnit' : ''}`;
+  });
+
+  protected readonly formatMoney = formatMoney;
+  protected readonly formatShare = formatShare;
+  protected readonly filingPlace = filingPlace;
+  protected readonly filingTexts = filingTexts;
+
+  protected chooseYear(year: string): void {
+    this.update({ year });
+  }
+
+  /** Leaves the year to the server, which takes the current one. */
+  protected currentYear(): void {
+    this.update({ year: null });
+  }
+
+  protected chooseRate(rate: TaxRateKind): void {
+    this.update({ rate: rateParams[rate] });
+  }
+
+  protected chooseTaxRate(taxRate: string): void {
+    this.update({ taxRate });
+  }
+
+  /** The value of a row as the return takes it: whole crowns without spaces. */
+  protected filingValue(row: TaxFilingItem): string {
+    return String(Math.round(row.value));
+  }
+
+  /** The section's line in its tile: whether the limit exempted it, or how much is taxed. */
+  protected sectionState(section: TaxSectionItem): string {
+    if (section.income === 0) return 'žádné prodeje';
+    if (section.withinLimit) return 'vše osvobozeno limitem, do přiznání nic';
+    return section.base > 0 ? 'dílčí základ daně' : 'základ nula, do přiznání nic';
+  }
+
+  private update(queryParams: Record<string, string | null>): void {
+    void this.router.navigate([], {
+      queryParams,
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+  }
+}

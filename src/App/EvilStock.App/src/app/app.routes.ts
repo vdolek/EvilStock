@@ -57,6 +57,12 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/income/income').then((m) => m.Income),
       },
       {
+        path: 'taxes',
+        title: 'Daně · EvilStock',
+        data: { wide: true, back: '/analyses', heading: 'Daně', named: 'Daně' } satisfies PageData,
+        loadComponent: () => import('./pages/taxes/taxes').then((m) => m.Taxes),
+      },
+      {
         path: 'assets/:key',
         title: 'Aktivum · EvilStock',
         data: { wide: true, back: '/', heading: 'Aktivum', investment: true, named: 'aktivum' } satisfies PageData,

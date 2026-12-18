@@ -7037,7 +7037,6 @@
           "category",
           "income",
           "limitIncome",
-          "limit",
           "withinLimit",
           "exempt",
           "taxableIncome",
@@ -7060,7 +7059,11 @@
             "format": "double"
           },
           "limit": {
-            "type": "number",
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "The limit of the year; none for crypto-assets before 2025.",
             "format": "double"
           },
           "withinLimit": {

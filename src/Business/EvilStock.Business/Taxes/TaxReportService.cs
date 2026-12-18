@@ -11,8 +11,6 @@ internal sealed class TaxReportService(ApplicationDbContext dbContext, TimeProvi
 {
     private const int DefaultTaxRate = 23;
 
-    private const decimal Limit = 100_000;
-
     // A sale of employee shares carries its fee in a fee transaction keyed by the sale's id and this suffix.
     private const string FeeSuffix = ":fee";
 
@@ -114,7 +112,7 @@ internal sealed class TaxReportService(ApplicationDbContext dbContext, TimeProvi
             Category = section.Category,
             Income = section.Income,
             LimitIncome = section.LimitIncome,
-            Limit = Limit,
+            Limit = section.Limit,
             WithinLimit = section.WithinLimit,
             Exempt = section.Exempt,
             TaxableIncome = section.TaxableIncome,
