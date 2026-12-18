@@ -185,13 +185,31 @@ export class LineChart {
   /** The top of the value axis, which then starts at zero. */
   readonly max = input<number>();
 
-  /** The indexes of the given days the chart draws; none where it draws all. */
+  /** The axis label of each given day. */
+  private readonly givenLabels = computed(() => {
+    const columns = this.columns();
+    return columns ? columnLabels(columns) : axisLabels(this.days());
+  });
+  /**
+   * The indexes of the given days the chart draws; none where it draws all. The days of labels, markers, trades and
+   * the mark stay, and so do the days a stepped line or the strip changes.
+   */
   private readonly kept = computed(() => {
     if (this.columns()) return undefined;
+    const stepped = [
+      ...this.series()
+        .filter((series) => series.kind === 'step')
+        .map((series) => series.values),
+      ...[this.strip()?.values].filter((values) => values !== undefined),
+    ];
     const pinned = [
+      ...this.givenLabels().flatMap((label, index) => (label ? [index] : [])),
       ...(this.markers()?.items ?? []).map((marker) => marker.index),
       ...(this.points() ?? []).map((point) => point.index),
       ...[this.mark()?.index].filter((index) => index !== undefined),
+      ...stepped.flatMap((values) =>
+        values.flatMap((value, index) => (index > 0 && value !== values[index - 1] ? [index] : [])),
+      ),
     ];
     return weekSample(this.days(), pinned);
   });
@@ -233,10 +251,7 @@ export class LineChart {
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly chart = signal<EChartsType | undefined>(undefined);
-  private readonly labels = computed(() => {
-    const columns = this.columns();
-    return columns ? columnLabels(columns) : axisLabels(this.drawnDays());
-  });
+  private readonly labels = computed(() => this.pick(this.givenLabels()));
 
   /** Amounts show multiplied by the factor of the private mode's sample amounts. */
   private readonly shown = computed(() => {
