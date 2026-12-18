@@ -97,6 +97,92 @@
         }
       }
     },
+    "/api/allocation": {
+      "get": {
+        "tags": [
+          "Allocation"
+        ],
+        "summary": "The value of the selection, chosen as by the investment history, split by kind, platform,\naccount, tag, portfolio or asset, day by day from the selection's first transaction without\nfrom, to today without to.",
+        "operationId": "GetAllocation",
+        "parameters": [
+          {
+            "name": "portfolioIds",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
+          {
+            "name": "tagIds",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
+          {
+            "name": "untagged",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "by",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/AllocationDimension"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AllocationItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/accounts/{accountId}/anycoin-imports": {
       "post": {
         "tags": [
@@ -2820,6 +2906,176 @@
         },
         "description": "The stock of an employee shares account; the symbol is Yahoo Finance's, the currency the one it is quoted in."
       },
+      "AllocationDimension": {
+        "enum": [
+          "Kind",
+          "Platform",
+          "Account",
+          "Tag",
+          "Portfolio",
+          "Asset"
+        ],
+        "description": "What the value of the selection splits by."
+      },
+      "AllocationItem": {
+        "required": [
+          "from",
+          "to",
+          "total",
+          "parts",
+          "days",
+          "totals",
+          "assetsWithoutPrice"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "firstDay": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The day of the selection's first transaction; none without one.",
+            "format": "date"
+          },
+          "total": {
+            "type": "number",
+            "description": "The value of the selection on the last day.",
+            "format": "double"
+          },
+          "parts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AllocationPartItem"
+            },
+            "description": "Every part with a value on any day of the range, by its value on the last day from the highest."
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          "totals": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "format": "double"
+            },
+            "description": "The value of the selection on each of the days."
+          },
+          "other": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "number",
+              "format": "double"
+            },
+            "description": "The sum of the parts without values of their own on each of the days; none where every part has them or the\nparts overlap."
+          },
+          "assetsWithoutPrice": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The symbols of what the selection held on a day of the range with no price to value it."
+          }
+        },
+        "description": "The value of the selection split into parts, in CZK, day by day from `From` to `To`."
+      },
+      "AllocationPartItem": {
+        "required": [
+          "key",
+          "value"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "kind": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Of a kind and of an asset.",
+                "$ref": "#/components/schemas/AssetKind"
+              }
+            ]
+          },
+          "platform": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Of a platform, an account and a portfolio.",
+                "$ref": "#/components/schemas/Platform"
+              }
+            ]
+          },
+          "account": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The name of the account of an account and a portfolio."
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The name of a portfolio, a tag or an asset; none for the portfolios without a tag."
+          },
+          "symbol": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Of an asset."
+          },
+          "portfolioIds": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The selected portfolios of a platform, an account or a tag."
+          },
+          "value": {
+            "type": "number",
+            "description": "On the last day.",
+            "format": "double"
+          },
+          "values": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "number",
+              "format": "double"
+            },
+            "description": "On each day; only the first parts have them."
+          }
+        },
+        "description": "One part of the allocation. `Key` stays the same for the part within its dimension: the kind, the platform, the\nid of the account, of the portfolio or of the tag (`untagged` for the portfolios without one), or the key of the\nasset."
+      },
       "AnyCoinImportItem": {
         "required": [
           "importRunId",
@@ -3116,7 +3372,8 @@
           "Currency",
           "Fund",
           "Stock",
-          "Crypto"
+          "Crypto",
+          null
         ]
       },
       "AssetPortfolioItem": {
@@ -5865,6 +6122,9 @@
   "tags": [
     {
       "name": "Accounts"
+    },
+    {
+      "name": "Allocation"
     },
     {
       "name": "AnyCoinImports"
