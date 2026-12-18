@@ -34,6 +34,7 @@ describe('readFilter', () => {
       addOutflows: true,
       table: 'assets' as const,
       kinds: new Set(['crypto', 'securities'] as const),
+      currencies: new Set(['crypto', 'USD']),
     };
     const params = Object.fromEntries(Object.entries(filterParams(filter)).filter(([, value]) => value !== null));
 
@@ -42,6 +43,12 @@ describe('readFilter', () => {
 });
 
 describe('filterParams', () => {
+  it('writes the currencies as koruna, euro, dollar, the other codes and the coins last', () => {
+    expect(
+      filterParams({ period: 'start', currencies: new Set(['crypto', 'GBP', 'USD', 'CHF', 'CZK']) })['currencies'],
+    ).toBe('CZK,USD,CHF,GBP,crypto');
+  });
+
   it('leaves every default and the days of a custom period outside one out', () => {
     expect(
       Object.values(filterParams({ period: 'start', from: '2026-01-01', to: '2026-06-30', chart: 'value' })).every(

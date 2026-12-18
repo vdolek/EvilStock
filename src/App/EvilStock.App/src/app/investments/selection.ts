@@ -265,6 +265,15 @@ export class Selection {
     this.update({ kinds: kinds.size > 0 ? kinds : undefined });
   }
 
+  /** The currencies the assets table shows; none checked shows every currency. */
+  readonly currencies = computed<ReadonlySet<string>>(() => this.filter().currencies ?? new Set(), {
+    equal: (a, b) => a.size === b.size && [...a].every((currency) => b.has(currency)),
+  });
+
+  chooseCurrencies(currencies: ReadonlySet<string>): void {
+    this.update({ currencies: currencies.size > 0 ? currencies : undefined });
+  }
+
   chooseTable(table: TableView): void {
     this.update({ table: table === 'groups' ? undefined : table });
   }

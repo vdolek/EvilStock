@@ -18,6 +18,18 @@ export const assetGroups = ['securities', 'crypto', 'cash'] as const;
 /** The kinds of assets the assets table filters by: stocks and funds, crypto, cash. */
 export type AssetGroup = (typeof assetGroups)[number];
 
+/** The currency filter's value for the coins, beside the codes of the currencies. */
+export const cryptoCurrency = 'crypto';
+
+const leadingCurrencies = ['CZK', 'EUR', 'USD'];
+
+/** The order of the currency filter: koruna, euro, dollar, the other codes alphabetically, the coins last. */
+export function compareCurrencies(a: string, b: string): number {
+  const rank = (currency: string) =>
+    currency === cryptoCurrency ? 4 : leadingCurrencies.includes(currency) ? leadingCurrencies.indexOf(currency) : 3;
+  return rank(a) - rank(b) || a.localeCompare(b);
+}
+
 /** The selection of an investment page as its address holds it; a missing part is the default. */
 export interface Filter {
   mode?: Mode;
@@ -37,6 +49,8 @@ export interface Filter {
   table?: TableView;
   /** The kinds the assets table shows; none means every kind. */
   kinds?: ReadonlySet<AssetGroup>;
+  /** The currencies the assets table shows, by code or `crypto`; none means every currency. */
+  currencies?: ReadonlySet<string>;
 }
 
 export function readFilter(params: ParamMap): Filter {
@@ -44,6 +58,11 @@ export function readFilter(params: ParamMap): Filter {
   const period = params.get('period');
   const chart = params.get('chart');
   const table = params.get('table');
+  const currencies =
+    params
+      .get('currencies')
+      ?.split(',')
+      .filter((currency) => currency !== '') ?? [];
   const list = (name: string) => {
     const value = params.get(name);
     return value === null ? undefined : new Set(value.split(',').filter((id) => id !== ''));
@@ -59,6 +78,7 @@ export function readFilter(params: ParamMap): Filter {
     addOutflows: params.get('outflows') === 'added' ? true : undefined,
     table: tableViews.find((known) => known !== 'groups' && known === table),
     kinds: kinds(params.get('kinds')),
+    currencies: currencies.length > 0 ? new Set(currencies) : undefined,
   };
 }
 
@@ -81,5 +101,6 @@ export function filterParams(filter: Filter): Params {
     outflows: filter.addOutflows ? 'added' : null,
     table: filter.table === 'groups' ? null : (filter.table ?? null),
     kinds: filter.kinds?.size ? assetGroups.filter((group) => filter.kinds?.has(group)).join(',') : null,
+    currencies: filter.currencies?.size ? [...filter.currencies].sort(compareCurrencies).join(',') : null,
   };
 }
