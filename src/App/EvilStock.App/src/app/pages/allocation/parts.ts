@@ -11,6 +11,9 @@ import type { SplitBy } from './allocation-state';
 /** The parts with a colour of their own; the rest share the colour of Ostatní. */
 export const toneLimit = 8;
 
+/** The key of Ostatní, the parts folded past the limit. */
+export const otherKey = 'other';
+
 /** A part of the allocation as a row of the list. */
 export interface PartRow {
   readonly key: string;

@@ -56,7 +56,11 @@ Graf ukazuje díly po dnech celého období. Přepínač volí Podíl v % a Hodn
 skládají na sebe: v procentech do 100 % součtu kladných dílů dne, v korunách do hodnoty výběru.
 Kreslí se prvních 8 dílů a součet ostatních jako Ostatní. Štítky jsou čáry místo skládaných ploch,
 v procentech podíl na hodnotě výběru. Ukazatel nad dnem ukáže každý díl s hodnotou a podílem.
-Tažením myší se přiblíží úsek dní jako na Přehledu, i s tlačítkem Zpět.
+Tažením myší se přiblíží úsek dní jako na Přehledu, i s tlačítkem Zpět. Plochy jsou tlumené
+s výraznou horní hranou v barvě dílu.
+
+Najetí na díl v seznamu, koláči, legendě grafu nebo v grafu zvýrazní tentýž díl ve všech
+a ostatní ztlumí.
 
 ### Barvy
 

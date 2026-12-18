@@ -1,4 +1,4 @@
-import { Component, computed, input, signal } from '@angular/core';
+import { Component, computed, inject, input, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import type { Mode } from '../../investments/filter';
@@ -8,8 +8,9 @@ import { Donut, DonutSlice } from '../../ui/donut/donut';
 import { formatCount, formatDay, formatMoney, formatShare, plural } from '../../ui/format';
 import { Icon } from '../../ui/icon/icon';
 import { Private } from '../../ui/private/private';
+import { AllocationState } from './allocation-state';
 import { PartBar } from './part-bar';
-import type { Breakdown, PartRow } from './parts';
+import { type Breakdown, type PartRow, otherKey } from './parts';
 
 /** The parts of the selection's value on the last day: a donut beside the list, or the list alone with its bars. */
 @Component({
@@ -27,7 +28,8 @@ export class BreakdownCard {
   readonly mode = input.required<Mode>();
   readonly assetsWithoutPrice = input<readonly string[]>([]);
 
-  protected readonly active = signal<string | undefined>(undefined);
+  protected readonly active = inject(AllocationState).active;
+  protected readonly otherKey = otherKey;
   protected readonly restShown = signal(false);
 
   protected readonly subtitle = computed(() => `ke dni ${formatDay(this.day())}`);

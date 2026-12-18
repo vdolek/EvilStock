@@ -10,6 +10,7 @@ import {
   input,
   output,
   signal,
+  untracked,
 } from '@angular/core';
 import type { EChartsType } from 'echarts/core';
 import { axisLabels, columnLabels } from './axis';
@@ -23,6 +24,8 @@ import { amountScale } from '../private/amount-scale';
 
 /** The space between the day's line and its popup, in pixels, which the popup's arrow almost fills. */
 const tooltipGap = 10;
+/** Starts the echarts id of a series with a key. */
+const keyPrefix = 'key:';
 
 /** The sizes ECharts gives a popup's position: of its content and of the chart. */
 interface TooltipSize {
@@ -70,6 +73,8 @@ export interface ChartSeries {
   color?: string;
   /** A `line` or `area` drawn `bold` stands out over the others, which `thin` draws lighter. */
   weight?: 'bold' | 'thin';
+  /** What names a `stacked` or `line` series to `highlighted` and `hoverSeries`. */
+  key?: string;
 }
 
 /** A vertical line at a day with a label at its top, such as today. */
@@ -184,6 +189,10 @@ export class LineChart {
   readonly mark = input<ChartMark>();
   /** The top of the value axis, which then starts at zero. */
   readonly max = input<number>();
+  /** The key of the `stacked` or `line` series drawn out while the others fade. */
+  readonly highlighted = input<string>();
+  /** The key of the `stacked` or `line` series under the pointer, none once it leaves. */
+  readonly hoverSeries = output<string | undefined>();
 
   /** The axis label of each given day. */
   private readonly givenLabels = computed(() => {
@@ -296,11 +305,23 @@ export class LineChart {
       if (chart) this.draw(chart);
     });
 
+    effect(() => {
+      const chart = this.chart();
+      const key = this.highlighted();
+      if (chart) this.highlight(chart, key);
+    });
+
     inject(DestroyRef).onDestroy(() => {
       this.destroyed = true;
       this.observer?.disconnect();
       this.chart()?.dispose();
     });
+  }
+
+  /** Draws out the series with the key and fades the others; with none, draws all alike. */
+  private highlight(chart: EChartsType, key: string | undefined): void {
+    chart.dispatchAction({ type: 'downplay' });
+    if (key !== undefined) chart.dispatchAction({ type: 'highlight', seriesId: keyPrefix + key });
   }
 
   private async load(): Promise<void> {
@@ -313,6 +334,20 @@ export class LineChart {
       chart.resize();
     });
     this.observer.observe(this.host);
+    // An area or its line reports only its series' index, which leads to the id that carries the key.
+    chart.on('mouseover', { componentType: 'series' }, (event: { seriesIndex?: number }) => {
+      const { series } = chart.getOption() as { series?: { id?: unknown }[] };
+      const id = event.seriesIndex === undefined ? undefined : series?.[event.seriesIndex]?.id;
+      this.hoverSeries.emit(
+        typeof id === 'string' && id.startsWith(keyPrefix) ? id.slice(keyPrefix.length) : undefined,
+      );
+    });
+    chart.on('mouseout', { componentType: 'series' }, () => {
+      this.hoverSeries.emit(undefined);
+    });
+    chart.on('globalout', () => {
+      this.hoverSeries.emit(undefined);
+    });
     // Covers the labels of the value axis, which the canvas draws.
     const veil = this.host.ownerDocument.createElement('span');
     veil.className = 'chart-axis-veil';
@@ -675,14 +710,20 @@ export class LineChart {
               return {
                 type: 'line',
                 name: series.name,
+                ...(series.key === undefined ? {} : { id: keyPrefix + series.key, triggerLineEvent: true }),
                 data: [...series.values],
                 showSymbol: false,
                 symbolSize: 7,
+                emphasis:
+                  series.key === undefined
+                    ? { disabled: true }
+                    : { focus: 'series', lineStyle: { width: 2 }, areaStyle: { opacity: 0.7 } },
+                blur: { lineStyle: { opacity: 0.25 }, areaStyle: { opacity: 0.12 } },
                 ...(series.kind === 'stacked'
                   ? {
                       stack: 'parts',
-                      lineStyle: { color, width: 1 },
-                      areaStyle: { color, opacity: 0.85 },
+                      lineStyle: { color, width: 1.6 },
+                      areaStyle: { color, opacity: 0.55 },
                     }
                   : { lineStyle: lineWeight(color, series.weight, 2), z: series.weight === 'bold' ? 4 : 3, ...zero }),
                 itemStyle: { color, borderColor: token('--color-background') },
@@ -768,6 +809,11 @@ export class LineChart {
         ],
       },
       { notMerge: true },
+    );
+    // A new option clears the series' highlight.
+    this.highlight(
+      chart,
+      untracked(() => this.highlighted()),
     );
   }
 
