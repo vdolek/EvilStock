@@ -135,8 +135,18 @@
 <ng-template #cells let-row>
   <span class="swatch"></span>
   <span class="names">
-    <span class="name">{{ row.name }}</span>
-    <span class="detail">{{ row.detail }}</span>
+    <span class="name">
+      @if (row.icon) {
+        <app-icon class="part-icon" [name]="row.icon" />
+      }
+      {{ row.name }}</span
+    >
+    <span class="detail"
+      >{{ row.detail }}
+      @if (row.cash !== undefined) {
+        · z toho <span appPrivate>{{ formatMoney(row.cash) }}</span> hotovost
+      }
+    </span>
   </span>
   <app-part-bar class="bar" [value]="bar(row)" />
   <span class="value" appPrivate>{{ formatMoney(row.value) }}</span>

@@ -1,0 +1,178 @@
+:host {
+  display: block;
+  container-type: inline-size;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+  --stat-tile-value-size: var(--font-size-card-title);
+}
+
+.tiles app-stat-tile {
+  padding: var(--space-4);
+}
+
+.tile-detail {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-caption);
+}
+
+.table {
+  margin: 0 calc(-1 * var(--space-5));
+}
+
+td {
+  white-space: nowrap;
+}
+
+.name {
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+}
+
+.none {
+  font-family: var(--font-family);
+  color: var(--color-text-muted);
+}
+
+.swatch {
+  display: inline-block;
+  width: 0.625rem;
+  height: 0.625rem;
+  margin-right: var(--space-2);
+  border-radius: var(--radius-mark);
+  background: var(--tone-color);
+}
+
+.rates {
+  display: none;
+}
+
+.total > * {
+  background: var(--color-surface-muted);
+  font-weight: var(--font-weight-medium);
+}
+
+.note {
+  display: flex;
+  gap: var(--space-2);
+  margin: var(--space-4) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-caption);
+  --icon-size: var(--icon-size-small);
+}
+
+.note app-icon {
+  flex: none;
+  margin-top: 0.125rem;
+}
+
+/* Where the card is narrow, both rates share a column and the value leaves. */
+@container (max-width: 84rem) {
+  .rate,
+  .value {
+    display: none;
+  }
+
+  .rates {
+    display: table-cell;
+  }
+
+  th,
+  td {
+    padding-inline: var(--space-2);
+  }
+}
+
+@media (max-width: 40rem) {
+  .tiles {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+    --stat-tile-value-size: var(--font-size-body);
+  }
+
+  .tiles app-stat-tile {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--space-2) var(--space-3);
+  }
+
+  .profit-tile {
+    display: none;
+  }
+
+  thead .rates {
+    display: none;
+  }
+
+  .tile-detail {
+    display: none;
+  }
+
+  .table {
+    margin: 0 calc(-1 * var(--space-4));
+  }
+
+  .total {
+    background: var(--color-surface-muted);
+  }
+
+  .total > * {
+    background: none;
+  }
+
+  .data-list tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'name profit'
+      'rates price'
+      'income fx';
+  }
+
+  .change {
+    display: none;
+  }
+
+  .name {
+    grid-area: name;
+  }
+
+  .rates {
+    display: block;
+    grid-area: rates;
+    text-align: left;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-caption);
+  }
+
+  .profit {
+    grid-area: profit;
+    font-size: var(--font-size-body);
+    font-weight: var(--font-weight-medium);
+  }
+
+  .price {
+    grid-area: price;
+  }
+
+  .income {
+    grid-area: income;
+    text-align: left;
+  }
+
+  .fx {
+    grid-area: fx;
+  }
+
+  .price,
+  .income,
+  .fx {
+    font-size: var(--font-size-caption);
+  }
+}

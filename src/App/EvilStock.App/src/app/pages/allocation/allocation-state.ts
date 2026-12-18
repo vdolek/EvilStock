@@ -8,12 +8,13 @@ import { Selection } from '../../investments/selection';
 import type { Unit } from './series';
 
 /** What the value of the selection splits by, as the address names it. */
-export type SplitBy = 'kind' | 'platform' | 'account' | 'tag' | 'portfolio' | 'asset';
+export type SplitBy = 'kind' | 'currency' | 'platform' | 'account' | 'tag' | 'portfolio' | 'asset';
 
-export const splits: readonly SplitBy[] = ['kind', 'platform', 'account', 'tag', 'portfolio', 'asset'];
+export const splits: readonly SplitBy[] = ['kind', 'currency', 'platform', 'account', 'tag', 'portfolio', 'asset'];
 
 const dimensions: Record<SplitBy, AllocationDimension> = {
   kind: AllocationDimension.Kind,
+  currency: AllocationDimension.Currency,
   platform: AllocationDimension.Platform,
   account: AllocationDimension.Account,
   tag: AllocationDimension.Tag,

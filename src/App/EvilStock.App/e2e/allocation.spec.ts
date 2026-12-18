@@ -34,3 +34,21 @@ test('the allocation keeps the selection and period of the address and a part op
   expect(address.get('portfolios')).toBe(selected);
   expect(address.get('period')).toBe('year');
 });
+
+test('a currency of the allocation opens the assets of Přehled filtered by it', async ({ page, isMobile }) => {
+  const id = crypto.randomUUID().slice(0, 8);
+  const portfolio = `Portfolio ${id}`;
+  await uploadNewAccount(page, `E2E ${id}`, portfolio);
+  await expect(page.getByRole('dialog', { name: 'Import je hotový' })).toBeVisible();
+
+  await page.goto('/allocation?period=year');
+  if (isMobile) await page.getByRole('combobox', { name: 'Rozdělit podle' }).selectOption('currency');
+  else await page.getByRole('button', { name: 'Měna' }).click();
+  await expect(page).toHaveURL(/by=currency/);
+  await expect(page.getByRole('region', { name: 'Vliv kurzu' })).toBeVisible();
+  await page.getByRole('list', { name: 'Díly' }).getByRole('link').first().click();
+
+  await expect(page).toHaveURL(/table=assets/);
+  expect(new URL(page.url()).searchParams.get('currencies')).toBeTruthy();
+  await expect(page.getByRole('table', { name: 'Aktiva' })).toBeVisible();
+});

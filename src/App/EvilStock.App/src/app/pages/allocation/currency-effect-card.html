@@ -1,0 +1,130 @@
+<app-card heading="Vliv kurzu" icon="arrows-exchange" [subtitle]="subtitle()">
+  @if (total(); as total) {
+    <div class="tiles">
+      <app-stat-tile
+        class="profit-tile"
+        label="Zisk za období"
+        icon="trending-up"
+        [amount]="true"
+        [value]="formatSignedMoney(total.profit)"
+        [trend]="total.profit"
+        ><span class="tile-detail">jako dlaždice Zisk na Přehledu</span></app-stat-tile
+      >
+      <app-stat-tile
+        label="z toho cena"
+        icon="chart-line"
+        [amount]="true"
+        [value]="formatSignedMoney(total.price)"
+        [trend]="total.price"
+        ><span class="tile-detail">pohyb cen v měně aktiva</span></app-stat-tile
+      >
+      <app-stat-tile
+        label="z toho výnosy a poplatky"
+        icon="receipt"
+        [amount]="true"
+        [value]="formatSignedMoney(total.income)"
+        [trend]="total.income"
+        ><span class="tile-detail">dividendy, úroky, odměny minus poplatky a daně</span></app-stat-tile
+      >
+      <app-stat-tile
+        label="z toho kurz"
+        icon="arrows-exchange"
+        [amount]="true"
+        [value]="formatSignedMoney(total.fx ?? 0)"
+        [trend]="total.fx ?? 0"
+        ><span class="tile-detail">pohyb kurzů ČNB proti koruně</span></app-stat-tile
+      >
+    </div>
+    <div class="table">
+      <table appDataList aria-label="Vliv kurzu podle měn">
+        <thead>
+          <tr>
+            <th scope="col">Měna</th>
+            <th scope="col" class="end rates">Kurz</th>
+            <th scope="col" class="end rate">Kurz na začátku</th>
+            <th scope="col" class="end rate">Kurz na konci</th>
+            <th scope="col" class="end change">Změna kurzu</th>
+            <th scope="col" class="end value">Hodnota</th>
+            <th scope="col" class="end">Zisk za období</th>
+            <th scope="col" class="end">z toho cena</th>
+            <th scope="col" class="end">z toho výnosy a poplatky</th>
+            <th scope="col" class="end">z toho kurz</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of rows(); track row.key) {
+            <tr [class]="row.tone">
+              <th scope="row" class="name"><span class="swatch"></span>{{ row.name }}</th>
+              <td class="end numeric rates" [attr.data-label]="row.rateFrom !== undefined ? 'kurz' : null">
+                @if (row.rateFrom !== undefined && row.rateTo !== undefined) {
+                  {{ formatRate(row.rateFrom) }} → {{ formatRate(row.rateTo) }}
+                } @else {
+                  <span class="none">bez kurzu</span>
+                }
+              </td>
+              <td class="end numeric rate">
+                {{ row.rateFrom !== undefined ? formatRate(row.rateFrom) + ' Kč' : '–' }}
+              </td>
+              <td class="end numeric rate">{{ row.rateTo !== undefined ? formatRate(row.rateTo) + ' Kč' : '–' }}</td>
+              <td class="end change">
+                @if (row.change !== undefined) {
+                  <app-trend [value]="row.change" [text]="formatPercent(row.change)" />
+                } @else {
+                  –
+                }
+              </td>
+              <td class="end numeric value">
+                <span appPrivate>{{ formatMoney(row.value) }}</span>
+              </td>
+              <td class="end profit">
+                <app-trend appPrivate [value]="row.profit" [text]="formatSignedMoney(row.profit)" />
+              </td>
+              <td class="end price" data-label="cena">
+                <app-trend appPrivate [value]="row.price" [text]="formatSignedMoney(row.price)" />
+              </td>
+              <td class="end income" data-label="výnosy a poplatky">
+                <app-trend appPrivate [value]="row.income" [text]="formatSignedMoney(row.income)" />
+              </td>
+              <td class="end fx" data-label="kurz">
+                @if (row.fx !== undefined) {
+                  <app-trend appPrivate [value]="row.fx" [text]="formatSignedMoney(row.fx)" />
+                } @else {
+                  –
+                }
+              </td>
+            </tr>
+          }
+          <tr class="total">
+            <th scope="row" class="name">Celkem</th>
+            <td class="rates"></td>
+            <td class="rate"></td>
+            <td class="rate"></td>
+            <td class="change"></td>
+            <td class="end numeric value">
+              <span appPrivate>{{ formatMoney(total.value) }}</span>
+            </td>
+            <td class="end profit">
+              <app-trend appPrivate [value]="total.profit" [text]="formatSignedMoney(total.profit)" />
+            </td>
+            <td class="end price" data-label="cena">
+              <app-trend appPrivate [value]="total.price" [text]="formatSignedMoney(total.price)" />
+            </td>
+            <td class="end income" data-label="výnosy a poplatky">
+              <app-trend appPrivate [value]="total.income" [text]="formatSignedMoney(total.income)" />
+            </td>
+            <td class="end fx" data-label="kurz">
+              <app-trend appPrivate [value]="total.fx ?? 0" [text]="formatSignedMoney(total.fx ?? 0)" />
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">
+      <app-icon name="info-circle" />
+      <span>
+        Kurzový vliv mají aktiva oceňovaná v cizí měně i hotovost v ní; koruna a krypto ho nemají. Výnosy a poplatky:
+        dividendy, úroky a odměny minus poplatky, daně a horší kurz směny proti ČNB. Cena: vše ostatní.
+      </span>
+    </p>
+  }
+</app-card>

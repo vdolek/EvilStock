@@ -49,6 +49,64 @@ describe('breakdown', () => {
     expect(result.donut).toBe(true);
   });
 
+  it('colours the currencies by currency, names them and links each to its filter of the Aktiva table', () => {
+    const parts: AllocationPartItem[] = [
+      { key: 'GBP', kind: 'Currency', name: 'Britská libra', symbol: 'GBP', value: 400 },
+      { key: 'Crypto', kind: 'Crypto', value: 300 },
+      { key: 'USD', kind: 'Currency', name: 'Americký dolar', symbol: 'USD', value: 200 },
+      { key: 'CHF', kind: 'Currency', name: 'CHF', symbol: 'CHF', value: 100 },
+    ];
+    const result = breakdown(
+      {
+        ...item(parts),
+        currencyEffect: {
+          profit: 0,
+          price: 0,
+          income: 0,
+          fx: 0,
+          fxDays: [],
+          parts: [
+            { key: 'GBP', assetCount: 2, cash: 50, profit: 0, price: 0, income: 0 },
+            { key: 'Crypto', assetCount: 3, cash: 0, profit: 0, price: 0, income: 0 },
+            { key: 'USD', assetCount: 1, cash: 0, profit: 0, price: 0, income: 0 },
+            { key: 'CHF', assetCount: 1, cash: 0, profit: 0, price: 0, income: 0 },
+          ],
+        },
+      },
+      context('currency'),
+    );
+
+    expect(result.rows.map((row) => [row.name, row.tone, row.detail, row.cash])).toEqual([
+      ['Britská libra (GBP)', 'part-5', '2 aktiva', 50],
+      ['Krypto', 'part-3', '3 aktiva', undefined],
+      ['Americký dolar (USD)', 'part-4', '1 aktivum', undefined],
+      ['CHF', 'part-6', '1 aktivum', undefined],
+    ]);
+    expect(result.rows[1].link).toEqual({
+      commands: ['/'],
+      queryParams: { period: 'year', table: 'assets', currencies: 'crypto' },
+    });
+  });
+
+  it('gives the fifth other currency a colour of an absent fixed currency', () => {
+    const codes = ['CZK', 'EUR', 'USD', 'GBP', 'CHF', 'PLN', 'HUF', 'SEK'];
+    const result = breakdown(
+      item(codes.map((code, index) => ({ key: code, kind: 'Currency' as const, symbol: code, value: 100 - index }))),
+      context('currency'),
+    );
+
+    expect(result.rows.map((row) => row.tone)).toEqual([
+      'part-1',
+      'part-2',
+      'part-4',
+      'part-5',
+      'part-6',
+      'part-7',
+      'part-8',
+      'part-3',
+    ]);
+  });
+
   it('folds the parts past the eighth into Ostatní and draws no donut', () => {
     const parts = Array.from({ length: 10 }, (_, index) => ({
       key: `Stock-S${String(index)}`,

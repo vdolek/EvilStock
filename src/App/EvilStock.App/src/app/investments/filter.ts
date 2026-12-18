@@ -1,4 +1,5 @@
 import type { ParamMap, Params } from '@angular/router';
+import type { IconName } from '../ui/icon/icons';
 import { Period, periods } from './period';
 
 export type Mode = 'tags' | 'portfolios';
@@ -20,6 +21,19 @@ export type AssetGroup = (typeof assetGroups)[number];
 
 /** The currency filter's value for the coins, beside the codes of the currencies. */
 export const cryptoCurrency = 'crypto';
+
+const currencyIcons: Partial<Record<string, IconName>> = {
+  CZK: 'currency-krone-czech',
+  EUR: 'currency-euro',
+  USD: 'currency-dollar',
+  GBP: 'currency-pound',
+  [cryptoCurrency]: 'currency-bitcoin',
+};
+
+/** The icon of a currency filter's value. */
+export function currencyIcon(currency: string): IconName {
+  return currencyIcons[currency] ?? 'currency';
+}
 
 const leadingCurrencies = ['CZK', 'EUR', 'USD'];
 
