@@ -60,22 +60,31 @@ internal sealed class PriceDownloadService(
 
         using var span = Spans.Source.StartActivity("Price download");
 
-        // The first run starts before the assets are listed, so an import committed after that stays pending.
-        var started = clock.GetUtcNow().UtcDateTime;
-        var targets = await this.ListTargets(token);
-        var today = PragueCalendar.Today(clock);
+        try
+        {
+            // The first run starts before the assets are listed, so an import committed after that stays pending.
+            var started = clock.GetUtcNow().UtcDateTime;
+            var targets = await this.ListTargets(token);
+            var today = PragueCalendar.Today(clock);
 
-        var firstDay = await dbContext.Transactions.MinAsync(static transaction => (DateOnly?)transaction.Day, token);
+            var firstDay = await dbContext.Transactions.MinAsync(static transaction => (DateOnly?)transaction.Day, token);
 
-        var cnbRun = await this.Run(DataSource.Cnb, started, async warnings => await this.DownloadCnb(targets, today, warnings, token), token);
-        var csuRun = await this.Run(DataSource.Csu, clock.GetUtcNow().UtcDateTime, async _ => await this.DownloadCsu(firstDay, token), token);
-        var yahooRun = await this.Run(DataSource.Yahoo, clock.GetUtcNow().UtcDateTime, async warnings => await this.DownloadYahooAndBenchmarks(targets, firstDay, today, warnings, token), token);
+            var cnbRun = await this.Run(DataSource.Cnb, started, async warnings => await this.DownloadCnb(targets, today, warnings, token), token);
+            var csuRun = await this.Run(DataSource.Csu, clock.GetUtcNow().UtcDateTime, async _ => await this.DownloadCsu(firstDay, token), token);
+            var yahooRun = await this.Run(DataSource.Yahoo, clock.GetUtcNow().UtcDateTime, async warnings => await this.DownloadYahooAndBenchmarks(targets, firstDay, today, warnings, token), token);
 
-        // Trading 212 books a new split, and compares its pieces once its assets have prices; it reads the saved run.
-        if (this.splitsChanged)
-            trading212Downloads.Request();
+            // Trading 212 books a new split, and compares its pieces once its assets have prices; it reads the saved run.
+            if (this.splitsChanged)
+                trading212Downloads.Request();
 
-        return new PriceDownloadItem { Skipped = false, Sources = [cnbRun, csuRun, yahooRun] };
+            return new PriceDownloadItem { Skipped = false, Sources = [cnbRun, csuRun, yahooRun] };
+        }
+        catch (Exception exception) when (!token.IsCancellationRequested)
+        {
+            Spans.Fail(span, exception);
+
+            throw;
+        }
     }
 
     public async Task<PriceDownloadStateItem> GetPriceDownloadState(CancellationToken token)
@@ -183,13 +192,19 @@ internal sealed class PriceDownloadService(
         var (newRows, succeeded) = (0, 0);
         string? error = null;
 
+        using var span = Spans.Source.StartActivity("Download prices of a source");
+
+        span?.SetTag("source", source.ToString());
+
         try
         {
             (newRows, succeeded) = await download(warnings);
+            span?.SetTag("new_rows", newRows);
         }
         catch (Exception exception) when (!token.IsCancellationRequested)
         {
             // The other source still runs; the record keeps the type, never content.
+            Spans.Fail(span, exception);
             logger.LogError(exception, "Prices from {Source} failed", source);
             dbContext.ChangeTracker.Clear();
             error = exception.GetType().Name;

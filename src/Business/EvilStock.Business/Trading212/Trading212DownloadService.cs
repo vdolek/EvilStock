@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Net;
 using System.Text.Json;
 using EvilBrains.EvilStock.Api.Contract.Trading212;
@@ -61,7 +62,13 @@ internal sealed class Trading212DownloadService(
 
         try
         {
-            await this.Download(token);
+            await this.Download(span, token);
+        }
+        catch (Exception exception) when (!token.IsCancellationRequested)
+        {
+            Spans.Fail(span, exception);
+
+            throw;
         }
         finally
         {
@@ -127,7 +134,7 @@ internal sealed class Trading212DownloadService(
         return !await dbContext.ImportRuns.AnyAsync(run => run.Source == DataSource.Trading212 && run.Started > since, token);
     }
 
-    private async Task Download(CancellationToken token)
+    private async Task Download(Activity? span, CancellationToken token)
     {
         var started = clock.GetUtcNow().UtcDateTime;
         var settings = options.Value;
@@ -150,6 +157,8 @@ internal sealed class Trading212DownloadService(
         {
             // The record keeps the type, never content.
             await runs.Fail(DataSource.Trading212, account?.Id, started, exception.GetType().Name, token);
+
+            Spans.Fail(span, exception);
 
             logger.LogWarning(exception, "Trading 212 download failed");
 
