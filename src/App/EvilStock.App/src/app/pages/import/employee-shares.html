@@ -198,7 +198,7 @@
     @if (deleteRefused(); as reason) {
       <app-alert tone="error"><strong>Zápis nejde smazat.</strong> {{ reason }}</app-alert>
     }
-    <button dialogActions appButton type="button" icon="x" [disabled]="deleting()" (click)="confirming.set(undefined)">
+    <button dialogActions appButton type="button" icon="x" [waiting]="deleting()" (click)="confirming.set(undefined)">
       Zrušit
     </button>
     <button
@@ -208,7 +208,6 @@
       variant="danger"
       icon="trash"
       [busy]="deleting()"
-      [disabled]="deleting()"
       (click)="deleteEntry(account.id, confirming()!)"
     >
       Smazat zápis

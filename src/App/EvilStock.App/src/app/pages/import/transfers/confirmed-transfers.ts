@@ -59,7 +59,7 @@ export class ConfirmedTransfers {
     effect(() => {
       this.result();
       untracked(() => {
-        this.decision.busy.set(false);
+        this.decision.finish();
       });
     });
     effect(() => {
@@ -85,7 +85,7 @@ export class ConfirmedTransfers {
 
   protected takeBack(transfer: ConfirmedTransferItem): void {
     const request = this.transactions.deleteTransactionConfirmation(transfer.transactionId);
-    void this.decision.run(request, 'Rozhodnutí se nepodařilo vrátit. Zkuste to znovu.', () => {
+    void this.decision.run(transfer.transactionId, request, 'Rozhodnutí se nepodařilo vrátit. Zkuste to znovu.', () => {
       this.changed.emit();
     });
   }

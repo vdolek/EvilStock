@@ -33,7 +33,7 @@ let nextDialogId = 0;
           icon="x"
           [iconOnly]="true"
           [small]="true"
-          [disabled]="busy()"
+          [waiting]="busy()"
           aria-label="Zavřít"
           (click)="open.set(false)"
         ></button>

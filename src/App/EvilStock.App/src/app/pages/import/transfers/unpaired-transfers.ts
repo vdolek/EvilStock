@@ -73,7 +73,7 @@ export class UnpairedTransfers {
     effect(() => {
       this.result();
       untracked(() => {
-        this.decision.busy.set(false);
+        this.decision.finish();
       });
     });
     effect(() => {
@@ -102,7 +102,8 @@ export class UnpairedTransfers {
       transfer.kind === TransactionKind.TransferOut
         ? 'Výběr se nepodařilo potvrdit. Zkuste to znovu.'
         : 'Vklad se nepodařilo potvrdit. Zkuste to znovu.';
-    void this.decision.run(this.transactions.confirmTransaction(transfer.transactionId), failure, () => {
+    const request = this.transactions.confirmTransaction(transfer.transactionId);
+    void this.decision.run(transfer.transactionId, request, failure, () => {
       this.changed.emit();
     });
   }
@@ -112,7 +113,7 @@ export class UnpairedTransfers {
     const transferInId = this.chosen();
     if (!transfer || !transferInId) return;
     const request = this.transactions.exchangeTransaction(transfer.transactionId, { transferInId });
-    void this.decision.run(request, 'Výměnu se nepodařilo zapsat. Zkuste to znovu.', () => {
+    void this.decision.run('exchange', request, 'Výměnu se nepodařilo zapsat. Zkuste to znovu.', () => {
       this.exchanging.set(undefined);
       this.changed.emit();
     });

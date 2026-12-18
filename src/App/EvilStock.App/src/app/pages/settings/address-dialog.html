@@ -56,7 +56,7 @@
       }
     </form>
   }
-  <button dialogActions appButton type="button" icon="x" [disabled]="form().submitting()" (click)="open.set(false)">
+  <button dialogActions appButton type="button" icon="x" [waiting]="form().submitting()" (click)="open.set(false)">
     Zrušit
   </button>
   <button
@@ -67,7 +67,6 @@
     variant="primary"
     icon="plus"
     [busy]="form().submitting()"
-    [disabled]="form().submitting()"
   >
     Přidat adresu
   </button>

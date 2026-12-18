@@ -89,7 +89,7 @@
     appButton
     type="button"
     icon="x"
-    [disabled]="form().submitting()"
+    [waiting]="form().submitting()"
     (click)="source.set(undefined)"
   >
     Zrušit
@@ -102,7 +102,6 @@
     variant="primary"
     icon="shield-check"
     [busy]="form().submitting()"
-    [disabled]="form().submitting()"
   >
     {{ form().submitting() ? 'Ověřuji klíč…' : 'Ověřit a uložit' }}
   </button>

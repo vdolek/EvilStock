@@ -112,7 +112,6 @@
                 variant="ghost"
                 icon="plug-connected"
                 [busy]="checks()[item.source] === 'checking'"
-                [disabled]="checks()[item.source] === 'checking'"
                 (click)="check(item.source)"
               >
                 Ověřit spojení
@@ -155,7 +154,7 @@
   @if (deleteFailed()) {
     <app-alert tone="error">Klíč se nepodařilo smazat. Zkuste to znovu.</app-alert>
   }
-  <button dialogActions appButton type="button" icon="x" [disabled]="deleting()" (click)="confirming.set(undefined)">
+  <button dialogActions appButton type="button" icon="x" [waiting]="deleting()" (click)="confirming.set(undefined)">
     Zrušit
   </button>
   <button
@@ -165,7 +164,6 @@
     variant="danger"
     icon="trash"
     [busy]="deleting()"
-    [disabled]="deleting()"
     (click)="deleteKey(confirming()!)"
   >
     Smazat klíč
