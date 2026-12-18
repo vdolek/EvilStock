@@ -7,6 +7,8 @@ public enum AllocationDimension
 {
     Kind,
 
+    Currency,
+
     Platform,
 
     Account,

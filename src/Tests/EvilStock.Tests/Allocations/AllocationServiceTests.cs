@@ -136,6 +136,33 @@ public class AllocationServiceTests
     }
 
     [Test]
+    public async Task TheCurrencySplitNamesItsPartsAndItsProfitIsTheOneOfPřehled()
+    {
+        var item = await this.Allocation(AllocationDimension.Currency);
+
+        await using var context = TestDatabase.CreateContext(this.connectionString);
+        var result = await new InvestmentHistoryService(context, TimeProvider.System)
+            .GetInvestmentHistory(portfolioIds: null, tagIds: null, untagged: false, from: null, Tuesday, CancellationToken.None);
+        var history = (InvestmentHistoryItem)result.Value;
+        var koruna = item.CurrencyEffect!.Parts.Single();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(item.Parts.Select(static part => (part.Key, part.Kind, part.Name, part.Value)), Is.EqualTo([("CZK", (AssetKind?)AssetKind.Currency, "Česká koruna", 1800m)]));
+            Assert.That(item.CurrencyEffect.Profit, Is.EqualTo(history.Period.Profit));
+            Assert.That((koruna.Key, koruna.AssetCount, koruna.Cash, koruna.Fx), Is.EqualTo(("CZK", 2, 1200m, (decimal?)null)), "the koruna has no rate effect");
+        }
+    }
+
+    [Test]
+    public async Task AnotherSplitHasNoCurrencyEffect()
+    {
+        var item = await this.Allocation(AllocationDimension.Kind);
+
+        Assert.That(item.CurrencyEffect, Is.Null);
+    }
+
+    [Test]
     public async Task PortfoliosWithTagsAreRefused()
     {
         await using var context = TestDatabase.CreateContext(this.connectionString);

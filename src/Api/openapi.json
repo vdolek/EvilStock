@@ -2909,6 +2909,7 @@
       "AllocationDimension": {
         "enum": [
           "Kind",
+          "Currency",
           "Platform",
           "Account",
           "Tag",
@@ -2989,6 +2990,17 @@
               "type": "string"
             },
             "description": "The symbols of what the selection held on a day of the range with no price to value it."
+          },
+          "currencyEffect": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The profit by currency part; only of the split by currency.",
+                "$ref": "#/components/schemas/CurrencyEffectItem"
+              }
+            ]
           }
         },
         "description": "The value of the selection split into parts, in CZK, day by day from `From` to `To`."
@@ -3009,7 +3021,7 @@
                 "type": "null"
               },
               {
-                "description": "Of a kind and of an asset.",
+                "description": "Of a kind, of an asset and of a currency: `Currency`, or `Crypto` for every coin.",
                 "$ref": "#/components/schemas/AssetKind"
               }
             ]
@@ -3037,14 +3049,14 @@
               "null",
               "string"
             ],
-            "description": "The name of a portfolio, a tag or an asset; none for the portfolios without a tag."
+            "description": "The name of a portfolio, a tag, an asset or a currency; none for the portfolios without a tag and for crypto."
           },
           "symbol": {
             "type": [
               "null",
               "string"
             ],
-            "description": "Of an asset."
+            "description": "Of an asset and of a currency."
           },
           "portfolioIds": {
             "type": [
@@ -3074,7 +3086,7 @@
             "description": "On each day; only the first parts have them."
           }
         },
-        "description": "One part of the allocation. `Key` stays the same for the part within its dimension: the kind, the platform, the\nid of the account, of the portfolio or of the tag (`untagged` for the portfolios without one), or the key of the\nasset."
+        "description": "One part of the allocation. `Key` stays the same for the part within its dimension: the kind, the symbol of the\ncurrency (`Crypto` for every coin), the platform, the id of the account, of the portfolio or of the tag\n(`untagged` for the portfolios without one), or the key of the asset."
       },
       "AnyCoinImportItem": {
         "required": [
@@ -3604,6 +3616,124 @@
           }
         },
         "description": "One page of the transfers the user decided about, an exchange once by its transfer out, newest first."
+      },
+      "CurrencyEffectItem": {
+        "required": [
+          "profit",
+          "price",
+          "income",
+          "fx",
+          "fxDays",
+          "parts"
+        ],
+        "type": "object",
+        "properties": {
+          "profit": {
+            "type": "number",
+            "format": "double"
+          },
+          "price": {
+            "type": "number",
+            "format": "double"
+          },
+          "income": {
+            "type": "number",
+            "format": "double"
+          },
+          "fx": {
+            "type": "number",
+            "format": "double"
+          },
+          "fxDays": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          "parts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CurrencyEffectPartItem"
+            },
+            "description": "Every part in the order of the allocation's parts, then any other with a profit over the range."
+          }
+        },
+        "description": "The profit of the selection over the range split by currency part, in CZK: its price, its income and fees, and the\nmove of the ČNB rate, which `FxDays` sums up to each of the days."
+      },
+      "CurrencyEffectPartItem": {
+        "required": [
+          "key",
+          "assetCount",
+          "cash",
+          "profit",
+          "price",
+          "income"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "The key of the allocation's part: the symbol of the currency or `Crypto`."
+          },
+          "assetCount": {
+            "type": "integer",
+            "description": "The assets the part holds on the last day.",
+            "format": "int32"
+          },
+          "cash": {
+            "type": "number",
+            "description": "The value of the part's cash on the last day.",
+            "format": "double"
+          },
+          "rateFrom": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "CZK for one unit of the currency at the end of the day before the range, or on its first day with a rate.",
+            "format": "double"
+          },
+          "rateTo": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "CZK for one unit of the currency on the last day.",
+            "format": "double"
+          },
+          "profit": {
+            "type": "number",
+            "format": "double"
+          },
+          "price": {
+            "type": "number",
+            "format": "double"
+          },
+          "income": {
+            "type": "number",
+            "format": "double"
+          },
+          "fx": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "fxDays": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "number",
+              "format": "double"
+            },
+            "description": "The rate effect summed up to each of the days."
+          }
+        },
+        "description": "The profit of one currency part over the range, in CZK; the koruna and crypto have no rate and no rate effect."
       },
       "DataSource": {
         "enum": [

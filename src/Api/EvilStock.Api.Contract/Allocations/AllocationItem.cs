@@ -41,4 +41,9 @@ public sealed record AllocationItem
     /// The symbols of what the selection held on a day of the range with no price to value it.
     /// </summary>
     public required IReadOnlyList<string> AssetsWithoutPrice { get; init; }
+
+    /// <summary>
+    /// The profit by currency part; only of the split by currency.
+    /// </summary>
+    public CurrencyEffectItem? CurrencyEffect { get; init; }
 }
