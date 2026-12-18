@@ -52,7 +52,6 @@
           variant="primary"
           icon="cloud-download"
           [busy]="requesting() || running()"
-          [disabled]="requesting() || running()"
           (click)="download()"
         >
           {{ running() ? 'Stahuji…' : 'Stáhnout teď' }}

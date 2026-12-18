@@ -159,7 +159,7 @@
     @if (deleteFailed()) {
       <app-alert tone="error">Adresu se nepodařilo smazat. Zkuste to znovu.</app-alert>
     }
-    <button dialogActions appButton type="button" icon="x" [disabled]="deleting()" (click)="confirming.set(undefined)">
+    <button dialogActions appButton type="button" icon="x" [waiting]="deleting()" (click)="confirming.set(undefined)">
       Zrušit
     </button>
     <button
@@ -169,7 +169,6 @@
       variant="danger"
       icon="trash"
       [busy]="deleting()"
-      [disabled]="deleting()"
       (click)="deleteAddress(account.id, confirming()!)"
     >
       Smazat adresu

@@ -6,16 +6,7 @@
       <dt>E-mail</dt>
       <dd>{{ email() }}</dd>
     </dl>
-    <button
-      appButton
-      type="button"
-      icon="logout-2"
-      [busy]="signOut.busy()"
-      [disabled]="signOut.busy()"
-      (click)="signOut.run()"
-    >
-      Odhlásit
-    </button>
+    <button appButton type="button" icon="logout-2" [busy]="signOut.busy()" (click)="signOut.run()">Odhlásit</button>
   </app-card>
 
   <app-card main heading="Zobrazení" icon="eye">
@@ -127,15 +118,7 @@
         </app-input-frame>
       </app-field>
 
-      <button
-        appButton
-        class="submit"
-        type="submit"
-        variant="primary"
-        icon="key"
-        [busy]="form().submitting()"
-        [disabled]="form().submitting()"
-      >
+      <button appButton class="submit" type="submit" variant="primary" icon="key" [busy]="form().submitting()">
         Změnit heslo
       </button>
     </form>

@@ -5,7 +5,7 @@
     icon="cloud-download"
     [collapseOnMobile]="true"
     [busy]="downloading() === 'all'"
-    [disabled]="downloading() !== undefined"
+    [waiting]="downloading() !== undefined"
     aria-label="Stáhnout vše teď"
     (click)="downloadAll()"
   >
@@ -101,7 +101,7 @@
                   [icon]="row.action.icon"
                   [small]="true"
                   [busy]="downloading() === page"
-                  [disabled]="downloading() !== undefined"
+                  [waiting]="downloading() !== undefined"
                   [attr.aria-label]="row.action.text + ' ' + row.link.label"
                   (click)="download(page)"
                 >

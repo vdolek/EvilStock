@@ -65,13 +65,13 @@
       type="button"
       variant="ghost"
       icon="trash"
-      [disabled]="form().submitting()"
+      [waiting]="form().submitting()"
       (click)="askDelete(tag)"
     >
       Smazat štítek
     </button>
   }
-  <button dialogActions appButton type="button" icon="x" [disabled]="form().submitting()" (click)="edit.set(undefined)">
+  <button dialogActions appButton type="button" icon="x" [waiting]="form().submitting()" (click)="edit.set(undefined)">
     Zrušit
   </button>
   <button
@@ -82,7 +82,7 @@
     variant="primary"
     icon="device-floppy"
     [busy]="form().submitting()"
-    [disabled]="form().submitting() || tree() === undefined"
+    [disabled]="tree() === undefined"
   >
     Uložit
   </button>
