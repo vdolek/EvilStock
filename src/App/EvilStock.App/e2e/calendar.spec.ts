@@ -169,6 +169,9 @@ test('the calendar works inside the dialog of a share entry and Escape leaves th
   await page.route(`**/api/accounts/${account.id}/share-entries`, (route) =>
     route.fulfill({ json: { held: 0, entries: [] } }),
   );
+  await page.route(`**/api/accounts/${account.id}/share-tax-years`, (route) =>
+    route.fulfill({ json: { years: [], defaults: [] } }),
+  );
   await page.goto('/import/employee-shares');
   await page.getByRole('button', { name: 'Nový zápis' }).click();
   const dialog = page.getByRole('dialog', { name: 'Nový zápis' });
