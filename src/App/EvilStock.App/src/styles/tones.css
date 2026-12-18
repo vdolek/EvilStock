@@ -86,3 +86,19 @@
 .part-total {
   --tone-color: var(--color-text);
 }
+
+.income-dividends {
+  --tone-color: var(--color-income-dividends);
+}
+
+.income-interest {
+  --tone-color: var(--color-income-interest);
+}
+
+.income-staking {
+  --tone-color: var(--color-income-staking);
+}
+
+.income-average {
+  --tone-color: var(--color-text);
+}

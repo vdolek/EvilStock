@@ -1,0 +1,37 @@
+<app-card [heading]="heading()" icon="chart-bar" [subtitle]="subtitle()">
+  <app-segmented
+    cardActions
+    class="views"
+    label="Sloupce grafu"
+    [options]="viewOptions"
+    [value]="state.view()"
+    (valueChange)="state.chooseView($event)"
+  />
+  <ul class="legend" aria-label="Legenda">
+    <li class="income-dividends"><span class="swatch"></span>Dividendy</li>
+    <li class="income-interest"><span class="swatch"></span>Úroky</li>
+    <li class="income-staking"><span class="swatch"></span>Staking</li>
+    @if (hasForecast()) {
+      <li><span class="swatch hatched"></span>Odhad</li>
+    }
+    @if (state.view() === 'months') {
+      <li class="income-average">
+        <span class="swatch line"></span>Průměr za posledních 12 měsíců
+        <app-help heading="Průměr za posledních 12 měsíců" [text]="averageHelp" />
+      </li>
+    }
+  </ul>
+  <app-line-chart
+    [label]="heading()"
+    [days]="days()"
+    [series]="series()"
+    [columns]="columns()"
+    [formatAxis]="formatAxis"
+    [formatDay]="formatDay()"
+    [tooltip]="tooltip()"
+    [amounts]="true"
+    [mark]="mark()"
+    [tops]="tops()"
+    [minColumnWidth]="minColumnWidth()"
+  />
+</app-card>

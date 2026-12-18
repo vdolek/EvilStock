@@ -93,7 +93,9 @@ má barvu textu.
 
 ### Mobil
 
-Dlaždice jsou dvě vedle sebe a Výnosnost je v dlaždici Posledních 12 měsíců. Přepínače jsou přes
+Dlaždice jsou dvě vedle sebe a Výnosnost je v dlaždici Posledních 12 měsíců. Graf po měsících
+ukáže posledních 24 měsíců a odhad, starší posuvníkem; částky nad sloupci let se na úzkém grafu
+zkrátí nebo skryjí a zůstanou v popisku sloupce. Přepínače jsou přes
 celou šířku. Řádek tabulky je karta: aktivum, čistě, podíl, druh, výplaty a daň. Částky skrývá
 soukromý režim.
 

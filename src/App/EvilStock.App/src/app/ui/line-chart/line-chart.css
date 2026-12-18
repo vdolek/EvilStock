@@ -9,7 +9,10 @@ app-line-chart.stripped {
   height: calc(var(--chart-height) + var(--chart-strip-height));
 }
 
+/* Above the texts over the columns, so that the day's popup covers them. */
 app-line-chart .chart-plot {
+  position: relative;
+  z-index: 1;
   flex: 1;
   min-height: 0;
 }
@@ -209,4 +212,74 @@ app-line-chart .chart-share {
   margin-left: var(--space-2);
   color: var(--color-tooltip-heading);
   font-weight: var(--font-weight-semibold);
+}
+
+/* The texts above the columns and the mark before a column, which the chart places by pixels. */
+app-line-chart .chart-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+app-line-chart .chart-top {
+  position: absolute;
+  top: var(--top-y);
+  left: var(--top-x);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-family: var(--font-family-numeric);
+  font-size: var(--font-size-caption);
+  line-height: 1.3;
+  white-space: nowrap;
+  color: var(--color-text-muted);
+  transform: translate(-50%, calc(-100% - var(--space-1)));
+}
+
+app-line-chart .chart-top-amount {
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text);
+}
+
+app-line-chart .chart-top-short,
+app-line-chart .narrow .chart-top-amount {
+  display: none;
+}
+
+app-line-chart .narrow .chart-top-short {
+  display: block;
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text);
+}
+
+app-line-chart .crowded .chart-top {
+  visibility: hidden;
+}
+
+app-line-chart .chart-top-change.gain {
+  color: var(--color-gain);
+}
+
+app-line-chart .chart-top-change.loss {
+  color: var(--color-loss);
+}
+
+app-line-chart .chart-column-mark {
+  position: absolute;
+  top: var(--space-2);
+  left: var(--mark-x);
+  height: calc(var(--mark-bottom) - var(--space-2));
+  border-left: var(--border-width) dashed var(--color-border-dashed);
+}
+
+app-line-chart .chart-column-mark-label {
+  position: absolute;
+  top: 0;
+  left: var(--space-2);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--color-text-muted);
 }

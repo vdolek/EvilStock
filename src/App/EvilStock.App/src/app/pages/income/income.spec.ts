@@ -5,7 +5,26 @@ import { Router, provideRouter } from '@angular/router';
 import { render, screen, waitFor, within } from '@testing-library/angular';
 import { userEvent } from '@testing-library/user-event';
 import type { AccountItem, IncomeItem, IncomeRowItem } from '../../api/generated/model';
+import { Component, input } from '@angular/core';
+import { LineChart } from '../../ui/line-chart/line-chart';
 import { Income, monthsText } from './income';
+import { IncomeChart } from './income-chart';
+
+/** Stands in for the chart, which needs a canvas. */
+@Component({ selector: 'app-line-chart', template: '' })
+class ChartStub {
+  readonly label = input<string>();
+  readonly days = input<unknown>();
+  readonly series = input<unknown>();
+  readonly columns = input<unknown>();
+  readonly formatAxis = input<unknown>();
+  readonly formatDay = input<unknown>();
+  readonly tooltip = input<unknown>();
+  readonly amounts = input<unknown>();
+  readonly mark = input<unknown>();
+  readonly tops = input<unknown>();
+  readonly minColumnWidth = input<unknown>();
+}
 
 const classic: AccountItem = {
   id: '0193a000-0000-7000-8000-000000000001',
@@ -96,6 +115,9 @@ function respond(body: IncomeItem = income()): Promise<TestRequest['request']> {
 async function setup(address = '/') {
   const view = await render(Income, {
     providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+    configureTestBed: (testBed) => {
+      testBed.overrideComponent(IncomeChart, { remove: { imports: [LineChart] }, add: { imports: [ChartStub] } });
+    },
   });
   http = TestBed.inject(HttpTestingController);
   await TestBed.inject(Router).navigateByUrl(address);
@@ -128,6 +150,19 @@ describe('Income', () => {
     await waitFor(() => {
       expect(within(table).getByRole('row', { name: /Celkem/ }).textContent).toMatch(/400\sKč/);
     });
+  });
+
+  it('shows the years of the address and switches to months without asking again', async () => {
+    await setup('/?view=years');
+    await respond();
+
+    expect(await screen.findByRole('region', { name: 'Příjmy po letech' })).toBeTruthy();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Měsíce' }));
+
+    expect(TestBed.inject(Router).url).toBe('/');
+    http.expectNone((candidate) => candidate.url === '/api/income');
+    expect(await screen.findByRole('region', { name: 'Příjmy po měsících' })).toBeTruthy();
   });
 
   it('shows a dash for the forecast of a period not ending today', async () => {

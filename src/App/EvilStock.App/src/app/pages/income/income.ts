@@ -23,6 +23,7 @@ import { Spinner } from '../../ui/spinner/spinner';
 import { StatTile } from '../../ui/stat-tile/stat-tile';
 import { Tooltip } from '../../ui/tooltip/tooltip';
 import { IncomeState, KindFilter, kindFilters } from './income-state';
+import { IncomeChart } from './income-chart';
 import { IncomeTable } from './income-table';
 
 export const incomeHelp = {
@@ -53,6 +54,7 @@ export function monthsText(count: number): string {
     CopyLink,
     EmptyState,
     Icon,
+    IncomeChart,
     IncomeTable,
     PageHeader,
     PeriodPicker,
