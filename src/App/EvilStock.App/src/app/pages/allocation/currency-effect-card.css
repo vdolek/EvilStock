@@ -169,6 +169,14 @@ td {
     margin: 0 calc(-1 * var(--space-4));
   }
 
+  .total {
+    background: var(--color-surface-muted);
+  }
+
+  .total > * {
+    background: none;
+  }
+
   .data-list tbody tr {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
