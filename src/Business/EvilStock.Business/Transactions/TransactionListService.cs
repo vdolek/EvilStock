@@ -1,5 +1,6 @@
 using System.Text;
 using EvilBrains.EvilStock.Api.Contract.Transactions;
+using EvilBrains.EvilStock.Business.Crypto;
 using EvilBrains.EvilStock.Business.Investments;
 using EvilBrains.EvilStock.Business.Tracing;
 using EvilBrains.EvilStock.Data;
@@ -36,6 +37,8 @@ internal sealed class TransactionListService(ApplicationDbContext dbContext, Tim
 
         var narrowed = items.FindAll(item => Matches(item.Item, query.AssetKey, query.Search));
         var filtered = query.Groups is { Count: > 0 } groups ? narrowed.FindAll(item => groups.Contains(item.Item.Group)) : narrowed;
+        var page = filtered.Skip((query.Page - 1) * query.PageSize).Take(query.PageSize).Select(static item => item.Item).ToList();
+        var contents = await this.ChainContents(page, token);
 
         return new TransactionListItem
         {
@@ -53,7 +56,7 @@ internal sealed class TransactionListService(ApplicationDbContext dbContext, Tim
                     .Select(static month => MonthItem(month.Key, TransactionJournal.Summarize(month.Select(static item => item.Row)))),
             ],
             Total = filtered.Count,
-            Items = [.. filtered.Skip((query.Page - 1) * query.PageSize).Take(query.PageSize).Select(static item => item.Item)],
+            Items = page.ConvertAll(item => item with { ExplorerUrl = ExplorerUrl(item, contents) }),
             Assets =
             [
                 .. items
@@ -63,6 +66,39 @@ internal sealed class TransactionListService(ApplicationDbContext dbContext, Tim
                     .OrderBy(static asset => asset.Name, StringComparer.CurrentCulture),
             ],
         };
+    }
+
+    /// <summary>
+    /// The records of the transactions of the rows that a Trezor export or a chain download brought, by transaction.
+    /// </summary>
+    private async Task<Dictionary<Guid, string>> ChainContents(List<TransactionItem> items, CancellationToken token)
+    {
+        var ids = items.Where(static item => item.Asset?.Kind == AssetKind.Crypto).SelectMany(static item => item.TransactionIds).ToList();
+
+        if (ids.Count == 0)
+            return [];
+
+        return await dbContext.Transactions
+            .Where(transaction => ids.Contains(transaction.Id)
+                && (transaction.RawRecord!.ImportRun!.Source == DataSource.Trezor || transaction.RawRecord.ImportRun.Source == DataSource.Blockchain))
+            .ToDictionaryAsync(static transaction => transaction.Id, static transaction => transaction.RawRecord!.Content, token);
+    }
+
+    /// <summary>
+    /// The explorer page of the row, where its transactions name one blockchain transaction.
+    /// </summary>
+    private static string? ExplorerUrl(TransactionItem item, Dictionary<Guid, string> contents)
+    {
+        if (item.Asset is not { Kind: AssetKind.Crypto } asset)
+            return null;
+
+        var urls = item.TransactionIds
+            .Select(id => ExplorerLinks.TransactionUrl(asset.Symbol, contents.GetValueOrDefault(id)))
+            .OfType<string>()
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+
+        return urls.Count == 1 ? urls[0] : null;
     }
 
     private static IReadOnlyList<JournalRow> Calculate(HistoryInputs inputs, HashSet<Guid> selection, DateOnly? from, DateOnly lastDay)

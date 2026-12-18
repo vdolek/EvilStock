@@ -14,6 +14,7 @@
         <th scope="col" class="end price">Cena za kus</th>
       }
       <th scope="col" class="end amount">Částka</th>
+      <th scope="col" class="link" aria-label="Odkaz"></th>
     </tr>
   </thead>
   @for (month of groups(); track month.key) {
@@ -154,6 +155,21 @@
               >
             } @else if (foreign(item.currencyAmount, item); as foreignAmount) {
               <span class="sub" appPrivate>{{ foreignAmount }}</span>
+            }
+          </td>
+          <td class="link">
+            @if (item.explorerUrl; as explorerUrl) {
+              <a
+                appButton
+                variant="ghost"
+                icon="external-link"
+                [iconOnly]="true"
+                [small]="true"
+                [href]="explorerUrl"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Transakce v blockchainu"
+              ></a>
             }
           </td>
         </tr>

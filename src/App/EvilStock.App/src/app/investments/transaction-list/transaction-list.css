@@ -30,6 +30,15 @@ th.amount {
   width: 10rem;
 }
 
+th.link {
+  width: 3rem;
+}
+
+td.link {
+  padding-left: 0;
+  text-align: right;
+}
+
 thead th {
   padding: var(--space-3) var(--space-4);
   border-bottom: var(--border-width) solid var(--color-border);

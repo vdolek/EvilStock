@@ -5,7 +5,6 @@ using EvilBrains.EvilStock.Business.Investments;
 using EvilBrains.EvilStock.Data;
 using EvilBrains.EvilStock.Domain.Investments;
 using EvilBrains.EvilStock.Domain.Portu;
-using EvilBrains.EvilStock.Domain.Trezor;
 using Microsoft.EntityFrameworkCore;
 
 namespace EvilBrains.EvilStock.Business.Transfers;
@@ -206,7 +205,7 @@ internal sealed class TransferListService(ApplicationDbContext dbContext, TimePr
         return transfer.Item with
         {
             Value = TransferValue(values, transfer.Item.TransactionId),
-            ExplorerUrl = ExplorerUrl(transfer.Item.Symbol, transfer.TrezorContent),
+            ExplorerUrl = ExplorerLinks.TransactionUrl(transfer.Item.Symbol, transfer.TrezorContent),
             Counterparty = PortuCsv.CounterpartyOrDefault(transfer.Item.Counterparty ?? ""),
             ExchangeCandidates = ExchangeCandidates(transfer, candidates),
         };
@@ -217,7 +216,7 @@ internal sealed class TransferListService(ApplicationDbContext dbContext, TimePr
         return transfer.Item with
         {
             Value = transfer.Item.ExchangedFor is null ? TransferValue(values, transfer.Item.TransactionId) : null,
-            ExplorerUrl = ExplorerUrl(transfer.Item.Symbol, transfer.TrezorContent),
+            ExplorerUrl = ExplorerLinks.TransactionUrl(transfer.Item.Symbol, transfer.TrezorContent),
         };
     }
 
@@ -226,7 +225,7 @@ internal sealed class TransferListService(ApplicationDbContext dbContext, TimePr
         return transfer.Item with
         {
             Value = TransferValue(values, transfer.Item.TransactionId),
-            ExplorerUrl = ExplorerUrl(transfer.Item.Symbol, transfer.InContent) ?? ExplorerUrl(transfer.Item.Symbol, transfer.OutContent),
+            ExplorerUrl = ExplorerLinks.TransactionUrl(transfer.Item.Symbol, transfer.InContent) ?? ExplorerLinks.TransactionUrl(transfer.Item.Symbol, transfer.OutContent),
         };
     }
 
@@ -253,13 +252,6 @@ internal sealed class TransferListService(ApplicationDbContext dbContext, TimePr
     private static decimal? TransferValue(IReadOnlyDictionary<Guid, decimal?> values, Guid transactionId)
     {
         return values.GetValueOrDefault(transactionId) is { } value ? Math.Round(Math.Abs(value), 2, MidpointRounding.AwayFromZero) : null;
-    }
-
-    private static string? ExplorerUrl(string symbol, string? trezorContent)
-    {
-        return CryptoTransferPairing.TransactionId(trezorContent) is { } transactionId
-            ? BlockExplorer.TransactionUrl(symbol, transactionId)?.AbsoluteUri
-            : null;
     }
 
     /// <summary>
