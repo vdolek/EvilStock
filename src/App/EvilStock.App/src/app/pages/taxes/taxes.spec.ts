@@ -137,6 +137,40 @@ describe('Taxes', () => {
     expect(within(sales).getByText('neznámá')).toBeTruthy();
   });
 
+  it('shows the limit left, a used up limit and the lots that pass the test soon', async () => {
+    await setup();
+    await respond(
+      report({
+        outlook: {
+          securitiesLeft: 0,
+          cryptoLeft: 80_000,
+          lots: [
+            {
+              category: 'Securities',
+              assetKey: 'isin-IE0000000001',
+              symbol: 'VWCE',
+              accountId: '0193a000-0000-7000-8000-000000000001',
+              accountName: 'Invest',
+              platform: 'Trading212',
+              acquired: '2024-01-10',
+              exemptFrom: '2027-01-11',
+              quantity: 10,
+              value: 6_000,
+              cost: 2_000,
+              gain: 4_000,
+            },
+          ],
+          shares: [],
+        },
+      }),
+    );
+
+    expect(await screen.findByText('vyčerpán')).toBeTruthy();
+    expect(screen.getByText('Kryptoaktiva letos do limitu')).toBeTruthy();
+    const lots = screen.getByRole('table', { name: 'Dávky, které brzy splní časový test' });
+    expect(within(lots).getByText('11. 1. 2027')).toBeTruthy();
+  });
+
   it('asks for the rate, the year and the tax rate chosen and keeps them in the address', async () => {
     const user = userEvent.setup();
     await setup('/?year=2026');

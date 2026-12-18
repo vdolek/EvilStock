@@ -1,0 +1,45 @@
+<app-card
+  heading="Zaměstnanecké akcie po dani"
+  icon="receipt-tax"
+  [subtitle]="shares().accountName + ' · ' + shares().symbol"
+>
+  <dl class="lines">
+    <div>
+      <dt>
+        Přiděleno v roce {{ year() }}
+        <span class="hint">hrubá hodnota v den přidělení</span>
+      </dt>
+      <dd class="numeric" appPrivate>{{ formatMoney(shares().granted) }}</dd>
+    </div>
+    <div>
+      <dt>
+        Daň a pojistné z přidělení
+        @if (shares().grantRate; as rate) {
+          ({{ formatRatePercent(rate) }})
+        }
+      </dt>
+      <dd class="numeric loss" appPrivate>{{ formatMoney(deduction(shares().grantTax)) }}</dd>
+    </div>
+    <div class="split">
+      <dt>Dnes držíš</dt>
+      <dd>
+        <app-quantity class="numeric" [value]="shares().held" /> ks ·
+        <span class="numeric" appPrivate>{{ formatMoney(shares().value) }}</span>
+      </dd>
+    </div>
+    <div>
+      <dt>
+        Daň při prodeji dnes
+        <span class="hint">zisk kusů pod 3 roky × {{ taxRate() }} %</span>
+      </dt>
+      <dd class="numeric loss" appPrivate>{{ formatMoney(deduction(shares().saleTax)) }}</dd>
+    </div>
+    <div class="total">
+      <dt>Čistá hodnota po dani</dt>
+      <dd class="numeric" appPrivate>{{ formatMoney(shares().net) }}</dd>
+    </div>
+  </dl>
+  @if (shares().incomplete) {
+    <app-alert tone="warning">Některé držené kusy nemají cenu nebo nabývací cenu, částky jsou neúplné.</app-alert>
+  }
+</app-card>
