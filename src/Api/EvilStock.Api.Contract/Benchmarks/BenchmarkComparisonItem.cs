@@ -10,6 +10,11 @@ public sealed record BenchmarkComparisonItem
     public required InvestmentPeriodItem Period { get; init; }
 
     /// <summary>
+    /// The day of the selection's first transaction; none without one.
+    /// </summary>
+    public DateOnly? FirstDay { get; init; }
+
+    /// <summary>
     /// The value of the selection at the end of the period.
     /// </summary>
     public required decimal Value { get; init; }

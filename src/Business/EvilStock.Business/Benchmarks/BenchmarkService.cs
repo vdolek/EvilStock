@@ -33,7 +33,7 @@ internal sealed class BenchmarkService(ApplicationDbContext dbContext, TimeProvi
 
         var (selection, _) = await InvestmentSelection.Resolve(dbContext, portfolioIds, tagIds, untagged, token);
         var inputs = await HistoryInputs.Load(dbContext, lastDay, token);
-        var history = Calculate(inputs, selection, from, lastDay);
+        var (history, firstDay) = Calculate(inputs, selection, from, lastDay);
         var chosen = benchmarks.Distinct().ToList();
         var values = await dbContext.BenchmarkValues
             .Where(value => chosen.Contains(value.Benchmark) && value.Day <= lastDay)
@@ -54,6 +54,7 @@ internal sealed class BenchmarkService(ApplicationDbContext dbContext, TimeProvi
         return new BenchmarkComparisonItem
         {
             Period = InvestmentHistoryService.PeriodItem(history.Period),
+            FirstDay = firstDay,
             Value = history.Days.Count > 0 ? Koruna(history.Days[^1].Value) : history.Period.StartValue,
             Days = SelectionDays(history),
             Years = [.. selectionYears.Select(static year => new BenchmarkYearItem { Year = year.Year, From = year.From, To = year.To, Return = year.Return })],
@@ -78,7 +79,7 @@ internal sealed class BenchmarkService(ApplicationDbContext dbContext, TimeProvi
     /// <summary>
     /// The history of the selection, from its first transaction where <paramref name="from"/> is before it.
     /// </summary>
-    private static History Calculate(HistoryInputs inputs, HashSet<Guid> selection, DateOnly? from, DateOnly lastDay)
+    private static SelectionHistory Calculate(HistoryInputs inputs, HashSet<Guid> selection, DateOnly? from, DateOnly lastDay)
     {
         using var span = Spans.Source.StartActivity("Calculate history");
 
@@ -86,7 +87,10 @@ internal sealed class BenchmarkService(ApplicationDbContext dbContext, TimeProvi
 
         var calculated = InvestmentHistory.Calculate(inputs.Assets, inputs.Prices, inputs.Transactions, selection, [], from, lastDay);
 
-        return from > calculated.Total.Period.From ? calculated.Selected : calculated.Total;
+        var total = calculated.Total;
+        var history = from > total.Period.From ? calculated.Selected : total;
+
+        return new SelectionHistory(history, total.Days.Count > 0 ? total.Period.From : null);
     }
 
     /// <summary>
@@ -170,4 +174,9 @@ internal sealed class BenchmarkService(ApplicationDbContext dbContext, TimeProvi
     {
         return Math.Round(amount, 2, MidpointRounding.AwayFromZero);
     }
+
+    /// <summary>
+    /// The history of the period and the day of the selection's first transaction.
+    /// </summary>
+    private sealed record SelectionHistory(History History, DateOnly? FirstDay);
 }

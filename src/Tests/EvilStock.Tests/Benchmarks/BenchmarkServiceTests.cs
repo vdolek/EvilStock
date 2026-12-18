@@ -75,7 +75,7 @@ public class BenchmarkServiceTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(item.Period.From, Is.EqualTo(Monday));
+            Assert.That((item.Period.From, item.FirstDay), Is.EqualTo((Monday, (DateOnly?)Monday)));
             Assert.That(item.Benchmarks.Single().Result, Is.Not.Null, "the benchmark has a level on the day before the first transaction");
         }
     }
