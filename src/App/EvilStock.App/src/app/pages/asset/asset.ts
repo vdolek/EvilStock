@@ -24,6 +24,7 @@ import {
   formatMoney,
   formatPercent,
   formatQuantity,
+  formatUnitPrice,
   formatShare,
   formatSignedMoney,
   plural,
@@ -33,6 +34,7 @@ import type { IconName } from '../../ui/icon/icons';
 import { ChartPoint, ChartSeries, ChartTooltipRow, LineChart } from '../../ui/line-chart/line-chart';
 import { PageHeader } from '../../ui/page-header/page-header';
 import { Private } from '../../ui/private/private';
+import { Quantity } from '../../ui/quantity/quantity';
 import { Segmented, SegmentedOption } from '../../ui/segmented/segmented';
 import { Spinner } from '../../ui/spinner/spinner';
 import { StatTile } from '../../ui/stat-tile/stat-tile';
@@ -65,6 +67,11 @@ function pieces(quantity: number, symbol: string): string {
   return `${formatQuantity(quantity)} ${symbol}`;
 }
 
+/** A price of one piece that may be missing. */
+function unitPrice(value: number | null | undefined): string {
+  return value === null || value === undefined ? '–' : formatUnitPrice(value);
+}
+
 /** An amount that may be missing. */
 function money(value: number | null | undefined): string {
   return value === null || value === undefined ? '–' : formatMoney(value);
@@ -91,6 +98,7 @@ function signed(value: number | null | undefined): string {
     PageHeader,
     PeriodPicker,
     Private,
+    Quantity,
     RouterLink,
     Segmented,
     Spinner,
@@ -167,8 +175,8 @@ export class Asset {
       const rows: ChartTooltipRow[] =
         view === 'price'
           ? [
-              { label: 'Cena', text: money(day.price) },
-              { label: 'Průměrná nákupní cena', text: money(day.averageCost) },
+              { label: 'Cena', text: unitPrice(day.price) },
+              { label: 'Průměrná nákupní cena', text: unitPrice(day.averageCost) },
             ]
           : view === 'value'
             ? [{ label: 'Hodnota', text: money(day.value) }]
@@ -177,7 +185,7 @@ export class Asset {
       for (const trade of trades.get(day.day) ?? []) {
         rows.push({
           label: `${kindLooks[trade.kind].label} · ${this.selection.names().ofId(trade.portfolioId)?.name ?? trade.portfolio}`,
-          text: `${trade.kind === JournalKind.Buy ? '+' : '−'}${pieces(trade.quantity, symbol)} za ${formatMoney(trade.price)}`,
+          text: `${trade.kind === JournalKind.Buy ? '+' : '−'}${pieces(trade.quantity, symbol)} za ${formatUnitPrice(trade.price)}`,
         });
         if (trade.realized !== null && trade.realized !== undefined)
           rows.push({ label: 'Realizovaný zisk', text: formatSignedMoney(trade.realized), trend: trade.realized });
@@ -212,7 +220,7 @@ export class Asset {
   protected readonly formatMoney = formatMoney;
   protected readonly formatSignedMoney = formatSignedMoney;
   protected readonly formatPercent = formatPercent;
-  protected readonly formatQuantity = formatQuantity;
+  protected readonly unitPrice = unitPrice;
   protected readonly unrealizedShare = unrealizedShare;
   protected readonly formatCompact = formatCompact;
   protected readonly zoomBackLabels = zoomBackLabels;

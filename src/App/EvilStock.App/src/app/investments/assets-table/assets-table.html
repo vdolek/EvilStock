@@ -33,13 +33,13 @@
           </span>
         </th>
         <td class="end numeric quantity">
-          <span appPrivate>{{ formatQuantity(asset.quantity) }}</span>
+          <app-quantity [value]="asset.quantity" />
         </td>
         <td class="end numeric average" data-label="Prům. cena">
-          {{ asset.averageCost !== null && asset.averageCost !== undefined ? formatMoney(asset.averageCost) : '–' }}
+          {{ asset.averageCost !== null && asset.averageCost !== undefined ? formatUnitPrice(asset.averageCost) : '–' }}
         </td>
         <td class="end numeric price" data-label="Cena">
-          {{ asset.price !== null && asset.price !== undefined ? formatMoney(asset.price) : '–' }}
+          {{ asset.price !== null && asset.price !== undefined ? formatUnitPrice(asset.price) : '–' }}
         </td>
         <td class="end numeric value">
           <span appPrivate>{{
@@ -94,10 +94,12 @@
               <span class="where-part">{{ partName(part) }}</span>
             </th>
             <td class="end numeric quantity">
-              <span appPrivate>{{ formatQuantity(part.quantity) }}</span>
+              <app-quantity [value]="part.quantity" />
             </td>
             <td class="end numeric average" data-label="Prům. cena">
-              {{ part.averageCost !== null && part.averageCost !== undefined ? formatMoney(part.averageCost) : '–' }}
+              {{
+                part.averageCost !== null && part.averageCost !== undefined ? formatUnitPrice(part.averageCost) : '–'
+              }}
             </td>
             <td class="price"></td>
             <td class="end numeric value">

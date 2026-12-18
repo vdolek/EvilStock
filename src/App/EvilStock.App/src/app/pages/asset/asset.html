@@ -41,7 +41,7 @@
             <div class="figure">
               @switch (view()) {
                 @case ('price') {
-                  <p class="amount numeric">{{ money(holding.price) }}</p>
+                  <p class="amount numeric">{{ unitPrice(holding.price) }}</p>
                   <span class="pill">
                     @if (priceChange(); as change) {
                       <app-trend appTooltip="Změna ceny za období" [value]="change" [text]="formatPercent(change)" />
@@ -52,8 +52,9 @@
                 @case ('value') {
                   <p class="amount numeric" appPrivate>{{ money(holding.value) }}</p>
                   <span class="pill"
-                    ><span class="numeric strong" appPrivate>{{ pieces(holding.quantity, holding.symbol) }}</span></span
-                  >
+                    ><span class="numeric strong"
+                      ><app-quantity [value]="holding.quantity" [suffix]="' ' + holding.symbol" /></span
+                  ></span>
                 }
                 @case ('profit') {
                   @let profit = holding.profit;
@@ -145,7 +146,7 @@
           <app-stat-tile
             label="Průměrná nákupní cena"
             icon="receipt"
-            [value]="money(holding.averageCost)"
+            [value]="unitPrice(holding.averageCost)"
             detail="pořizovací cena"
             [detailValue]="money(holding.cost)"
           />
@@ -199,9 +200,9 @@
               <tr>
                 <th scope="row" class="name">{{ partName(part) }}</th>
                 <td class="end numeric" data-label="Kusy">
-                  <span appPrivate>{{ formatQuantity(part.quantity) }}</span>
+                  <app-quantity [value]="part.quantity" />
                 </td>
-                <td class="end numeric" data-label="Prům. cena">{{ money(part.averageCost) }}</td>
+                <td class="end numeric" data-label="Prům. cena">{{ unitPrice(part.averageCost) }}</td>
                 <td class="end numeric">
                   <span appPrivate>{{ money(part.value) }}</span>
                 </td>

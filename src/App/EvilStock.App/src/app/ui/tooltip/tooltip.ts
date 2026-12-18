@@ -23,6 +23,8 @@ let nextTooltipId = 0;
 export class Tooltip {
   readonly text = input.required<string>({ alias: 'appTooltip' });
   readonly tooltipHeading = input<string>();
+  /** The text is an amount or a quantity: blurred in the private mode. */
+  readonly tooltipPrivate = input(false);
 
   protected readonly id = `tooltip-${String(nextTooltipId++)}`;
   protected readonly open = signal(false);
@@ -40,7 +42,10 @@ export class Tooltip {
       const heading = this.tooltipHeading();
       tip.replaceChildren(
         ...(heading ? [Object.assign(document.createElement('strong'), { textContent: heading })] : []),
-        Object.assign(document.createElement('span'), { textContent: this.text() }),
+        Object.assign(document.createElement('span'), {
+          textContent: this.text(),
+          className: this.tooltipPrivate() ? 'private-value' : '',
+        }),
         pointer,
       );
       tip.hidden = !this.open();

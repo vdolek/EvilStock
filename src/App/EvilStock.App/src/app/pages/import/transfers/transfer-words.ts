@@ -4,7 +4,7 @@ import type { Platform } from '../../../api/generated/model';
 import { TransactionKind } from '../../../api/generated/model';
 import type { BadgeTone } from '../../../ui/badge/badge';
 import type { IconName } from '../../../ui/icon/icons';
-import { formatMoney, formatQuantity } from '../../../ui/format';
+import { formatExactQuantity, formatMoney } from '../../../ui/format';
 import type { PortfolioNames } from '../../../investments/names';
 
 /** One request on a transfer at a time; after success it stays busy until the transfers reload. */
@@ -56,7 +56,7 @@ export function placeOf(side: Side, names: PortfolioNames): string {
 
 /** A quantity moved: koruny as money, a coin or a share with its symbol. */
 export function formatAmount(quantity: number, symbol: string): string {
-  return symbol === 'CZK' ? formatMoney(quantity) : `${formatQuantity(quantity)} ${symbol}`;
+  return symbol === 'CZK' ? formatMoney(quantity) : `${formatExactQuantity(quantity)} ${symbol}`;
 }
 
 /** The value of the day, a dash without one. */

@@ -141,8 +141,22 @@ se šipkou.
 Tabulka se řadí kliknutím na záhlaví sloupce; druhé kliknutí pořadí obrátí. Na mobilu se sloupec
 a směr volí nad seznamem. Výchozí je hodnota sestupně, i po přepnutí režimu nebo tabulky.
 
-Částky jsou v korunách bez haléřů s mezerou mezi tisíci. Procenta mají znaménko a jedno
-desetinné místo, roční výnos dvě. Datum má tvar 8. 12. 2026.
+Čísla se zaokrouhlují jen při zobrazení. Velká čísla jsou celá, malá mají dost platných číslic.
+Nenulová hodnota se nikdy neukáže jako nula. Koncové nuly odpadají kromě haléřů a centů.
+
+- Částka v Kč: od 100 Kč celé koruny s mezerou mezi tisíci (1 476 Kč). Pod 100 Kč haléře, jen
+  když nějaké jsou (49 Kč, 0,40 Kč). Pod 0,01 Kč dvě platné číslice (0,0012 Kč).
+- Cena za kus v Kč: od 1 000 Kč celé koruny, pod tím čtyři platné číslice (84,37 Kč, 0,4012 Kč).
+- Částka v cizí měně: dvě desetinná místa (60,82 EUR), pod 0,01 dvě platné číslice.
+- Cena za kus v cizí měně: dvě desetinná místa, pod 1 čtyři platné číslice (0,4012 USD).
+- Počet kusů: nejvýš čtyři desetinná místa, pod jeden kus čtyři platné číslice (0,002581).
+  Zaokrouhlený počet v tabulce ukáže přesný v tooltipu; Přesuny ukazují počet přesně. Jiná čísla
+  tooltip s přesnou hodnotou nemají.
+- Procento změny, zisku a podílu: znaménko (u podílu ne) a jedno desetinné místo, pod 1 % dvě
+  platné číslice (+0,042 %). Roční výnos dvě desetinná místa, pod 0,01 % dvě platné číslice.
+- Osy grafu mají kulaté popisky. Kurz ČNB má tři desetinná místa.
+
+Datum má tvar 8. 12. 2026.
 
 ### Přehled: varování
 

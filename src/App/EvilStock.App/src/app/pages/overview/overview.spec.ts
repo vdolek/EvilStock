@@ -274,7 +274,7 @@ describe('Overview', () => {
     expect(shares()).toEqual(['75,0 %', '25,0 %']);
     expect(screen.getByText('2 z 3 vybraných portfolií')).toBeTruthy();
     await userEvent.click(screen.getByRole('switch', { name: 'Skrýt prázdná (1)' }));
-    expect(shares()).toEqual(['75,0 %', '25,0 %', '0,0 %']);
+    expect(shares()).toEqual(['75,0 %', '25,0 %', '0,00017 %']);
     expect(screen.getByText('3 vybraná portfolia')).toBeTruthy();
   });
 
