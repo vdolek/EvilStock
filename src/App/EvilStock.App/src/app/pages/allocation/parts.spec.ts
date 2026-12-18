@@ -88,6 +88,25 @@ describe('breakdown', () => {
     });
   });
 
+  it('gives the fifth other currency a colour of an absent fixed currency', () => {
+    const codes = ['CZK', 'EUR', 'USD', 'GBP', 'CHF', 'PLN', 'HUF', 'SEK'];
+    const result = breakdown(
+      item(codes.map((code, index) => ({ key: code, kind: 'Currency' as const, symbol: code, value: 100 - index }))),
+      context('currency'),
+    );
+
+    expect(result.rows.map((row) => row.tone)).toEqual([
+      'part-1',
+      'part-2',
+      'part-4',
+      'part-5',
+      'part-6',
+      'part-7',
+      'part-8',
+      'part-3',
+    ]);
+  });
+
   it('folds the parts past the eighth into Ostatní and draws no donut', () => {
     const parts = Array.from({ length: 10 }, (_, index) => ({
       key: `Stock-S${String(index)}`,

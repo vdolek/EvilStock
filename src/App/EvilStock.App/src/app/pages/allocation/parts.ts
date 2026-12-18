@@ -89,9 +89,13 @@ export function breakdown(item: AllocationItem, context: PartContext): Breakdown
   const share = (value: number) => (item.total === 0 ? 0 : value / item.total);
   const effects = new Map(item.currencyEffect?.parts.map((part) => [part.key, part]));
   const otherCurrencies = item.parts.filter((part) => currencyTones[part.key] === undefined).map((part) => part.key);
+  // The other currencies take the colours from the fifth on, then those of the fixed currencies that are absent.
+  const taken = new Set(item.parts.map((part) => currencyTones[part.key]));
+  const freeTones = [5, 6, 7, 8, 1, 2, 3, 4].filter((tone) => !taken.has(tone));
   const toneOf = (part: AllocationPartItem, index: number) => {
     if (context.by === 'kind' && part.kind) return kindTones[part.kind];
-    if (context.by === 'currency') return currencyTones[part.key] ?? 5 + otherCurrencies.indexOf(part.key);
+    if (context.by === 'currency')
+      return currencyTones[part.key] ?? freeTones.at(otherCurrencies.indexOf(part.key)) ?? toneLimit + 1;
     return index + 1;
   };
   const all = item.parts.map((part, index): PartRow => {
