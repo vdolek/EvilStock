@@ -31,6 +31,7 @@
         "tags": [
           "Accounts"
         ],
+        "summary": "An employee shares account takes the stock of its share symbol, verified at Yahoo Finance.",
         "operationId": "CreateAccount",
         "requestBody": {
           "content": {
@@ -101,6 +102,7 @@
         "tags": [
           "Allocation"
         ],
+        "summary": "The value of the selection, chosen as by the investment history, split by kind, platform,\naccount, tag, portfolio or asset, day by day from the selection's first transaction without\nfrom, to today without to.",
         "operationId": "GetAllocation",
         "parameters": [
           {
@@ -186,6 +188,7 @@
         "tags": [
           "AnyCoinImports"
         ],
+        "summary": "Imports the AnyCoin purchases sent to the Trezor account; a row it does not understand refuses the whole file.",
         "operationId": "CreateAnyCoinImport",
         "parameters": [
           {
@@ -252,6 +255,7 @@
         "tags": [
           "AssetHoldings"
         ],
+        "summary": "The assets of the selection, chosen as by the investment history.",
         "operationId": "GetAssetHoldings",
         "parameters": [
           {
@@ -329,6 +333,7 @@
         "tags": [
           "Assets"
         ],
+        "summary": "The asset of key in the selection, chosen as by the investment history.",
         "operationId": "GetAssetDetail",
         "parameters": [
           {
@@ -620,6 +625,7 @@
         "tags": [
           "ImportRuns"
         ],
+        "summary": "A page of the uploads and downloads of the sources, of every source when none is given, newest first; without\nthe successful downloads that added nothing when hideUnchanged.",
         "operationId": "ListImportRuns",
         "parameters": [
           {
@@ -691,6 +697,7 @@
         "tags": [
           "ImportRuns"
         ],
+        "summary": "What a delete of the run takes back.",
         "operationId": "PreviewImportRunDelete",
         "parameters": [
           {
@@ -742,6 +749,7 @@
         "tags": [
           "ImportRuns"
         ],
+        "summary": "Takes back the latest upload of an account that did not fail, or its latest download that added transactions.",
         "operationId": "DeleteImportRun",
         "parameters": [
           {
@@ -786,6 +794,7 @@
         "tags": [
           "InvestmentHistory"
         ],
+        "summary": "The portfolios of the tagIds and, with untagged, those without a tag, each\nonce, with a row a tag; else the portfolioIds, every portfolio without any. From the\nselection's first transaction without from, to today without to.",
         "operationId": "GetInvestmentHistory",
         "parameters": [
           {
@@ -863,6 +872,7 @@
         "tags": [
           "PortuImports"
         ],
+        "summary": "Imports the transaction export of the Portu account; a row it does not understand refuses the whole file.",
         "operationId": "CreatePortuImport",
         "parameters": [
           {
@@ -929,6 +939,7 @@
         "tags": [
           "PriceDownloads"
         ],
+        "summary": "The last run of each source and the next scheduled download.",
         "operationId": "GetPriceDownloadState",
         "responses": {
           "200": {
@@ -947,6 +958,7 @@
         "tags": [
           "PriceDownloads"
         ],
+        "summary": "Downloads now and answers per source; skipped while another instance is downloading.",
         "operationId": "CreatePriceDownload",
         "responses": {
           "200": {
@@ -967,6 +979,7 @@
         "tags": [
           "Projection"
         ],
+        "summary": "The projection of the selection, chosen as by the investment history, from today to to with\nthe deposits; its history starts at from, or at the selection's first\ntransaction without it.",
         "operationId": "GetProjection",
         "parameters": [
           {
@@ -1053,6 +1066,7 @@
         "tags": [
           "RevolutImports"
         ],
+        "summary": "Imports the crypto statement of the Revolut account; a row it does not understand refuses the whole file.",
         "operationId": "CreateRevolutImport",
         "parameters": [
           {
@@ -1119,6 +1133,7 @@
         "tags": [
           "ShareEntries"
         ],
+        "summary": "The employee shares entered into the account, newest first, the shares held and their value.",
         "operationId": "ListShareEntries",
         "parameters": [
           {
@@ -1170,6 +1185,7 @@
         "tags": [
           "ShareEntries"
         ],
+        "summary": "Adds the shares released on a day; the account may hold at most a million shares.",
         "operationId": "CreateShareVesting",
         "parameters": [
           {
@@ -1241,6 +1257,7 @@
         "tags": [
           "ShareEntries"
         ],
+        "summary": "Adds a sale of shares and the withdrawal of its proceeds less the fee; it may not leave fewer than no shares\nheld at the end of any day.",
         "operationId": "CreateShareSale",
         "parameters": [
           {
@@ -1312,6 +1329,7 @@
         "tags": [
           "ShareEntries"
         ],
+        "summary": "Deletes a vesting, or a sale whole; it may not leave fewer than no shares held at the end of any day.",
         "operationId": "DeleteShareEntry",
         "parameters": [
           {
@@ -1375,6 +1393,7 @@
         "tags": [
           "SourceKeys"
         ],
+        "summary": "Whether each source has a key, never the key itself.",
         "operationId": "ListSourceKeys",
         "responses": {
           "200": {
@@ -1395,6 +1414,7 @@
         "tags": [
           "SourceKeys"
         ],
+        "summary": "Saves the Trading 212 key once Trading 212 accepts it.",
         "operationId": "SaveTrading212Key",
         "requestBody": {
           "content": {
@@ -1458,6 +1478,7 @@
         "tags": [
           "SourceKeys"
         ],
+        "summary": "Saves the NodeReal key once NodeReal accepts it.",
         "operationId": "SaveNodeRealKey",
         "requestBody": {
           "content": {
@@ -1521,6 +1542,7 @@
         "tags": [
           "SourceKeys"
         ],
+        "summary": "Asks the source whether it accepts the saved key.",
         "operationId": "CheckSourceKey",
         "parameters": [
           {
@@ -1574,6 +1596,7 @@
         "tags": [
           "SourceKeys"
         ],
+        "summary": "Deletes the key; the downloaded data stay.",
         "operationId": "DeleteSourceKey",
         "parameters": [
           {
@@ -1607,6 +1630,7 @@
         "tags": [
           "SourceStatuses"
         ],
+        "summary": "The state of every source of data, in the order of the Import pages.",
         "operationId": "ListSourceStatuses",
         "responses": {
           "200": {
@@ -1630,6 +1654,7 @@
         "tags": [
           "Stocks"
         ],
+        "summary": "The stocks Yahoo Finance offers for a name or a symbol, at most eight.",
         "operationId": "SearchStocks",
         "parameters": [
           {
@@ -1685,6 +1710,7 @@
         "tags": [
           "Stocks"
         ],
+        "summary": "The stock of a Yahoo Finance symbol with its last close and the portfolios holding it; 404 when Yahoo has no\nclose of it, 422 when it is no stock or is quoted in a currency the evidence does not keep.",
         "operationId": "GetStock",
         "parameters": [
           {
@@ -1757,6 +1783,7 @@
         "tags": [
           "Tags"
         ],
+        "summary": "Every tag by name, with its portfolios.",
         "operationId": "ListTags",
         "responses": {
           "200": {
@@ -1897,6 +1924,7 @@
         "tags": [
           "Tags"
         ],
+        "summary": "Deletes the tag; its portfolios stay.",
         "operationId": "DeleteTag",
         "parameters": [
           {
@@ -1941,6 +1969,7 @@
         "tags": [
           "Tags"
         ],
+        "summary": "Replaces the portfolios of the tag.",
         "operationId": "SetTagPortfolios",
         "parameters": [
           {
@@ -2002,6 +2031,7 @@
         "tags": [
           "Trading212Downloads"
         ],
+        "summary": "Whether the key is set, the last run, the next scheduled download and whether one runs.",
         "operationId": "GetTrading212DownloadState",
         "responses": {
           "200": {
@@ -2020,6 +2050,7 @@
         "tags": [
           "Trading212Downloads"
         ],
+        "summary": "Asks for a download now; it runs in the background.",
         "operationId": "CreateTrading212Download",
         "responses": {
           "202": {
@@ -2043,6 +2074,7 @@
         "tags": [
           "TransactionList"
         ],
+        "summary": "The transactions of the selection, chosen as by the investment history, the newest first: of the\ngroups, of the asset of assetKey, holding search, with a\nrow a day, kind, asset and portfolio by groupByDay; one page of them.",
         "operationId": "GetTransactions",
         "parameters": [
           {
@@ -2175,6 +2207,7 @@
         "tags": [
           "Transactions"
         ],
+        "summary": "Takes a transfer without its other side for a deposit or a withdrawal.",
         "operationId": "ConfirmTransaction",
         "parameters": [
           {
@@ -2217,6 +2250,7 @@
         "tags": [
           "Transactions"
         ],
+        "summary": "Takes back a confirmation, or an exchange by either of its transactions.",
         "operationId": "DeleteTransactionConfirmation",
         "parameters": [
           {
@@ -2261,6 +2295,7 @@
         "tags": [
           "Transactions"
         ],
+        "summary": "Pairs a coin transfer out with a transfer in of another coin of the account, of the same day or the next.",
         "operationId": "ExchangeTransaction",
         "parameters": [
           {
@@ -2325,6 +2360,7 @@
         "tags": [
           "Transfers"
         ],
+        "summary": "A page of the transfers without their other side the user has not decided about, newest first.",
         "operationId": "ListUnpairedTransfers",
         "parameters": [
           {
@@ -2379,6 +2415,7 @@
         "tags": [
           "Transfers"
         ],
+        "summary": "A page of the transfers the user confirmed or paired as an exchange, newest first.",
         "operationId": "ListConfirmedTransfers",
         "parameters": [
           {
@@ -2433,6 +2470,7 @@
         "tags": [
           "Transfers"
         ],
+        "summary": "A page of the transfers the application paired by itself, newest first.",
         "operationId": "ListPairedTransfers",
         "parameters": [
           {
@@ -2487,6 +2525,7 @@
         "tags": [
           "TrezorImports"
         ],
+        "summary": "Imports the Trezor Suite exports of the Trezor account, one file an account of the wallet; a row any file does not\nunderstand refuses the whole upload.",
         "operationId": "CreateTrezorImport",
         "parameters": [
           {
@@ -2556,6 +2595,7 @@
         "tags": [
           "WalletAddresses"
         ],
+        "summary": "The public addresses of the Trezor account, by network, then by address.",
         "operationId": "ListWalletAddresses",
         "parameters": [
           {
@@ -2608,6 +2648,7 @@
         "tags": [
           "WalletAddresses"
         ],
+        "summary": "Adds an address of the network, stored in the network's canonical form; on Bitcoin the public key of a native\nSegWit account.",
         "operationId": "CreateWalletAddress",
         "parameters": [
           {
@@ -2679,6 +2720,7 @@
         "tags": [
           "WalletAddresses"
         ],
+        "summary": "Deletes the address; its transactions stay.",
         "operationId": "DeleteWalletAddress",
         "parameters": [
           {
@@ -2732,6 +2774,7 @@
         "tags": [
           "WalletDownloads"
         ],
+        "summary": "The addresses entered, the last run, the next scheduled download and whether one runs.",
         "operationId": "GetWalletDownloadState",
         "responses": {
           "200": {
@@ -2750,6 +2793,7 @@
         "tags": [
           "WalletDownloads"
         ],
+        "summary": "Asks for a download of every Trezor account now; it runs in the background.",
         "operationId": "CreateWalletDownload",
         "responses": {
           "202": {
@@ -2792,7 +2836,8 @@
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "description": "The Yahoo Finance symbol of the stock; required of an employee shares account and refused of any other."
           }
         }
       },
@@ -2821,6 +2866,7 @@
                 "type": "null"
               },
               {
+                "description": "Of an employee shares account.",
                 "$ref": "#/components/schemas/AccountShareItem"
               }
             ]
@@ -2829,7 +2875,8 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/PortfolioItem"
-            }
+            },
+            "description": "By name."
           }
         }
       },
@@ -2856,7 +2903,8 @@
           "currency": {
             "type": "string"
           }
-        }
+        },
+        "description": "The stock of an employee shares account; the symbol is Yahoo Finance's, the currency the one it is quoted in."
       },
       "AllocationDimension": {
         "enum": [
@@ -2866,7 +2914,8 @@
           "Tag",
           "Portfolio",
           "Asset"
-        ]
+        ],
+        "description": "What the value of the selection splits by."
       },
       "AllocationItem": {
         "required": [
@@ -2893,17 +2942,20 @@
               "null",
               "string"
             ],
+            "description": "The day of the selection's first transaction; none without one.",
             "format": "date"
           },
           "total": {
             "type": "number",
+            "description": "The value of the selection on the last day.",
             "format": "double"
           },
           "parts": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/AllocationPartItem"
-            }
+            },
+            "description": "Every part with a value on any day of the range, by its value on the last day from the highest."
           },
           "days": {
             "type": "array",
@@ -2917,7 +2969,8 @@
             "items": {
               "type": "number",
               "format": "double"
-            }
+            },
+            "description": "The value of the selection on each of the days."
           },
           "other": {
             "type": [
@@ -2927,15 +2980,18 @@
             "items": {
               "type": "number",
               "format": "double"
-            }
+            },
+            "description": "The sum of the parts without values of their own on each of the days; none where every part has them or the\nparts overlap."
           },
           "assetsWithoutPrice": {
             "type": "array",
             "items": {
               "type": "string"
-            }
+            },
+            "description": "The symbols of what the selection held on a day of the range with no price to value it."
           }
-        }
+        },
+        "description": "The value of the selection split into parts, in CZK, day by day from `From` to `To`."
       },
       "AllocationPartItem": {
         "required": [
@@ -2953,6 +3009,7 @@
                 "type": "null"
               },
               {
+                "description": "Of a kind and of an asset.",
                 "$ref": "#/components/schemas/AssetKind"
               }
             ]
@@ -2963,6 +3020,7 @@
                 "type": "null"
               },
               {
+                "description": "Of a platform, an account and a portfolio.",
                 "$ref": "#/components/schemas/Platform"
               }
             ]
@@ -2971,19 +3029,22 @@
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "description": "The name of the account of an account and a portfolio."
           },
           "name": {
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "description": "The name of a portfolio, a tag or an asset; none for the portfolios without a tag."
           },
           "symbol": {
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "description": "Of an asset."
           },
           "portfolioIds": {
             "type": [
@@ -2993,10 +3054,12 @@
             "items": {
               "type": "string",
               "format": "uuid"
-            }
+            },
+            "description": "The selected portfolios of a platform, an account or a tag."
           },
           "value": {
             "type": "number",
+            "description": "On the last day.",
             "format": "double"
           },
           "values": {
@@ -3007,9 +3070,11 @@
             "items": {
               "type": "number",
               "format": "double"
-            }
+            },
+            "description": "On each day; only the first parts have them."
           }
-        }
+        },
+        "description": "One part of the allocation. `Key` stays the same for the part within its dimension: the kind, the platform, the\nid of the account, of the portfolio or of the tag (`untagged` for the portfolios without one), or the key of the\nasset."
       },
       "AnyCoinImportItem": {
         "required": [
@@ -3036,17 +3101,20 @@
           },
           "knownPurchases": {
             "type": "integer",
+            "description": "Purchases an earlier upload already brought.",
             "format": "int32"
           },
           "pairedPurchases": {
             "type": "integer",
+            "description": "Purchases the upload paired with their arrival in the wallet.",
             "format": "int32"
           },
           "waitingPurchases": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/AnyCoinPurchaseItem"
-            }
+            },
+            "description": "The account's purchases still waiting for their arrival, by day; they are not booked."
           },
           "warnings": {
             "type": "array",
@@ -3070,7 +3138,8 @@
           "symbol": {
             "type": "string"
           }
-        }
+        },
+        "description": "A purchase waiting for its arrival in the wallet."
       },
       "AssetDayItem": {
         "required": [
@@ -3088,6 +3157,7 @@
               "null",
               "number"
             ],
+            "description": "Of one piece.",
             "format": "double"
           },
           "quantity": {
@@ -3099,6 +3169,7 @@
               "null",
               "number"
             ],
+            "description": "The cost of one piece; none without pieces.",
             "format": "double"
           },
           "value": {
@@ -3113,9 +3184,11 @@
               "null",
               "number"
             ],
+            "description": "Since the day before the range.",
             "format": "double"
           }
-        }
+        },
+        "description": "The asset at the end of a day; a price and what needs it are missing before the asset has one."
       },
       "AssetDetailItem": {
         "required": [
@@ -3143,19 +3216,23 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/AssetDayItem"
-            }
+            },
+            "description": "Every day of the range."
           },
           "trades": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/AssetTradeItem"
-            }
+            },
+            "description": "The buys and sales of the range, by day."
           },
           "selectionValue": {
             "type": "number",
+            "description": "The value of the whole selection at the last day.",
             "format": "double"
           }
-        }
+        },
+        "description": "One asset of a selection over a range, in CZK."
       },
       "AssetHoldingItem": {
         "required": [
@@ -3171,7 +3248,8 @@
         "type": "object",
         "properties": {
           "key": {
-            "type": "string"
+            "type": "string",
+            "description": "What joins the asset across sources; the address of its detail."
           },
           "name": {
             "type": "string"
@@ -3197,6 +3275,7 @@
               "null",
               "number"
             ],
+            "description": "Of one piece.",
             "format": "double"
           },
           "value": {
@@ -3218,6 +3297,7 @@
               "null",
               "number"
             ],
+            "description": "The cost of one piece.",
             "format": "double"
           },
           "unrealized": {
@@ -3240,6 +3320,7 @@
               "null",
               "number"
             ],
+            "description": "The change of the unrealized profit within the range, with the realized profit and the income.",
             "format": "double"
           },
           "totalProfit": {
@@ -3247,15 +3328,18 @@
               "null",
               "number"
             ],
+            "description": "The same since the first transaction.",
             "format": "double"
           },
           "portfolios": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/AssetPortfolioItem"
-            }
+            },
+            "description": "By platform, account and name."
           }
-        }
+        },
+        "description": "One asset over the selected portfolios, in CZK: its state at the last day, and its realized profit, income and\nprofit within the range. A value and the profits that need it are missing where a piece held has no price; a cost,\nan average cost and an unrealized profit are missing for cash."
       },
       "AssetHoldingsItem": {
         "required": [
@@ -3277,9 +3361,11 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/AssetHoldingItem"
-            }
+            },
+            "description": "By value from the highest, those without one last."
           }
-        }
+        },
+        "description": "The assets of a selection over a range, in CZK."
       },
       "AssetKind": {
         "enum": [
@@ -3361,7 +3447,8 @@
             ],
             "format": "double"
           }
-        }
+        },
+        "description": "One portfolio's part of an asset, in CZK, as the asset's own values."
       },
       "AssetTradeItem": {
         "required": [
@@ -3395,10 +3482,12 @@
           },
           "price": {
             "type": "number",
+            "description": "Of one piece.",
             "format": "double"
           },
           "amount": {
             "type": "number",
+            "description": "The cash paid or received.",
             "format": "double"
           },
           "realized": {
@@ -3406,9 +3495,11 @@
               "null",
               "number"
             ],
+            "description": "What a sale realized.",
             "format": "double"
           }
-        }
+        },
+        "description": "A buy or a sale, at its value of the day."
       },
       "AssetWithoutPriceItem": {
         "required": [
@@ -3423,7 +3514,8 @@
           "portfolio": {
             "type": "string"
           }
-        }
+        },
+        "description": "An asset a portfolio held in the range with no price to value it; it counts zero."
       },
       "ConfirmedTransferItem": {
         "required": [
@@ -3456,6 +3548,7 @@
             "$ref": "#/components/schemas/Platform"
           },
           "kind": {
+            "description": "TransactionKind.TransferOut or TransactionKind.TransferIn.",
             "$ref": "#/components/schemas/TransactionKind"
           },
           "symbol": {
@@ -3463,6 +3556,7 @@
           },
           "quantity": {
             "type": "number",
+            "description": "The quantity of the asset moved.",
             "format": "double"
           },
           "value": {
@@ -3470,21 +3564,25 @@
               "null",
               "number"
             ],
+            "description": "The value of the day in CZK; none without a price or for an exchange.",
             "format": "double"
           },
           "explorerUrl": {
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "description": "The transaction in a blockchain explorer, where the source knows it."
           },
           "exchangedFor": {
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "description": "For an exchange, the coin on its other side; none for a deposit or a withdrawal."
           }
-        }
+        },
+        "description": "A transfer the user confirmed as a deposit or a withdrawal, or paired as an exchange; it can be taken back."
       },
       "ConfirmedTransferPageItem": {
         "required": [
@@ -3501,9 +3599,11 @@
           },
           "total": {
             "type": "integer",
+            "description": "The transfers on all pages.",
             "format": "int32"
           }
-        }
+        },
+        "description": "One page of the transfers the user decided about, an exchange once by its transfer out, newest first."
       },
       "DataSource": {
         "enum": [
@@ -3522,7 +3622,8 @@
           "None",
           "Average",
           "Trend"
-        ]
+        ],
+        "description": "The monthly deposit a projection adds: none, the average of the history, or the trend of the history."
       },
       "ExchangeCandidateItem": {
         "required": [
@@ -3550,6 +3651,7 @@
           },
           "quantity": {
             "type": "number",
+            "description": "The quantity of the coin received.",
             "format": "double"
           },
           "value": {
@@ -3557,6 +3659,7 @@
               "null",
               "number"
             ],
+            "description": "The value of the day in CZK; none without a price.",
             "format": "double"
           }
         }
@@ -3580,7 +3683,8 @@
           "Trezor",
           "EmployeeShares",
           "Prices"
-        ]
+        ],
+        "description": "A page of Import with its own source of data."
       },
       "ImportRunDeletionItem": {
         "required": [
@@ -3597,17 +3701,21 @@
           },
           "emptyPortfolios": {
             "type": "integer",
+            "description": "The account's portfolios left without transactions, which go too.",
             "format": "int32"
           },
           "unpairedTransfers": {
             "type": "integer",
+            "description": "The transactions of other runs paired with the run's, which come unpaired.",
             "format": "int32"
           },
           "purchases": {
             "type": "integer",
+            "description": "The AnyCoin purchases whose arrival the run brought, which go whole.",
             "format": "int32"
           }
-        }
+        },
+        "description": "What a delete of the run takes back."
       },
       "ImportRunItem": {
         "required": [
@@ -3634,6 +3742,7 @@
               "null",
               "string"
             ],
+            "description": "The account the run brought transactions into; a price download has none.",
             "format": "uuid"
           },
           "accountName": {
@@ -3661,7 +3770,8 @@
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "description": "What stopped the run."
           },
           "warnings": {
             "type": "array",
@@ -3674,12 +3784,15 @@
               "null",
               "string"
             ],
+            "description": "When the user took the run back.",
             "format": "date-time"
           },
           "deletable": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "The latest upload or download of its account and source that a delete takes back."
           }
-        }
+        },
+        "description": "One upload or download."
       },
       "ImportRunPageItem": {
         "required": [
@@ -3697,13 +3810,16 @@
           },
           "total": {
             "type": "integer",
+            "description": "The runs on all pages.",
             "format": "int32"
           },
           "unchanged": {
             "type": "integer",
+            "description": "The successful downloads of the sources that added nothing, hidden or not.",
             "format": "int32"
           }
-        }
+        },
+        "description": "One page of the runs, newest first."
       },
       "InvestmentDayItem": {
         "required": [
@@ -3745,17 +3861,20 @@
           },
           "outflows": {
             "type": "number",
+            "description": "What left the selection at its value of the day: withdrawals and transfers to portfolios outside it.",
             "format": "double"
           },
           "investedOutflows": {
             "type": "number",
+            "description": "The invested amount that left the selection with decimal InvestmentDayItem.Outflows.",
             "format": "double"
           },
           "timeWeightedReturn": {
             "type": "number",
             "format": "double"
           }
-        }
+        },
+        "description": "The selection at the end of a day, in CZK; deposits, withdrawals and the invested amount count from the first\ntransaction. `Outflows`, `InvestedOutflows` and `TimeWeightedReturn`, a fraction, count from the\nperiod's first day."
       },
       "InvestmentHistoryItem": {
         "required": [
@@ -3781,40 +3900,47 @@
             "$ref": "#/components/schemas/InvestmentPeriodItem"
           },
           "total": {
+            "description": "The indicators from the selection's first transaction to the last day.",
             "$ref": "#/components/schemas/InvestmentPeriodItem"
           },
           "portfolios": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/InvestmentPortfolioItem"
-            }
+            },
+            "description": "By platform, account and name."
           },
           "tags": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/InvestmentTagItem"
-            }
+            },
+            "description": "The requested tags by name, then the portfolios without a tag when requested; none for a selection of portfolios."
           },
           "assetsWithoutPrice": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/AssetWithoutPriceItem"
-            }
+            },
+            "description": "What the selection held in the range with no price to value it, by symbol and portfolio."
           },
           "inflows": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/InvestmentInflowItem"
-            }
+            },
+            "description": "What came into the selection within the range, by day."
           },
           "outflows": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/InvestmentOutflowItem"
-            }
+            },
+            "description": "What left the selection within the range, by day."
           },
           "unpairedTransfers": {
             "type": "integer",
+            "description": "The transfers of the range counted as a deposit or a withdrawal for want of their other side.",
             "format": "int32"
           },
           "pricesAsOf": {
@@ -3822,6 +3948,7 @@
               "null",
               "string"
             ],
+            "description": "The end of the last price download that succeeded at least in part; none before one.",
             "format": "date-time"
           }
         }
@@ -3868,7 +3995,8 @@
             "type": "number",
             "format": "double"
           }
-        }
+        },
+        "description": "A deposit, or a transfer from a portfolio outside the selection, at its value of the day in CZK. The source exists\nonly for a transfer paired with its other side."
       },
       "InvestmentOutflowItem": {
         "required": [
@@ -3917,7 +4045,8 @@
             "type": "number",
             "format": "double"
           }
-        }
+        },
+        "description": "A withdrawal, or a transfer to a portfolio outside the selection, at its value of the day in CZK. The target exists\nonly for a transfer paired with its other side."
       },
       "InvestmentPeriodItem": {
         "required": [
@@ -3978,7 +4107,8 @@
             ],
             "format": "double"
           }
-        }
+        },
+        "description": "The indicators of the range, amounts in CZK, returns as fractions. An annual return exists only for a range longer\nthan a year, a money-weighted one only where a rate solves the flows."
       },
       "InvestmentPortfolioItem": {
         "required": [
@@ -4017,10 +4147,12 @@
           },
           "profit": {
             "type": "number",
+            "description": "Since the portfolio's first transaction.",
             "format": "double"
           },
           "timeWeightedReturn": {
             "type": "number",
+            "description": "Of the range, as a fraction.",
             "format": "double"
           },
           "timeWeightedReturnAnnual": {
@@ -4028,6 +4160,7 @@
               "null",
               "number"
             ],
+            "description": "Of the range, for a range longer than a year.",
             "format": "double"
           },
           "dataAsOf": {
@@ -4035,9 +4168,11 @@
               "null",
               "string"
             ],
+            "description": "The day of the last successful upload of the portfolio's account; none without one.",
             "format": "date"
           }
-        }
+        },
+        "description": "One portfolio of the selection at the last day, in CZK."
       },
       "InvestmentTagItem": {
         "required": [
@@ -4072,10 +4207,12 @@
           },
           "profit": {
             "type": "number",
+            "description": "Since the first transaction of the tag's portfolios.",
             "format": "double"
           },
           "timeWeightedReturn": {
             "type": "number",
+            "description": "Of the range, as a fraction.",
             "format": "double"
           },
           "timeWeightedReturnAnnual": {
@@ -4083,6 +4220,7 @@
               "null",
               "number"
             ],
+            "description": "Of the range, for a range longer than a year.",
             "format": "double"
           },
           "dataAsOf": {
@@ -4090,9 +4228,11 @@
               "null",
               "string"
             ],
+            "description": "The oldest data day of the tag's portfolios; none when none has one.",
             "format": "date"
           }
-        }
+        },
+        "description": "All portfolios of one tag together at the last day, in CZK; the portfolios without a tag have no tag id and name."
       },
       "JournalGroup": {
         "enum": [
@@ -4104,7 +4244,8 @@
           "Fees",
           "Transfers",
           "Other"
-        ]
+        ],
+        "description": "A choice of the kind filter of the transaction list."
       },
       "JournalKind": {
         "enum": [
@@ -4122,13 +4263,15 @@
           "CurrencyExchange",
           "StockSplit",
           "Vesting"
-        ]
+        ],
+        "description": "What a row of the transaction list is to the user."
       },
       "KeySource": {
         "enum": [
           "Trading212",
           "NodeReal"
-        ]
+        ],
+        "description": "A service the application reads with a key the user sets."
       },
       "LoginRequest": {
         "required": [
@@ -4194,6 +4337,7 @@
             "$ref": "#/components/schemas/Platform"
           },
           "kind": {
+            "description": "TransactionKind.TransferOut or TransactionKind.TransferIn.",
             "$ref": "#/components/schemas/TransactionKind"
           },
           "symbol": {
@@ -4201,6 +4345,7 @@
           },
           "quantity": {
             "type": "number",
+            "description": "The quantity of the asset moved.",
             "format": "double"
           },
           "value": {
@@ -4208,27 +4353,32 @@
               "null",
               "number"
             ],
+            "description": "The value of the day in CZK; none without a price or for an exchange.",
             "format": "double"
           },
           "explorerUrl": {
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "description": "The transaction in a blockchain explorer, where the source knows it."
           },
           "counterparty": {
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "description": "The portfolio on the other side, where the row names it."
           },
           "exchangeCandidates": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ExchangeCandidateItem"
-            }
+            },
+            "description": "For a coin transfer out, the transfers in of other coins it may be paired with as an exchange, by day."
           }
-        }
+        },
+        "description": "A transfer counted as a deposit or a withdrawal for want of its other side, which the user may confirm."
       },
       "OpenTransferPageItem": {
         "required": [
@@ -4245,9 +4395,11 @@
           },
           "total": {
             "type": "integer",
+            "description": "The transfers on all pages.",
             "format": "int32"
           }
-        }
+        },
+        "description": "One page of the transfers without their other side the user has not decided about, newest first."
       },
       "PairedTransferItem": {
         "required": [
@@ -4269,6 +4421,7 @@
             "format": "date"
           },
           "from": {
+            "description": "The portfolio the transfer out left; for an AnyCoin purchase, the portfolio of the arrival.",
             "$ref": "#/components/schemas/TransferSideItem"
           },
           "to": {
@@ -4279,6 +4432,7 @@
           },
           "quantity": {
             "type": "number",
+            "description": "The quantity received.",
             "format": "double"
           },
           "value": {
@@ -4286,22 +4440,26 @@
               "null",
               "number"
             ],
+            "description": "The value of the day in CZK of what was received; none without a price.",
             "format": "double"
           },
           "explorerUrl": {
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "description": "Either side in a blockchain explorer, where its source knows it."
           },
           "paid": {
             "type": [
               "null",
               "number"
             ],
+            "description": "The CZK paid for an AnyCoin purchase; none for a transfer.",
             "format": "double"
           }
-        }
+        },
+        "description": "A transfer the application paired with its other side by itself, or an arrival paired with an AnyCoin purchase;\nby its transfer in."
       },
       "PairedTransferPageItem": {
         "required": [
@@ -4318,9 +4476,11 @@
           },
           "total": {
             "type": "integer",
+            "description": "The transfers on all pages.",
             "format": "int32"
           }
-        }
+        },
+        "description": "One page of the transfers paired by the application, newest first."
       },
       "PasswordChange": {
         "required": [
@@ -4368,7 +4528,8 @@
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "description": "The name of the coin whose symbol names the crypto portfolio; none where the price source gave no name."
           }
         }
       },
@@ -4400,6 +4561,7 @@
           },
           "knownTransactions": {
             "type": "integer",
+            "description": "Rows an earlier upload already brought.",
             "format": "int32"
           },
           "newPortfolios": {
@@ -4412,13 +4574,15 @@
             "type": "array",
             "items": {
               "type": "string"
-            }
+            },
+            "description": "The symbols of the currencies and funds the file brought first."
           },
           "newAssetsWithoutPriceSource": {
             "type": "array",
             "items": {
               "type": "string"
-            }
+            },
+            "description": "The new funds no source prices; trades of the funds price them."
           },
           "pairedTransfers": {
             "type": "integer",
@@ -4428,7 +4592,8 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/UnpairedTransferItem"
-            }
+            },
+            "description": "Transfers of every Portu account still waiting for the other side, which may come with another account's file;\nby day."
           },
           "warnings": {
             "type": "array",
@@ -4446,7 +4611,8 @@
         "type": "object",
         "properties": {
           "skipped": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Another instance was downloading; nothing ran."
           },
           "sources": {
             "type": "array",
@@ -4473,6 +4639,7 @@
           },
           "newRows": {
             "type": "integer",
+            "description": "Days that had no price before.",
             "format": "int32"
           },
           "warnings": {
@@ -4494,13 +4661,15 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/PriceSourceStateItem"
-            }
+            },
+            "description": "ČNB, then Yahoo."
           },
           "intervalMinutes": {
             "type": [
               "null",
               "integer"
             ],
+            "description": "How often the downloads run; none while scheduled downloads are off.",
             "format": "int32"
           },
           "nextDownload": {
@@ -4508,10 +4677,12 @@
               "null",
               "string"
             ],
+            "description": "The start of the last download plus the interval; none while scheduled downloads are off or before the first download.",
             "format": "date-time"
           },
           "pending": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Whether an import added transactions after the last download started, so a download is about to run or running;\nnever while scheduled downloads are off."
           }
         }
       },
@@ -4527,6 +4698,7 @@
           },
           "assetCount": {
             "type": "integer",
+            "description": "The held assets the source prices.",
             "format": "int32"
           },
           "lastRun": {
@@ -4621,7 +4793,8 @@
             "type": "number",
             "format": "double"
           }
-        }
+        },
+        "description": "The whole months of history the projection comes from, from `From` to `To`; `ShortHistory` below twelve\nof them. Returns as fractions, deposits in CZK."
       },
       "ProjectionHistoryItem": {
         "required": [
@@ -4643,7 +4816,8 @@
             "type": "number",
             "format": "double"
           }
-        }
+        },
+        "description": "The selection at the end of a day of its history, in CZK."
       },
       "ProjectionItem": {
         "required": [
@@ -4657,13 +4831,15 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ProjectionHistoryItem"
-            }
+            },
+            "description": "The end of each month of the history and today."
           },
           "months": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ProjectionMonthItem"
-            }
+            },
+            "description": "The end of each month after today and the last day; none without a basis."
           },
           "basis": {
             "oneOf": [
@@ -4671,6 +4847,7 @@
                 "type": "null"
               },
               {
+                "description": "None with fewer than two whole months of history.",
                 "$ref": "#/components/schemas/ProjectionBasisItem"
               }
             ]
@@ -4714,7 +4891,8 @@
             "type": "number",
             "format": "double"
           }
-        }
+        },
+        "description": "The projection at the end of a step, in CZK: the step's deposit, the invested amount, the 10th, 50th and 90th\npercentile of the paths, and the share of paths below the invested amount as a fraction."
       },
       "ProjectionScenarioItem": {
         "required": [
@@ -4731,7 +4909,8 @@
             "type": "number",
             "format": "double"
           }
-        }
+        },
+        "description": "A scenario's value and its profit over the invested amount, in CZK."
       },
       "RevolutImportItem": {
         "required": [
@@ -4758,19 +4937,22 @@
           },
           "knownRows": {
             "type": "integer",
+            "description": "Rows an earlier upload already brought.",
             "format": "int32"
           },
           "newAssets": {
             "type": "array",
             "items": {
               "type": "string"
-            }
+            },
+            "description": "The symbols of the coins and currencies the file brought first."
           },
           "newAssetsWithoutPriceSource": {
             "type": "array",
             "items": {
               "type": "string"
-            }
+            },
+            "description": "The new coins no source prices; trades of the coins price them."
           },
           "warnings": {
             "type": "array",
@@ -4802,6 +4984,7 @@
               "null",
               "number"
             ],
+            "description": "The last stored close of the stock in its currency, and its day; none before the first download.",
             "format": "double"
           },
           "priceDay": {
@@ -4816,6 +4999,7 @@
               "null",
               "number"
             ],
+            "description": "The koruna value of the stock's currency on the price's day; one for the koruna.",
             "format": "double"
           },
           "value": {
@@ -4823,9 +5007,11 @@
               "null",
               "number"
             ],
+            "description": "The shares held at the price and the rate, in koruna.",
             "format": "double"
           }
-        }
+        },
+        "description": "The employee shares of an account: the entries newest first and the shares held after the last of them."
       },
       "ShareEntryItem": {
         "required": [
@@ -4856,6 +5042,7 @@
               "null",
               "number"
             ],
+            "description": "Of a sale, in the stock's currency.",
             "format": "double"
           },
           "fee": {
@@ -4863,9 +5050,11 @@
               "null",
               "number"
             ],
+            "description": "Of a sale, in the stock's currency.",
             "format": "double"
           }
-        }
+        },
+        "description": "A vesting or a sale the user entered."
       },
       "ShareEntryKind": {
         "enum": [
@@ -4896,15 +5085,18 @@
             "maximum": 1000000,
             "exclusiveMinimum": 0,
             "type": "number",
+            "description": "In the stock's currency.",
             "format": "double"
           },
           "fee": {
             "maximum": 1000000,
             "minimum": 0,
             "type": "number",
+            "description": "In the stock's currency, less than the proceeds.",
             "format": "double"
           }
-        }
+        },
+        "description": "Employee shares sold on a day; the proceeds less the fee leave the account."
       },
       "ShareVestingCreate": {
         "required": [
@@ -4923,7 +5115,8 @@
             "type": "integer",
             "format": "int32"
           }
-        }
+        },
+        "description": "Employee shares released on a day."
       },
       "SignedInUser": {
         "required": [
@@ -4937,6 +5130,7 @@
           },
           "accessTokenExpires": {
             "type": "string",
+            "description": "When the access token in the cookie expires; the first API call after it refreshes the session.",
             "format": "date-time"
           }
         }
@@ -4956,16 +5150,19 @@
               "null",
               "string"
             ],
+            "description": "When the key was saved; none without a key.",
             "format": "date-time"
           },
           "hint": {
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "description": "The last characters of the key; empty for a short key."
           },
           "unreadable": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "The saved key cannot be decrypted with the key of the deployment."
           },
           "lastRun": {
             "oneOf": [
@@ -4973,11 +5170,13 @@
                 "type": "null"
               },
               {
+                "description": "The latest download that used the key: Trading 212, or the wallet download for NodeReal.",
                 "$ref": "#/components/schemas/ImportRunItem"
               }
             ]
           }
-        }
+        },
+        "description": "The key of a source as the settings show it; the key itself never leaves the server."
       },
       "SourceKeyListItem": {
         "required": [
@@ -4987,7 +5186,8 @@
         "type": "object",
         "properties": {
           "encryptionConfigured": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Whether the deployment has the key that encrypts the keys of the sources; without it no key is saved."
           },
           "items": {
             "type": "array",
@@ -5013,7 +5213,8 @@
             "type": "array",
             "items": {
               "type": "string"
-            }
+            },
+            "description": "The names of the source's accounts; none for prices."
           },
           "lastRun": {
             "oneOf": [
@@ -5021,18 +5222,21 @@
                 "type": "null"
               },
               {
+                "description": "The newest upload or download of the source that was not deleted; none before the first or for an account\nentered by hand.",
                 "$ref": "#/components/schemas/ImportRunItem"
               }
             ]
           },
           "failed": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Whether the newest run of any of the source's kinds of import, per account, failed."
           },
           "lastDownload": {
             "type": [
               "null",
               "string"
             ],
+            "description": "The start of the source's newest download, leaving out file uploads.",
             "format": "date-time"
           },
           "dataAsOf": {
@@ -5040,6 +5244,7 @@
               "null",
               "string"
             ],
+            "description": "The oldest day of data of the source's accounts: the day of an account's last upload or download that was not\ndeleted and did not fail, today for an account entered by hand; none for prices or while an account has no data.",
             "format": "date"
           },
           "nextDownload": {
@@ -5047,12 +5252,15 @@
               "null",
               "string"
             ],
+            "description": "The next scheduled download of a source that downloads on its own.",
             "format": "date-time"
           },
           "canDownload": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Whether a source that downloads on its own can download: the key is set or an address is entered."
           }
-        }
+        },
+        "description": "The state of one source of data."
       },
       "StockHolderItem": {
         "required": [
@@ -5111,9 +5319,11 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/StockHolderItem"
-            }
+            },
+            "description": "The portfolios that already hold the stock, by platform, account and portfolio."
           }
-        }
+        },
+        "description": "A stock verified at Yahoo Finance: quoted in a currency the evidence keeps, with its last close."
       },
       "StockOfferItem": {
         "required": [
@@ -5134,7 +5344,8 @@
               "string"
             ]
           }
-        }
+        },
+        "description": "A stock Yahoo Finance offers for a search."
       },
       "TagCreate": {
         "required": [
@@ -5187,7 +5398,8 @@
               "format": "uuid"
             }
           }
-        }
+        },
+        "description": "Every portfolio of the tag; the ones left out lose it."
       },
       "TagUpdate": {
         "required": [
@@ -5210,7 +5422,8 @@
         "type": "object",
         "properties": {
           "configured": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Whether the deployment holds the key; without it there is no download."
           },
           "lastRun": {
             "oneOf": [
@@ -5227,10 +5440,12 @@
               "null",
               "string"
             ],
+            "description": "The start of the last download plus the interval; none before the first download or without the key.",
             "format": "date-time"
           },
           "running": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Whether this instance is downloading or about to start a download asked for."
           }
         }
       },
@@ -5263,7 +5478,8 @@
         "type": "object",
         "properties": {
           "key": {
-            "type": "string"
+            "type": "string",
+            "description": "What joins the asset across sources; the address of its detail."
           },
           "name": {
             "type": "string"
@@ -5311,7 +5527,8 @@
             "items": {
               "type": "string",
               "format": "uuid"
-            }
+            },
+            "description": "The transactions of the row; a paired transfer has both sides, a row of a day all its transactions."
           },
           "day": {
             "type": "string",
@@ -5361,6 +5578,7 @@
                 "type": "null"
               },
               {
+                "description": "What the row is about: the asset traded, received or earned on, or the cash.",
                 "$ref": "#/components/schemas/TransactionAssetItem"
               }
             ]
@@ -5378,6 +5596,7 @@
                 "type": "null"
               },
               {
+                "description": "What an exchange gave.",
                 "$ref": "#/components/schemas/TransactionAssetItem"
               }
             ]
@@ -5394,6 +5613,7 @@
               "null",
               "number"
             ],
+            "description": "Of one piece.",
             "format": "double"
           },
           "amount": {
@@ -5404,7 +5624,8 @@
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "description": "The symbol of the currency of the cash."
           },
           "currencyAmount": {
             "type": [
@@ -5418,6 +5639,7 @@
               "null",
               "number"
             ],
+            "description": "Of one piece, in the currency of the cash.",
             "format": "double"
           },
           "fee": {
@@ -5425,6 +5647,7 @@
               "null",
               "number"
             ],
+            "description": "What a buy or a sale paid the platform, in the currency of the cash.",
             "format": "double"
           },
           "realized": {
@@ -5432,6 +5655,7 @@
               "null",
               "number"
             ],
+            "description": "The profit pieces leaving the records realized; none where nothing left.",
             "format": "double"
           },
           "note": {
@@ -5440,7 +5664,8 @@
               "string"
             ]
           }
-        }
+        },
+        "description": "A row of the list, in CZK at its value of the day. A transfer goes from the portfolio to the other one; a buy paid\nfrom another portfolio names it as the other one. The amount is signed as the portfolio sees it, positive for a\ntransfer; the currency amount is the same in the currency of the cash."
       },
       "TransactionKind": {
         "enum": [
@@ -5483,22 +5708,26 @@
             "format": "date"
           },
           "summary": {
+            "description": "Of the transactions the asset and the search leave.",
             "$ref": "#/components/schemas/TransactionSummaryItem"
           },
           "groups": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/TransactionGroupItem"
-            }
+            },
+            "description": "How many transactions of each group the asset and the search leave, in the order of the groups."
           },
           "months": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/TransactionMonthItem"
-            }
+            },
+            "description": "Every month of the filtered transactions, the newest first."
           },
           "total": {
             "type": "integer",
+            "description": "How many transactions the filters leave.",
             "format": "int32"
           },
           "items": {
@@ -5511,9 +5740,11 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/TransactionAssetItem"
-            }
+            },
+            "description": "Every asset of the selection's transactions in the range, by name."
           }
-        }
+        },
+        "description": "One page of the transactions of a selection over a range, the newest first, in CZK."
       },
       "TransactionMonthItem": {
         "required": [
@@ -5528,6 +5759,7 @@
         "properties": {
           "month": {
             "type": "string",
+            "description": "The first day of the month.",
             "format": "date"
           },
           "count": {
@@ -5550,7 +5782,8 @@
             "type": "number",
             "format": "double"
           }
-        }
+        },
+        "description": "A month of the filtered transactions, its totals in CZK and positive."
       },
       "TransactionSummaryItem": {
         "required": [
@@ -5584,6 +5817,7 @@
           },
           "realized": {
             "type": "number",
+            "description": "What sales and what else left the records realized.",
             "format": "double"
           },
           "deposits": {
@@ -5596,13 +5830,16 @@
           },
           "income": {
             "type": "number",
+            "description": "Dividends, returns of capital, interest and rewards.",
             "format": "double"
           },
           "fees": {
             "type": "number",
+            "description": "Fees and taxes.",
             "format": "double"
           }
-        }
+        },
+        "description": "Totals in CZK, each positive."
       },
       "TransferExchange": {
         "required": [
@@ -5614,7 +5851,8 @@
             "type": "string",
             "format": "uuid"
           }
-        }
+        },
+        "description": "The transfer in of another coin that the transfer out was exchanged for."
       },
       "TransferSideItem": {
         "required": [
@@ -5633,7 +5871,8 @@
           "platform": {
             "$ref": "#/components/schemas/Platform"
           }
-        }
+        },
+        "description": "The portfolio on one side of a transfer."
       },
       "TrezorImportItem": {
         "required": [
@@ -5663,35 +5902,41 @@
           },
           "knownTransactions": {
             "type": "integer",
+            "description": "Transactions an earlier upload already brought.",
             "format": "int32"
           },
           "newPortfolios": {
             "type": "array",
             "items": {
               "type": "string"
-            }
+            },
+            "description": "The coins whose portfolio the files created."
           },
           "newAssets": {
             "type": "array",
             "items": {
               "type": "string"
-            }
+            },
+            "description": "The symbols of the coins the files brought first."
           },
           "pairedTransfers": {
             "type": "integer",
+            "description": "Transfers of the coin accounts and AnyCoin purchases the upload paired.",
             "format": "int32"
           },
           "unpairedTransfers": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/UnpairedTransferItem"
-            }
+            },
+            "description": "Transfers of the account still waiting for the other side, by day; dust among them."
           },
           "skippedTokens": {
             "type": "array",
             "items": {
               "type": "string"
-            }
+            },
+            "description": "The tokens no price source knows, which were not stored."
           },
           "warnings": {
             "type": "array",
@@ -5718,6 +5963,7 @@
             "type": "string"
           },
           "kind": {
+            "description": "TransactionKind.TransferOut or TransactionKind.TransferIn.",
             "$ref": "#/components/schemas/TransactionKind"
           },
           "symbol": {
@@ -5727,9 +5973,11 @@
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "description": "The portfolio on the other side, where the row names it."
           }
-        }
+        },
+        "description": "A transfer whose other side has not been brought yet."
       },
       "ValidationProblemDetails": {
         "type": "object",
@@ -5791,7 +6039,8 @@
             "minLength": 0,
             "type": "string"
           }
-        }
+        },
+        "description": "An address of the network; on Bitcoin the zpub of a native SegWit account."
       },
       "WalletAddressItem": {
         "required": [
@@ -5811,7 +6060,8 @@
           "address": {
             "type": "string"
           }
-        }
+        },
+        "description": "A public address of a Trezor account in its network's canonical form; on Bitcoin the zpub of the account."
       },
       "WalletDownloadStateItem": {
         "required": [
@@ -5823,10 +6073,12 @@
         "properties": {
           "addresses": {
             "type": "integer",
+            "description": "The addresses of every Trezor account; without one there is no download.",
             "format": "int32"
           },
           "networks": {
             "type": "integer",
+            "description": "The networks those addresses belong to.",
             "format": "int32"
           },
           "lastRun": {
@@ -5835,6 +6087,7 @@
                 "type": "null"
               },
               {
+                "description": "The newest download of any Trezor account.",
                 "$ref": "#/components/schemas/ImportRunItem"
               }
             ]
@@ -5844,10 +6097,12 @@
               "null",
               "string"
             ],
+            "description": "The start of the last download plus the interval; none before the first download or without an address.",
             "format": "date-time"
           },
           "running": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Whether this instance is downloading or about to start a download asked for."
           }
         }
       },
@@ -5858,7 +6113,8 @@
           "BnbSmartChain",
           "Solana",
           "Xrp"
-        ]
+        ],
+        "description": "A blockchain a Trezor account reads its transactions from."
       }
     }
   },

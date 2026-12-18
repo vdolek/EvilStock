@@ -9,9 +9,9 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Controllers;
 using Microsoft.AspNetCore.Mvc.Formatters;
-using Microsoft.AspNetCore.OpenApi;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
@@ -35,22 +35,7 @@ public static class Bootstrap
     public static IServiceCollection AddEvilStockApi(this IServiceCollection services)
     {
         services
-            .AddControllers(static options =>
-            {
-                // JSON only, so the OpenAPI document lists one media type per body.
-                options.OutputFormatters.RemoveType<StringOutputFormatter>();
-
-                var output = options.OutputFormatters
-                    .OfType<SystemTextJsonOutputFormatter>()
-                    .Single();
-                output.SupportedMediaTypes.Remove("text/json");
-
-                var input = options.InputFormatters
-                    .OfType<SystemTextJsonInputFormatter>()
-                    .Single();
-                input.SupportedMediaTypes.Remove("text/json");
-                input.SupportedMediaTypes.Remove("application/*+json");
-            })
+            .AddControllers(KeepJsonOnly)
             .AddApplicationPart(typeof(Bootstrap).Assembly)
             .AddJsonOptions(static options =>
             {
@@ -65,39 +50,54 @@ public static class Bootstrap
             options.SerializerOptions.NumberHandling = JsonNumberHandling.Strict;
         });
 
-        services.AddOpenApi(ConfigureOpenApi);
+        // 3.1: the generated client's parser rejects the default 3.2.
+        services.AddOpenApi(static options =>
+        {
+            options.OpenApiVersion = OpenApiSpecVersion.OpenApi3_1;
+
+            // The generated client names its calls after the operation id; an action name is unique across the API.
+            options.AddOperationTransformer(static (operation, context, _) =>
+            {
+                if (context.Description.ActionDescriptor is ControllerActionDescriptor action)
+                    operation.OperationId = action.ActionName;
+
+                return Task.CompletedTask;
+            });
+
+            // A nullable enum property must not put null among the enum's values; the property states it.
+            options.AddSchemaTransformer(static (schema, _, _) =>
+            {
+                schema.Enum?.Remove(null!);
+
+                return Task.CompletedTask;
+            });
+
+            options.AddDocumentTransformer(static (document, _, _) =>
+            {
+                document.Info.Title = "EvilStock API";
+
+                return Task.CompletedTask;
+            });
+        });
 
         return services;
     }
 
-    // 3.1: the generated client's parser rejects the default 3.2.
-    private static void ConfigureOpenApi(OpenApiOptions options)
+    private static void KeepJsonOnly(MvcOptions options)
     {
-        options.OpenApiVersion = OpenApiSpecVersion.OpenApi3_1;
+        // JSON only, so the OpenAPI document lists one media type per body.
+        options.OutputFormatters.RemoveType<StringOutputFormatter>();
 
-        // The generated client names its calls after the operation id; an action name is unique across the API.
-        options.AddOperationTransformer(static (operation, context, _) =>
-        {
-            if (context.Description.ActionDescriptor is ControllerActionDescriptor action)
-                operation.OperationId = action.ActionName;
+        var output = options.OutputFormatters
+            .OfType<SystemTextJsonOutputFormatter>()
+            .Single();
+        output.SupportedMediaTypes.Remove("text/json");
 
-            return Task.CompletedTask;
-        });
-
-        // A nullable enum property must not put null among the enum's values; the property states it.
-        options.AddSchemaTransformer(static (schema, _, _) =>
-        {
-            schema.Enum?.Remove(null!);
-
-            return Task.CompletedTask;
-        });
-
-        options.AddDocumentTransformer(static (document, _, _) =>
-        {
-            document.Info.Title = "EvilStock API";
-
-            return Task.CompletedTask;
-        });
+        var input = options.InputFormatters
+            .OfType<SystemTextJsonInputFormatter>()
+            .Single();
+        input.SupportedMediaTypes.Remove("text/json");
+        input.SupportedMediaTypes.Remove("application/*+json");
     }
 
     /// <summary>
