@@ -1,0 +1,101 @@
+<app-sort-select [options]="sortOptions" [(sort)]="sort" />
+<table appDataList aria-label="Po aktivech" [(sort)]="sort">
+  <thead>
+    <tr>
+      <th scope="col"><button appSortHeader="name" first="ascending">Aktivum</button></th>
+      <th scope="col" class="kind"><button appSortHeader="kind" first="ascending">Druh</button></th>
+      <th scope="col" class="end payouts"><button appSortHeader="payouts">Výplat</button></th>
+      <th scope="col" class="end tax"><button appSortHeader="tax">Srážková daň</button></th>
+      <th scope="col" class="end net"><button appSortHeader="net">Čistě</button></th>
+      <th scope="col" class="share">Podíl</th>
+      <th scope="col" class="end last"><button appSortHeader="last">Poslední</button></th>
+      <th scope="col" class="end yield">
+        <span class="head-help"
+          ><button appSortHeader="yieldOnCost">Výnos z nákupu</button>
+          <app-help heading="Výnos z nákupu" [text]="yieldOnCostHelp"
+        /></span>
+      </th>
+      <th scope="col" class="end forecast"><button appSortHeader="forecast">Odhad 12 m.</button></th>
+    </tr>
+  </thead>
+  <tbody>
+    @for (row of sorted(); track row.key) {
+      @let link = linked(row);
+      <tr [class.linked]="link">
+        <th scope="row" class="name">
+          <span class="mark numeric" aria-hidden="true">{{ (row.symbol ?? '–').slice(0, 4) }}</span>
+          <span class="names">
+            @if (link) {
+              <a class="symbol row-link" [routerLink]="['/assets', row.assetKey]" [queryParams]="linkParams()">{{
+                title(row)
+              }}</a>
+            } @else {
+              <span class="symbol">{{ title(row) }}</span>
+            }
+            <span class="where">{{ where(row) }}</span>
+          </span>
+        </th>
+        <td [class]="'kind tone-' + row.kind"><span class="dot" aria-hidden="true"></span>{{ kindNames[row.kind] }}</td>
+        <td class="end numeric payouts">{{ formatCount(row.payouts) }}</td>
+        <td class="end numeric tax">
+          @if (row.withheldTax !== 0) {
+            <span class="paid" appPrivate>{{ formatMoney(-row.withheldTax) }}</span>
+          } @else {
+            <span class="none">–</span>
+          }
+        </td>
+        <td class="end numeric net">
+          <span appPrivate>{{ formatMoney(row.net) }}</span>
+        </td>
+        <td class="numeric share"><app-share [value]="share(row)" /></td>
+        <td class="end numeric last">{{ row.lastDay ? formatDay(row.lastDay) : '–' }}</td>
+        <td class="end numeric yield">
+          {{ row.yieldOnCost !== null && row.yieldOnCost !== undefined ? formatShare(row.yieldOnCost) : '–' }}
+        </td>
+        <td class="end numeric forecast">
+          @if (forecast() && row.forecast !== null && row.forecast !== undefined) {
+            <span appPrivate>{{ formatMoney(row.forecast) }}</span>
+          } @else {
+            <span class="none">–</span>
+          }
+        </td>
+        <td class="numeric meta">
+          {{ payouts(row.payouts) }} · daň
+          @if (row.withheldTax !== 0) {
+            <span appPrivate>{{ formatMoney(row.withheldTax) }}</span>
+          } @else {
+            –
+          }
+        </td>
+      </tr>
+    }
+  </tbody>
+  <tfoot>
+    @let sum = totals();
+    <tr class="total">
+      <th scope="row">Celkem</th>
+      <td class="kind"></td>
+      <td class="end numeric payouts">{{ formatCount(sum.payouts) }}</td>
+      <td class="end numeric tax">
+        @if (sum.withheldTax !== 0) {
+          <span class="paid" appPrivate>{{ formatMoney(-sum.withheldTax) }}</span>
+        } @else {
+          <span class="none">–</span>
+        }
+      </td>
+      <td class="end numeric net">
+        <span appPrivate>{{ formatMoney(sum.net) }}</span>
+      </td>
+      <td class="numeric share">{{ sum.net > 0 ? formatShare(1) : '' }}</td>
+      <td class="last"></td>
+      <td class="yield"></td>
+      <td class="end numeric forecast">
+        @if (sum.forecast !== undefined) {
+          <span appPrivate>{{ formatMoney(sum.forecast) }}</span>
+        } @else {
+          <span class="none">–</span>
+        }
+      </td>
+    </tr>
+  </tfoot>
+</table>

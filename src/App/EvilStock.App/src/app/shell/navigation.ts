@@ -81,6 +81,12 @@ export const analysisPages: readonly LinkListItem[] = [
     label: 'Srovnání',
     description: 'Výnos výběru proti indexům, Bitcoinu, inflaci a spořicímu účtu',
   },
+  {
+    link: '/income',
+    icon: 'coins',
+    label: 'Příjmy',
+    description: 'Dividendy, úroky a staking po měsících s odhadem na rok',
+  },
 ];
 
 /** The path above an analysis. */

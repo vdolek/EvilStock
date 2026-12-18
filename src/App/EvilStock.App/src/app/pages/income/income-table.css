@@ -1,0 +1,215 @@
+:host {
+  display: block;
+  overflow-x: auto;
+  container-type: inline-size;
+  --share-bar-width: 3rem;
+}
+
+th,
+td {
+  padding-inline: var(--space-2);
+  white-space: nowrap;
+}
+
+thead th {
+  white-space: normal;
+}
+
+.head-help {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--asset-mark-size);
+  height: var(--asset-mark-size);
+  margin-right: var(--space-3);
+  border: var(--border-width) solid var(--color-border-strong);
+  border-radius: var(--radius-pill);
+  vertical-align: middle;
+  background: var(--color-surface-muted);
+  font-size: var(--font-size-tiny);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--letter-spacing-tight);
+}
+
+.names {
+  display: inline-flex;
+  flex-direction: column;
+  max-width: 14rem;
+  vertical-align: middle;
+}
+
+.symbol {
+  font-weight: var(--font-weight-medium);
+}
+
+.where {
+  overflow: hidden;
+  font-size: var(--font-size-caption);
+  text-overflow: ellipsis;
+  color: var(--color-text-muted);
+}
+
+.kind {
+  color: var(--color-text-secondary);
+}
+
+.dot {
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-right: var(--space-2);
+  border-radius: 2px;
+  background: var(--kind-color);
+}
+
+.tone-Dividend {
+  --kind-color: var(--color-income-dividends);
+}
+
+.tone-Interest {
+  --kind-color: var(--color-income-interest);
+}
+
+.tone-Staking {
+  --kind-color: var(--color-income-staking);
+}
+
+.net {
+  font-weight: var(--font-weight-semibold);
+}
+
+.paid {
+  color: var(--color-loss);
+}
+
+.none {
+  color: var(--color-day-disabled);
+}
+
+th.share {
+  width: 1%;
+}
+
+.meta {
+  display: none;
+}
+
+tfoot th,
+tfoot td {
+  padding: var(--space-3) var(--space-2);
+  border-top: var(--border-width) solid var(--color-border);
+  font-weight: var(--font-weight-semibold);
+  text-align: left;
+}
+
+tfoot .end {
+  text-align: right;
+}
+
+tfoot tr > :first-child {
+  padding-left: var(--space-5);
+}
+
+tfoot tr > :last-child {
+  padding-right: var(--space-5);
+}
+
+/* Where the table is narrow, the last payout and the yield on cost leave it. */
+@container (max-width: 64rem) {
+  .last,
+  .yield {
+    display: none;
+  }
+}
+
+/* Narrower still, the share keeps its number without the bar. */
+@container (max-width: 56rem) {
+  table {
+    --share-bar-width: 0;
+  }
+}
+
+@media (max-width: 40rem) {
+  tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .name {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    align-self: center;
+  }
+
+  .net {
+    grid-column: 2;
+    grid-row: 1;
+    text-align: right;
+  }
+
+  .share {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: end;
+    font-size: var(--font-size-caption);
+    color: var(--color-text-muted);
+    --share-bar-width: 0;
+  }
+
+  .kind {
+    grid-column: 1;
+    grid-row: 3;
+    padding-left: calc(var(--asset-mark-size) + var(--space-3));
+    font-size: var(--font-size-label);
+  }
+
+  td.meta {
+    display: block;
+    grid-column: 2;
+    grid-row: 3;
+    text-align: right;
+    font-size: var(--font-size-caption);
+    color: var(--color-text-muted);
+  }
+
+  .payouts,
+  .tax,
+  .last,
+  .yield,
+  .forecast {
+    display: none;
+  }
+
+  .where {
+    max-width: 12rem;
+  }
+
+  tfoot,
+  tfoot tr {
+    display: flex;
+    justify-content: space-between;
+  }
+
+  tfoot tr {
+    flex: 1;
+    padding: var(--space-3) var(--space-4);
+    border-top: var(--border-width) solid var(--color-border);
+  }
+
+  tfoot tr > * {
+    display: none;
+    padding: 0;
+    border: 0;
+  }
+
+  tfoot tr > :first-child,
+  tfoot .net {
+    display: block;
+  }
+}

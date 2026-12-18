@@ -63,6 +63,10 @@
   --color-part-7: #9887ef;
   --color-part-8: #eb6263;
   --color-part-other: #5f6a7d;
+  /* The kinds of income: dividends, interest and staking. */
+  --color-income-dividends: var(--color-part-1);
+  --color-income-interest: var(--color-part-3);
+  --color-income-staking: var(--color-part-4);
   --color-chart-band: rgb(106 85 245 / 16%);
   --color-chart-hatch: rgb(0 0 0 / 40%);
   --color-backdrop: rgb(0 0 0 / 60%);
