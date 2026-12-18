@@ -128,10 +128,11 @@ zůstává, jak byla.
 
 ### Načítání a ukládání
 
-Vše, co trvá, ukazuje `app-spinner`: v tlačítku místo jeho ikony a s textem, který říká, co se
-děje, ve stavu, v řádku a na stránce při prvním načtení. Obsah, který se načítá znovu po změně
-výběru nebo po přechodu na jinou stránku seznamu, zůstává vidět pod `app-busy-overlay`; ovládání
-výběru i stránkování zůstává aktivní a další změna předchozí načítání nahradí.
+Vše, co trvá, ukazuje `app-spinner`: v tlačítku místo jeho ikony a s textem, který říká, co se děje,
+ve stavu, v řádku a na stránce při prvním načtení. Tlačítko, jehož akce běží, nejde stisknout znovu;
+najetí myší, fokus i další stisk ukážou tooltip, že akce ještě probíhá. Obsah, který se načítá znovu
+po změně výběru nebo po přechodu na jinou stránku seznamu, zůstává vidět pod `app-busy-overlay`;
+ovládání výběru i stránkování zůstává aktivní a další změna předchozí načítání nahradí.
 
 ### Soukromý režim
 
