@@ -141,7 +141,7 @@ public class AssetHoldingsTests
             kind,
             TransferOutTransactionId: null,
             Confirmed: false,
-            [.. entries.Select(static entry => new HistoryEntry(entry.AssetId, entry.Quantity))]);
+            entries.Select(static entry => new HistoryEntry(entry.AssetId, entry.Quantity)).ToArray());
     }
 
     private static HistoryTransaction Buy(Guid portfolioId, string day, Guid assetId, decimal quantity, decimal paid)

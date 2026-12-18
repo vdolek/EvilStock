@@ -340,7 +340,7 @@ internal sealed class PriceDownloadService(
             foreach (var split in chart.Splits.Where(split => split.Day >= target.From).DistinctBy(static split => split.Day))
                 warnings.Add(string.Create(CultureInfo.InvariantCulture, $"{target.PriceSymbol ?? target.Symbol}: dělení akcií {split.Day:yyyy-MM-dd} v poměru {split.Ratio:0.######}"));
 
-            var savedDays = await this.SavePrices(target.AssetId, [.. chart.Closes.Where(close => close.Day >= target.From && close.Day <= today)], token);
+            var savedDays = await this.SavePrices(target.AssetId, chart.Closes.Where(close => close.Day >= target.From && close.Day <= today).ToList(), token);
             var newSplit = await this.SaveSplits(target.AssetId, chart.Splits, token);
 
             newRows += savedDays;
@@ -473,12 +473,10 @@ internal sealed class PriceDownloadService(
         await using var transaction = await dbContext.Database.BeginTransactionAsync(token);
 
         // A day keeps its last close.
-        closes =
-        [
-            .. closes
-                .GroupBy(static close => close.Day)
-                .Select(static group => group.Last()),
-        ];
+        closes = closes
+            .GroupBy(static close => close.Day)
+            .Select(static group => group.Last())
+            .ToList();
 
         if (closes.Count == 0)
             return 0;

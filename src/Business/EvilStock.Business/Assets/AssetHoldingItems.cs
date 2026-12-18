@@ -41,29 +41,27 @@ internal static class AssetHoldingItems
             Income = Koruna(holding.Income),
             Profit = Koruna(holding.Profit),
             TotalProfit = Koruna(holding.TotalProfit),
-            Portfolios =
-            [
-                .. holding.Portfolios
-                    .Select(part => (Part: part, Portfolio: portfolios[part.PortfolioId]))
-                    .OrderBy(static pair => pair.Portfolio.Platform)
-                    .ThenBy(static pair => pair.Portfolio.Account, StringComparer.Ordinal)
-                    .ThenBy(static pair => pair.Portfolio.Name, StringComparer.Ordinal)
-                    .Select(pair => new AssetPortfolioItem
-                    {
-                        PortfolioId = pair.Part.PortfolioId,
-                        Name = pair.Portfolio.Name,
-                        Platform = pair.Portfolio.Platform,
-                        Account = pair.Portfolio.Account,
-                        Quantity = pair.Part.Quantity,
-                        Value = Koruna(pair.Part.Value),
-                        Cost = cash ? null : Koruna(pair.Part.Cost),
-                        AverageCost = !cash && pair.Part.Quantity > 0 ? pair.Part.Cost / pair.Part.Quantity : null,
-                        Unrealized = Koruna(pair.Part.Unrealized),
-                        Realized = Koruna(pair.Part.Realized),
-                        Income = Koruna(pair.Part.Income),
-                        Profit = Koruna(pair.Part.Profit),
-                    }),
-            ],
+            Portfolios = holding.Portfolios
+                .Select(part => (Part: part, Portfolio: portfolios[part.PortfolioId]))
+                .OrderBy(static pair => pair.Portfolio.Platform)
+                .ThenBy(static pair => pair.Portfolio.Account, StringComparer.Ordinal)
+                .ThenBy(static pair => pair.Portfolio.Name, StringComparer.Ordinal)
+                .Select(pair => new AssetPortfolioItem
+                {
+                    PortfolioId = pair.Part.PortfolioId,
+                    Name = pair.Portfolio.Name,
+                    Platform = pair.Portfolio.Platform,
+                    Account = pair.Portfolio.Account,
+                    Quantity = pair.Part.Quantity,
+                    Value = Koruna(pair.Part.Value),
+                    Cost = cash ? null : Koruna(pair.Part.Cost),
+                    AverageCost = !cash && pair.Part.Quantity > 0 ? pair.Part.Cost / pair.Part.Quantity : null,
+                    Unrealized = Koruna(pair.Part.Unrealized),
+                    Realized = Koruna(pair.Part.Realized),
+                    Income = Koruna(pair.Part.Income),
+                    Profit = Koruna(pair.Part.Profit),
+                })
+                .ToArray(),
         };
     }
 

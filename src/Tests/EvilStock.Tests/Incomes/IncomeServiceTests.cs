@@ -93,7 +93,7 @@ public class IncomeServiceTests
             Portfolio = portfolio,
             Day = day,
             Kind = kind,
-            Entries = [.. entries.Select(static entry => new Entry { AssetId = entry.AssetId, Quantity = entry.Quantity })],
+            Entries = entries.Select(static entry => new Entry { AssetId = entry.AssetId, Quantity = entry.Quantity }).ToList(),
         };
     }
 

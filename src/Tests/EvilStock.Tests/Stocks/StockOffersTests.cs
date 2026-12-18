@@ -31,7 +31,7 @@ public class StockOffersTests
     [Test]
     public void TheOffersStopAtTheirMaximum()
     {
-        var response = new YahooSearchResponse([.. Enumerable.Range(0, 12).Select(static index => new YahooSearchQuote("S" + index.ToString(CultureInfo.InvariantCulture), QuoteType: "EQUITY", LongName: "Stock"))]);
+        var response = new YahooSearchResponse(Enumerable.Range(0, 12).Select(static index => new YahooSearchQuote("S" + index.ToString(CultureInfo.InvariantCulture), QuoteType: "EQUITY", LongName: "Stock")).ToArray());
 
         Assert.That(StockOffers.Read(response), Has.Count.EqualTo(StockOffers.MaxCount));
     }

@@ -58,7 +58,7 @@ internal sealed class BenchmarkDownloader(ApplicationDbContext dbContext, ICnbCl
                 continue;
             }
 
-            newRows += await this.Save(benchmark, [.. chart.Closes.Where(close => close.Day >= from && close.Day <= today)], token);
+            newRows += await this.Save(benchmark, chart.Closes.Where(close => close.Day >= from && close.Day <= today).ToArray(), token);
             succeeded++;
         }
 

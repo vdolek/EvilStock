@@ -160,9 +160,9 @@ internal sealed class Trading212Store(
             .ToHashSet(StringComparer.Ordinal);
 
         return Trading212Booking.Book(new Trading212BookingInput(
-            [.. read.Orders.Select(static item => item.Value)],
-            [.. read.Dividends.Select(static item => item.Value)],
-            [.. read.Transactions.Select(static item => item.Value)],
+            read.Orders.Select(static item => item.Value).ToArray(),
+            read.Dividends.Select(static item => item.Value).ToArray(),
+            read.Transactions.Select(static item => item.Value).ToArray(),
             read.ReadTransactions,
             Compositions(read.Pies, holdings),
             holdings,
@@ -233,14 +233,12 @@ internal sealed class Trading212Store(
             .Where(static group => group.Sum(static holding => holding.Quantity) > 0)
             .Select(static group => group.Key);
 
-        return
-        [
-            .. reported
-                .Concat(held)
-                .GroupBy(static pair => pair.PieId)
-                .OrderBy(static group => group.Key)
-                .Select(group => Composition(group.Key, group.Select(static pair => pair.Ticker), pies?.FirstOrDefault(pie => pie.Settings.Id == group.Key))),
-        ];
+        return reported
+            .Concat(held)
+            .GroupBy(static pair => pair.PieId)
+            .OrderBy(static group => group.Key)
+            .Select(group => Composition(group.Key, group.Select(static pair => pair.Ticker), pies?.FirstOrDefault(pie => pie.Settings.Id == group.Key)))
+            .ToList();
     }
 
     private static Trading212PieComposition Composition(long pieId, IEnumerable<string> tickers, Trading212PieDetail? reported)
@@ -376,12 +374,10 @@ internal sealed class Trading212Store(
             .Select(static split => new Trading212SplitRow(split.AssetId, split.Day, split.Ratio))
             .ToListAsync(token);
 
-        return
-        [
-            .. splits
-                .Select(split => new Trading212Split(tickersByAsset[split.AssetId], split.Day, split.Ratio))
-                .Where(split => !known.Contains(string.Create(CultureInfo.InvariantCulture, $"split:{split.Ticker}:{split.Day:yyyy-MM-dd}"))),
-        ];
+        return splits
+            .Select(split => new Trading212Split(tickersByAsset[split.AssetId], split.Day, split.Ratio))
+            .Where(split => !known.Contains(string.Create(CultureInfo.InvariantCulture, $"split:{split.Ticker}:{split.Day:yyyy-MM-dd}")))
+            .ToList();
     }
 
     private async Task<List<Trading212Balance>> ListBalances(Guid accountId, Dictionary<Guid, string> tickersByAsset, CancellationToken token)
@@ -439,7 +435,7 @@ internal sealed class Trading212Store(
                 GrossAmount = transaction.Gross?.Amount,
                 GrossAssetId = transaction.Gross is { } gross ? assetIds[gross.Currency] : null,
                 RawRecord = raw,
-                Entries = [.. transaction.Entries.Select(entry => new Entry { AssetId = assetIds[entry.Ticker ?? entry.Currency!], Quantity = entry.Quantity })],
+                Entries = transaction.Entries.Select(entry => new Entry { AssetId = assetIds[entry.Ticker ?? entry.Currency!], Quantity = entry.Quantity }).ToList(),
             };
 
             stored[transaction] = entity;

@@ -39,7 +39,7 @@ internal static class InvestmentSelection
         {
             var groups = await ListTagGroups(dbContext, tagIds ?? [], untagged, token);
 
-            return new SelectedGroups([.. groups.SelectMany(static group => group.PortfolioIds)], groups);
+            return new SelectedGroups(groups.SelectMany(static group => group.PortfolioIds).ToHashSet(), groups);
         }
 
         var selection = portfolioIds is { Count: > 0 }

@@ -149,7 +149,7 @@ public static class Income
                 any.Kind,
                 any.AssetKey,
                 any.AssetKey is { } named ? walk.Named(named) : null,
-                [.. own.Select(static payout => payout.PortfolioId).Distinct()],
+                own.Select(static payout => payout.PortfolioId).Distinct().ToArray(),
                 own.Select(static payout => payout.Day).Distinct().Count(),
                 own.Sum(static payout => payout.Tax),
                 own.Sum(static payout => payout.Net),
@@ -158,12 +158,10 @@ public static class Income
                 forecast?.Rows.GetValueOrDefault(key));
         });
 
-        return
-        [
-            .. rows
-                .OrderByDescending(static row => row.Net)
-                .ThenBy(static row => row.Key, StringComparer.Ordinal),
-        ];
+        return rows
+            .OrderByDescending(static row => row.Net)
+            .ThenBy(static row => row.Key, StringComparer.Ordinal)
+            .ToList();
     }
 
     /// <summary>

@@ -86,7 +86,7 @@ public class BitcoinBookingTests
 
     private static EsploraTransaction Transaction(string txid, EsploraOutput[] inputs, EsploraOutput[] outputs, long fee)
     {
-        return new EsploraTransaction(txid, [.. inputs.Select(static output => new EsploraInput(output))], outputs, fee, new EsploraStatus(Confirmed: true, BlockTime));
+        return new EsploraTransaction(txid, inputs.Select(static output => new EsploraInput(output)).ToArray(), outputs, fee, new EsploraStatus(Confirmed: true, BlockTime));
     }
 
     private static EsploraOutput Output(string address, long value)

@@ -52,6 +52,6 @@ public static class InvestmentHistory
         return new HistorySet(
             selectedHistory,
             total == selected ? selectedHistory : total.History(to),
-            [.. partTotals.Select(part => part.History(to))]);
+            partTotals.Select(part => part.History(to)).ToArray());
     }
 }

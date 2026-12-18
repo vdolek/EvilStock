@@ -37,7 +37,7 @@ public class InvestmentHistoryTests
     {
         var history = Calculate(
             [Price(Fund, "2026-01-08", 100), Price(Fund, "2026-01-09", 110)],
-            [.. Bought(Source, "2026-01-08", 10, 100)],
+            Bought(Source, "2026-01-08", 10, 100).ToArray(),
             [Source],
             "2026-01-08",
             "2026-01-11");
@@ -89,7 +89,7 @@ public class InvestmentHistoryTests
     {
         var history = Calculate(
             [Price(Fund, "2026-01-06", 100), Price(Fund, "2026-01-07", 110)],
-            [.. Bought(Source, "2026-01-05", 10, 100)],
+            Bought(Source, "2026-01-05", 10, 100).ToArray(),
             [Source],
             from: null,
             to: "2026-01-07");
@@ -247,8 +247,8 @@ public class InvestmentHistoryTests
 
         var trimmed = Calculate(prices, transactions, [Source], from: null, to: "2026-01-07");
         var padded = Calculate(
-            [.. prices.Select(static price => price with { Close = Padded(price.Close) })],
-            [.. transactions.Select(static transaction => transaction with { Entries = [.. transaction.Entries.Select(static entry => entry with { Quantity = Padded(entry.Quantity) })] })],
+            prices.Select(static price => price with { Close = Padded(price.Close) }).ToArray(),
+            transactions.Select(static transaction => transaction with { Entries = transaction.Entries.Select(static entry => entry with { Quantity = Padded(entry.Quantity) }).ToArray() }).ToArray(),
             [Source],
             from: null,
             to: "2026-01-07");
@@ -661,7 +661,7 @@ public class InvestmentHistoryTests
     {
         var history = Calculate(
             [Price(Fund, "2026-01-05", 100), Price(Fund, "2026-01-07", 110)],
-            [.. Bought(Source, "2026-01-05", 10, 100)],
+            Bought(Source, "2026-01-05", 10, 100).ToArray(),
             [Source],
             from: null,
             to: "2026-01-07");
@@ -826,7 +826,7 @@ public class InvestmentHistoryTests
             kind,
             TransferOutTransactionId: null,
             Confirmed: false,
-            [.. entries.Select(static entry => new HistoryEntry(entry.AssetId, entry.Quantity))]);
+            entries.Select(static entry => new HistoryEntry(entry.AssetId, entry.Quantity)).ToArray());
     }
 
     private static HistoryTransaction Deposit(Guid portfolioId, string day, decimal amount)

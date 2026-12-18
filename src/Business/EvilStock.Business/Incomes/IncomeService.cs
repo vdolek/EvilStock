@@ -68,9 +68,8 @@ internal sealed class IncomeService(ApplicationDbContext dbContext, TimeProvider
             YearChange = income.YearChange,
             Yield = income.Yield,
             Forecast = Koruna(income.Forecast),
-            Months =
-            [
-                .. income.Months.Select(static month => new IncomeMonthItem
+            Months = income.Months
+                .Select(static month => new IncomeMonthItem
                 {
                     From = month.From,
                     To = month.To,
@@ -80,11 +79,10 @@ internal sealed class IncomeService(ApplicationDbContext dbContext, TimeProvider
                     Staking = Koruna(month.Staking),
                     WithheldTax = Koruna(month.WithheldTax),
                     Average = Koruna(month.Average),
-                }),
-            ],
-            Rows =
-            [
-                .. income.Rows.Select(row => new IncomeRowItem
+                })
+                .ToArray(),
+            Rows = income.Rows
+                .Select(row => new IncomeRowItem
                 {
                     Key = row.Key,
                     Kind = row.Kind,
@@ -99,8 +97,8 @@ internal sealed class IncomeService(ApplicationDbContext dbContext, TimeProvider
                     LastDay = row.LastDay,
                     YieldOnCost = row.YieldOnCost,
                     Forecast = Koruna(row.Forecast),
-                }),
-            ],
+                })
+                .ToArray(),
             RewardsWithoutPrice = income.RewardsWithoutPrice,
         };
     }

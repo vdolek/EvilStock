@@ -46,17 +46,15 @@ internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, T
 
         return new InvestmentHistoryItem
         {
-            Days = [.. history.Days.Select(DayItem)],
+            Days = history.Days.Select(DayItem).ToArray(),
             Period = PeriodItem(history.Period),
             Total = PeriodItem(calculated.Total.Period),
             Portfolios = rows.Portfolios,
-            Tags = [.. groups.Select((group, index) => TagRow(group, calculated.Parts[portfolios.Count + index], rows.Portfolios))],
-            AssetsWithoutPrice =
-            [
-                .. rows.AssetsWithoutPrice
-                    .OrderBy(static asset => asset.Symbol, StringComparer.Ordinal)
-                    .ThenBy(static asset => asset.Portfolio, StringComparer.Ordinal),
-            ],
+            Tags = groups.Select((group, index) => TagRow(group, calculated.Parts[portfolios.Count + index], rows.Portfolios)).ToArray(),
+            AssetsWithoutPrice = rows.AssetsWithoutPrice
+                .OrderBy(static asset => asset.Symbol, StringComparer.Ordinal)
+                .ThenBy(static asset => asset.Portfolio, StringComparer.Ordinal)
+                .ToArray(),
             Inflows = flows.Inflows,
             Outflows = flows.Outflows,
             UnpairedTransfers = history.UnpairedTransfers.Count,
@@ -107,35 +105,33 @@ internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, T
             .ToDictionaryAsync(static portfolio => portfolio.Id, token);
 
         return new FlowItems(
-            [
-                .. history.Inflows
-                    .OrderBy(static inflow => inflow.Day)
-                    .Select(inflow => new InvestmentInflowItem
-                    {
-                        Day = inflow.Day,
-                        Portfolio = names[inflow.PortfolioId].Name,
-                        Account = names[inflow.PortfolioId].Account,
-                        SourcePortfolioId = inflow.SourcePortfolioId,
-                        SourcePortfolio = inflow.SourcePortfolioId is { } source ? names[source].Name : null,
-                        SourceAccount = inflow.SourcePortfolioId is { } sourceAccount ? names[sourceAccount].Account : null,
-                        Amount = Koruna(inflow.Amount),
-                    }),
-            ],
-            [
-                .. history.Outflows
-                    .OrderBy(static outflow => outflow.Day)
-                    .Select(outflow => new InvestmentOutflowItem
-                    {
-                        Day = outflow.Day,
-                        PortfolioId = outflow.PortfolioId,
-                        Portfolio = names[outflow.PortfolioId].Name,
-                        Account = names[outflow.PortfolioId].Account,
-                        TargetPortfolioId = outflow.TargetPortfolioId,
-                        TargetPortfolio = outflow.TargetPortfolioId is { } target ? names[target].Name : null,
-                        TargetAccount = outflow.TargetPortfolioId is { } targetAccount ? names[targetAccount].Account : null,
-                        Amount = Koruna(outflow.Amount),
-                    }),
-            ]);
+            history.Inflows
+                .OrderBy(static inflow => inflow.Day)
+                .Select(inflow => new InvestmentInflowItem
+                {
+                    Day = inflow.Day,
+                    Portfolio = names[inflow.PortfolioId].Name,
+                    Account = names[inflow.PortfolioId].Account,
+                    SourcePortfolioId = inflow.SourcePortfolioId,
+                    SourcePortfolio = inflow.SourcePortfolioId is { } source ? names[source].Name : null,
+                    SourceAccount = inflow.SourcePortfolioId is { } sourceAccount ? names[sourceAccount].Account : null,
+                    Amount = Koruna(inflow.Amount),
+                })
+                .ToList(),
+            history.Outflows
+                .OrderBy(static outflow => outflow.Day)
+                .Select(outflow => new InvestmentOutflowItem
+                {
+                    Day = outflow.Day,
+                    PortfolioId = outflow.PortfolioId,
+                    Portfolio = names[outflow.PortfolioId].Name,
+                    Account = names[outflow.PortfolioId].Account,
+                    TargetPortfolioId = outflow.TargetPortfolioId,
+                    TargetPortfolio = outflow.TargetPortfolioId is { } target ? names[target].Name : null,
+                    TargetAccount = outflow.TargetPortfolioId is { } targetAccount ? names[targetAccount].Account : null,
+                    Amount = Koruna(outflow.Amount),
+                })
+                .ToList());
     }
 
     /// <summary>

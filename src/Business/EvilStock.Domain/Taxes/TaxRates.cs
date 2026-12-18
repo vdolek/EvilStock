@@ -21,14 +21,12 @@ public sealed class TaxRates
 
     public TaxRates(IReadOnlyList<HistoryAsset> assets, IReadOnlyList<HistoryPrice> prices, DateOnly today)
     {
-        List<HistoryAsset> currencies = [.. assets.Where(static asset => asset.Kind == AssetKind.Currency)];
+        var currencies = assets.Where(static asset => asset.Kind == AssetKind.Currency).ToList();
 
-        this.koruna =
-        [
-            .. currencies
-                .Where(static asset => asset.QuoteAssetId is null)
-                .Select(static asset => asset.Id),
-        ];
+        this.koruna = currencies
+            .Where(static asset => asset.QuoteAssetId is null)
+            .Select(static asset => asset.Id)
+            .ToHashSet();
 
         var currencyIds = currencies
             .Select(static asset => asset.Id)

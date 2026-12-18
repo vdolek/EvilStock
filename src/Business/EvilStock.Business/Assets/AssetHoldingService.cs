@@ -35,7 +35,7 @@ internal sealed class AssetHoldingService(ApplicationDbContext dbContext, TimePr
         {
             From = holdings.From,
             To = holdings.To,
-            Assets = [.. holdings.Assets.Select(holding => AssetHoldingItems.Item(holding, portfolios, assets))],
+            Assets = holdings.Assets.Select(holding => AssetHoldingItems.Item(holding, portfolios, assets)).ToArray(),
         };
     }
 

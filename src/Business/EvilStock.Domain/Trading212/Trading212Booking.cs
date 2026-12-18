@@ -202,7 +202,7 @@ public static class Trading212Booking
     private static List<PlannedGross?> Grosses(PlannedGross? gross, List<Holder> holders, decimal total, int largest)
     {
         if (gross is null)
-            return [.. Enumerable.Repeat<PlannedGross?>(element: null, Math.Max(holders.Count, 1))];
+            return Enumerable.Repeat<PlannedGross?>(element: null, Math.Max(holders.Count, 1)).ToList();
 
         if (holders.Count == 0)
             return [gross];
@@ -308,7 +308,7 @@ public static class Trading212Booking
     /// </summary>
     private static List<Trading212PieComposition> CreatedBefore(IReadOnlyList<Trading212PieComposition> pies, DateTimeOffset moment)
     {
-        return [.. pies.Where(pie => pie.Created is not { } created || created <= moment)];
+        return pies.Where(pie => pie.Created is not { } created || created <= moment).ToList();
     }
 
     /// <summary>
@@ -331,7 +331,7 @@ public static class Trading212Booking
         var best = counts.Max(static pie => pie.Count);
 
         return best * 2 >= tickers.Count
-            ? [.. counts.Where(pie => pie.Count == best).Select(static pie => pie.PieId)]
+            ? counts.Where(pie => pie.Count == best).Select(static pie => pie.PieId).ToList()
             : [];
     }
 
@@ -342,7 +342,7 @@ public static class Trading212Booking
     private static Dictionary<long, long?> ResolveTies(Ties ties)
     {
         var decisions = Decisions(ties);
-        var fit = new Fit(ties, decisions, [.. decisions.Where(static decision => decision.Item is not null).Select(static decision => decision.Item!.Fill!.Id)]);
+        var fit = new Fit(ties, decisions, decisions.Where(static decision => decision.Item is not null).Select(static decision => decision.Item!.Fill!.Id).ToHashSet());
         var placed = new Dictionary<long, long?>();
 
         foreach (var component in Components(decisions))
@@ -591,15 +591,13 @@ public static class Trading212Booking
 
     private static List<Holder> HeldBefore(List<Trading212Holding> holdings, string ticker, DateOnly day)
     {
-        return
-        [
-            .. holdings
-                .Where(holding => string.Equals(holding.Ticker, ticker, StringComparison.Ordinal) && holding.Day < day)
-                .GroupBy(static holding => holding.PieId)
-                .Select(static group => new Holder(group.Key, group.Sum(static holding => holding.Quantity)))
-                .Where(static holder => holder.Held > 0)
-                .OrderBy(static holder => holder.PieId ?? -1),
-        ];
+        return holdings
+            .Where(holding => string.Equals(holding.Ticker, ticker, StringComparison.Ordinal) && holding.Day < day)
+            .GroupBy(static holding => holding.PieId)
+            .Select(static group => new Holder(group.Key, group.Sum(static holding => holding.Quantity)))
+            .Where(static holder => holder.Held > 0)
+            .OrderBy(static holder => holder.PieId ?? -1)
+            .ToList();
     }
 
     private static DateTimeOffset Minute(DateTimeOffset moment)

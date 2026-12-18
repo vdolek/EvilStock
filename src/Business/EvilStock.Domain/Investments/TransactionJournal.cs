@@ -63,12 +63,10 @@ public static class TransactionJournal
     /// </summary>
     public static IReadOnlyList<JournalRow> GroupByDay(IReadOnlyList<JournalRow> rows)
     {
-        return
-        [
-            .. rows
-                .GroupBy(static row => (row.Day, row.Kind, row.AssetId, row.GivenAssetId, row.PortfolioId, row.OtherPortfolioId, row.CurrencyId))
-                .Select(static group => group.Skip(1).Aggregate(group.First(), Join)),
-        ];
+        return rows
+            .GroupBy(static row => (row.Day, row.Kind, row.AssetId, row.GivenAssetId, row.PortfolioId, row.OtherPortfolioId, row.CurrencyId))
+            .Select(static group => group.Skip(1).Aggregate(group.First(), Join))
+            .ToArray();
     }
 
     public static JournalSummary Summarize(IEnumerable<JournalRow> rows)

@@ -86,11 +86,9 @@ internal sealed class TrezorLedger(ApplicationDbContext dbContext)
             .Select(static entry => new HoldingChange(entry.Transaction!.Portfolio!.Name, entry.AssetId, entry.Asset!.Symbol, entry.Transaction.Day, entry.Quantity))
             .ToListAsync(token);
 
-        return
-        [
-            .. entries
-                .GroupBy(static change => (change.Portfolio, change.AssetId, change.Symbol, change.Day))
-                .Select(static day => new HoldingChange(day.Key.Portfolio, day.Key.AssetId, day.Key.Symbol, day.Key.Day, day.Sum(static change => change.Quantity))),
-        ];
+        return entries
+            .GroupBy(static change => (change.Portfolio, change.AssetId, change.Symbol, change.Day))
+            .Select(static day => new HoldingChange(day.Key.Portfolio, day.Key.AssetId, day.Key.Symbol, day.Key.Day, day.Sum(static change => change.Quantity)))
+            .ToList();
     }
 }

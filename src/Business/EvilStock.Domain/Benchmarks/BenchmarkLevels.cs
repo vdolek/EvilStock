@@ -116,7 +116,7 @@ public static class BenchmarkLevels
     /// </summary>
     private sealed class LastKnown(IReadOnlyList<DayClose> values)
     {
-        private readonly List<DayClose> ordered = [.. values.OrderBy(static value => value.Day)];
+        private readonly List<DayClose> ordered = values.OrderBy(static value => value.Day).ToList();
 
         private int next;
 

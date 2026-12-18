@@ -75,9 +75,9 @@ internal sealed class InvestmentLedger
             .ToDictionary(static pair => pair.Id, static pair => pair.index);
 
         this.assetIndex = indexOfAsset;
-        this.cash = [.. assets.Select(static asset => asset.Kind == AssetKind.Currency)];
-        this.crypto = [.. assets.Select(static asset => asset.Kind == AssetKind.Crypto)];
-        this.quote = [.. assets.Select(asset => asset.QuoteAssetId is { } quoteAssetId ? indexOfAsset[quoteAssetId] : -1)];
+        this.cash = assets.Select(static asset => asset.Kind == AssetKind.Currency).ToArray();
+        this.crypto = assets.Select(static asset => asset.Kind == AssetKind.Crypto).ToArray();
+        this.quote = assets.Select(asset => asset.QuoteAssetId is { } quoteAssetId ? indexOfAsset[quoteAssetId] : -1).ToArray();
 
         var trimmed = Trimmed(transactions);
 
@@ -88,12 +88,10 @@ internal sealed class InvestmentLedger
 
         this.transactions = Booked(trimmed, to);
 
-        this.portfolioIds =
-        [
-            .. this.transactions
-                .Select(static transaction => transaction.PortfolioId)
-                .Distinct(),
-        ];
+        this.portfolioIds = this.transactions
+            .Select(static transaction => transaction.PortfolioId)
+            .Distinct()
+            .ToArray();
 
         this.portfolioIndex = this.portfolioIds
             .Select(static (portfolioId, index) => (portfolioId, index))
@@ -111,13 +109,13 @@ internal sealed class InvestmentLedger
                 && outPortfolios.ContainsKey(transferOutTransactionId))
             .ToDictionary(static transaction => transaction.TransferOutTransactionId!.Value);
 
-        this.quantities = [.. this.portfolioIndex.Select(_ => new decimal[assets.Count])];
-        this.costs = [.. this.portfolioIndex.Select(_ => new decimal[assets.Count])];
-        this.realized = [.. this.portfolioIndex.Select(_ => new decimal[assets.Count])];
-        this.income = [.. this.portfolioIndex.Select(_ => new decimal[assets.Count])];
+        this.quantities = this.portfolioIndex.Select(_ => new decimal[assets.Count]).ToArray();
+        this.costs = this.portfolioIndex.Select(_ => new decimal[assets.Count]).ToArray();
+        this.realized = this.portfolioIndex.Select(_ => new decimal[assets.Count]).ToArray();
+        this.income = this.portfolioIndex.Select(_ => new decimal[assets.Count]).ToArray();
         this.portfolioAssets = this.PortfolioAssets();
         this.values = new decimal[this.portfolioIndex.Count];
-        this.unpriced = [.. this.portfolioIndex.Select(static _ => new List<int>())];
+        this.unpriced = this.portfolioIndex.Select(static _ => new List<int>()).ToArray();
         this.valuedDays = new int[this.portfolioIndex.Count];
     }
 
@@ -133,12 +131,10 @@ internal sealed class InvestmentLedger
     /// </summary>
     public List<int> PortfolioIndexes(IReadOnlySet<Guid> portfolioIds)
     {
-        return
-        [
-            .. this.portfolioIndex
-                .Where(pair => portfolioIds.Contains(pair.Key))
-                .Select(static pair => pair.Value),
-        ];
+        return this.portfolioIndex
+            .Where(pair => portfolioIds.Contains(pair.Key))
+            .Select(static pair => pair.Value)
+            .ToList();
     }
 
     /// <summary>
@@ -583,12 +579,10 @@ internal sealed class InvestmentLedger
         foreach (var asset in traded)
             rows[asset] = ByDay(rows[asset]);
 
-        return
-        [
-            .. rows.Select(assetRows => assetRows
-                .Where(price => price.Day <= to)
-                .ToArray()),
-        ];
+        return rows.Select(assetRows => assetRows
+            .Where(price => price.Day <= to)
+            .ToArray())
+            .ToArray();
     }
 
     /// <summary>
@@ -599,7 +593,7 @@ internal sealed class InvestmentLedger
         for (var row = 1; row < rows.Count; row++)
         {
             if (rows[row].Day < rows[row - 1].Day)
-                return [.. rows.OrderBy(static price => price.Day)];
+                return rows.OrderBy(static price => price.Day).ToList();
         }
 
         return rows;
@@ -631,7 +625,7 @@ internal sealed class InvestmentLedger
             trades[key] = (paid + Math.Abs(cash.Quantity), pieces + Math.Abs(piece.Quantity));
         }
 
-        return [.. trades.Select(static trade => new HistoryPrice(trade.Key.AssetId, trade.Key.Day, trade.Value.Cash / trade.Value.Pieces))];
+        return trades.Select(static trade => new HistoryPrice(trade.Key.AssetId, trade.Key.Day, trade.Value.Cash / trade.Value.Pieces)).ToList();
     }
 
     /// <summary>
@@ -662,7 +656,7 @@ internal sealed class InvestmentLedger
     /// </summary>
     private static List<HistoryTransaction> Trimmed(IReadOnlyList<HistoryTransaction> transactions)
     {
-        return [.. transactions.Select(static transaction => transaction with { Entries = [.. transaction.Entries.Select(static entry => entry with { Quantity = Trimmed(entry.Quantity) })] })];
+        return transactions.Select(static transaction => transaction with { Entries = transaction.Entries.Select(static entry => entry with { Quantity = Trimmed(entry.Quantity) }).ToArray() }).ToList();
     }
 
     /// <summary>
@@ -690,13 +684,11 @@ internal sealed class InvestmentLedger
                 static transaction => transaction.TransferOutTransactionId!.Value,
                 transaction => DateOnly.FromDayNumber(Math.Min(transaction.Day.DayNumber, transferOutDays[transaction.TransferOutTransactionId!.Value].DayNumber)));
 
-        return
-        [
-            .. transactions
-                .Select(transaction => pairDays.TryGetValue(transaction.TransferOutTransactionId ?? transaction.Id, out var pairDay) ? transaction with { Day = pairDay } : transaction)
-                .Where(transaction => transaction.Day <= to)
-                .OrderBy(static transaction => transaction.Day),
-        ];
+        return transactions
+            .Select(transaction => pairDays.TryGetValue(transaction.TransferOutTransactionId ?? transaction.Id, out var pairDay) ? transaction with { Day = pairDay } : transaction)
+            .Where(transaction => transaction.Day <= to)
+            .OrderBy(static transaction => transaction.Day)
+            .ToList();
     }
 
     /// <summary>
@@ -717,7 +709,7 @@ internal sealed class InvestmentLedger
                 portfolio.Add(subject);
         }
 
-        return [.. booked.Select(static assets => assets.ToArray())];
+        return booked.Select(static assets => assets.ToArray()).ToArray();
     }
 
     /// <summary>

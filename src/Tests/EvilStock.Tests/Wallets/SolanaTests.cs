@@ -90,7 +90,7 @@ public class SolanaTests
 
     private static SolanaTransaction Transaction(string[] accounts, long fee, long[] pre, long[] post)
     {
-        return new SolanaTransaction(1, new SolanaMeta(fee, pre, post), new SolanaBody(new SolanaMessage([.. accounts.Select(static account => new SolanaAccountKey(account))])), BlockTime);
+        return new SolanaTransaction(1, new SolanaMeta(fee, pre, post), new SolanaBody(new SolanaMessage(accounts.Select(static account => new SolanaAccountKey(account)).ToArray())), BlockTime);
     }
 
     private sealed class FakeSolanaClient : ISolanaClient

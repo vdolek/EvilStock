@@ -174,7 +174,7 @@ public static class WalletAddressFormat
         if (!text.StartsWith('r', StringComparison.Ordinal) || !text.All(static character => RippleAlphabet.Contains(character, StringComparison.Ordinal)))
             return null;
 
-        var bitcoin = new string([.. text.Select(static character => BitcoinAlphabet[RippleAlphabet.IndexOf(character, StringComparison.Ordinal)])]);
+        var bitcoin = new string(text.Select(static character => BitcoinAlphabet[RippleAlphabet.IndexOf(character, StringComparison.Ordinal)]).ToArray());
 
         try
         {

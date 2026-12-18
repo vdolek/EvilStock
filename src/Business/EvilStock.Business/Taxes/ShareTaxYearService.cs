@@ -25,14 +25,12 @@ internal sealed class ShareTaxYearService(ApplicationDbContext dbContext, TimePr
 
         return new ShareTaxYearsItem
         {
-            Years =
-            [
-                .. settings.Keys
-                    .Union(incomes.Keys)
-                    .OrderDescending()
-                    .Select(year => Item(year, settings.GetValueOrDefault(year), incomes.GetValueOrDefault(year))),
-            ],
-            Defaults = [.. Enum.GetValues<ShareTaxMethod>().Select(static method => Contract(ShareTaxRate.Defaults(method)))],
+            Years = settings.Keys
+                .Union(incomes.Keys)
+                .OrderDescending()
+                .Select(year => Item(year, settings.GetValueOrDefault(year), incomes.GetValueOrDefault(year)))
+                .ToArray(),
+            Defaults = Enum.GetValues<ShareTaxMethod>().Select(static method => Contract(ShareTaxRate.Defaults(method))).ToArray(),
         };
     }
 

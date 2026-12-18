@@ -23,12 +23,10 @@ internal sealed class TaxLotBook(InvestmentLedger ledger, IReadOnlyList<HistoryA
 
     public List<TaxLot> OpenLots()
     {
-        return
-        [
-            .. this.lots.Values
-                .SelectMany(static held => held)
-                .OrderBy(static lot => lot.Acquired),
-        ];
+        return this.lots.Values
+            .SelectMany(static held => held)
+            .OrderBy(static lot => lot.Acquired)
+            .ToList();
     }
 
     public void Book(BookedTransaction booked)
@@ -74,10 +72,9 @@ internal sealed class TaxLotBook(InvestmentLedger ledger, IReadOnlyList<HistoryA
 
         this.inTransit[transaction.Id] = new Transit(
             transaction,
-            [
-                .. this.Given(transaction)
-                    .SelectMany(entry => this.Take(transaction, entry.AssetId, -entry.Quantity)),
-            ]);
+            this.Given(transaction)
+                .SelectMany(entry => this.Take(transaction, entry.AssetId, -entry.Quantity))
+                .ToList());
     }
 
     /// <summary>
@@ -159,7 +156,7 @@ internal sealed class TaxLotBook(InvestmentLedger ledger, IReadOnlyList<HistoryA
             this.Add(transaction, entry.AssetId, entry.Quantity, value);
 
         // Cash received with the pieces and the fee count in korunas.
-        List<HistoryEntry> cash = [.. transaction.Entries.Where(entry => entry.Quantity > 0 && !this.Lotted(entry.AssetId))];
+        var cash = transaction.Entries.Where(entry => entry.Quantity > 0 && !this.Lotted(entry.AssetId)).ToList();
         var fee = transaction.Fee is { } amount && (this.Cash(transaction, positive: true) ?? this.Cash(transaction, positive: false)) is { } paid
             ? new TaxAmount(paid.CurrencyId, amount)
             : null;
@@ -406,12 +403,12 @@ internal sealed class TaxLotBook(InvestmentLedger ledger, IReadOnlyList<HistoryA
     /// </summary>
     private List<HistoryEntry> Given(HistoryTransaction transaction)
     {
-        return [.. transaction.Entries.Where(entry => entry.Quantity < 0 && this.Lotted(entry.AssetId))];
+        return transaction.Entries.Where(entry => entry.Quantity < 0 && this.Lotted(entry.AssetId)).ToList();
     }
 
     private List<HistoryEntry> Received(HistoryTransaction transaction)
     {
-        return [.. transaction.Entries.Where(entry => entry.Quantity > 0 && this.Lotted(entry.AssetId))];
+        return transaction.Entries.Where(entry => entry.Quantity > 0 && this.Lotted(entry.AssetId)).ToList();
     }
 
     private bool Lotted(Guid assetId)

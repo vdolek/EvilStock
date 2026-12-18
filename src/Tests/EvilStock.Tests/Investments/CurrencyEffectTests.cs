@@ -262,7 +262,7 @@ public class CurrencyEffectTests
             kind,
             TransferOutTransactionId: null,
             Confirmed: false,
-            [.. entries.Select(static entry => new HistoryEntry(entry.AssetId, entry.Quantity))]);
+            entries.Select(static entry => new HistoryEntry(entry.AssetId, entry.Quantity)).ToArray());
     }
 
     private static List<HistoryTransaction> Transfer(Guid fromPortfolioId, Guid toPortfolioId, string day, Guid assetId, decimal quantity)

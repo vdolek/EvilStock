@@ -41,7 +41,7 @@ internal sealed class AnyCoinPurchasePairing(ApplicationDbContext dbContext)
         foreach (var (account, purchases) in accounts)
         {
             var arrivals = await this.ListArrivals(account, token);
-            var paired = AnyCoinPairing.Pair([.. purchases.Values.Select(static purchase => purchase.Purchase)], [.. arrivals.Values.Select(static arrival => arrival.Arrival)]);
+            var paired = AnyCoinPairing.Pair(purchases.Values.Select(static purchase => purchase.Purchase).ToArray(), arrivals.Values.Select(static arrival => arrival.Arrival).ToArray());
 
             foreach (var pair in paired.Pairs)
                 this.Book(purchases[pair.RawRecordId], arrivals[pair.TransactionId]);
@@ -139,7 +139,7 @@ internal sealed class AnyCoinPurchasePairing(ApplicationDbContext dbContext)
 
         try
         {
-            return AnyCoinExport.Read(line, [.. AnyCoinExport.Columns.Select(column => columns.GetValueOrDefault(column, ""))]);
+            return AnyCoinExport.Read(line, AnyCoinExport.Columns.Select(column => columns.GetValueOrDefault(column, "")).ToArray());
         }
         catch (AnyCoinFormatException)
         {

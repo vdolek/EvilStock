@@ -115,8 +115,8 @@ public class AllocationTests
     [Test]
     public void ThePartsPastTheLimitAreSummedDayByDay()
     {
-        Guid[] portfolioIds = [.. Enumerable.Range(0, Allocation.SeriesLimit + 2).Select(static _ => Guid.CreateVersion7())];
-        HistoryTransaction[] transactions = [.. portfolioIds.Select(static (portfolioId, index) => Transaction(portfolioId, "2026-01-05", TransactionKind.Deposit, (Czk, 100 - index)))];
+        var portfolioIds = Enumerable.Range(0, Allocation.SeriesLimit + 2).Select(static _ => Guid.CreateVersion7()).ToArray();
+        var transactions = portfolioIds.Select(static (portfolioId, index) => Transaction(portfolioId, "2026-01-05", TransactionKind.Deposit, (Czk, 100 - index))).ToArray();
         AllocationGroup[] groups = [.. portfolioIds.Select(static portfolioId => Group(portfolioId.ToString(), portfolioId)), Group("empty", Guid.CreateVersion7())];
 
         var set = Allocation.ByPortfolios(Assets, Prices, transactions, portfolioIds.ToHashSet(), groups, from: null, Day("2026-01-06"));
@@ -193,7 +193,7 @@ public class AllocationTests
             kind,
             TransferOutTransactionId: null,
             Confirmed: false,
-            [.. entries.Select(static entry => new HistoryEntry(entry.AssetId, entry.Quantity))]);
+            entries.Select(static entry => new HistoryEntry(entry.AssetId, entry.Quantity)).ToArray());
     }
 
     private static HistoryTransaction Buy(Guid portfolioId, string day, Guid assetId, decimal quantity, decimal paid)

@@ -180,7 +180,7 @@ public class TaxReportTests
         TaxDisposal[] sales = [Sale(Stock, "2025-05-01", 2_500_000, Lot("2020-01-05", 10, 0))];
 
         var capped = Calculate(sales, year: 2025);
-        var before = Calculate([.. sales.Select(static sale => sale with { Day = new DateOnly(2024, 5, 1) })], year: 2024);
+        var before = Calculate(sales.Select(static sale => sale with { Day = new DateOnly(2024, 5, 1) }).ToArray(), year: 2024);
 
         using (Assert.EnterMultipleScope())
         {
@@ -219,7 +219,7 @@ public class TaxReportTests
             .. Enumerable.Range(1, 12).Select(static month => new HistoryPrice(Usd, new DateOnly(2026, month, 28), 24)),
         ];
         TaxDisposal[] sales = [Sale(Stock, "2026-05-01", 6000, Lot("2024-12-31", 10, 4000))];
-        HistoryPrice[] partial = [.. prices.Where(static price => price.Day.Month > 1)];
+        var partial = prices.Where(static price => price.Day.Month > 1).ToArray();
 
         using (Assert.EnterMultipleScope())
         {
@@ -327,7 +327,7 @@ public class TaxReportTests
             lots.Sum(static lot => lot.Quantity),
             new TaxAmount(Usd, incomeUsd),
             Fee: null,
-            [.. lots.Select(lot => lot with { AssetId = assetId })]);
+            lots.Select(lot => lot with { AssetId = assetId }).ToArray());
     }
 
     private static HistoryTransaction Dividend(Guid assetId, string day, decimal net, decimal? gross)
