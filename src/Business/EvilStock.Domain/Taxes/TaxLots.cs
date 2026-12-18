@@ -30,6 +30,6 @@ public static class TaxLots
             }
         }
 
-        return new TaxLotSet(book.Disposals, book.OpenLots(), book.Warnings);
+        return new TaxLotSet(book.Disposals, book.OpenLots(), book.Grants, book.Warnings);
     }
 }

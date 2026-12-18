@@ -17,6 +17,8 @@ internal sealed class TaxLotBook(InvestmentLedger ledger, IReadOnlyList<HistoryA
 
     public List<TaxDisposal> Disposals { get; } = [];
 
+    public List<TaxGrant> Grants { get; } = [];
+
     public List<TaxWarning> Warnings { get; } = [];
 
     public List<TaxLot> OpenLots()
@@ -267,7 +269,14 @@ internal sealed class TaxLotBook(InvestmentLedger ledger, IReadOnlyList<HistoryA
     private void AcquireAtValue(HistoryTransaction transaction)
     {
         foreach (var entry in this.Received(transaction))
-            this.Add(transaction, entry.AssetId, entry.Quantity, this.ValueOrWarn(transaction, entry));
+        {
+            var value = this.ValueOrWarn(transaction, entry);
+
+            this.Add(transaction, entry.AssetId, entry.Quantity, value);
+
+            if (transaction.Kind == TransactionKind.Vesting)
+                this.Grants.Add(new TaxGrant(transaction.Id, accounts[transaction.PortfolioId], entry.AssetId, transaction.Day, entry.Quantity, value));
+        }
     }
 
     private void Outflow(HistoryTransaction transaction, bool warn)

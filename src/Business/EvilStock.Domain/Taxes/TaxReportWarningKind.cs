@@ -1,0 +1,62 @@
+namespace EvilBrains.EvilStock.Domain.Taxes;
+
+public enum TaxReportWarningKind
+{
+    UnpairedInflow,
+
+    UnpairedOutflow,
+
+    MissingPrice,
+
+    MissingLots,
+
+    /// <summary>
+    /// A currency has no rate for an event.
+    /// </summary>
+    MissingRate,
+
+    /// <summary>
+    /// A dividend without its gross amount; nothing withheld is counted.
+    /// </summary>
+    MissingGross,
+
+    /// <summary>
+    /// A dividend from an asset without an ISIN; its source country is unknown and it counts as foreign.
+    /// </summary>
+    UnknownCountry,
+
+    /// <summary>
+    /// A dividend or interest paid in pieces, not in cash; it is not in the report.
+    /// </summary>
+    IncomeWithoutCash,
+
+    /// <summary>
+    /// The uniform rate of the year is provisional.
+    /// </summary>
+    ProvisionalRate,
+
+    /// <summary>
+    /// An automatic portfolio sold in the year.
+    /// </summary>
+    AutomaticSale,
+
+    /// <summary>
+    /// A coin looks like a stablecoin and is not on the list of e-money tokens.
+    /// </summary>
+    UnknownStablecoin,
+
+    /// <summary>
+    /// An account granted shares in a year without its taxation set.
+    /// </summary>
+    MissingShareRate,
+
+    /// <summary>
+    /// The exempt income of the year exceeds the limit of the notice.
+    /// </summary>
+    ExemptNotice,
+
+    /// <summary>
+    /// The rows are those of the last known form.
+    /// </summary>
+    UnknownForm,
+}

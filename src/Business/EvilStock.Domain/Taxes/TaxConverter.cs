@@ -1,0 +1,39 @@
+namespace EvilBrains.EvilStock.Domain.Taxes;
+
+/// <summary>
+/// Converts amounts to korunas at the chosen rate kind; notes the currencies it converted and those without a rate.
+/// </summary>
+internal sealed class TaxConverter(TaxRates rates, TaxRateKind kind)
+{
+    private readonly HashSet<Guid> used = [];
+
+    public HashSet<Guid> Missing { get; } = [];
+
+    /// <summary>
+    /// The amount in korunas at the rate of the day or of its year; a year without a uniform rate takes the daily one.
+    /// Zero without any rate.
+    /// </summary>
+    public decimal Czk(TaxAmount amount, DateOnly day)
+    {
+        this.used.Add(amount.CurrencyId);
+
+        var rate = kind == TaxRateKind.Uniform
+            ? rates.Uniform(amount.CurrencyId, day.Year)?.Rate ?? rates.Daily(amount.CurrencyId, day)
+            : rates.Daily(amount.CurrencyId, day);
+
+        if (rate is { } known)
+            return amount.Amount * known;
+
+        this.Missing.Add(amount.CurrencyId);
+
+        return 0;
+    }
+
+    /// <summary>
+    /// Whether the uniform rate of a converted currency is provisional in the year.
+    /// </summary>
+    public bool Provisional(int year)
+    {
+        return this.used.Any(currencyId => rates.Uniform(currencyId, year)?.Provisional == true);
+    }
+}
