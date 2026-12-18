@@ -64,6 +64,11 @@
   margin-bottom: var(--space-6);
 }
 
+/* The button keeps the height of a line of text, so the icon stays level with it. */
+.sample-banner [appButton] {
+  margin-block: calc((var(--font-size-label) * var(--line-height) - var(--control-height-small)) / 2);
+}
+
 .sign-out-failed {
   margin-bottom: var(--space-6);
 }
