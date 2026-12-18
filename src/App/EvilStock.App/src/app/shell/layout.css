@@ -121,7 +121,7 @@
     font-weight: var(--font-weight-semibold);
   }
 
-  .privacy-sheet {
+  .privacy-sheet.open {
     display: contents;
   }
 

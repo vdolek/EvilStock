@@ -19,8 +19,8 @@ const hints: Record<PrivacyMode, string> = {
   off: 'Částky jsou vidět.',
   blur: 'Rozmaže částky, množství mincí a kusy akcií; procenta zůstanou.',
   sample:
-    'Částky, množství mincí a kusy akcií vynásobí náhodným číslem, které se vylosuje při každém zapnutí. ' +
-    'Procenta a ceny za kus zůstanou skutečné a výpočty sedí.',
+    'Místo skutečných částek a množství ukáže náhodné, při každém zapnutí jiné. Aritmetika mezi nimi sedí ' +
+    'a ceny za kus zůstanou skutečné.',
 };
 
 /** The choice of the private mode, with a hint on the chosen mode where `hint` is set. */

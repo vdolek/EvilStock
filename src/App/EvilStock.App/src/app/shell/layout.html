@@ -38,7 +38,7 @@
     }
     @if (privateMode.sample()) {
       <app-alert class="sample-banner" tone="warning" iconName="masks-theater">
-        <strong>Ukázkové částky.</strong> Částky a množství jsou vynásobené náhodným číslem; procenta a ceny za kus jsou
+        <strong>Ukázkové částky.</strong> Částky a množství jsou náhodné, aritmetika mezi nimi sedí. Ceny za kus jsou
         skutečné.
         <button appButton type="button" icon="eye" variant="ghost" [small]="true" (click)="privateMode.choose('off')">
           Vypnout
