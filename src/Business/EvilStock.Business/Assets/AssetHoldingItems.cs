@@ -33,14 +33,14 @@ internal static class AssetHoldingItems
             Isin = asset.Isin,
             Quantity = holding.Quantity,
             Price = holding.Price,
-            Value = Koruna(holding.Value),
-            Cost = cash ? null : Koruna(holding.Cost),
+            Value = Koruna.Round(holding.Value),
+            Cost = cash ? null : Koruna.Round(holding.Cost),
             AverageCost = holding.AverageCost,
-            Unrealized = Koruna(holding.Unrealized),
-            Realized = Koruna(holding.Realized),
-            Income = Koruna(holding.Income),
-            Profit = Koruna(holding.Profit),
-            TotalProfit = Koruna(holding.TotalProfit),
+            Unrealized = Koruna.Round(holding.Unrealized),
+            Realized = Koruna.Round(holding.Realized),
+            Income = Koruna.Round(holding.Income),
+            Profit = Koruna.Round(holding.Profit),
+            TotalProfit = Koruna.Round(holding.TotalProfit),
             Portfolios = holding.Portfolios
                 .Select(part => (Part: part, Portfolio: portfolios[part.PortfolioId]))
                 .OrderBy(static pair => pair.Portfolio.Platform)
@@ -53,25 +53,15 @@ internal static class AssetHoldingItems
                     Platform = pair.Portfolio.Platform,
                     Account = pair.Portfolio.Account,
                     Quantity = pair.Part.Quantity,
-                    Value = Koruna(pair.Part.Value),
-                    Cost = cash ? null : Koruna(pair.Part.Cost),
+                    Value = Koruna.Round(pair.Part.Value),
+                    Cost = cash ? null : Koruna.Round(pair.Part.Cost),
                     AverageCost = !cash && pair.Part.Quantity > 0 ? pair.Part.Cost / pair.Part.Quantity : null,
-                    Unrealized = Koruna(pair.Part.Unrealized),
-                    Realized = Koruna(pair.Part.Realized),
-                    Income = Koruna(pair.Part.Income),
-                    Profit = Koruna(pair.Part.Profit),
+                    Unrealized = Koruna.Round(pair.Part.Unrealized),
+                    Realized = Koruna.Round(pair.Part.Realized),
+                    Income = Koruna.Round(pair.Part.Income),
+                    Profit = Koruna.Round(pair.Part.Profit),
                 })
                 .ToArray(),
         };
-    }
-
-    public static decimal Koruna(decimal amount)
-    {
-        return Math.Round(amount, 2, MidpointRounding.AwayFromZero);
-    }
-
-    public static decimal? Koruna(decimal? amount)
-    {
-        return amount is { } value ? Koruna(value) : null;
     }
 }

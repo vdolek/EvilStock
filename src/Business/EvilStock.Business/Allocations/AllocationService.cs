@@ -56,7 +56,7 @@ internal sealed class AllocationService(ApplicationDbContext dbContext, TimeProv
         var allocationGroups = groups.ConvertAll(static group => group.Group);
         var calculated = Calculate(by, selection, () => Allocation.ByPortfolios(inputs.Assets, inputs.Prices, inputs.Transactions, selection, allocationGroups, from, lastDay), static set => set);
 
-        return Item(calculated, inputs, part => byKey[part.Key].Item with { Value = Koruna(part.Value), Values = Values(part.Values) });
+        return Item(calculated, inputs, part => byKey[part.Key].Item with { Value = Koruna.Round(part.Value), Values = Values(part.Values) });
     }
 
     private static T Calculate<T>(AllocationDimension by, HashSet<Guid> selection, Func<T> calculate, Func<T, AllocationSet> setOf)
@@ -84,10 +84,10 @@ internal sealed class AllocationService(ApplicationDbContext dbContext, TimeProv
             From = set.From,
             To = set.To,
             FirstDay = set.FirstDay,
-            Total = set.Totals.Count > 0 ? Koruna(set.Totals[^1]) : 0,
+            Total = set.Totals.Count > 0 ? Koruna.Round(set.Totals[^1]) : 0,
             Parts = set.Parts.Select(part).ToArray(),
             Days = set.Days,
-            Totals = set.Totals.Select(Koruna).ToArray(),
+            Totals = set.Totals.Select(Koruna.Round).ToArray(),
             Other = Values(set.Other),
             AssetsWithoutPrice = set.AssetsWithoutPrice.Select(assetId => symbols[assetId]).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray(),
         };
@@ -103,7 +103,7 @@ internal sealed class AllocationService(ApplicationDbContext dbContext, TimeProv
             Kind = asset.Kind,
             Name = by == AllocationDimension.Asset ? asset.Name : null,
             Symbol = by == AllocationDimension.Asset ? asset.Symbol : null,
-            Value = Koruna(part.Value),
+            Value = Koruna.Round(part.Value),
             Values = Values(part.Values),
         };
     }
@@ -118,7 +118,7 @@ internal sealed class AllocationService(ApplicationDbContext dbContext, TimeProv
             Kind = crypto ? AssetKind.Crypto : AssetKind.Currency,
             Name = crypto ? null : AssetNames.Display(AssetKind.Currency, part.Key, name: null),
             Symbol = crypto ? null : part.Key,
-            Value = Koruna(part.Value),
+            Value = Koruna.Round(part.Value),
             Values = Values(part.Values),
         };
     }
@@ -130,23 +130,23 @@ internal sealed class AllocationService(ApplicationDbContext dbContext, TimeProv
     {
         return new CurrencyEffectItem
         {
-            Profit = Koruna(effect.Profit),
-            Price = Koruna(effect.Profit) - Koruna(effect.Income) - Koruna(effect.Fx),
-            Income = Koruna(effect.Income),
-            Fx = Koruna(effect.Fx),
+            Profit = Koruna.Round(effect.Profit),
+            Price = Koruna.Round(effect.Profit) - Koruna.Round(effect.Income) - Koruna.Round(effect.Fx),
+            Income = Koruna.Round(effect.Income),
+            Fx = Koruna.Round(effect.Fx),
             FxDays = Values(effect.FxDays)!,
             Parts = effect.Parts
                 .Select(static part => new CurrencyEffectPartItem
                 {
                     Key = part.Key,
                     AssetCount = part.AssetCount,
-                    Cash = Koruna(part.Cash),
+                    Cash = Koruna.Round(part.Cash),
                     RateFrom = part.RateFrom,
                     RateTo = part.RateTo,
-                    Profit = Koruna(part.Profit),
-                    Price = Koruna(part.Profit) - Koruna(part.Income) - Koruna(part.Fx ?? 0),
-                    Income = Koruna(part.Income),
-                    Fx = part.Fx is { } fx ? Koruna(fx) : null,
+                    Profit = Koruna.Round(part.Profit),
+                    Price = Koruna.Round(part.Profit) - Koruna.Round(part.Income) - Koruna.Round(part.Fx ?? 0),
+                    Income = Koruna.Round(part.Income),
+                    Fx = part.Fx is { } fx ? Koruna.Round(fx) : null,
                     FxDays = Values(part.FxDays),
                 })
                 .ToArray(),
@@ -243,12 +243,7 @@ internal sealed class AllocationService(ApplicationDbContext dbContext, TimeProv
 
     private static List<decimal>? Values(IReadOnlyList<decimal>? values)
     {
-        return values?.Select(Koruna).ToList();
-    }
-
-    private static decimal Koruna(decimal amount)
-    {
-        return Math.Round(amount, 2, MidpointRounding.AwayFromZero);
+        return values?.Select(Koruna.Round).ToList();
     }
 
     private sealed record SelectedPortfolio(Guid Id, string Name, Guid AccountId, string Account, Platform Platform);

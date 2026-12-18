@@ -47,8 +47,8 @@ internal sealed class AssetDetailService(ApplicationDbContext dbContext, TimePro
                     Price = day.Price,
                     Quantity = day.Quantity,
                     AverageCost = day.AverageCost,
-                    Value = AssetHoldingItems.Koruna(day.Value),
-                    Profit = AssetHoldingItems.Koruna(day.Profit),
+                    Value = Koruna.Round(day.Value),
+                    Profit = Koruna.Round(day.Profit),
                 })
                 .ToArray(),
             Trades = history.Trades
@@ -60,11 +60,11 @@ internal sealed class AssetDetailService(ApplicationDbContext dbContext, TimePro
                     Kind = trade.Kind,
                     Quantity = trade.Quantity,
                     Price = trade.Price,
-                    Amount = AssetHoldingItems.Koruna(trade.Amount),
-                    Realized = trade.Kind == JournalKind.Sell ? AssetHoldingItems.Koruna(trade.Realized) : null,
+                    Amount = Koruna.Round(trade.Amount),
+                    Realized = trade.Kind == JournalKind.Sell ? Koruna.Round(trade.Realized) : null,
                 })
                 .ToArray(),
-            SelectionValue = AssetHoldingItems.Koruna(history.SelectionValue),
+            SelectionValue = Koruna.Round(history.SelectionValue),
         };
     }
 
