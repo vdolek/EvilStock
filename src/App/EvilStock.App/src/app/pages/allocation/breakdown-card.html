@@ -71,7 +71,12 @@
           <button
             type="button"
             class="part part-other"
+            [class.active]="active() === otherKey"
             [attr.aria-expanded]="restShown()"
+            (pointerenter)="active.set(otherKey)"
+            (pointerleave)="active.set(undefined)"
+            (focus)="active.set(otherKey)"
+            (blur)="active.set(undefined)"
             (click)="restShown.set(!restShown())"
           >
             <ng-container

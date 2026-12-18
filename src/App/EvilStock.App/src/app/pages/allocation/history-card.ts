@@ -44,6 +44,7 @@ export class HistoryCard {
   protected readonly series = computed<ChartSeries[]>(() => {
     const share = this.state.unit() === 'share';
     return this.parts().map((part) => ({
+      key: part.key,
       name: part.name,
       kind: this.tags() ? 'line' : 'stacked',
       color: `--color-${part.tone}`,
