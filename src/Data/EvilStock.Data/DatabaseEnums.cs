@@ -1,6 +1,7 @@
 using EvilBrains.EvilStock.Domain.Benchmarks;
 using EvilBrains.EvilStock.Domain.Investments;
 using EvilBrains.EvilStock.Domain.SourceKeys;
+using EvilBrains.EvilStock.Domain.Taxes;
 using EvilBrains.EvilStock.Domain.Wallets;
 
 namespace EvilBrains.EvilStock.Data;
@@ -19,6 +20,7 @@ internal static class DatabaseEnums
         typeof(KeySource),
         typeof(Platform),
         typeof(PriceSource),
+        typeof(ShareTaxMethod),
         typeof(TransactionKind),
         typeof(WalletNetwork),
     ];

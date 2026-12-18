@@ -1555,6 +1555,160 @@
         }
       }
     },
+    "/api/accounts/{accountId}/share-tax-years": {
+      "get": {
+        "tags": [
+          "ShareTaxYears"
+        ],
+        "summary": "The years with grants or with their taxation set, newest first, and the setting each method starts with.",
+        "operationId": "ListShareTaxYears",
+        "parameters": [
+          {
+            "name": "accountId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShareTaxYearsItem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/accounts/{accountId}/share-tax-years/{year}": {
+      "put": {
+        "tags": [
+          "ShareTaxYears"
+        ],
+        "summary": "Sets how the grants of the year are taxed; the year is from 2000 to next year.",
+        "operationId": "SetShareTaxYear",
+        "parameters": [
+          {
+            "name": "accountId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "year",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShareTaxYearSetting"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShareTaxYearItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "ShareTaxYears"
+        ],
+        "operationId": "DeleteShareTaxYear",
+        "parameters": [
+          {
+            "name": "accountId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "year",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/source-keys": {
       "get": {
         "tags": [
@@ -5958,6 +6112,131 @@
         },
         "description": "Employee shares sold on a day; the proceeds less the fee leave the account."
       },
+      "ShareTaxMethod": {
+        "enum": [
+          "Business",
+          "Employment",
+          "Custom"
+        ]
+      },
+      "ShareTaxYearItem": {
+        "required": [
+          "year",
+          "income"
+        ],
+        "type": "object",
+        "properties": {
+          "year": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "setting": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ShareTaxYearSetting"
+              }
+            ]
+          },
+          "marginal": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "income": {
+            "type": "number",
+            "format": "double"
+          },
+          "tax": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          }
+        },
+        "description": "A year with grants or with its taxation set: the setting and its marginal rate as a fraction where set, the income\nfrom the year's grants in CZK at the daily ČNB rate, and the tax and insurance on it where set."
+      },
+      "ShareTaxYearSetting": {
+        "required": [
+          "method",
+          "incomeTaxRate",
+          "socialRate",
+          "socialBase",
+          "healthRate",
+          "healthBase",
+          "aboveSocialMaximum"
+        ],
+        "type": "object",
+        "properties": {
+          "method": {
+            "$ref": "#/components/schemas/ShareTaxMethod"
+          },
+          "incomeTaxRate": {
+            "maximum": 100,
+            "minimum": 0,
+            "type": "number",
+            "format": "double"
+          },
+          "socialRate": {
+            "maximum": 100,
+            "minimum": 0,
+            "type": "number",
+            "format": "double"
+          },
+          "socialBase": {
+            "maximum": 100,
+            "minimum": 0,
+            "type": "number",
+            "description": "The share of the income social insurance is levied on.",
+            "format": "double"
+          },
+          "healthRate": {
+            "maximum": 100,
+            "minimum": 0,
+            "type": "number",
+            "format": "double"
+          },
+          "healthBase": {
+            "maximum": 100,
+            "minimum": 0,
+            "type": "number",
+            "description": "The share of the income health insurance is levied on.",
+            "format": "double"
+          },
+          "aboveSocialMaximum": {
+            "type": "boolean",
+            "description": "The income is above the maximum base of social insurance, so none is levied."
+          }
+        },
+        "description": "How a year's employee share grants are taxed, in percent; a custom setting carries its one rate as the income tax\nrate."
+      },
+      "ShareTaxYearsItem": {
+        "required": [
+          "years",
+          "defaults"
+        ],
+        "type": "object",
+        "properties": {
+          "years": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShareTaxYearItem"
+            }
+          },
+          "defaults": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShareTaxYearSetting"
+            }
+          }
+        },
+        "description": "The years of an employee shares account, newest first, and the setting each method starts with."
+      },
       "ShareVestingCreate": {
         "required": [
           "day",
@@ -7024,6 +7303,9 @@
     },
     {
       "name": "ShareEntries"
+    },
+    {
+      "name": "ShareTaxYears"
     },
     {
       "name": "SourceKeys"

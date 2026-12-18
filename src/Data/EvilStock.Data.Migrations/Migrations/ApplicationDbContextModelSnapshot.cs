@@ -4,6 +4,7 @@ using EvilBrains.EvilStock.Data;
 using EvilBrains.EvilStock.Domain.Benchmarks;
 using EvilBrains.EvilStock.Domain.Investments;
 using EvilBrains.EvilStock.Domain.SourceKeys;
+using EvilBrains.EvilStock.Domain.Taxes;
 using EvilBrains.EvilStock.Domain.Wallets;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -20,7 +21,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261218171911_GrossDividends";
+    public override string LastMigrationId => "20261218185304_ShareTaxYears";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -36,6 +37,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "KeySource", new[] { "Trading212", "NodeReal" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "Platform", new[] { "Portu", "Trading212", "Revolut", "Trezor", "EmployeeShares" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "PriceSource", new[] { "None", "Cnb", "Yahoo" });
+        NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "ShareTaxMethod", new[] { "Business", "Employment", "Custom" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "TransactionKind", new[] { "Deposit", "Withdrawal", "Buy", "Sell", "CurrencyExchange", "Dividend", "CapitalReturn", "Fee", "TransferOut", "TransferIn", "Interest", "StockSplit", "Reward", "Exchange", "Vesting", "StakingReward" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "WalletNetwork", new[] { "Bitcoin", "Ethereum", "BnbSmartChain", "Solana", "Xrp" });
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -420,6 +422,57 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("RefreshTokens");
             });
 
+        modelBuilder.Entity("EvilBrains.EvilStock.Data.Entities.ShareTaxYear", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<bool>("AboveSocialMaximum")
+                    .HasColumnType("boolean");
+
+                b.Property<Guid>("AccountId")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTime>("Created")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("timestamp with time zone")
+                    .HasDefaultValueSql("now()");
+
+                b.Property<decimal>("HealthBase")
+                    .HasPrecision(38, 18)
+                    .HasColumnType("numeric(38,18)");
+
+                b.Property<decimal>("HealthRate")
+                    .HasPrecision(38, 18)
+                    .HasColumnType("numeric(38,18)");
+
+                b.Property<decimal>("IncomeTaxRate")
+                    .HasPrecision(38, 18)
+                    .HasColumnType("numeric(38,18)");
+
+                b.Property<ShareTaxMethod>("Method")
+                    .HasColumnType("\"ShareTaxMethod\"");
+
+                b.Property<decimal>("SocialBase")
+                    .HasPrecision(38, 18)
+                    .HasColumnType("numeric(38,18)");
+
+                b.Property<decimal>("SocialRate")
+                    .HasPrecision(38, 18)
+                    .HasColumnType("numeric(38,18)");
+
+                b.Property<int>("Year")
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.HasIndex("AccountId", "Year")
+                    .IsUnique();
+
+                b.ToTable("ShareTaxYears");
+            });
+
         modelBuilder.Entity("EvilBrains.EvilStock.Data.Entities.SourceKey", b =>
             {
                 b.Property<KeySource>("Source")
@@ -723,6 +776,17 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
 
                 b.Navigation("User");
+            });
+
+        modelBuilder.Entity("EvilBrains.EvilStock.Data.Entities.ShareTaxYear", b =>
+            {
+                b.HasOne("EvilBrains.EvilStock.Data.Entities.Account", "Account")
+                    .WithMany()
+                    .HasForeignKey("AccountId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Account");
             });
 
         modelBuilder.Entity("EvilBrains.EvilStock.Data.Entities.Split", b =>
