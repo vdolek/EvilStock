@@ -1,0 +1,15 @@
+namespace EvilBrains.EvilStock.Business.Accounts;
+
+public enum AccountFailure
+{
+    NotFound,
+
+    InvalidName,
+
+    DuplicateName,
+
+    /// <summary>
+    /// The Trading 212 download finds its account by the configured name.
+    /// </summary>
+    NotRenamable,
+}

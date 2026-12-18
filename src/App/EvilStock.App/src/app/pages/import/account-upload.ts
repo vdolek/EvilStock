@@ -245,11 +245,19 @@ export class AccountUpload {
   }
 
   constructor() {
-    // The first account of the platform is chosen until the user chooses.
+    // The first account of the platform is chosen until the user chooses one that exists.
     effect(() => {
-      const first = this.sourceAccounts().at(0);
-      if (first && this.model().accountId === '') this.form.accountId().value.set(first.id);
+      // A reload after a new account still holds the list without it.
+      if (!this.accounts.hasValue() || this.accounts.isLoading()) return;
+      const accounts = this.sourceAccounts();
+      if (accounts.some((account) => account.id === this.model().accountId)) return;
+      this.form.accountId().value.set(accounts.at(0)?.id ?? '');
     });
+  }
+
+  /** Reads the accounts again after another card changed them. */
+  reloadAccounts(): void {
+    this.accounts.reload();
   }
 
   /** Another platform takes another account and file. */

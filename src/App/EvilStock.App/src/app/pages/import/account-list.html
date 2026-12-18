@@ -1,0 +1,109 @@
+<app-card heading="Účty" icon="wallet" [subtitle]="platformName()">
+  @if (accounts.error()) {
+    <app-alert tone="error">
+      Účty se nepodařilo načíst.
+      <button appButton type="button" icon="refresh" variant="ghost" [small]="true" (click)="accounts.reload()">
+        Zkusit znovu
+      </button>
+    </app-alert>
+  } @else if (!accounts.hasValue()) {
+    <app-spinner text="Načítám účty…" [block]="true" />
+  } @else if (platformAccounts().length === 0) {
+    <app-empty-state icon="wallet" text="Zatím žádný účet." />
+  } @else {
+    <ul class="accounts" aria-label="Účty">
+      @for (account of platformAccounts(); track account.id) {
+        <li>
+          <span class="name">
+            <app-icon name="wallet" />
+            <span class="text">
+              <strong>{{ account.name }}</strong>
+              <span class="meta">
+                @if (account.share; as share) {
+                  {{ share.symbol }} ·
+                }
+                {{ portfolios(account) }}
+              </span>
+            </span>
+          </span>
+          <span class="actions">
+            @if (renamable()) {
+              <button
+                appButton
+                type="button"
+                variant="ghost"
+                icon="pencil"
+                [small]="true"
+                [iconOnly]="true"
+                [attr.aria-label]="'Přejmenovat účet ' + account.name"
+                aria-haspopup="dialog"
+                (click)="renaming.set(account)"
+              ></button>
+            }
+            <button
+              appButton
+              type="button"
+              variant="ghost"
+              icon="trash"
+              [small]="true"
+              [iconOnly]="true"
+              [attr.aria-label]="'Smazat účet ' + account.name"
+              aria-haspopup="dialog"
+              (click)="confirm(account)"
+            ></button>
+          </span>
+        </li>
+      }
+    </ul>
+  }
+</app-card>
+
+<app-rename-account-dialog [(account)]="renaming" (renamed)="renamed()" />
+
+<app-dialog
+  heading="Smazat účet?"
+  icon="trash"
+  [danger]="true"
+  [open]="confirming() !== undefined"
+  (openChange)="closeDialog($event)"
+  [busy]="deleting()"
+>
+  <span dialogSubtitle>{{ platformName() }} · {{ confirming()?.name }}</span>
+  <p class="lead">Smaže se účet a vše, co k němu patří:</p>
+  @if (previewFailed()) {
+    <app-alert tone="error">Nepodařilo se zjistit, co se smaže.</app-alert>
+  } @else if (removed(); as removed) {
+    <ul class="removed">
+      @for (item of removed; track item.icon) {
+        <li [class.warning]="item.warning"><app-icon [name]="item.icon" />{{ item.text }}</li>
+      }
+    </ul>
+  } @else {
+    <app-spinner text="Zjišťuji, co se smaže…" />
+  }
+  <p class="after">
+    Štítky, aktiva a ceny zůstanou.
+    @if (!renamable()) {
+      Další stažení účet založí znovu a stáhne celou historii.
+    }
+    Smazání nejde vrátit.
+  </p>
+  @if (deleteFailed()) {
+    <app-alert tone="error">Účet se nepodařilo smazat.</app-alert>
+  }
+  <button dialogActions appButton type="button" icon="x" [waiting]="deleting()" (click)="confirming.set(undefined)">
+    Zrušit
+  </button>
+  <button
+    dialogActions
+    appButton
+    type="button"
+    variant="danger"
+    icon="trash"
+    [busy]="deleting()"
+    [disabled]="removed() === undefined"
+    (click)="deleteAccount(confirming()!)"
+  >
+    Smazat účet
+  </button>
+</app-dialog>

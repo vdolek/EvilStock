@@ -59,4 +59,68 @@ public class AccountsController : ControllerBase
 
         return this.ValidationProblem(this.ModelState);
     }
+
+    /// <summary>
+    /// A Trading 212 account keeps the name its download finds it by.
+    /// </summary>
+    [HttpPut("{accountId:guid}")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
+    public async Task<ActionResult<AccountItem>> RenameAccount([FromServices] IAccountService accounts, [FromRoute] Guid accountId, [FromBody] AccountUpdate request, CancellationToken token)
+    {
+        return await accounts.RenameAccount(accountId, request, token) switch
+        {
+            AccountItem item => this.Ok(item),
+            AccountFailure failure => this.Fail(failure),
+            _ => throw new UnreachableException(),
+        };
+    }
+
+    /// <summary>
+    /// What a delete of the account takes with it.
+    /// </summary>
+    [HttpGet("{accountId:guid}/deletion")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    public async Task<ActionResult<AccountDeletionItem>> PreviewAccountDelete([FromServices] IAccountDeletionService deletion, [FromRoute] Guid accountId, CancellationToken token)
+    {
+        return await deletion.PreviewAccountDelete(accountId, token) switch
+        {
+            AccountDeletionItem item => this.Ok(item),
+            AccountFailure failure => this.Fail(failure),
+            _ => throw new UnreachableException(),
+        };
+    }
+
+    /// <summary>
+    /// Deletes the account with its portfolios, transactions, runs, wallet addresses and share taxation.
+    /// </summary>
+    [HttpDelete("{accountId:guid}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    public async Task<ActionResult> DeleteAccount([FromServices] IAccountDeletionService deletion, [FromRoute] Guid accountId, CancellationToken token)
+    {
+        return await deletion.DeleteAccount(accountId, token) is { } failure ? this.Fail(failure) : this.NoContent();
+    }
+
+    private ActionResult Fail(AccountFailure failure)
+    {
+        if (failure == AccountFailure.InvalidName)
+        {
+            this.ModelState.AddModelError(nameof(AccountUpdate.Name), "The Name field must contain a non-whitespace character.");
+
+            return this.ValidationProblem(this.ModelState);
+        }
+
+        return failure switch
+        {
+            AccountFailure.NotFound => this.Problem(statusCode: StatusCodes.Status404NotFound, title: "The account does not exist"),
+            AccountFailure.DuplicateName => this.Problem(statusCode: StatusCodes.Status409Conflict, title: "The platform already has an account of this name"),
+            AccountFailure.NotRenamable => this.Problem(statusCode: StatusCodes.Status409Conflict, title: "A Trading 212 account cannot be renamed"),
+            AccountFailure.InvalidName => throw new UnreachableException(),
+            _ => throw new UnreachableException(),
+        };
+    }
 }

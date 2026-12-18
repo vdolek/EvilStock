@@ -16,9 +16,50 @@ internal sealed class AccountService(ApplicationDbContext dbContext, IStockServi
     public async Task<IReadOnlyList<AccountItem>> ListAccounts(CancellationToken token)
     {
         // A name is unique within a platform and within an account.
-        return await dbContext.Accounts
+        var ordered = dbContext.Accounts
             .OrderBy(static account => account.Platform)
-            .ThenBy(static account => account.Name)
+            .ThenBy(static account => account.Name);
+
+        return await this.Items(ordered).ToListAsync(token);
+    }
+
+    public async Task<AccountRenameResult> RenameAccount(Guid accountId, AccountUpdate request, CancellationToken token)
+    {
+        var name = InvestmentName.ParseOrDefault(request.Name);
+
+        if (name is null)
+            return AccountFailure.InvalidName;
+
+        var platform = await dbContext.Accounts
+            .Where(account => account.Id == accountId)
+            .Select(static account => (Platform?)account.Platform)
+            .SingleOrDefaultAsync(token);
+
+        if (platform is null)
+            return AccountFailure.NotFound;
+
+        if (platform == Platform.Trading212)
+            return AccountFailure.NotRenamable;
+
+        try
+        {
+            await dbContext.Accounts
+                .Where(account => account.Id == accountId)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(static account => account.Name, name), token);
+        }
+        catch (PostgresException exception) when (exception is { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: NameIndex })
+        {
+            return AccountFailure.DuplicateName;
+        }
+
+        var renamed = dbContext.Accounts.Where(account => account.Id == accountId);
+
+        return await this.Items(renamed).SingleOrDefaultAsync(token) is { } item ? item : AccountFailure.NotFound;
+    }
+
+    private IQueryable<AccountItem> Items(IQueryable<Account> accounts)
+    {
+        return accounts
             .Select(account => new AccountItem
             {
                 Id = account.Id,
@@ -45,8 +86,7 @@ internal sealed class AccountService(ApplicationDbContext dbContext, IStockServi
                             .FirstOrDefault(),
                     })
                     .ToList(),
-            })
-            .ToListAsync(token);
+            });
     }
 
     public async Task<AccountCreateResult> CreateAccount(AccountCreate request, CancellationToken token)
