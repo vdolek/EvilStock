@@ -138,6 +138,35 @@ public class AccountServiceTests
         }
     }
 
+    [Test]
+    public async Task ARenameKeepsTheNameUniqueOnThePlatformAndLeavesTrading212Alone()
+    {
+        var main = (AccountItem)(await this.Create(Platform.Portu, "Main")).Value!;
+        var pension = (AccountItem)(await this.Create(Platform.Portu, "Pension")).Value!;
+        var invest = (AccountItem)(await this.Create(Platform.Trading212, "Invest")).Value!;
+
+        var renamed = await this.Rename(main.Id, " Classic ");
+        var duplicate = await this.Rename(pension.Id, "Classic");
+        var trading212 = await this.Rename(invest.Id, "Other");
+        var missing = await this.Rename(Guid.NewGuid(), "Other");
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(((AccountItem)renamed.Value).Name, Is.EqualTo("Classic"), "the name is stored trimmed");
+            Assert.That(duplicate.Value, Is.EqualTo(AccountFailure.DuplicateName));
+            Assert.That(trading212.Value, Is.EqualTo(AccountFailure.NotRenamable), "the download finds its account by the configured name");
+            Assert.That(missing.Value, Is.EqualTo(AccountFailure.NotFound));
+        }
+    }
+
+    private async Task<AccountRenameResult> Rename(Guid accountId, string name)
+    {
+        await using var context = TestDatabase.CreateContext(this.connectionString);
+        var service = new AccountService(context, new StockService(context, this.yahoo, new FixedClock(Now)));
+
+        return await service.RenameAccount(accountId, new AccountUpdate { Name = name }, CancellationToken.None);
+    }
+
     private async Task<AccountCreateResult> Create(Platform platform, string name, string? shareSymbol = null)
     {
         await using var context = TestDatabase.CreateContext(this.connectionString);

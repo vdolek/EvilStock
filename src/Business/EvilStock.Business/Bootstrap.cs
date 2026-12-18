@@ -168,6 +168,7 @@ public static class Bootstrap
     private static void AddFeatures(IServiceCollection services)
     {
         services.AddScoped<IAccountService, AccountService>();
+        services.AddScoped<IAccountDeletionService, AccountDeletionService>();
         services.AddScoped<IAnyCoinImportService, AnyCoinImportService>();
         services.AddScoped<AnyCoinPurchasePairing>();
         services.AddScoped<IAuthService, AuthService>();

@@ -97,6 +97,153 @@
         }
       }
     },
+    "/api/accounts/{accountId}": {
+      "put": {
+        "tags": [
+          "Accounts"
+        ],
+        "summary": "A Trading 212 account keeps the name its download finds it by.",
+        "operationId": "RenameAccount",
+        "parameters": [
+          {
+            "name": "accountId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Accounts"
+        ],
+        "summary": "Deletes the account with its portfolios, transactions, runs, wallet addresses and share taxation.",
+        "operationId": "DeleteAccount",
+        "parameters": [
+          {
+            "name": "accountId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/accounts/{accountId}/deletion": {
+      "get": {
+        "tags": [
+          "Accounts"
+        ],
+        "summary": "What a delete of the account takes with it.",
+        "operationId": "PreviewAccountDelete",
+        "parameters": [
+          {
+            "name": "accountId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountDeletionItem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/allocation": {
       "get": {
         "tags": [
@@ -3282,6 +3429,46 @@
           }
         }
       },
+      "AccountDeletionItem": {
+        "required": [
+          "portfolios",
+          "transactions",
+          "importRuns",
+          "walletAddresses",
+          "unpairedTransfers",
+          "purchases"
+        ],
+        "type": "object",
+        "properties": {
+          "portfolios": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "transactions": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "importRuns": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "walletAddresses": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "unpairedTransfers": {
+            "type": "integer",
+            "description": "The transactions of other accounts paired with the account's, which come unpaired.",
+            "format": "int32"
+          },
+          "purchases": {
+            "type": "integer",
+            "description": "The AnyCoin purchases of other accounts whose arrival the account holds, which go whole.",
+            "format": "int32"
+          }
+        },
+        "description": "What a delete of the account takes with it."
+      },
       "AccountItem": {
         "required": [
           "id",
@@ -3346,6 +3533,19 @@
           }
         },
         "description": "The stock of an employee shares account; the symbol is Yahoo Finance's, the currency the one it is quoted in."
+      },
+      "AccountUpdate": {
+        "required": [
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string"
+          }
+        }
       },
       "AllocationDimension": {
         "enum": [
