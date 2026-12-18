@@ -878,6 +878,84 @@
         }
       }
     },
+    "/api/income": {
+      "get": {
+        "tags": [
+          "Income"
+        ],
+        "summary": "The dividends, interest and staking rewards of the selection, chosen as by the investment history, by month and\nby asset with a forecast of the next 12 months, from the selection's first transaction without\nfrom, to today without to.",
+        "operationId": "GetIncome",
+        "parameters": [
+          {
+            "name": "portfolioIds",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
+          {
+            "name": "tagIds",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
+          {
+            "name": "untagged",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncomeItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/investment-history": {
       "get": {
         "tags": [
@@ -4318,6 +4396,284 @@
         },
         "description": "One page of the runs, newest first."
       },
+      "IncomeItem": {
+        "required": [
+          "from",
+          "to",
+          "net",
+          "withheldTax",
+          "monthCount",
+          "lastYear",
+          "months",
+          "rows",
+          "rewardsWithoutPrice"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "firstDay": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The day of the selection's first transaction; none without one.",
+            "format": "date"
+          },
+          "net": {
+            "type": "number",
+            "format": "double"
+          },
+          "withheldTax": {
+            "type": "number",
+            "format": "double"
+          },
+          "monthCount": {
+            "type": "number",
+            "description": "The months of the range, a cut month counted by its days.",
+            "format": "double"
+          },
+          "monthlyAverage": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "lastYear": {
+            "type": "number",
+            "description": "The income of the 12 months ending `To`.",
+            "format": "double"
+          },
+          "yearChange": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "The change of the last 12 months against the 12 months before, as a ratio; none for a selection younger than\n24 months.",
+            "format": "double"
+          },
+          "yield": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "The income of the last 12 months divided by the average daily value of the selection; none for a selection\nyounger than 12 months.",
+            "format": "double"
+          },
+          "forecast": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "The income of the 12 months after the month of today; only for a range ending today.",
+            "format": "double"
+          },
+          "months": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IncomeMonthItem"
+            },
+            "description": "The months of the range, then the months of the forecast."
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IncomeRowItem"
+            },
+            "description": "By the income, highest first."
+          },
+          "rewardsWithoutPrice": {
+            "type": "integer",
+            "description": "The staking rewards of the range valued at zero for want of a price.",
+            "format": "int32"
+          }
+        },
+        "description": "The dividends, interest and staking rewards of the selection from `From` to `To`, in CZK."
+      },
+      "IncomeKind": {
+        "enum": [
+          "Dividend",
+          "Interest",
+          "Staking"
+        ],
+        "description": "The kind of a payout counted as income."
+      },
+      "IncomeMonthItem": {
+        "required": [
+          "from",
+          "to",
+          "forecast",
+          "dividends",
+          "interest",
+          "staking"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "forecast": {
+            "type": "boolean"
+          },
+          "dividends": {
+            "type": "number",
+            "format": "double"
+          },
+          "interest": {
+            "type": "number",
+            "format": "double"
+          },
+          "staking": {
+            "type": "number",
+            "format": "double"
+          },
+          "withheldTax": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "None for a month of the forecast.",
+            "format": "double"
+          },
+          "average": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "The income of the 12 whole months ending with this one divided by 12; none for a month of the forecast, a month\nnot over at the end of the range, or one the selection did not exist 11 months before.",
+            "format": "double"
+          }
+        },
+        "description": "The income of a calendar month in CZK, cut by the range, or a month of the forecast."
+      },
+      "IncomePortfolioItem": {
+        "required": [
+          "portfolioId",
+          "name",
+          "platform",
+          "account"
+        ],
+        "type": "object",
+        "properties": {
+          "portfolioId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "platform": {
+            "$ref": "#/components/schemas/Platform"
+          },
+          "account": {
+            "type": "string"
+          }
+        }
+      },
+      "IncomeRowItem": {
+        "required": [
+          "key",
+          "kind",
+          "portfolios",
+          "payouts",
+          "withheldTax",
+          "net"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/IncomeKind"
+          },
+          "assetKey": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "What joins the asset across sources; the address of its detail."
+          },
+          "assetKind": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AssetKind"
+              }
+            ]
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "symbol": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "portfolios": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IncomePortfolioItem"
+            },
+            "description": "The portfolios with a payout in the range, by platform, account and name."
+          },
+          "payouts": {
+            "type": "integer",
+            "description": "The days with a payout.",
+            "format": "int32"
+          },
+          "withheldTax": {
+            "type": "number",
+            "format": "double"
+          },
+          "net": {
+            "type": "number",
+            "format": "double"
+          },
+          "lastDay": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "yieldOnCost": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "The income of the last 12 months divided by the cost of the pieces held, as a ratio; none for interest.",
+            "format": "double"
+          },
+          "forecast": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "The income of the 12 months after the month of today; only for a range ending today.",
+            "format": "double"
+          }
+        },
+        "description": "The income of one kind from one asset across the selected portfolios within the range, in CZK; interest has a row for\neach currency, a correction of the tax without an asset a row without one."
+      },
       "InvestmentDayItem": {
         "required": [
           "day",
@@ -6647,6 +7003,9 @@
     },
     {
       "name": "ImportRuns"
+    },
+    {
+      "name": "Income"
     },
     {
       "name": "InvestmentHistory"
