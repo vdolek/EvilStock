@@ -271,6 +271,25 @@ public class IncomeTests
     }
 
     [Test]
+    public void ASplitOfSeveralPortfoliosOnADayOfTradesCountsOnce()
+    {
+        HistoryTransaction[] transactions =
+        [
+            .. Bought(Main, "2026-01-05", 10),
+            .. Bought(Second, "2026-01-05", 10),
+            Dividend(Main, "2026-03-10", (Usd, 2)),
+            Dividend(Second, "2026-03-10", (Usd, 2)),
+            Transaction(Main, "2026-08-01", TransactionKind.StockSplit, (Stock, 10)),
+            Transaction(Second, "2026-08-01", TransactionKind.StockSplit, (Stock, 10)),
+            .. Bought(Main, "2026-08-01", 4),
+        ];
+
+        var income = Calculate(transactions, from: null, Day("2026-12-18"), Main, Second);
+
+        Assert.That(income.Forecast, Is.EqualTo(88m), "a payout per piece halves with a 2:1 split and repeats for 44 pieces");
+    }
+
+    [Test]
     public void TheMonthOfTodayCountsFromThisYearOnceItPaid()
     {
         HistoryTransaction[] lastYear = [.. Bought(Main, "2025-01-05", 10), Dividend(Main, "2025-12-20", (Usd, 1))];
