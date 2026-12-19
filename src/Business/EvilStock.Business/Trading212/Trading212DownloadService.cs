@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Net;
 using System.Text.Json;
 using EvilBrains.EvilStock.Api.Contract.Trading212;
+using EvilBrains.EvilStock.Business.Downloads;
 using EvilBrains.EvilStock.Business.ImportRuns;
 using EvilBrains.EvilStock.Business.Lock;
 using EvilBrains.EvilStock.Business.Prices;
@@ -43,25 +44,11 @@ internal sealed class Trading212DownloadService(
         if (!await this.IsConfigured(token))
             return;
 
-        // A scheduled check takes the lock only when due.
-        if (trigger == Trading212DownloadTrigger.Scheduled && !await this.IsDue(token))
-            return;
+        await LockedDownload.Run(locks, LockName.Trading212Download, trigger == Trading212DownloadTrigger.Scheduled, this.IsDue, this.DownloadTraced, logger, token);
+    }
 
-        await using var held = await locks.TryAcquire(LockName.Trading212Download, token);
-
-        if (held is null)
-        {
-            logger.LogInformation("Trading 212 download skipped: another instance is downloading");
-
-            return;
-        }
-
-        using var whileHeld = CancellationTokenSource.CreateLinkedTokenSource(token, held.Lost);
-        token = whileHeld.Token;
-
-        if (trigger == Trading212DownloadTrigger.Scheduled && !await this.IsDue(token))
-            return;
-
+    private async Task DownloadTraced(CancellationToken token)
+    {
         using var span = Spans.Source.StartActivity("Trading 212 download");
 
         signal.MarkRunning(value: true);

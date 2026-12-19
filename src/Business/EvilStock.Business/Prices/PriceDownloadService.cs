@@ -1,6 +1,7 @@
 using System.Net;
 using EvilBrains.EvilStock.Api.Contract.Prices;
 using EvilBrains.EvilStock.Business.Benchmarks;
+using EvilBrains.EvilStock.Business.Downloads;
 using EvilBrains.EvilStock.Business.ImportRuns;
 using EvilBrains.EvilStock.Business.Lock;
 using EvilBrains.EvilStock.Business.Prices.Cnb;
@@ -41,26 +42,12 @@ internal sealed class PriceDownloadService(
 
     public async Task<PriceDownloadItem> DownloadPrices(PriceDownloadTrigger trigger, CancellationToken token)
     {
-        // A scheduled check takes the lock only when due, so a manual download rarely meets it.
-        if (trigger == PriceDownloadTrigger.Scheduled && !await this.IsDue(token))
-            return new PriceDownloadItem { Skipped = true, Sources = [] };
+        return await LockedDownload.Run(locks, LockName.PriceDownload, trigger == PriceDownloadTrigger.Scheduled, this.IsDue, this.Download, logger, token)
+            ?? new PriceDownloadItem { Skipped = true, Sources = [] };
+    }
 
-        await using var held = await locks.TryAcquire(LockName.PriceDownload, token);
-
-        if (held is null)
-        {
-            logger.LogInformation("Price download skipped: another instance is downloading");
-
-            return new PriceDownloadItem { Skipped = true, Sources = [] };
-        }
-
-        using var whileHeld = CancellationTokenSource.CreateLinkedTokenSource(token, held.Lost);
-        token = whileHeld.Token;
-
-        // Another instance may have finished a download since the check.
-        if (trigger == PriceDownloadTrigger.Scheduled && !await this.IsDue(token))
-            return new PriceDownloadItem { Skipped = true, Sources = [] };
-
+    private async Task<PriceDownloadItem> Download(CancellationToken token)
+    {
         using var span = Spans.Source.StartActivity("Price download");
 
         try
