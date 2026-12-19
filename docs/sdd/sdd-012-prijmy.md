@@ -80,9 +80,9 @@ měsíců, další rok šrafovaný odhad. Kde se sloupce nevejdou, graf ukáže 
 posunem do strany.
 
 Tabulka Po aktivech má řádek za druh a aktivum přes vybraná portfolia; úrok má řádek za měnu
-a úprava srážkové daně řádek Bez aktiva. Sloupce: Aktivum s platformou a portfoliem, Druh, Výplat
-(dny s výplatou), Srážková daň, Čistě, Podíl, Poslední výplata, Výnos z nákupu (příjem posledních
-12 měsíců dělený pořizovací cenou držených kusů) a Odhad 12 m. Filtr Vše, Dividendy, Úroky
+a úprava srážkové daně řádek Bez aktiva. Sloupce: Aktivum s platformou a portfoliem, Druh, Dny
+výplat (dny, kdy přišla výplata), Srážková daň, Čistě, Podíl, Poslední výplata, Výnos z nákupu
+(příjem posledních 12 měsíců dělený pořizovací cenou držených kusů) a Odhad 12 m. Filtr Vše, Dividendy, Úroky
 a Staking; řádek Celkem sčítá zobrazené řádky. Řádek dividendy a stakingu vede na detail aktiva.
 Pod tabulkou je věta o zdrojích částek.
 
@@ -96,7 +96,7 @@ má barvu textu.
 Dlaždice jsou dvě vedle sebe a Výnosnost je v dlaždici Posledních 12 měsíců. Graf po měsících
 ukáže posledních 24 měsíců a odhad, starší posuvníkem; částky nad sloupci let se na úzkém grafu
 zkrátí nebo skryjí a zůstanou v popisku sloupce. Přepínače jsou přes
-celou šířku. Řádek tabulky je karta: aktivum, čistě, podíl, druh, výplaty a daň. Částky skrývá
+celou šířku. Řádek tabulky je karta: aktivum, čistě, podíl, druh, dny výplat a daň. Částky skrývá
 soukromý režim.
 
 ## Rozhodnutí

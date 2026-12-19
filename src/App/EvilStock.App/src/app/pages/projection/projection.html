@@ -12,11 +12,7 @@
     <app-card><app-spinner text="Načítám projekci…" [block]="true" /></app-card>
   } @else if (selection.tree().length === 0) {
     <app-page-header heading="Projekce" icon="trending-up" [crumbs]="crumbs" />
-    <app-card>
-      <app-empty-state icon="trending-up" text="Zatím tu nejsou žádné transakce. Nahrajte export z Portu.">
-        <a appButton variant="primary" icon="upload" routerLink="/import/portu">Nahrát soubor</a>
-      </app-empty-state>
-    </app-card>
+    <app-no-transactions icon="trending-up" />
   } @else {
     <div class="top">
       <app-page-header heading="Projekce" icon="trending-up" [crumbs]="crumbs" [subtitle]="subtitle()" />
@@ -113,7 +109,7 @@
                     />
                     <app-stat-tile
                       class="tile-invested"
-                      label="Vloženo"
+                      label="Investováno"
                       icon="pig-money"
                       [help]="help.invested"
                       [amount]="true"
@@ -126,7 +122,7 @@
                       icon="alert-triangle"
                       [help]="help.loss"
                       [value]="formatShare(end.lossProbability)"
-                      detail="hodnota pod vloženou částkou"
+                      detail="hodnota pod investovanou částkou"
                     />
                   </section>
                 }
@@ -162,7 +158,7 @@
                     <span class="scenario-realistic">Realistický · medián</span>
                     <span class="scenario-pessimistic">Pesimistický · 10 %</span>
                     <span class="legend-band">Rozpětí 10–90 %</span>
-                    <span class="legend-invested">Vloženo</span>
+                    <span class="legend-invested">Investováno</span>
                   </div>
                   <app-line-chart
                     [label]="chartLabel()"
@@ -216,7 +212,7 @@
                 <app-card
                   heading="Po letech"
                   icon="table"
-                  subtitle="Hodnota ve scénáři, pod ní zisk proti vložené částce"
+                  subtitle="Hodnota ve scénáři, pod ní zisk proti investované částce"
                   [flush]="true"
                 >
                   <app-segmented
@@ -231,7 +227,7 @@
                       <thead>
                         <tr>
                           <th scope="col">Konec roku</th>
-                          <th scope="col" class="end">Vloženo</th>
+                          <th scope="col" class="end">Investováno</th>
                           @for (option of scenarioOptions; track option.value) {
                             <th scope="col" class="end" [class]="option.value + ' scenario-' + option.value">
                               <span class="tone">{{ option.label }}</span>
@@ -250,7 +246,7 @@
                                 {{ formatDay(month.day) }}
                               }
                             </th>
-                            <td class="end numeric invested" data-label="vloženo">
+                            <td class="end numeric invested" data-label="investováno">
                               <span appPrivate>{{ formatMoney(month.invested) }}</span>
                             </td>
                             @for (option of scenarioOptions; track option.value) {

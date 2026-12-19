@@ -1,5 +1,4 @@
 import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { getProjectionResource } from '../../api/generated';
 import type { ProjectionItem } from '../../api/generated/model';
 import { CopyLink } from '../../investments/copy-link';
@@ -38,6 +37,7 @@ import { Trend } from '../../ui/trend/trend';
 import { Horizon } from './horizon';
 import { Deposits, ProjectionState } from './projection-state';
 import { yearRows } from './year-rows';
+import { NoTransactions } from '../../investments/no-transactions/no-transactions';
 
 export type Scenario = 'pessimistic' | 'realistic' | 'optimistic';
 
@@ -81,6 +81,7 @@ export function formatMonths(months: number): string {
 @Component({
   selector: 'app-projection',
   imports: [
+    NoTransactions,
     Alert,
     BusyOverlay,
     Button,
@@ -94,7 +95,6 @@ export function formatMonths(months: number): string {
     LineChart,
     PageHeader,
     Private,
-    RouterLink,
     Segmented,
     SelectionPicker,
     Spinner,
@@ -196,7 +196,7 @@ export class Projection {
       scenario('Realistický', 'realistic'),
       scenario('Pesimistický', 'pessimistic'),
       {
-        name: 'Vloženo',
+        name: 'Investováno',
         kind: 'dotted',
         values: [...data.history.map((point) => point.invested), ...data.months.map((month) => month.invested)],
       },
@@ -216,7 +216,7 @@ export class Projection {
       if (point) {
         return [
           { label: 'Hodnota', text: formatMoney(point.value) },
-          { label: 'Vloženo', text: formatMoney(point.invested) },
+          { label: 'Investováno', text: formatMoney(point.invested) },
         ];
       }
       const month = data?.months[index - todayIndex - 1];
@@ -225,14 +225,15 @@ export class Projection {
         { label: 'Optimistický (90 %)', text: formatMoney(month.optimistic.value), scenario: 'optimistic' },
         { label: 'Realistický (medián)', text: formatMoney(month.realistic.value), scenario: 'realistic' },
         { label: 'Pesimistický (10 %)', text: formatMoney(month.pessimistic.value), scenario: 'pessimistic' },
-        { label: 'Vloženo', text: formatMoney(month.invested) },
+        { label: 'Investováno', text: formatMoney(month.invested) },
         { label: 'Pravděpodobnost ztráty', text: formatShare(month.lossProbability) },
       ];
     };
   });
   protected readonly formatCompact = formatCompact;
   protected readonly chartLabel = computed(
-    () => `Graf projekce: skutečná hodnota do dneška, tři scénáře a vloženo do ${formatDay(this.state.range().to)}`,
+    () =>
+      `Graf projekce: skutečná hodnota do dneška, tři scénáře a investovaná částka do ${formatDay(this.state.range().to)}`,
   );
 
   protected readonly scenario = signal<Scenario>('realistic');
@@ -249,11 +250,11 @@ export class Projection {
   protected readonly formatMonths = formatMonths;
 
   protected readonly help = {
-    pessimistic: 'Hodnota na konci období, pod kterou skončí 10 % simulací. Zisk je hodnota minus vložená částka.',
+    pessimistic: 'Hodnota na konci období, pod kterou skončí 10 % simulací. Zisk je hodnota minus investovaná částka.',
     realistic: 'Medián simulací: polovina skončí na konci období výš, polovina níž.',
     optimistic: 'Hodnota na konci období, nad kterou skončí 10 % simulací.',
     invested: 'Dnešní investovaná částka plus vklady do konce období podle volby Další vklady.',
-    loss: 'Podíl simulací, ve kterých je hodnota na konci období nižší než vložená částka.',
+    loss: 'Podíl simulací, ve kterých je hodnota na konci období nižší než investovaná částka.',
     annualReturn: 'Střední roční výnos z měsíčních časově vážených výnosů celých měsíců historie.',
     volatility: 'Jak moc měsíční výnosy historie kolísají, přepočteno na rok.',
     trend: 'O kolik za rok rostou měsíční vklady podle přímky proložené vklady celých měsíců historie.',

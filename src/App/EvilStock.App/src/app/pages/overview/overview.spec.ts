@@ -291,7 +291,7 @@ describe('Overview', () => {
   it('offers an upload without a single portfolio', async () => {
     await setup([]);
 
-    expect(await screen.findByRole('link', { name: 'Nahrát soubor' })).toBeTruthy();
+    expect(await screen.findByRole('link', { name: 'Otevřít Import' })).toBeTruthy();
   });
 
   it('asks for every portfolio with nothing checked and for the checked one at once after checking it', async () => {

@@ -1,6 +1,5 @@
 import { Component, computed, inject, linkedSignal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
 import { interval } from 'rxjs';
 import { getBenchmarkComparisonResource } from '../../api/generated';
 import type { BenchmarkComparisonItem, BenchmarkItem } from '../../api/generated/model';
@@ -28,6 +27,7 @@ import { BenchmarkInfo, BenchmarkKey, benchmarkInfos, infoOf, maxBenchmarks } fr
 import { ComparisonCharts } from './comparison-charts';
 import { ComparisonState } from './comparison-state';
 import { yearLabel } from './year-label';
+import { NoTransactions } from '../../investments/no-transactions/no-transactions';
 
 /** A row of the comparison over the period: the selection or a benchmark. */
 export interface ComparisonRow {
@@ -114,6 +114,7 @@ function benchmarkRow(benchmark: BenchmarkItem, annual: boolean): ComparisonRow 
 @Component({
   selector: 'app-comparison',
   imports: [
+    NoTransactions,
     Alert,
     BusyOverlay,
     Button,
@@ -128,7 +129,6 @@ function benchmarkRow(benchmark: BenchmarkItem, annual: boolean): ComparisonRow 
     PageHeader,
     PeriodPicker,
     Private,
-    RouterLink,
     SelectionPicker,
     Spinner,
     Tooltip,

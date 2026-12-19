@@ -8,7 +8,7 @@
 
 Co ukazují stránky Přehled, Import a Nastavení, v jakých stavech a jak se ovládají. Výpočet
 ukazatelů patří [SDD-005](sdd-005-ukazatele.md), stránka Transakce a detaily
-[SDD-008](sdd-008-transakce-a-detaily.md), stránka Projekce [SDD-009](sdd-009-projekce.md), stránka Alokace [SDD-010](sdd-010-alokace.md), stránka Srovnání [SDD-011](sdd-011-srovnani.md), stránka Příjmy [SDD-012](sdd-012-prijmy.md),
+[SDD-008](sdd-008-transakce-a-detaily.md), stránka Projekce [SDD-009](sdd-009-projekce.md), stránka Alokace [SDD-010](sdd-010-alokace.md), stránka Srovnání [SDD-011](sdd-011-srovnani.md), stránka Příjmy [SDD-012](sdd-012-prijmy.md), stránka Daně [SDD-013](sdd-013-dane.md),
 nahrávání a stahování
 [SDD-006](sdd-006-zdroje-dat.md), přihlášení a změna hesla [SDD-003](sdd-003-prihlaseni.md),
 vzhled, komponenty a soukromý režim [SDD-002](sdd-002-vzhled.md).

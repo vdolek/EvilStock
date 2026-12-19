@@ -1,6 +1,5 @@
 import { Component, computed, inject, linkedSignal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
 import { interval } from 'rxjs';
 import { getIncomeResource } from '../../api/generated';
 import type { IncomeItem } from '../../api/generated/model';
@@ -25,6 +24,7 @@ import { Tooltip } from '../../ui/tooltip/tooltip';
 import { IncomeState, KindFilter, kindFilters } from './income-state';
 import { IncomeChart } from './income-chart';
 import { IncomeTable } from './income-table';
+import { NoTransactions } from '../../investments/no-transactions/no-transactions';
 
 export const incomeHelp = {
   lastYear: 'Čisté příjmy za 12 měsíců končících posledním dnem období. Meziroční změna je proti 12 měsícům před nimi.',
@@ -45,6 +45,7 @@ export function monthsText(count: number): string {
 @Component({
   selector: 'app-income',
   imports: [
+    NoTransactions,
     Alert,
     BusyOverlay,
     Button,
@@ -56,7 +57,6 @@ export function monthsText(count: number): string {
     IncomeTable,
     PageHeader,
     PeriodPicker,
-    RouterLink,
     Segmented,
     SelectionPicker,
     Spinner,

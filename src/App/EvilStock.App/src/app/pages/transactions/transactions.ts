@@ -1,6 +1,6 @@
 import { Component, DestroyRef, computed, inject, linkedSignal, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { map } from 'rxjs';
 import type { GetTransactionsParams, JournalGroup, TransactionListItem } from '../../api/generated/model';
 import { CopyLink } from '../../investments/copy-link';
@@ -25,6 +25,7 @@ import { Spinner } from '../../ui/spinner/spinner';
 import { StatTile } from '../../ui/stat-tile/stat-tile';
 import { Switch } from '../../ui/switch/switch';
 import { ListFilter, listFilterParams, readListFilter } from './filter';
+import { NoTransactions } from '../../investments/no-transactions/no-transactions';
 
 const searchDelay = 300;
 
@@ -32,6 +33,7 @@ const searchDelay = 300;
 @Component({
   selector: 'app-transactions',
   imports: [
+    NoTransactions,
     Alert,
     BusyOverlay,
     Button,
@@ -42,7 +44,6 @@ const searchDelay = 300;
     InputFrame,
     PageHeader,
     PeriodPicker,
-    RouterLink,
     Select,
     SelectionPicker,
     Sheet,

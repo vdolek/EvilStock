@@ -78,7 +78,7 @@ const warningTexts: Record<TaxReportWarningKind, { tone: AlertTone; text: string
   },
   AutomaticSale: {
     tone: 'info',
-    text: 'Pie v Trading 212 a Portu prodávaly automaticky. Prodeje se počítají jako ostatní.',
+    text: 'Platforma prodala automaticky, ne na pokyn. Daňově je to běžný prodej.',
   },
   UnknownStablecoin: {
     tone: 'warning',

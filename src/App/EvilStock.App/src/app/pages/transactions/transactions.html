@@ -12,11 +12,7 @@
     <app-card><app-spinner text="Načítám transakce…" [block]="true" /></app-card>
   } @else if (selection.tree().length === 0) {
     <app-page-header heading="Transakce" icon="receipt" />
-    <app-card>
-      <app-empty-state icon="receipt" text="Zatím tu nejsou žádné transakce. Nahrajte export z Portu.">
-        <a appButton variant="primary" icon="upload" routerLink="/import/portu">Nahrát soubor</a>
-      </app-empty-state>
-    </app-card>
+    <app-no-transactions icon="receipt" />
   } @else {
     <div class="top">
       <app-page-header heading="Transakce" icon="receipt" [subtitle]="selection.description()" />
