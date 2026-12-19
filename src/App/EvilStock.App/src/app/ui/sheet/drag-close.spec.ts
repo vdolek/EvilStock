@@ -4,7 +4,10 @@ import { Sheet } from './sheet';
 
 @Component({
   imports: [Sheet],
-  template: `<app-sheet heading="Období" icon="calendar" [(open)]="open"><p>Obsah</p></app-sheet>`,
+  template: `<app-sheet heading="Období" icon="calendar" [(open)]="open"
+    ><header>Kalendář</header>
+    <p>Obsah</p></app-sheet
+  >`,
 })
 class Host {
   readonly open = signal(true);
@@ -32,6 +35,7 @@ describe('DragClose', () => {
   beforeAll(() => {
     Element.prototype.setPointerCapture = () => undefined;
     Element.prototype.releasePointerCapture = () => undefined;
+    Element.prototype.hasPointerCapture = () => true;
   });
 
   it('closes a sheet dragged down by its header and keeps it open on a slow short drag', async () => {
@@ -46,10 +50,11 @@ describe('DragClose', () => {
     expect(fixture.componentInstance.open()).toBe(false);
   });
 
-  it('closes on a short fast flick but not on a drag of the content', async () => {
+  it('closes on a short fast flick but not on a drag of the content or of a header in it', async () => {
     const { fixture } = await render(Host);
 
     drag(screen.getByText('Obsah'), 120, 50);
+    drag(screen.getByText('Kalendář'), 120, 50);
     expect(fixture.componentInstance.open()).toBe(true);
 
     drag(screen.getByRole('heading', { name: 'Období', hidden: true }), 40, 50);

@@ -16,6 +16,7 @@ const flickDistance = 24;
     '(pointermove)': 'move($event)',
     '(pointerup)': 'end($event)',
     '(pointercancel)': 'reset()',
+    '(lostpointercapture)': 'reset()',
   },
 })
 export class DragClose {
@@ -28,10 +29,11 @@ export class DragClose {
   private offset = 0;
 
   protected start(event: PointerEvent): void {
-    if (!this.dragEnabled() || event.button !== 0 || !(event.target instanceof Element)) return;
-    if (!event.target.closest('.sheet-grip, header') || event.target.closest('button, a, input, select, textarea'))
-      return;
-    const grip = this.host.querySelector('.sheet-grip');
+    if (this.from || !this.dragEnabled() || event.button !== 0 || !(event.target instanceof Element)) return;
+    // The host's own grip or header, not one of a layer inside it such as a calendar.
+    const handle = event.target.closest('.sheet-grip, header');
+    if (handle?.parentElement !== this.host || event.target.closest('button, a, input, select, textarea')) return;
+    const grip = this.host.querySelector(':scope > .sheet-grip');
     if (!grip || getComputedStyle(grip).display === 'none') return;
 
     this.from = { y: event.clientY, time: event.timeStamp, pointer: event.pointerId };
@@ -41,25 +43,31 @@ export class DragClose {
   }
 
   protected move(event: PointerEvent): void {
-    if (!this.from) return;
+    if (event.pointerId !== this.from?.pointer) return;
+    if (!this.dragEnabled()) {
+      this.reset();
+      return;
+    }
     this.offset = Math.max(0, event.clientY - this.from.y);
     this.host.style.translate = `0 ${String(this.offset)}px`;
   }
 
   protected end(event: PointerEvent): void {
-    if (!this.from) return;
+    if (event.pointerId !== this.from?.pointer) return;
     const elapsed = Math.max(1, event.timeStamp - this.from.time);
     const closes =
       this.offset > this.host.offsetHeight / 4 || (this.offset > flickDistance && this.offset / elapsed > flickSpeed);
     this.reset();
-    if (closes) this.dragClosed.emit();
+    if (closes && this.dragEnabled()) this.dragClosed.emit();
   }
 
+  /** Also when the host closes another way during a drag and so loses the pointer. */
   protected reset(): void {
-    if (this.from) this.host.releasePointerCapture(this.from.pointer);
+    const from = this.from;
     this.from = null;
     this.offset = 0;
     this.host.classList.remove('dragging');
     this.host.style.translate = '';
+    if (from && this.host.hasPointerCapture(from.pointer)) this.host.releasePointerCapture(from.pointer);
   }
 }
