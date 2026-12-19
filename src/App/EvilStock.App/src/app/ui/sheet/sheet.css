@@ -52,6 +52,16 @@ footer {
     outline: none;
   }
 
+  /* Dragged down by the grip or the header; let go too early, it slides back. */
+  .sheet-grip,
+  header {
+    touch-action: none;
+  }
+
+  .panel:not(.dragging) {
+    transition: translate 0.15s;
+  }
+
   header {
     display: flex;
     align-items: center;
@@ -85,5 +95,11 @@ footer {
     grid-auto-columns: minmax(0, 1fr);
     grid-auto-flow: column;
     gap: var(--space-3);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel:not(.dragging) {
+    transition: none;
   }
 }

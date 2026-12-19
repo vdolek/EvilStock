@@ -95,6 +95,16 @@ footer {
     margin-top: var(--space-2);
   }
 
+  /* Dragged down by the grip or the header; let go too early, it slides back. */
+  .sheet-grip,
+  header {
+    touch-action: none;
+  }
+
+  dialog:not(.dragging) {
+    transition: translate 0.15s;
+  }
+
   header,
   .body {
     padding-right: var(--sheet-edge-right);
@@ -106,5 +116,11 @@ footer {
     grid-auto-columns: minmax(0, 1fr);
     grid-auto-flow: column;
     padding: var(--space-3) var(--sheet-edge-right) var(--sheet-edge-bottom) var(--sheet-edge-left);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  dialog:not(.dragging) {
+    transition: none;
   }
 }
