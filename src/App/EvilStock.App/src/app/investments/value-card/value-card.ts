@@ -41,7 +41,7 @@ const periodTitles: Record<Period, string> = {
 
 const viewOptions: readonly SegmentedOption<ChartView>[] = [
   { value: 'value', label: 'Hodnota', icon: 'chart-area-line', tone: 'value' },
-  { value: 'profit', label: 'Zisk', icon: 'coins', tone: 'profit' },
+  { value: 'profit', label: 'Zisk', icon: 'chart-line', tone: 'profit' },
   { value: 'return', label: 'Výnos', icon: 'percentage', tone: 'return' },
   { value: 'deposits', label: 'Vklady', icon: 'pig-money', tone: 'deposits' },
 ];

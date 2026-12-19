@@ -116,12 +116,31 @@
   --icon-size: var(--icon-size-small);
 }
 
+/* A phone drops nothing: the zone is a full-width pick button with what to pick and the hint below it. */
 @media (max-width: 40rem) {
+  .zone {
+    align-items: stretch;
+    gap: var(--space-1);
+    padding: 0;
+    border: 0;
+    background: none;
+    text-align: left;
+  }
+
+  .mark,
   .drop-text {
     display: none;
   }
 
+  .pick {
+    order: -1;
+    justify-content: center;
+    min-height: var(--control-height);
+    margin-bottom: var(--space-1);
+  }
+
   .pick-text {
     display: inline;
+    font-size: var(--font-size-caption);
   }
 }

@@ -171,6 +171,9 @@
                 aria-label="Transakce v blockchainu"
               ></a>
             }
+            @if (item.asset && item.asset.kind !== currency) {
+              <app-icon class="go" name="chevron-right" />
+            }
           </td>
         </tr>
       }

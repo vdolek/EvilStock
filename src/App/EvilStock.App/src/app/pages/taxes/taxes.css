@@ -2,13 +2,6 @@
   container-type: inline-size;
 }
 
-.toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3) var(--space-4);
-}
-
 .rate {
   display: inline-flex;
   align-items: center;
@@ -16,10 +9,24 @@
 }
 
 .exports {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin-left: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-1);
+}
+
+.exports [appButton] {
+  justify-content: flex-start;
+}
+
+.calc-comparison {
+  display: none;
+}
+
+.calc-button,
+.export-button,
+.export-sheet {
+  display: none;
 }
 
 .comparison {
@@ -44,7 +51,7 @@
   --tone-color: var(--color-accent);
 }
 
-.warning {
+.notice {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
@@ -58,13 +65,13 @@
 .cards {
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
+  gap: var(--gap-page);
 }
 
 .tiles {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--space-4);
+  gap: var(--gap-cards);
 }
 
 .lines {
@@ -96,11 +103,7 @@
 }
 
 .link {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  --icon-size: var(--icon-size-small);
-  font-size: var(--font-size-label);
+  align-self: flex-start;
 }
 
 .place {
@@ -150,22 +153,42 @@
 }
 
 @media (max-width: 40rem) {
+  .calc-button,
+  .export-button {
+    display: inline-flex;
+  }
+
+  .export-sheet.open {
+    display: contents;
+  }
+
   .tiles {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .toolbar > *,
   .rate app-segmented {
-    flex: 1 1 100%;
+    flex: 1 1 auto;
+  }
+
+  .year,
+  .calc-button {
+    flex: 0 1 auto;
+    min-width: 0;
   }
 
   .rate {
-    flex: 1 1 100%;
+    display: flex;
   }
 
-  .exports {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .calc-comparison {
+    display: block;
+    font-size: var(--font-size-caption);
+    color: var(--color-text-muted);
+  }
+
+  .comparison,
+  .export-menu {
+    display: none;
   }
 
   .place,

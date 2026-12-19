@@ -1,6 +1,6 @@
 <div class="page">
   @if (accounts.error()) {
-    <app-page-header heading="Projekce" [crumbs]="crumbs" />
+    <app-page-header heading="Projekce" icon="trending-up" [crumbs]="crumbs" />
     <app-alert tone="error">
       Projekci se nepodařilo načíst.
       <button appButton type="button" icon="refresh" variant="ghost" [small]="true" (click)="accounts.reload()">
@@ -8,40 +8,16 @@
       </button>
     </app-alert>
   } @else if (!accounts.hasValue()) {
-    <app-page-header heading="Projekce" [crumbs]="crumbs" />
+    <app-page-header heading="Projekce" icon="trending-up" [crumbs]="crumbs" />
     <app-card><app-spinner text="Načítám projekci…" [block]="true" /></app-card>
   } @else if (selection.tree().length === 0) {
-    <app-page-header heading="Projekce" [crumbs]="crumbs" />
-    <app-card>
-      <app-empty-state icon="trending-up" text="Zatím tu nejsou žádné transakce. Nahrajte export z Portu.">
-        <a appButton variant="primary" icon="upload" routerLink="/import/portu">Nahrát soubor</a>
-      </app-empty-state>
-    </app-card>
+    <app-page-header heading="Projekce" icon="trending-up" [crumbs]="crumbs" />
+    <app-no-transactions icon="trending-up" />
   } @else {
     <div class="top">
-      <app-page-header heading="Projekce" [crumbs]="crumbs" [subtitle]="subtitle()" />
+      <app-page-header heading="Projekce" icon="trending-up" [crumbs]="crumbs" [subtitle]="subtitle()" />
       <div class="toolbar">
-        <div class="horizon" role="group" aria-label="Období projekce">
-          <app-date-range-input
-            class="range"
-            label="Období projekce"
-            [from]="start() ?? ''"
-            [to]="state.range().to"
-            [min]="firstMonth() ?? firstDay"
-            [max]="state.latest()"
-            [error]="state.rangeError()"
-            (rangeChange)="state.chooseRange($event)"
-          />
-          <div class="presets">
-            <span class="from-start">Od začátku</span>
-            <app-segmented
-              label="Předvolba období"
-              [options]="horizonOptions"
-              [value]="state.horizon()"
-              (valueChange)="state.chooseHorizon($event)"
-            />
-          </div>
-        </div>
+        <app-horizon-picker class="period" [start]="start()" [first]="firstMonth()" />
         <app-copy-link class="copy" />
       </div>
     </div>
@@ -75,7 +51,7 @@
                     <app-stat-tile
                       class="tile-pessimistic scenario-pessimistic"
                       label="Pesimistický"
-                      note="10 %"
+                      note="10&nbsp;%"
                       icon="trending-down"
                       [edge]="true"
                       [help]="help.pessimistic"
@@ -89,7 +65,7 @@
                       class="tile-realistic scenario-realistic"
                       label="Realistický"
                       note="medián"
-                      icon="chart-line"
+                      icon="target"
                       [edge]="true"
                       [help]="help.realistic"
                       [amount]="true"
@@ -101,7 +77,7 @@
                     <app-stat-tile
                       class="tile-optimistic scenario-optimistic"
                       label="Optimistický"
-                      note="90 %"
+                      note="90&nbsp;%"
                       icon="trending-up"
                       [edge]="true"
                       [help]="help.optimistic"
@@ -113,7 +89,7 @@
                     />
                     <app-stat-tile
                       class="tile-invested"
-                      label="Vloženo"
+                      label="Investováno"
                       icon="pig-money"
                       [help]="help.invested"
                       [amount]="true"
@@ -126,7 +102,7 @@
                       icon="alert-triangle"
                       [help]="help.loss"
                       [value]="formatShare(end.lossProbability)"
-                      detail="hodnota pod vloženou částkou"
+                      detail="hodnota pod investovanou částkou"
                     />
                   </section>
                 }
@@ -137,6 +113,7 @@
                     <app-segmented
                       label="Další vklady"
                       [options]="depositOptions"
+                      [shortInNarrowPage]="true"
                       [value]="state.deposits()"
                       (valueChange)="state.chooseDeposits($event)"
                     />
@@ -162,7 +139,7 @@
                     <span class="scenario-realistic">Realistický · medián</span>
                     <span class="scenario-pessimistic">Pesimistický · 10 %</span>
                     <span class="legend-band">Rozpětí 10–90 %</span>
-                    <span class="legend-invested">Vloženo</span>
+                    <span class="legend-invested">Investováno</span>
                   </div>
                   <app-line-chart
                     [label]="chartLabel()"
@@ -216,7 +193,7 @@
                 <app-card
                   heading="Po letech"
                   icon="table"
-                  subtitle="Hodnota ve scénáři, pod ní zisk proti vložené částce"
+                  subtitle="Hodnota ve scénáři, pod ní zisk proti investované částce"
                   [flush]="true"
                 >
                   <app-segmented
@@ -231,7 +208,7 @@
                       <thead>
                         <tr>
                           <th scope="col">Konec roku</th>
-                          <th scope="col" class="end">Vloženo</th>
+                          <th scope="col" class="end">Investováno</th>
                           @for (option of scenarioOptions; track option.value) {
                             <th scope="col" class="end" [class]="option.value + ' scenario-' + option.value">
                               <span class="tone">{{ option.label }}</span>
@@ -250,7 +227,7 @@
                                 {{ formatDay(month.day) }}
                               }
                             </th>
-                            <td class="end numeric invested" data-label="vloženo">
+                            <td class="end numeric invested" data-label="investováno">
                               <span appPrivate>{{ formatMoney(month.invested) }}</span>
                             </td>
                             @for (option of scenarioOptions; track option.value) {

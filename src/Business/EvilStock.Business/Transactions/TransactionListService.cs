@@ -19,10 +19,10 @@ internal sealed class TransactionListService(ApplicationDbContext dbContext, Tim
         if (InvestmentSelection.RangeFailure(query.From, lastDay, today) is { } failure)
             return failure;
 
-        if ((query.TagIds is { Count: > 0 } || query.Untagged) && query.PortfolioIds is { Count: > 0 })
+        if (query.Selection.IsMixed)
             return InvestmentHistoryFailure.MixedSelection;
 
-        var (selection, _) = await InvestmentSelection.Resolve(dbContext, query.PortfolioIds, query.TagIds, query.Untagged, token);
+        var (selection, _) = await InvestmentSelection.Resolve(dbContext, query.Selection, token);
         var inputs = await HistoryInputs.Load(dbContext, lastDay, token);
         var rows = Calculate(inputs, selection, query.From, lastDay);
 
@@ -145,12 +145,12 @@ internal sealed class TransactionListService(ApplicationDbContext dbContext, Tim
             GivenAsset = row.GivenAssetId is { } givenId ? assets[givenId] : null,
             GivenQuantity = row.GivenQuantity,
             Price = pieces is { } count && row.Amount != 0 ? Math.Abs(row.Amount) / count : null,
-            Amount = Koruna(row.Amount),
+            Amount = Koruna.Round(row.Amount),
             Currency = currency?.Symbol,
             CurrencyAmount = row.CurrencyAmount,
             CurrencyPrice = pieces is { } piecesBought && row.CurrencyAmount is { } paid and not 0 ? Math.Abs(paid) / piecesBought : null,
             Fee = row.Fee,
-            Realized = row.Realized != 0 ? Koruna(row.Realized) : null,
+            Realized = row.Realized != 0 ? Koruna.Round(row.Realized) : null,
             Note = row.Note,
         };
     }
@@ -197,15 +197,15 @@ internal sealed class TransactionListService(ApplicationDbContext dbContext, Tim
     {
         return new TransactionSummaryItem
         {
-            Bought = Koruna(summary.Bought),
+            Bought = Koruna.Round(summary.Bought),
             Buys = summary.Buys,
-            Sold = Koruna(summary.Sold),
+            Sold = Koruna.Round(summary.Sold),
             Sales = summary.Sales,
-            Realized = Koruna(summary.Realized),
-            Deposits = Koruna(summary.Deposits),
-            Withdrawals = Koruna(summary.Withdrawals),
-            Income = Koruna(summary.Income),
-            Fees = Koruna(summary.Fees),
+            Realized = Koruna.Round(summary.Realized),
+            Deposits = Koruna.Round(summary.Deposits),
+            Withdrawals = Koruna.Round(summary.Withdrawals),
+            Income = Koruna.Round(summary.Income),
+            Fees = Koruna.Round(summary.Fees),
         };
     }
 
@@ -215,16 +215,11 @@ internal sealed class TransactionListService(ApplicationDbContext dbContext, Tim
         {
             Month = month,
             Count = summary.Count,
-            Bought = Koruna(summary.Bought),
-            Sold = Koruna(summary.Sold),
-            Deposits = Koruna(summary.Deposits),
-            Withdrawals = Koruna(summary.Withdrawals),
+            Bought = Koruna.Round(summary.Bought),
+            Sold = Koruna.Round(summary.Sold),
+            Deposits = Koruna.Round(summary.Deposits),
+            Withdrawals = Koruna.Round(summary.Withdrawals),
         };
-    }
-
-    private static decimal Koruna(decimal amount)
-    {
-        return Math.Round(amount, 2, MidpointRounding.AwayFromZero);
     }
 
     private sealed record ChainRecord(string Content, string? Symbol);

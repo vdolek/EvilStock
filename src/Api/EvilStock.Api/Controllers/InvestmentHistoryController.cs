@@ -11,7 +11,8 @@ public class InvestmentHistoryController : ControllerBase
 {
     /// <summary>
     /// The portfolios of the <paramref name="tagIds"/> and, with <paramref name="untagged"/>, those without a tag, each
-    /// once, with a row a tag; else the <paramref name="portfolioIds"/>, every portfolio without any. From the
+    /// once, with a row a tag; with <paramref name="allTags"/> every tag and the portfolios without one; else the
+    /// <paramref name="portfolioIds"/>, every portfolio without any. From the
     /// selection's first transaction without <paramref name="from"/>, to today without <paramref name="to"/>.
     /// </summary>
     [HttpGet("")]
@@ -22,11 +23,12 @@ public class InvestmentHistoryController : ControllerBase
         [FromQuery] Guid[]? portfolioIds,
         [FromQuery] Guid[]? tagIds,
         [FromQuery] bool untagged,
+        [FromQuery] bool allTags,
         [FromQuery] DateOnly? from,
         [FromQuery] DateOnly? to,
         CancellationToken token)
     {
-        var result = await history.GetInvestmentHistory(portfolioIds, tagIds, untagged, from, to, token);
+        var result = await history.GetInvestmentHistory(new SelectionQuery(portfolioIds, tagIds, untagged, allTags), from, to, token);
 
         if (result is InvestmentHistoryItem item)
             return this.Ok(item);

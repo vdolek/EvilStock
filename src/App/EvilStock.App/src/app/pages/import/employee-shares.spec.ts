@@ -86,7 +86,7 @@ describe('EmployeeShares', () => {
 
     expect(await screen.findByRole('table', { name: 'Zápisy' })).toBeTruthy();
     expect(screen.getByText('5 880 Kč')).toBeTruthy();
-    expect(screen.getByText('Cena 12,00 EUR · kurz ČNB 24,50')).toBeTruthy();
+    expect(screen.getByText('Cena 12,00 EUR · kurz ČNB 24,500')).toBeTruthy();
   });
 
   it('keeps new entries closed while the sample amounts show', async () => {

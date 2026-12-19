@@ -9,34 +9,10 @@
   gap: var(--space-4);
 }
 
-.horizon {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--space-2);
-}
-
-.range {
-  width: var(--range-field-width);
-}
-
-.presets {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.from-start {
-  font-size: var(--font-size-label);
-  color: var(--color-text-muted);
-  white-space: nowrap;
-}
-
 .tiles {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: var(--space-3);
+  gap: var(--gap-tiles);
   --stat-tile-value-size: var(--font-size-card-title);
 }
 
@@ -191,30 +167,26 @@
   }
 }
 
+/* Tiles in pairs where three would not fit their amounts and labels. */
+@container (min-width: 40.0625rem) and (max-width: 64rem) {
+  .tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .tile-realistic {
+    order: -2;
+  }
+
+  .tile-invested {
+    order: -1;
+  }
+
+  .tile-loss {
+    grid-column: 1 / -1;
+  }
+}
+
 @media (max-width: 40rem) {
-  .board {
-    align-items: stretch;
-  }
-
-  .horizon {
-    flex: 1 1 100%;
-    order: 2;
-    flex-direction: column-reverse;
-    align-items: stretch;
-  }
-
-  .range {
-    width: auto;
-  }
-
-  .from-start {
-    display: none;
-  }
-
-  .presets app-segmented {
-    flex: 1;
-  }
-
   .tiles,
   .basis {
     grid-template-columns: repeat(2, minmax(0, 1fr));
