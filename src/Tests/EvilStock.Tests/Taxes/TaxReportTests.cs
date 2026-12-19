@@ -13,6 +13,8 @@ public class TaxReportTests
 
     private static readonly Guid CzechStock = Guid.CreateVersion7();
 
+    private static readonly Guid Bond = Guid.CreateVersion7();
+
     private static readonly Guid Coin = Guid.CreateVersion7();
 
     private static readonly Guid Usdc = Guid.CreateVersion7();
@@ -29,6 +31,7 @@ public class TaxReportTests
         new(Usd, AssetKind.Currency, Czk, "USD"),
         new(Stock, AssetKind.Stock, Usd, "ACME", "US0000000001"),
         new(CzechStock, AssetKind.Stock, Czk, "CZCO", "CZ0000000001"),
+        new(Bond, AssetKind.Fund, Usd, "BOND", "XS0000000001"),
         new(Coin, AssetKind.Crypto, Usd, "COIN"),
         new(Usdc, AssetKind.Crypto, Usd, "USDC"),
         new(LookAlike, AssetKind.Crypto, Usd, "USDX"),
@@ -331,6 +334,64 @@ public class TaxReportTests
     }
 
     [Test]
+    public void OnlyAnExemptSaleAboveFiveMillionIsNotified()
+    {
+        var twoSales = Calculate(
+        [
+            Sale(Stock, "2026-05-01", 150_000, Lot("2023-01-05", 10, 0)),
+            Sale(Stock, "2026-06-01", 150_000, Lot("2023-01-05", 10, 0)),
+        ]);
+        var oneSale = Calculate([Sale(Stock, "2026-05-01", 300_000, Lot("2023-01-05", 10, 0))]);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(twoSales.Warnings, Is.Empty, "two exempt sales of 3 million each");
+            Assert.That(oneSale.Warnings.Single().Kind, Is.EqualTo(TaxReportWarningKind.ExemptNotice), "one exempt sale of 6 million");
+        }
+    }
+
+    [Test]
+    public void TheKindsOfSalesOnAPlatformAbroadCarryTheCodeZ()
+    {
+        var report = Calculate([Sale(Stock, "2026-05-01", 6000, Lot("2025-01-10", 10, 4000))]);
+
+        Assert.That(report.Filing.Where(static row => string.Equals(row.Row, "D", StringComparison.Ordinal)).Select(static row => row.Code), Is.All.EqualTo("z"));
+    }
+
+    [Test]
+    public void AnEmployeeShareSaleIsAbroadByTheIsinOfItsAsset()
+    {
+        var foreign = Calculate([Sale(Stock, "2026-05-01", 6000, Lot("2025-01-10", 10, 4000))], platform: Platform.EmployeeShares);
+        var czech = Calculate([Sale(CzechStock, "2026-05-01", 6000, Lot("2025-01-10", 10, 4000))], platform: Platform.EmployeeShares);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(foreign.Filing.Where(static row => string.Equals(row.Row, "D", StringComparison.Ordinal)).Select(static row => row.Code), Is.All.EqualTo("z"));
+            Assert.That(czech.Filing.Where(static row => string.Equals(row.Row, "D", StringComparison.Ordinal)).Select(static row => row.Code), Is.All.Null);
+        }
+    }
+
+    [Test]
+    public void ADividendOfAnInternationalIsinHasAnUnknownCountry()
+    {
+        var report = Calculate([], [Dividend(Bond, "2026-03-01", net: 100, gross: 100)]);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(report.Foreign.Countries.Single().Country, Is.Empty);
+            Assert.That(report.Warnings.Single().Kind, Is.EqualTo(TaxReportWarningKind.UnknownCountry));
+        }
+    }
+
+    [Test]
+    public void TheCreditWithoutAKnownCountryIsCappedForEachAsset()
+    {
+        var report = Calculate([], [Dividend(Bond, "2026-03-01", net: 70, gross: 100), Dividend(Coin, "2026-03-01", net: 100, gross: 100)]);
+
+        Assert.That(report.Foreign.Countries.Single().Credit, Is.EqualTo(300m), "withholding of one asset must not use the cap of another");
+    }
+
+    [Test]
     public void ADividendWithoutItsGrossAmountWarns()
     {
         var report = Calculate([], [Dividend(Stock, "2026-03-01", net: 85, gross: null)]);
@@ -374,13 +435,14 @@ public class TaxReportTests
         decimal? shareRate = null,
         HistoryPrice[]? prices = null,
         TaxRateKind rate = TaxRateKind.Daily,
-        int year = 2026)
+        int year = 2026,
+        Platform platform = Platform.Trading212)
     {
         IReadOnlyList<HistoryTransaction> history = transactions ?? [];
         var lots = new TaxLotSet([.. disposals], [], grants is null ? [] : [.. grants], [], []);
         var rates = new TaxRates(Assets, prices ?? FlatRates, Day("2026-12-31"));
         var shareRates = shareRate is { } known ? new Dictionary<Guid, decimal> { [Account] = known } : [];
-        var input = new TaxReportInput(year, lots, rates, Assets, history, [new TaxPortfolio(Portfolio, Account, Platform.Trading212, Automatic: false)], shareRates);
+        var input = new TaxReportInput(year, lots, rates, Assets, history, [new TaxPortfolio(Portfolio, Account, platform, Automatic: false)], shareRates);
 
         return TaxReport.Calculate(input, rate, 0.23m);
     }

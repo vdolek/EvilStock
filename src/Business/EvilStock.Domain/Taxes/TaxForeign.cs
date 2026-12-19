@@ -16,6 +16,9 @@ internal static class TaxForeign
 
     private const decimal Hundred = 100;
 
+    // ISIN prefixes of international issues, which name no state.
+    private static readonly HashSet<string> InternationalPrefixes = new(["XS", "EU", "QS"], StringComparer.Ordinal);
+
     // A withholding this far above the treaty rate is not a rounding of the gross currency.
     private const decimal WithholdingTolerance = 1;
 
@@ -61,7 +64,7 @@ internal static class TaxForeign
                 var gross = group.Sum(static payout => payout.Gross);
                 var withheld = group.Sum(static payout => payout.Withheld);
 
-                return new TaxCountry(group.Key, gross, withheld, Math.Min(withheld, gross * TaxRate));
+                return new TaxCountry(group.Key, gross, withheld, Credit(group));
             })
             .OrderByDescending(static country => country.Gross)
             .ToList();
@@ -88,6 +91,23 @@ internal static class TaxForeign
         var toPay = Math.Ceiling(Math.Max(0, tax - credit));
 
         return new TaxForeignIncome(gross, separateBase, tax, creditIncome, paidAbroad, credit, toPay, countries.Sum(static country => country.Withheld), countries);
+    }
+
+    /// <summary>
+    /// The tax withheld up to the treaty rate; without a known country, capped for each asset on its own.
+    /// </summary>
+    private static decimal Credit(IGrouping<string, CountryPayout> country)
+    {
+        return country.Key.Length > 0
+            ? Cap([.. country])
+            : country.GroupBy(static payout => payout.AssetId).Sum(static asset => Cap([.. asset]));
+    }
+
+    private static decimal Cap(List<CountryPayout> payouts)
+    {
+        var gross = payouts.Sum(static payout => payout.Gross);
+
+        return Math.Min(payouts.Sum(static payout => payout.Withheld), gross * TaxRate);
     }
 
     private static decimal Whole(decimal value)
@@ -124,11 +144,26 @@ internal static class TaxForeign
     }
 
     /// <summary>
-    /// The country of the ISIN; empty where there is none.
+    /// Whether a sale is income from a source abroad: the platform is seated abroad, or an employee share has no Czech ISIN.
+    /// </summary>
+    public static bool SaleAbroad(Platform platform, string? isin)
+    {
+        var country = platform == Platform.EmployeeShares ? SourceCountry(isin) : PlatformCountry(platform);
+
+        return !string.Equals(country, Czechia, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// The country of the ISIN; empty where there is none or the ISIN is international.
     /// </summary>
     private static string SourceCountry(string? isin)
     {
-        return isin is { Length: > CountryLength } ? isin[..CountryLength].ToUpperInvariant() : "";
+        if (isin is not { Length: > CountryLength })
+            return "";
+
+        var prefix = isin[..CountryLength].ToUpperInvariant();
+
+        return InternationalPrefixes.Contains(prefix) ? "" : prefix;
     }
 
     /// <summary>

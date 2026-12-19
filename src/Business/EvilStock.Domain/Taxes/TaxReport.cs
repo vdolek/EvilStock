@@ -8,8 +8,11 @@ namespace EvilBrains.EvilStock.Domain.Taxes;
 /// </summary>
 public static class TaxReport
 {
-    // § 38v ZDP: exempt income above this is notified.
+    // § 38v ZDP: an exempt income above this is notified.
     private const decimal NoticeLimit = 5_000_000;
+
+    // Column 5 of the § 10 table: income from a source abroad.
+    private const string AbroadCode = "z";
 
     /// <summary>
     /// The report at the rate kind and the income tax rate of the sales.
@@ -31,8 +34,10 @@ public static class TaxReport
         if (rate == TaxRateKind.Uniform && converter.Provisional(input.Year))
             warnings.Add(new TaxReportWarning(TaxReportWarningKind.ProvisionalRate));
 
-        if (securities.Exempt + crypto.Exempt > NoticeLimit)
-            warnings.Add(new TaxReportWarning(TaxReportWarningKind.ExemptNotice));
+        warnings.AddRange(securities.Sales
+            .Concat(crypto.Sales)
+            .Where(static sale => sale.ExemptIncome > NoticeLimit)
+            .Select(static sale => new TaxReportWarning(TaxReportWarningKind.ExemptNotice, sale.TransactionId, sale.Day, sale.AccountId, sale.AssetId)));
 
         if (!FilingRows.Known(input.Year))
             warnings.Add(new TaxReportWarning(TaxReportWarningKind.UnknownForm));
@@ -45,7 +50,7 @@ public static class TaxReport
             crypto,
             foreign,
             shares,
-            Filing(securities, crypto, foreign, shares),
+            Filing(securities, crypto, foreign, shares, SaleAbroad(input)),
             warnings,
             securities.Tax + crypto.Tax + foreign.ToPay + shares.Tax,
             converter.Fallback);
@@ -127,15 +132,27 @@ public static class TaxReport
         return automaticSales.Concat(stablecoins);
     }
 
-    private static List<TaxFilingRow> Filing(TaxSection securities, TaxSection crypto, TaxForeignIncome foreign, TaxShares shares)
+    /// <summary>
+    /// Whether a sale is income from a source abroad.
+    /// </summary>
+    private static Func<TaxSale, bool> SaleAbroad(TaxReportInput input)
+    {
+        var platforms = input.Portfolios.ToDictionary(static portfolio => portfolio.PortfolioId, static portfolio => portfolio.Platform);
+        var isins = input.Assets.ToDictionary(static asset => asset.Id, static asset => asset.Isin);
+
+        return sale => platforms.TryGetValue(sale.PortfolioId, out var platform)
+            && TaxForeign.SaleAbroad(platform, isins.GetValueOrDefault(sale.AssetId));
+    }
+
+    private static List<TaxFilingRow> Filing(TaxSection securities, TaxSection crypto, TaxForeignIncome foreign, TaxShares shares, Func<TaxSale, bool> abroad)
     {
         var rows = new List<TaxFilingRow>();
 
         if (shares.Income > 0)
             rows.Add(FilingRows.Row(TaxFilingLine.SharesIncome, shares.Income));
 
-        var otherIncome = Kind(rows, securities, TaxFilingLine.SecuritiesIncome, TaxFilingLine.SecuritiesExpenses, TaxFilingLine.SecuritiesDifference)
-            + Kind(rows, crypto, TaxFilingLine.CryptoIncome, TaxFilingLine.CryptoExpenses, TaxFilingLine.CryptoDifference);
+        var otherIncome = Kind(rows, securities, abroad, TaxFilingLine.SecuritiesIncome, TaxFilingLine.SecuritiesExpenses, TaxFilingLine.SecuritiesDifference)
+            + Kind(rows, crypto, abroad, TaxFilingLine.CryptoIncome, TaxFilingLine.CryptoExpenses, TaxFilingLine.CryptoDifference);
 
         if (rows.Exists(static row => row.Attachment == 2))
         {
@@ -164,20 +181,21 @@ public static class TaxReport
     }
 
     /// <summary>
-    /// The row of one kind of the § 10 table with its taxable income, its expenses up to the income and the difference;
-    /// answers the income in whole korunas.
+    /// The row of one kind of the § 10 table with its taxable income, its expenses up to the income and the difference,
+    /// coded `z` where a taxable sale is income from a source abroad; answers the income in whole korunas.
     /// </summary>
-    private static decimal Kind(List<TaxFilingRow> rows, TaxSection section, TaxFilingLine income, TaxFilingLine expenses, TaxFilingLine difference)
+    private static decimal Kind(List<TaxFilingRow> rows, TaxSection section, Func<TaxSale, bool> abroad, TaxFilingLine income, TaxFilingLine expenses, TaxFilingLine difference)
     {
         if (section.TaxableIncome <= 0)
             return 0;
 
-        var incomeRow = FilingRows.Row(income, section.TaxableIncome);
-        var expensesRow = FilingRows.Row(expenses, section.ClaimableExpenses);
+        var code = section.Sales.Exists(sale => sale.TaxableIncome > 0 && abroad(sale)) ? AbroadCode : null;
+        var incomeRow = FilingRows.Row(income, section.TaxableIncome) with { Code = code };
+        var expensesRow = FilingRows.Row(expenses, section.ClaimableExpenses) with { Code = code };
 
         rows.Add(incomeRow);
         rows.Add(expensesRow);
-        rows.Add(FilingRows.Row(difference, incomeRow.Value - expensesRow.Value));
+        rows.Add(FilingRows.Row(difference, incomeRow.Value - expensesRow.Value) with { Code = code });
 
         return incomeRow.Value;
     }

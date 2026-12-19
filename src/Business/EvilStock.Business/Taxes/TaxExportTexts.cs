@@ -46,7 +46,7 @@ internal static class TaxExportTexts
     {
         return char.IsAsciiDigit(row.Row[0])
             ? string.Create(CultureInfo.InvariantCulture, $"Příloha {row.Attachment} · ř. {row.Row}")
-            : string.Create(CultureInfo.InvariantCulture, $"Příloha {row.Attachment} · tabulka, druh {row.Row}");
+            : string.Create(CultureInfo.InvariantCulture, $"Příloha {row.Attachment} · tabulka, druh {row.Row}{(row.Code is { } code ? $", kód {code}" : "")}");
     }
 
     public static string Line(TaxFilingLine line)

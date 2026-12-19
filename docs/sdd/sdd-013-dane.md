@@ -85,6 +85,7 @@ symbol vypadá jako stablecoin a v seznamu není, stránka označí upozornění
 ### Dividendy a úroky ze zahraničí
 
 Dividenda je ze zahraničí, když ISIN aktiva začíná jinou zemí než CZ; úrok podle sídla platformy.
+Mezinárodní ISIN (XS, EU, QS) zemi neurčuje: země zdroje je neznámá a stránka to označí.
 Základ je hrubá částka v korunách zaokrouhlená na celá sta dolů, daň 15 % ze základu. Sražená daň
 se počítá jako v [SDD-012](sdd-012-prijmy.md) zvoleným kurzem a do přiznání jde po zemích nejvýš
 15 % hrubé částky země; srážku nad 15 % stránka označí, rozdíl se nárokuje jen v zahraničí.
@@ -119,8 +120,9 @@ Tabulka uvádí přílohu, řádek, popis a hodnotu na celé koruny s tlačítke
   se přenáší na ř. 74a.
 
 Čísla řádků platí podle tiskopisu roku; pro rok bez známého tiskopisu platí poslední známý
-a stránka to uvede. Osvobozené příjmy nad 5 000 000 Kč za rok stránka označí jako povinné
-oznámení.
+a stránka to uvede. Osvobozený příjem jednoho prodeje nad 5 000 000 Kč stránka označí jako povinné
+oznámení. Druh přílohy 2 s prodejem přes platformu se sídlem v zahraničí má ve sloupci 5 kód z;
+prodej zaměstnaneckých akcií je zahraniční, když ISIN aktiva nezačíná CZ.
 
 ### Stránka
 

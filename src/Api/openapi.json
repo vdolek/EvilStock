@@ -6952,9 +6952,16 @@
           "value": {
             "type": "number",
             "format": "double"
+          },
+          "code": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The code of the kind's column 5 in attachment 2: `z` for income from a source abroad."
           }
         },
-        "description": "A value for the return in whole korunas: the attachment, the row (a letter of the § 10 table for its kinds) and the\nline it fills."
+        "description": "A value for the return in whole korunas: the attachment, the row (a letter of the § 10 table for its kinds), the\nline it fills and the code of the kind's column 5."
       },
       "TaxFilingLine": {
         "enum": [
