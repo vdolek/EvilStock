@@ -1,4 +1,5 @@
 import { Component, input } from '@angular/core';
+import { Help } from '../help/help';
 import { Icon } from '../icon/icon';
 import { IconName } from '../icon/icons';
 
@@ -6,11 +7,11 @@ let nextCardId = 0;
 
 /**
  * A surface; with a heading it is a named region, with an optional icon and subtitle beside the heading, and
- * `[cardActions]` content sits right of the heading.
+ * `[cardActions]` content sits right of the heading. On a phone the subtitle moves into a help beside the heading.
  */
 @Component({
   selector: 'app-card',
-  imports: [Icon],
+  imports: [Help, Icon],
   template: `
     @if (heading(); as heading) {
       <header class="header">
@@ -19,13 +20,18 @@ let nextCardId = 0;
             <span class="mark"><app-icon [name]="icon" /></span>
           }
           <div class="titles">
-            <h2 [id]="headingId">{{ heading }}</h2>
+            <div class="heading-row">
+              <h2 [id]="headingId">{{ heading }}</h2>
+              @if (subtitle(); as subtitle) {
+                <app-help class="subtitle-help" [heading]="heading" [text]="subtitle" />
+              }
+            </div>
             @if (subtitle(); as subtitle) {
               <p class="subtitle">{{ subtitle }}</p>
             }
           </div>
         </div>
-        <div class="actions"><ng-content select="[cardActions]" /></div>
+        <div class="actions card-actions"><ng-content select="[cardActions]" /></div>
       </header>
     }
     <div class="body" [class.flush]="flush()"><ng-content /></div>

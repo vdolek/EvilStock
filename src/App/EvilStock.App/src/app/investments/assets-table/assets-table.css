@@ -125,15 +125,18 @@ th.share {
   color: var(--color-icon);
 }
 
+/* On a phone a row is two lines: the asset beside its value above the unrealized profit; the rest is in the detail. */
 @media (max-width: 40rem) {
   tbody tr {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: var(--space-1) var(--space-2);
+    padding: 0.625rem var(--space-3);
   }
 
   .name {
     grid-column: 1;
-    grid-row: 1 / span 3;
+    grid-row: 1 / span 2;
     align-self: center;
   }
 
@@ -146,25 +149,22 @@ th.share {
   .unrealized {
     grid-column: 2;
     grid-row: 2;
+    font-size: var(--font-size-caption);
   }
 
-  .unrealized-share {
-    grid-column: 2;
-    grid-row: 3;
-  }
-
-  .quantity,
-  .average,
-  .price,
-  .share,
-  .realized,
+  tbody tr > .quantity,
+  tbody tr > .average,
+  tbody tr > .price,
+  tbody tr > .share,
+  tbody tr > .realized,
+  tbody tr > .unrealized-share,
   .open {
     display: none;
   }
 
   .toggle {
     grid-column: 3;
-    grid-row: 1 / span 3;
+    grid-row: 1 / span 2;
     align-self: center;
     width: auto;
   }

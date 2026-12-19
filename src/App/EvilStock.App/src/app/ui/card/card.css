@@ -54,9 +54,54 @@
   gap: var(--space-2);
 }
 
+.heading-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.subtitle-help {
+  display: none;
+}
+
 @media (max-width: 40rem) {
+  .header {
+    gap: var(--space-2);
+    padding: 0.625rem var(--card-padding);
+  }
+
+  .title {
+    gap: var(--space-2);
+  }
+
+  .mark {
+    width: auto;
+    height: auto;
+    background: none;
+    --icon-size: 1rem;
+  }
+
+  h2 {
+    font-size: var(--font-size-control);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .subtitle {
+    display: none;
+  }
+
+  .subtitle-help {
+    display: inline-flex;
+  }
+
+  /* The other actions stay on the heading's line, a segmented switch takes a line of its own. */
+  .title {
+    flex: 1;
+  }
+
   .actions:has(app-segmented) {
-    flex: 1 1 100%;
+    display: contents;
   }
 }
 

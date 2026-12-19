@@ -45,15 +45,18 @@ th.go {
   clip-path: inset(50%);
 }
 
+/* On a phone a row is two lines: the name above its share, the value above the profit; the rest is in the detail. */
 @media (max-width: 40rem) {
   tbody tr {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: var(--space-1) var(--space-2);
+    padding: 0.625rem var(--space-3);
   }
 
   .go {
     grid-column: 3;
-    grid-row: 1 / span 4;
+    grid-row: 1 / span 2;
     align-self: center;
     width: auto;
   }
@@ -75,37 +78,30 @@ th.go {
     text-align: left;
   }
 
+  tbody .share::before {
+    content: none;
+  }
+
   .profit {
     grid-column: 2;
     grid-row: 2;
   }
 
-  .invested {
-    grid-column: 1;
+  .as-of.stale-day {
+    grid-column: 1 / span 2;
     grid-row: 3;
     text-align: left;
   }
 
-  .profit-share {
-    grid-column: 2;
-    grid-row: 3;
-  }
-
-  .return {
-    grid-column: 2;
-    grid-row: 4;
-  }
-
-  .as-of {
-    grid-column: 1;
-    grid-row: 4;
-    text-align: left;
+  tbody tr > .invested,
+  tbody tr > .profit-share,
+  tbody tr > .return,
+  tbody tr > .as-of:not(.stale-day) {
+    display: none;
   }
 
   .share,
-  .invested,
-  .profit-share,
-  .return,
+  .profit,
   .as-of {
     font-size: var(--font-size-caption);
   }
