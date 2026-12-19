@@ -26,15 +26,12 @@ internal sealed class PortuImportService(
 {
     public async Task<PortuImportResult> ImportPortu(Guid accountId, Stream content, CancellationToken token)
     {
-        var platform = await dbContext.Accounts
-            .Where(account => account.Id == accountId)
-            .Select(static account => (Platform?)account.Platform)
-            .SingleOrDefaultAsync(token);
+        var account = await AccountUploads.Check(dbContext, accountId, Platform.Portu, token);
 
-        if (platform is null)
+        if (account == UploadAccount.NotFound)
             return PortuImportFailure.AccountNotFound;
 
-        if (platform != Platform.Portu)
+        if (account == UploadAccount.OtherPlatform)
             return PortuImportFailure.NotPortuAccount;
 
         using var reader = new StreamReader(content, Encoding.UTF8);
@@ -46,13 +43,10 @@ internal sealed class PortuImportService(
         {
             var rows = PortuCsv.Parse(text, InvestmentSelection.FirstDay, PragueCalendar.Today(clock));
 
-            await using var transaction = await dbContext.Database.BeginTransactionAsync(token);
-
             // The imports of all Portu accounts pair transfers together, so they take turns.
-            await locks.AcquireForTransaction(LockName.PortuImport, token);
+            await using var transaction = await AccountUploads.BeginLocked(dbContext, locks, LockName.PortuImport, accountId, token);
 
-            // A delete of the account may have finished while the upload waited.
-            if (!await dbContext.Accounts.AnyAsync(account => account.Id == accountId, token))
+            if (transaction is null)
                 return PortuImportFailure.AccountNotFound;
 
             var item = await this.Import(accountId, rows, started, token);

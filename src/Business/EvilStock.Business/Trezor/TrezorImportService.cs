@@ -31,15 +31,12 @@ internal sealed class TrezorImportService(
 
     public async Task<TrezorImportResult> ImportTrezor(Guid accountId, IReadOnlyList<TrezorFile> files, CancellationToken token)
     {
-        var platform = await dbContext.Accounts
-            .Where(account => account.Id == accountId)
-            .Select(static account => (Platform?)account.Platform)
-            .SingleOrDefaultAsync(token);
+        var account = await AccountUploads.Check(dbContext, accountId, Platform.Trezor, token);
 
-        if (platform is null)
+        if (account == UploadAccount.NotFound)
             return TrezorImportFailure.AccountNotFound;
 
-        if (platform != Platform.Trezor)
+        if (account == UploadAccount.OtherPlatform)
             return TrezorImportFailure.NotTrezorAccount;
 
         var started = clock.GetUtcNow().UtcDateTime;
@@ -66,13 +63,13 @@ internal sealed class TrezorImportService(
             }
         }
 
-        await using var transaction = await dbContext.Database.BeginTransactionAsync(token);
-
         // The uploads of all coin accounts pair transfers together, so they take turns.
-        await locks.AcquireForTransaction(LockName.CryptoImport, token);
+        await using var transaction = await AccountUploads.BeginLocked(dbContext, locks, LockName.CryptoImport, accountId, token);
 
-        if (await this.Import(accountId, exports, started, token) is not { } item)
+        if (transaction is null)
             return TrezorImportFailure.AccountNotFound;
+
+        var item = await this.Import(accountId, exports, started, token);
 
         await transaction.CommitAsync(token);
 
@@ -92,14 +89,8 @@ internal sealed class TrezorImportService(
         return item;
     }
 
-    /// <summary>
-    /// The saved upload, or <see langword="null"/> when a delete of the account finished while the upload waited.
-    /// </summary>
-    private async Task<TrezorImportItem?> Import(Guid accountId, IReadOnlyList<IReadOnlyList<TrezorRow>> exports, DateTime started, CancellationToken token)
+    private async Task<TrezorImportItem> Import(Guid accountId, IReadOnlyList<IReadOnlyList<TrezorRow>> exports, DateTime started, CancellationToken token)
     {
-        if (!await dbContext.Accounts.AnyAsync(account => account.Id == accountId, token))
-            return null;
-
         var run = runs.Start(DataSource.Trezor, accountId, started);
         var known = await ledger.ListDedupeKeys(accountId, token);
 

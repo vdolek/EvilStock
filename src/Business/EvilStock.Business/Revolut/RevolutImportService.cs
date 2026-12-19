@@ -27,15 +27,12 @@ internal sealed class RevolutImportService(
 {
     public async Task<RevolutImportResult> ImportRevolut(Guid accountId, Stream content, CancellationToken token)
     {
-        var platform = await dbContext.Accounts
-            .Where(account => account.Id == accountId)
-            .Select(static account => (Platform?)account.Platform)
-            .SingleOrDefaultAsync(token);
+        var account = await AccountUploads.Check(dbContext, accountId, Platform.Revolut, token);
 
-        if (platform is null)
+        if (account == UploadAccount.NotFound)
             return RevolutImportFailure.AccountNotFound;
 
-        if (platform != Platform.Revolut)
+        if (account == UploadAccount.OtherPlatform)
             return RevolutImportFailure.NotRevolutAccount;
 
         using var reader = new StreamReader(content, Encoding.UTF8);
@@ -47,13 +44,10 @@ internal sealed class RevolutImportService(
         {
             var rows = RevolutStatement.Parse(text, InvestmentSelection.FirstDay, PragueCalendar.Today(clock));
 
-            await using var transaction = await dbContext.Database.BeginTransactionAsync(token);
-
             // The uploads of all coin accounts pair transfers together, so they take turns.
-            await locks.AcquireForTransaction(LockName.CryptoImport, token);
+            await using var transaction = await AccountUploads.BeginLocked(dbContext, locks, LockName.CryptoImport, accountId, token);
 
-            // A delete of the account may have finished while the upload waited.
-            if (!await dbContext.Accounts.AnyAsync(account => account.Id == accountId, token))
+            if (transaction is null)
                 return RevolutImportFailure.AccountNotFound;
 
             var item = await this.Import(accountId, rows, started, token);
