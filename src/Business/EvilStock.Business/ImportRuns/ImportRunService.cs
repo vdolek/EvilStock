@@ -69,20 +69,20 @@ internal sealed class ImportRunService(
         };
     }
 
-    public async Task<ImportRunDeletionResult> PreviewImportRunDelete(Guid id, CancellationToken token)
+    public async Task<ImportRunDeletionResult> PreviewImportRunDelete(Guid importRunId, CancellationToken token)
     {
         await using var transaction = await dbContext.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
 
         var accountId = await this.DeletableRuns()
-            .Where(run => run.Id == id)
+            .Where(run => run.Id == importRunId)
             .Select(static run => run.AccountId)
             .SingleOrDefaultAsync(token);
 
         if (accountId is null)
-            return await this.NotDeletable(id, token);
+            return await this.NotDeletable(importRunId, token);
 
-        var imported = dbContext.Transactions.Where(transaction => transaction.RawRecord!.ImportRunId == id);
-        var kept = dbContext.Transactions.Where(transaction => transaction.RawRecordId == null || transaction.RawRecord!.ImportRunId != id);
+        var imported = dbContext.Transactions.Where(transaction => transaction.RawRecord!.ImportRunId == importRunId);
+        var kept = dbContext.Transactions.Where(transaction => transaction.RawRecordId == null || transaction.RawRecord!.ImportRunId != importRunId);
         var paired = kept.Where(other => imported.Any(given => given.Id == other.TransferOutTransactionId || given.TransferOutTransactionId == other.Id));
 
         var transactions = await imported.CountAsync(token);
@@ -104,10 +104,10 @@ internal sealed class ImportRunService(
     /// <summary>
     /// Takes the locks of a delete, always in this order: transfers pair across accounts.
     /// </summary>
-    private async Task LockForDelete(Guid id, CancellationToken token)
+    private async Task LockForDelete(Guid importRunId, CancellationToken token)
     {
         var source = await dbContext.ImportRuns
-            .Where(run => run.Id == id)
+            .Where(run => run.Id == importRunId)
             .Select(static run => (DataSource?)run.Source)
             .SingleOrDefaultAsync(token);
 
@@ -119,21 +119,21 @@ internal sealed class ImportRunService(
         await locks.AcquireForTransaction(LockName.CryptoImport, token);
     }
 
-    public async Task<ImportRunDeleteOutcome> DeleteImportRun(Guid id, CancellationToken token)
+    public async Task<ImportRunDeleteOutcome> DeleteImportRun(Guid importRunId, CancellationToken token)
     {
         await using var transaction = await dbContext.Database.BeginTransactionAsync(token);
 
-        await this.LockForDelete(id, token);
+        await this.LockForDelete(importRunId, token);
 
         var accountId = await this.DeletableRuns()
-            .Where(run => run.Id == id)
+            .Where(run => run.Id == importRunId)
             .Select(static run => run.AccountId)
             .SingleOrDefaultAsync(token);
 
         if (accountId is null)
-            return await this.NotDeletable(id, token);
+            return await this.NotDeletable(importRunId, token);
 
-        var imported = dbContext.Transactions.Where(transaction => transaction.RawRecord!.ImportRunId == id);
+        var imported = dbContext.Transactions.Where(transaction => transaction.RawRecord!.ImportRunId == importRunId);
 
         // A pair the user made comes undone with either side.
         await dbContext.Transactions
@@ -154,7 +154,7 @@ internal sealed class ImportRunService(
 
         // The run and its rows as they came stay; the list shows the run as deleted.
         await dbContext.ImportRuns
-            .Where(run => run.Id == id)
+            .Where(run => run.Id == importRunId)
             .ExecuteUpdateAsync(setters => setters.SetProperty(static run => run.Deleted, clock.GetUtcNow().UtcDateTime), token);
 
         var portfolios = await this.RemoveLeftovers(accountId.Value, token);
@@ -166,16 +166,16 @@ internal sealed class ImportRunService(
 
         logger.LogInformation(
             "Import run {ImportRunId} was deleted with {Transactions} transactions and {Portfolios} portfolios",
-            id,
+            importRunId,
             transactions,
             portfolios);
 
         return ImportRunDeleteOutcome.Deleted;
     }
 
-    private async Task<ImportRunDeleteOutcome> NotDeletable(Guid id, CancellationToken token)
+    private async Task<ImportRunDeleteOutcome> NotDeletable(Guid importRunId, CancellationToken token)
     {
-        return await dbContext.ImportRuns.AnyAsync(run => run.Id == id, token)
+        return await dbContext.ImportRuns.AnyAsync(run => run.Id == importRunId, token)
             ? ImportRunDeleteOutcome.NotDeletable
             : ImportRunDeleteOutcome.NotFound;
     }

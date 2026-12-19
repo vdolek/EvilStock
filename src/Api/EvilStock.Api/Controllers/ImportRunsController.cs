@@ -35,13 +35,13 @@ public class ImportRunsController : ControllerBase
     /// <summary>
     /// What a delete of the run takes back.
     /// </summary>
-    [HttpGet("{id:guid}/deletion")]
+    [HttpGet("{importRunId:guid}/deletion")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
-    public async Task<ActionResult<ImportRunDeletionItem>> PreviewImportRunDelete([FromServices] IImportRunService importRuns, [FromRoute] Guid id, CancellationToken token)
+    public async Task<ActionResult<ImportRunDeletionItem>> PreviewImportRunDelete([FromServices] IImportRunService importRuns, [FromRoute] Guid importRunId, CancellationToken token)
     {
-        var result = await importRuns.PreviewImportRunDelete(id, token);
+        var result = await importRuns.PreviewImportRunDelete(importRunId, token);
 
         if (result is ImportRunDeletionItem item)
             return this.Ok(item);
@@ -52,13 +52,13 @@ public class ImportRunsController : ControllerBase
     /// <summary>
     /// Takes back the latest upload of an account that did not fail, or its latest download that added transactions.
     /// </summary>
-    [HttpDelete("{id:guid}")]
+    [HttpDelete("{importRunId:guid}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
-    public async Task<IActionResult> DeleteImportRun([FromServices] IImportRunService importRuns, [FromRoute] Guid id, CancellationToken token)
+    public async Task<ActionResult> DeleteImportRun([FromServices] IImportRunService importRuns, [FromRoute] Guid importRunId, CancellationToken token)
     {
-        var outcome = await importRuns.DeleteImportRun(id, token);
+        var outcome = await importRuns.DeleteImportRun(importRunId, token);
 
         return outcome == ImportRunDeleteOutcome.Deleted ? this.NoContent() : this.Refused(outcome);
     }

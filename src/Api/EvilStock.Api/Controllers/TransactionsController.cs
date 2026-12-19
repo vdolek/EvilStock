@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace EvilBrains.EvilStock.Api.Controllers;
 
 [ApiController]
-[Route("api/transactions/{id:guid}")]
+[Route("api/transactions/{transactionId:guid}")]
 public class TransactionsController : ControllerBase
 {
     /// <summary>
@@ -17,9 +17,9 @@ public class TransactionsController : ControllerBase
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
-    public async Task<IActionResult> ConfirmTransaction([FromServices] ITransferDecisionService decisions, [FromRoute] Guid id, CancellationToken token)
+    public async Task<ActionResult> ConfirmTransaction([FromServices] ITransferDecisionService decisions, [FromRoute] Guid transactionId, CancellationToken token)
     {
-        return this.Answer(await decisions.ConfirmTransfer(id, token));
+        return this.Answer(await decisions.ConfirmTransfer(transactionId, token));
     }
 
     /// <summary>
@@ -29,9 +29,9 @@ public class TransactionsController : ControllerBase
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
-    public async Task<IActionResult> DeleteTransactionConfirmation([FromServices] ITransferDecisionService decisions, [FromRoute] Guid id, CancellationToken token)
+    public async Task<ActionResult> DeleteTransactionConfirmation([FromServices] ITransferDecisionService decisions, [FromRoute] Guid transactionId, CancellationToken token)
     {
-        return this.Answer(await decisions.TakeBackTransfer(id, token));
+        return this.Answer(await decisions.TakeBackTransfer(transactionId, token));
     }
 
     /// <summary>
@@ -42,12 +42,12 @@ public class TransactionsController : ControllerBase
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
-    public async Task<IActionResult> ExchangeTransaction([FromServices] ITransferDecisionService decisions, [FromRoute] Guid id, [FromBody] TransferExchange request, CancellationToken token)
+    public async Task<ActionResult> ExchangeTransaction([FromServices] ITransferDecisionService decisions, [FromRoute] Guid transactionId, [FromBody] TransferExchange request, CancellationToken token)
     {
-        return this.Answer(await decisions.ExchangeTransfer(id, request.TransferInId, token));
+        return this.Answer(await decisions.ExchangeTransfer(transactionId, request.TransferInId, token));
     }
 
-    private IActionResult Answer(TransferDecisionOutcome outcome)
+    private ActionResult Answer(TransferDecisionOutcome outcome)
     {
         return outcome switch
         {

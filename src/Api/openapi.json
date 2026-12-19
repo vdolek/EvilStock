@@ -928,7 +928,7 @@
         }
       }
     },
-    "/api/import-runs/{id}/deletion": {
+    "/api/import-runs/{importRunId}/deletion": {
       "get": {
         "tags": [
           "ImportRuns"
@@ -937,7 +937,7 @@
         "operationId": "PreviewImportRunDelete",
         "parameters": [
           {
-            "name": "id",
+            "name": "importRunId",
             "in": "path",
             "required": true,
             "schema": {
@@ -980,7 +980,7 @@
         }
       }
     },
-    "/api/import-runs/{id}": {
+    "/api/import-runs/{importRunId}": {
       "delete": {
         "tags": [
           "ImportRuns"
@@ -989,7 +989,7 @@
         "operationId": "DeleteImportRun",
         "parameters": [
           {
-            "name": "id",
+            "name": "importRunId",
             "in": "path",
             "required": true,
             "schema": {
@@ -2790,7 +2790,7 @@
         }
       }
     },
-    "/api/transactions/{id}/confirmation": {
+    "/api/transactions/{transactionId}/confirmation": {
       "put": {
         "tags": [
           "Transactions"
@@ -2799,7 +2799,7 @@
         "operationId": "ConfirmTransaction",
         "parameters": [
           {
-            "name": "id",
+            "name": "transactionId",
             "in": "path",
             "required": true,
             "schema": {
@@ -2842,7 +2842,7 @@
         "operationId": "DeleteTransactionConfirmation",
         "parameters": [
           {
-            "name": "id",
+            "name": "transactionId",
             "in": "path",
             "required": true,
             "schema": {
@@ -2878,7 +2878,7 @@
         }
       }
     },
-    "/api/transactions/{id}/exchange": {
+    "/api/transactions/{transactionId}/exchange": {
       "put": {
         "tags": [
           "Transactions"
@@ -2887,7 +2887,7 @@
         "operationId": "ExchangeTransaction",
         "parameters": [
           {
-            "name": "id",
+            "name": "transactionId",
             "in": "path",
             "required": true,
             "schema": {
