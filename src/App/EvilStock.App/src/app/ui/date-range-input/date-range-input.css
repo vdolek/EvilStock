@@ -181,9 +181,15 @@ input[aria-invalid='true'] {
   }
 
   .actions {
+    position: sticky;
+    bottom: calc(-1 * max(var(--space-4), env(safe-area-inset-bottom)));
     display: flex;
     gap: var(--space-3);
     align-self: stretch;
+    margin-bottom: calc(-1 * max(var(--space-4), env(safe-area-inset-bottom)));
+    padding: var(--space-3) 0 max(var(--space-4), env(safe-area-inset-bottom));
+    border-top: var(--border-width) solid var(--color-border);
+    background: var(--color-surface);
   }
 
   .actions [appButton] {
