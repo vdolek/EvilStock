@@ -1,7 +1,8 @@
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ApplicationRef } from '@angular/core';
-import { TagsService, listAccountsResource } from '../api/generated';
+import { StocksService, TagsService, listAccountsResource } from '../api/generated';
+import { freshRead } from './api-cache';
 import { TestBed } from '@angular/core/testing';
 import { cacheInterceptor } from './cache.interceptor';
 
@@ -66,5 +67,31 @@ describe('cacheInterceptor', () => {
     expect(bodies).toEqual([]);
     controller.expectOne('/api/tags').flush([{ name: 'Děti' }, { name: 'Penze' }]);
     expect(bodies).toEqual([[{ name: 'Děti' }, { name: 'Penze' }]]);
+  });
+
+  it('does not store a read answered after a write', () => {
+    const { tags, controller } = setup();
+
+    read(tags);
+    tags.createTag({ name: 'Děti' }).subscribe();
+    controller.expectOne({ method: 'POST', url: '/api/tags' }).flush({});
+    controller.expectOne({ method: 'GET', url: '/api/tags' }).flush([{ name: 'Penze' }]);
+    const bodies = read(tags);
+
+    expect(bodies).toEqual([]);
+  });
+
+  it('answers a fresh read only from the server', () => {
+    const { controller } = setup();
+    const stocks = TestBed.inject(StocksService);
+    const answers: unknown[] = [];
+
+    stocks.getStock('ACME').subscribe();
+    controller.expectOne('/api/stocks/ACME').flush({ symbol: 'ACME' });
+    stocks.getStock('ACME', { context: freshRead() }).subscribe((stock) => {
+      answers.push(stock);
+    });
+
+    expect(answers).toEqual([]);
   });
 });

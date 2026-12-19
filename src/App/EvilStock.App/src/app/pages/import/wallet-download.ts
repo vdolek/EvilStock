@@ -11,6 +11,7 @@ import { Icon } from '../../ui/icon/icon';
 import { formatCount, formatDateTime, formatTime, plural } from '../../ui/format';
 import { Spinner } from '../../ui/spinner/spinner';
 import { followPendingDownload } from './pending-download';
+import { freshRead } from '../../cache/api-cache';
 import { outcomeLabel } from './run-labels';
 
 type RequestOutcome = 'no-addresses' | 'failed';
@@ -35,7 +36,7 @@ export class WalletDownload {
   /** After every download that ended. */
   readonly downloaded = output();
 
-  protected readonly state = getWalletDownloadStateResource();
+  protected readonly state = getWalletDownloadStateResource({ context: freshRead() });
   protected readonly requesting = signal(false);
   protected readonly outcome = signal<RequestOutcome | undefined>(undefined);
   /** A requested download not yet seen to end: until a newer run, as any instance may take it. */

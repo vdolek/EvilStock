@@ -1,11 +1,11 @@
 import { HttpInterceptorFn, HttpResponse } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { concat, filter, finalize, of, tap } from 'rxjs';
-import { ApiCache } from './api-cache';
+import { ApiCache, isFreshRead } from './api-cache';
 
 /**
  * Answers a read of the API at once with its last response and then with the fresh one, unless it is the same; a
- * write forgets every response.
+ * write forgets every response, and a fresh read only stores its answer.
  */
 export const cacheInterceptor: HttpInterceptorFn = (request, next) => {
   if (!request.url.startsWith('/api/') || request.url.startsWith('/api/auth/')) return next(request);
@@ -24,10 +24,11 @@ export const cacheInterceptor: HttpInterceptorFn = (request, next) => {
   if (request.responseType !== 'json') return next(request);
 
   const key = request.urlWithParams;
-  const cached = cache.get(key);
+  const generation = cache.generation;
+  const cached = isFreshRead(request.context) ? undefined : cache.get(key);
   const fresh = next(request).pipe(
     tap((event) => {
-      if (event instanceof HttpResponse) cache.set(key, event);
+      if (event instanceof HttpResponse) cache.set(key, event, generation);
     }),
     filter(
       (event) =>

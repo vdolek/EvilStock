@@ -5,14 +5,16 @@ import { distinctUntilChanged, filter, map } from 'rxjs';
 import { listSourceStatusesResource, listUnpairedTransfersResource } from '../../api/generated';
 import type { ImportPage } from '../../api/generated/model';
 import { pragueDay } from '../../ui/calendar/day';
+import { ApiCache } from '../../cache/api-cache';
 import { SourceState, sourceState } from './source-state';
 
 /** How long the state of the sources holds outside the pages of the import. */
 const statusesFresh = 60_000;
 
 /**
- * The state of every source, read again on the pages of the import and elsewhere when it is older than a minute, and
- * the count of unpaired transfers, read again on the pages of the import; the panel and the status page share them.
+ * The state of every source, read again on the pages of the import and elsewhere after a write or when it is older than
+ * a minute, and the count of unpaired transfers, read again on the pages of the import; the panel and the status page
+ * share them.
  */
 @Injectable({ providedIn: 'root' })
 export class SourceStatuses {
@@ -26,7 +28,9 @@ export class SourceStatuses {
     return new Map<ImportPage, SourceState>(this.statuses().map((status) => [status.page, sourceState(status, today)]));
   });
 
+  private readonly cache = inject(ApiCache);
   private readAt = Date.now();
+  private readGeneration = this.cache.generation;
 
   constructor() {
     inject(Router)
@@ -38,7 +42,8 @@ export class SourceStatuses {
       )
       .subscribe((path) => {
         const onImport = path.startsWith('/import');
-        if (onImport || Date.now() - this.readAt >= statusesFresh) this.readStatuses();
+        if (onImport || this.cache.generation !== this.readGeneration || Date.now() - this.readAt >= statusesFresh)
+          this.readStatuses();
         if (onImport) this.unpaired.reload();
       });
   }
@@ -50,6 +55,7 @@ export class SourceStatuses {
 
   private readStatuses(): void {
     this.readAt = Date.now();
+    this.readGeneration = this.cache.generation;
     this.resource.reload();
   }
 }

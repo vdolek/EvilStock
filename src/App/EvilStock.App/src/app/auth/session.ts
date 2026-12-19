@@ -37,12 +37,14 @@ export class Session {
   }
 
   async signIn(request: LoginRequest): Promise<void> {
+    this.cache.clear();
     this.userState.set(await firstValueFrom(this.auth.login(request)));
   }
 
   /** Forgets the user only once the server ended the session; a failure leaves them signed in and throws. */
   async signOut(): Promise<void> {
     await firstValueFrom(this.auth.logout());
+    this.cache.clear();
     this.userState.set(null);
     await this.router.navigate(['/login']);
   }
