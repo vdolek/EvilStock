@@ -1,5 +1,15 @@
+import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { uploadNewAccount } from './upload';
+
+/** Picks a split by the select where the split buttons do not fit, else by its button. */
+async function split(page: Page, value: string, label: string): Promise<void> {
+  const select = page.getByRole('combobox', { name: 'Rozdělit podle' });
+  const button = page.getByRole('button', { name: label, exact: true });
+  await expect(select.or(button).first()).toBeVisible();
+  if (await select.isVisible()) await select.selectOption(value);
+  else await button.click();
+}
 
 test('the allocation keeps the selection and period of the address and a part opens its detail', async ({
   page,
@@ -24,8 +34,7 @@ test('the allocation keeps the selection and period of the address and a part op
   await expect(page).toHaveURL(/\/allocation\?/);
   await expect(page.getByRole('region', { name: 'Rozložení', exact: true })).toBeVisible();
 
-  if (isMobile) await page.getByRole('combobox', { name: 'Rozdělit podle' }).selectOption('portfolio');
-  else await page.getByRole('button', { name: 'Portfolio' }).click();
+  await split(page, 'portfolio', 'Portfolio');
   await expect(page).toHaveURL(/by=portfolio/);
   await page.getByRole('list', { name: 'Díly' }).getByRole('link').first().click();
 
@@ -35,15 +44,14 @@ test('the allocation keeps the selection and period of the address and a part op
   expect(address.get('period')).toBe('year');
 });
 
-test('a currency of the allocation opens the assets of Přehled filtered by it', async ({ page, isMobile }) => {
+test('a currency of the allocation opens the assets of Přehled filtered by it', async ({ page }) => {
   const id = crypto.randomUUID().slice(0, 8);
   const portfolio = `Portfolio ${id}`;
   await uploadNewAccount(page, `E2E ${id}`, portfolio);
   await expect(page.getByRole('dialog', { name: 'Import je hotový' })).toBeVisible();
 
   await page.goto('/allocation?period=year');
-  if (isMobile) await page.getByRole('combobox', { name: 'Rozdělit podle' }).selectOption('currency');
-  else await page.getByRole('button', { name: 'Měna' }).click();
+  await split(page, 'currency', 'Měna');
   await expect(page).toHaveURL(/by=currency/);
   await expect(page.getByRole('region', { name: 'Vliv kurzu' })).toBeVisible();
   await page.getByRole('list', { name: 'Díly' }).getByRole('link').first().click();
