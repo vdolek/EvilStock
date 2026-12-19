@@ -2,6 +2,7 @@ using System.Text.Json;
 using EvilBrains.EvilStock.Api.Contract.Wallets;
 using EvilBrains.EvilStock.Business.AnyCoin;
 using EvilBrains.EvilStock.Business.Crypto;
+using EvilBrains.EvilStock.Business.Downloads;
 using EvilBrains.EvilStock.Business.ImportRuns;
 using EvilBrains.EvilStock.Business.Lock;
 using EvilBrains.EvilStock.Business.Tracing;
@@ -41,25 +42,11 @@ internal sealed class WalletDownloadService(
 
     public async Task DownloadWallets(WalletDownloadTrigger trigger, CancellationToken token)
     {
-        // A scheduled check takes the lock only when due.
-        if (trigger == WalletDownloadTrigger.Scheduled && !await this.IsDue(token))
-            return;
+        await LockedDownload.Run(locks, LockName.WalletDownload, trigger == WalletDownloadTrigger.Scheduled, this.IsDue, this.DownloadAll, logger, token);
+    }
 
-        await using var held = await locks.TryAcquire(LockName.WalletDownload, token);
-
-        if (held is null)
-        {
-            logger.LogInformation("Wallet download skipped: another instance is downloading");
-
-            return;
-        }
-
-        using var whileHeld = CancellationTokenSource.CreateLinkedTokenSource(token, held.Lost);
-        token = whileHeld.Token;
-
-        if (trigger == WalletDownloadTrigger.Scheduled && !await this.IsDue(token))
-            return;
-
+    private async Task DownloadAll(CancellationToken token)
+    {
         using var span = Spans.Source.StartActivity("Wallet download");
 
         signal.MarkRunning(value: true);
