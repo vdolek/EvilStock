@@ -208,7 +208,7 @@
     text-decoration: none;
   }
 
-  .row:has(.asset .plain-link:hover) > * {
+  .row:has(.asset .plain-link:hover) {
     background: var(--color-surface-muted);
   }
 
@@ -227,6 +227,5 @@
 
   .row > .link {
     position: relative;
-    z-index: 1;
   }
 }

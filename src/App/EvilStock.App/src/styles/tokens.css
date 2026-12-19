@@ -258,6 +258,7 @@
 @media (max-width: 40rem) {
   :root {
     --segment-height: var(--control-height-small);
+    --chart-rail: var(--touch-target);
     --gap-page: var(--space-2);
     --gap-cards: var(--space-2);
     --gap-tiles: var(--space-2);

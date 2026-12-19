@@ -26,7 +26,7 @@ button:focus-visible {
 @media (max-width: 40rem) {
   button::before {
     position: absolute;
-    inset: calc((var(--help-size) - var(--touch-target)) / 2);
+    inset: calc((var(--help-size) - var(--touch-target)) / 2) 0;
     content: '';
   }
 }

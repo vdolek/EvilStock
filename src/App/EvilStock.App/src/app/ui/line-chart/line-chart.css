@@ -145,8 +145,9 @@ app-line-chart .chart-marker::before {
 }
 
 @media (max-width: 40rem) {
+  /* As high as the rail, no wider than the gap below which markers group. */
   app-line-chart .chart-marker::before {
-    inset: calc((0.75rem - var(--touch-target)) / 2);
+    inset: calc((0.75rem - var(--chart-rail)) / 2) -0.3125rem;
   }
 }
 
