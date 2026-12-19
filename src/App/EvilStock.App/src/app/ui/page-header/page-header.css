@@ -63,7 +63,9 @@ p {
 .actions {
   display: flex;
   flex-wrap: wrap;
+  justify-content: flex-end;
   gap: var(--space-2);
+  margin-left: auto;
 }
 
 .actions:empty {
@@ -71,6 +73,21 @@ p {
 }
 
 @media (max-width: 40rem) {
+  :host {
+    flex-wrap: nowrap;
+    align-items: flex-start;
+  }
+
+  .heading {
+    min-width: 0;
+  }
+
+  .actions {
+    flex: 0 1 auto;
+    flex-wrap: nowrap;
+    min-width: 0;
+  }
+
   h1 {
     font-size: var(--font-size-title-mobile);
   }
@@ -87,6 +104,10 @@ p {
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
+  }
+
+  :host(.subpage) .actions {
+    margin-left: 0;
   }
 
   :host(.subpage):has(.actions:empty) {

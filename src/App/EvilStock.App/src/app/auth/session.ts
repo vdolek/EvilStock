@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { Observable, catchError, finalize, firstValueFrom, map, of, shareReplay, throwError } from 'rxjs';
 import { AuthService } from '../api/generated';
 import type { LoginRequest, SignedInUser } from '../api/generated/model';
+import { ApiCache } from '../cache/api-cache';
 import { returnQuery } from './return-url';
 
 /** How a refresh ended: a new session, another tab's rotation the caller can retry on, or no session. */
@@ -14,6 +15,7 @@ export type RefreshOutcome = 'refreshed' | 'superseded' | 'signed-out';
 export class Session {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly cache = inject(ApiCache);
 
   private readonly userState = signal<SignedInUser | null | undefined>(undefined);
   private refreshing: Observable<RefreshOutcome> | undefined;
@@ -35,12 +37,14 @@ export class Session {
   }
 
   async signIn(request: LoginRequest): Promise<void> {
+    this.cache.clear();
     this.userState.set(await firstValueFrom(this.auth.login(request)));
   }
 
   /** Forgets the user only once the server ended the session; a failure leaves them signed in and throws. */
   async signOut(): Promise<void> {
     await firstValueFrom(this.auth.logout());
+    this.cache.clear();
     this.userState.set(null);
     await this.router.navigate(['/login']);
   }
@@ -70,6 +74,7 @@ export class Session {
   expired(): void {
     const wasSignedIn = Boolean(this.userState());
     this.userState.set(null);
+    this.cache.clear();
 
     if (wasSignedIn) void this.router.navigate(['/login'], { queryParams: returnQuery(this.router.url) });
   }

@@ -1,4 +1,4 @@
-<app-card heading="Zaměstnanecké akcie" icon="briefcase" subtitle="Ruční zápis přidělení a prodejů akcií">
+<app-card [heading]="heading()" icon="briefcase">
   <button
     cardActions
     appButton
@@ -70,6 +70,7 @@
     >
       <app-badge tone="success">Ověřeno u Yahoo</app-badge>
     </app-stock-strip>
+    <p class="stock-note">Akcie účtu se po založení nemění.</p>
 
     @if (entries.hasValue() && entries.value(); as shares) {
       <div class="tiles">
@@ -78,7 +79,7 @@
           icon="coins"
           [amount]="true"
           [value]="formatQuantity(shares.held) + ' ks'"
-          detail="Akcie účtu se po založení nemění"
+          detail="přiděleno − prodáno"
           [compact]="true"
         />
         <app-stat-tile
@@ -159,6 +160,7 @@
                     icon="trash"
                     [small]="true"
                     [iconOnly]="true"
+                    appTooltip="Smazat"
                     [attr.aria-label]="'Smazat zápis z ' + formatDay(entry.day)"
                     (click)="confirm(entry)"
                   ></button>

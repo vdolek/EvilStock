@@ -104,9 +104,17 @@ function income(changes: Partial<IncomeItem> = {}): IncomeItem {
 
 let http: HttpTestingController;
 
+/** The one request to `url` still open; a request the page dropped for a newer one does not count. */
+function live(url: string): TestRequest {
+  const requests = http.match((candidate) => candidate.url === url).filter((request) => !request.cancelled);
+  expect(requests).toHaveLength(1);
+  return requests[0];
+}
+
 function respond(body: IncomeItem = income()): Promise<TestRequest['request']> {
   return waitFor(() => {
-    const request = http.expectOne((candidate) => candidate.url === '/api/income');
+    TestBed.tick();
+    const request = live('/api/income');
     request.flush(body);
     return request.request;
   });

@@ -1,3 +1,4 @@
+import { freshRead } from '../../cache/api-cache';
 import { Component, computed, effect, inject, input, linkedSignal, output, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { ImportRunsService, listImportRunsResource, previewImportRunDeleteResource } from '../../api/generated';
@@ -5,6 +6,7 @@ import type { DataSource, ImportRunItem } from '../../api/generated/model';
 import { Alert } from '../../ui/alert/alert';
 import { Badge } from '../../ui/badge/badge';
 import { Button } from '../../ui/button/button';
+import { Tooltip } from '../../ui/tooltip/tooltip';
 import { Card } from '../../ui/card/card';
 import { DataList } from '../../ui/data-list/data-list';
 import { Dialog } from '../../ui/dialog/dialog';
@@ -34,7 +36,21 @@ interface Removed {
 @Component({
   selector: 'app-run-history',
   providers: [ShownNames],
-  imports: [Alert, Badge, Button, Card, DataList, Dialog, EmptyState, Icon, PagedList, RunNote, Spinner, Switch],
+  imports: [
+    Alert,
+    Badge,
+    Button,
+    Card,
+    DataList,
+    Dialog,
+    EmptyState,
+    Icon,
+    PagedList,
+    RunNote,
+    Spinner,
+    Switch,
+    Tooltip,
+  ],
   templateUrl: './run-history.html',
   styleUrl: './run-history.css',
 })
@@ -70,7 +86,10 @@ export class RunHistory {
   protected readonly confirming = signal<ImportRunItem | undefined>(undefined);
   protected readonly deleting = signal(false);
   protected readonly deleteFailed = signal(false);
-  private readonly preview = previewImportRunDeleteResource(computed(() => this.confirming()?.id));
+  private readonly preview = previewImportRunDeleteResource(
+    computed(() => this.confirming()?.id),
+    { context: freshRead() },
+  );
   protected readonly previewFailed = computed(() => this.preview.error() !== undefined);
   protected readonly upload = computed(() => {
     const run = this.confirming();
