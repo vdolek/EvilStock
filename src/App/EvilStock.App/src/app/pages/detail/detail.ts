@@ -1,3 +1,5 @@
+import { Tooltip } from '../../ui/tooltip/tooltip';
+import { priceDownload } from '../../investments/price-download';
 import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { getInvestmentHistoryResource } from '../../api/generated';
@@ -39,6 +41,7 @@ interface Subject {
 @Component({
   selector: 'app-detail',
   imports: [
+    Tooltip,
     Alert,
     AssetsCard,
     BusyOverlay,
@@ -137,6 +140,9 @@ export class Detail {
     { equal: (a, b) => JSON.stringify(a) === JSON.stringify(b) },
   );
   protected readonly history = getInvestmentHistoryResource(this.params);
+  protected readonly prices = priceDownload(() => {
+    this.history.reload();
+  });
   /** The last history of this detail, kept while the next one loads. */
   protected readonly data = linkedSignal<InvestmentHistoryItem | undefined, InvestmentHistoryItem | undefined>({
     source: () => (this.history.hasValue() ? this.history.value() : undefined),

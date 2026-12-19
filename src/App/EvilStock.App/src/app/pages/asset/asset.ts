@@ -1,3 +1,4 @@
+import { priceDownload } from '../../investments/price-download';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -60,7 +61,7 @@ const kindIcons: Record<AssetKind, IconName> = {
   [AssetKind.Stock]: 'chart-candle',
   [AssetKind.Fund]: 'chart-candle',
   [AssetKind.Crypto]: 'coin',
-  [AssetKind.Currency]: 'wallet',
+  [AssetKind.Currency]: 'cash-banknote',
 };
 
 /** A piece count with the asset's symbol: `0,084 BTC`. */
@@ -120,6 +121,9 @@ export class Asset {
   readonly key = input.required<string>();
 
   protected readonly detail = getAssetDetailResource(this.key, this.selection.params);
+  protected readonly prices = priceDownload(() => {
+    this.detail.reload();
+  });
   /** The last detail of this asset, kept while the next one loads. */
   protected readonly data = linkedSignal<AssetDetailItem | undefined, AssetDetailItem | undefined>({
     source: () => (this.detail.hasValue() ? this.detail.value() : undefined),

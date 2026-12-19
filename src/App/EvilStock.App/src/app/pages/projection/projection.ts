@@ -49,7 +49,7 @@ const horizonOptions: readonly SegmentedOption<Horizon>[] = [
 ];
 
 const depositOptions: readonly SegmentedOption<Deposits>[] = [
-  { value: 'none', label: 'Bez vkladů', icon: 'ban' },
+  { value: 'none', label: 'Bez vkladů', shortLabel: 'Bez', icon: 'ban' },
   { value: 'average', label: 'Jako dosud · průměr', shortLabel: 'Průměr', icon: 'equal' },
   { value: 'trend', label: 'Jako dosud · trend', shortLabel: 'Trend', icon: 'trending-up' },
 ];

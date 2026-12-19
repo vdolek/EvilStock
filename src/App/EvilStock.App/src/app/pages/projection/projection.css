@@ -196,6 +196,17 @@
   }
 }
 
+/* An amount of a narrow tile stays on one line. */
+@container (min-width: 40.0625rem) and (max-width: 64rem) {
+  .tiles {
+    --stat-tile-value-size: var(--font-size-control);
+  }
+
+  .tiles app-stat-tile {
+    padding: var(--space-3);
+  }
+}
+
 @media (max-width: 40rem) {
   .horizon {
     flex-direction: column-reverse;

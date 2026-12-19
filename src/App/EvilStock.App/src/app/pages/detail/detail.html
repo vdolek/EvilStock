@@ -40,8 +40,31 @@
       <div class="toolbar">
         <app-period-picker class="period" [start]="firstTransaction()" />
         <app-copy-link class="copy" />
+        <button
+          appButton
+          type="button"
+          icon="refresh"
+          [iconOnly]="true"
+          [small]="true"
+          [busy]="prices.downloading()"
+          aria-label="Stáhnout ceny"
+          appTooltip="Stáhnout ceny"
+          (click)="prices.download()"
+        ></button>
       </div>
     </div>
+
+    @if (prices.pending()) {
+      <app-alert tone="info">Stahuji ceny nově nahraných transakcí. Detail se pak sám obnoví.</app-alert>
+    }
+    @switch (prices.outcome()) {
+      @case ('skipped') {
+        <app-alert tone="info">Právě běží jiné stažení. Detail obnovte za chvíli.</app-alert>
+      }
+      @case ('failed') {
+        <app-alert tone="error">Stažení se nepodařilo spustit. Zkuste to znovu.</app-alert>
+      }
+    }
 
     @if (history.error()) {
       <app-alert tone="error">
