@@ -19,7 +19,8 @@ import { Icon } from '../../ui/icon/icon';
 import type { IconName } from '../../ui/icon/icons';
 import { LimitMeter } from '../../ui/limit-meter/limit-meter';
 import { PageHeader } from '../../ui/page-header/page-header';
-import { amountScale, scaled } from '../../ui/private/amount-scale';
+import { scaled } from '../../ui/private/amount-scale';
+import { PrivateMode } from '../../ui/private/private-mode';
 import { Private } from '../../ui/private/private';
 import { Segmented, SegmentedOption } from '../../ui/segmented/segmented';
 import { Select } from '../../ui/select/select';
@@ -90,6 +91,7 @@ export class Taxes {
   private readonly route = inject(ActivatedRoute);
   private readonly reports = inject(TaxReportService);
   private readonly document = inject(DOCUMENT);
+  private readonly privateMode = inject(PrivateMode);
 
   protected readonly crumbs = analysisCrumbs;
   protected readonly help = taxesHelp;
@@ -197,16 +199,25 @@ export class Taxes {
     return String(Math.round(row.value));
   }
 
-  /** Whether the limit exempts every sale; a sale outside the limit stays taxable within it. */
-  /** Whether the limit exempted the section, judged from the amount as it shows so the sample amounts tell nothing. */
+  /**
+   * Whether the limit exempts every sale; a sale outside the limit stays taxable within it. The limit is judged from
+   * the amount as it shows, so the sample amounts tell nothing.
+   */
   protected exemptByLimit(section: TaxSectionItem): boolean {
-    if (amountScale() === 1) return section.withinLimit && section.taxableIncome === 0;
-    return section.limit != null && scaled(section.limitIncome) <= section.limit;
+    const within = section.limit == null ? section.withinLimit : scaled(section.limitIncome) <= section.limit;
+    return within && section.taxableIncome === 0;
   }
 
-  /** The section's line in its tile: whether the limit exempted it, or how much is taxed. */
+  /** The tone of the section's tile; none while the amounts are blurred. */
+  protected sectionTone(section: TaxSectionItem): string {
+    if (this.privateMode.mode() === 'blur') return '';
+    return this.exemptByLimit(section) ? 'tone-gain' : 'tone-warning';
+  }
+
+  /** The section's line in its tile: whether the limit exempted it, or how much is taxed; blurred, only what it shows. */
   protected sectionState(section: TaxSectionItem): string {
     if (section.income === 0) return 'žádné prodeje';
+    if (this.privateMode.mode() === 'blur') return 'dílčí základ daně';
     if (this.exemptByLimit(section)) return 'vše osvobozeno limitem, do přiznání nic';
     return section.base > 0 ? 'dílčí základ daně' : 'základ nula, do přiznání nic';
   }

@@ -6,7 +6,8 @@ const crowns = new Intl.NumberFormat('cs-CZ', { maximumFractionDigits: 0 });
 
 /**
  * How much of a limit in crowns an amount takes: a bar and the amount left, or that the limit is exceeded. The limit
- * is a rule, so it never scales with the sample amounts; the amount does. Blurred, the bar stays empty.
+ * is a rule, so it never scales with the sample amounts; the amount does. Blurred, the bar stays empty and the
+ * state has no colour.
  */
 @Component({
   selector: 'app-limit-meter',
@@ -36,7 +37,7 @@ const crowns = new Intl.NumberFormat('cs-CZ', { maximumFractionDigits: 0 });
     </div>
   `,
   styleUrl: './limit-meter.css',
-  host: { '[class.over]': 'over()', '[style.--fill]': 'fill()' },
+  host: { '[class.over]': 'over()', '[class.blurred]': 'blurred()', '[style.--fill]': 'fill()' },
 })
 export class LimitMeter {
   protected readonly privateMode = inject(PrivateMode);
@@ -49,9 +50,8 @@ export class LimitMeter {
   protected readonly shown = computed(() => this.value() * amountScale());
   protected readonly over = computed(() => this.shown() > this.limit());
   protected readonly clamped = computed(() => Math.min(Math.max(this.shown(), 0), this.limit()));
-  protected readonly fill = computed(() =>
-    this.privateMode.mode() === 'blur' ? '0' : String(this.clamped() / this.limit()),
-  );
+  protected readonly blurred = computed(() => this.privateMode.mode() === 'blur');
+  protected readonly fill = computed(() => (this.blurred() ? '0' : String(this.clamped() / this.limit())));
 
   protected money(value: number): string {
     return `${crowns.format(value)} Kč`;

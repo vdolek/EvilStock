@@ -159,6 +159,19 @@ describe('Taxes', () => {
     }
   });
 
+  it('tells nothing of the limit while the amounts are blurred', async () => {
+    localStorage.setItem('evilstock.private-mode', 'blur');
+    try {
+      await setup();
+      await respond(report({ crypto: section('Crypto', { income: 80_000, limitIncome: 80_000, exempt: 80_000 }) }));
+
+      expect(await screen.findAllByText('dílčí základ daně')).toHaveLength(2);
+      expect(screen.getAllByRole('meter').map((meter) => meter.getAttribute('aria-valuenow'))).toEqual([null, null]);
+    } finally {
+      localStorage.clear();
+    }
+  });
+
   it('shows the expenses that can be claimed and the loss that cannot', async () => {
     await setup();
     await respond(
