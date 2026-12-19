@@ -1,8 +1,7 @@
 import { Component, computed, inject, input } from '@angular/core';
+import { formatShownCrowns } from '../format';
 import { amountScale } from '../private/amount-scale';
 import { PrivateMode } from '../private/private-mode';
-
-const crowns = new Intl.NumberFormat('cs-CZ', { maximumFractionDigits: 0 });
 
 /**
  * How much of a limit in crowns an amount takes: a bar and the amount left, or that the limit is exceeded. The limit
@@ -53,7 +52,5 @@ export class LimitMeter {
   protected readonly blurred = computed(() => this.privateMode.mode() === 'blur');
   protected readonly fill = computed(() => (this.blurred() ? '0' : String(this.clamped() / this.limit())));
 
-  protected money(value: number): string {
-    return `${crowns.format(value)} Kč`;
-  }
+  protected readonly money = formatShownCrowns;
 }

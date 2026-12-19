@@ -15,7 +15,7 @@ import { BusyOverlay } from '../../ui/busy-overlay/busy-overlay';
 import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
 import { EmptyState } from '../../ui/empty-state/empty-state';
-import { formatCount, formatMoney, formatPercent, formatShare, plural } from '../../ui/format';
+import { formatCount, formatMoney, formatPercent, formatShare, formatTenths, plural } from '../../ui/format';
 import { Icon } from '../../ui/icon/icon';
 import { PageHeader } from '../../ui/page-header/page-header';
 import { Segmented, SegmentedOption } from '../../ui/segmented/segmented';
@@ -34,13 +34,11 @@ export const incomeHelp = {
     'Dividendy: výplata na kus za posledních 12 měsíců krát dnešní počet kusů, ve stejných měsících jako loni. Úroky: poslední měsíc stále dokola. Staking: průměr posledních 3 měsíců. Nepočítá s nákupy, prodeji ani změnou sazeb.',
 };
 
-const monthNumber = new Intl.NumberFormat('cs-CZ', { maximumFractionDigits: 1 });
-
 /** The months of the range as `za 59,6 měsíce`; a part of a month makes the plural of few. */
 export function monthsText(count: number): string {
   const rounded = Math.round(count * 10) / 10;
   const word = Number.isInteger(rounded) ? plural(rounded, 'měsíc', 'měsíce', 'měsíců') : 'měsíce';
-  return `za ${monthNumber.format(rounded)} ${word}`;
+  return `za ${formatTenths(rounded)} ${word}`;
 }
 
 /** The dividends, interest and staking rewards of the selection by month and by asset, with a forecast. */

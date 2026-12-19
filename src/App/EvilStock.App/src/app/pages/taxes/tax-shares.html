@@ -15,7 +15,7 @@
       <dt>
         Daň a pojistné z přidělení
         @if (shares().grantRate; as rate) {
-          ({{ formatRatePercent(rate) }})
+          ({{ formatTaxRate(rate) }})
         }
       </dt>
       <dd class="numeric loss" appPrivate>{{ formatMoney(deduction(shares().grantTax)) }}</dd>

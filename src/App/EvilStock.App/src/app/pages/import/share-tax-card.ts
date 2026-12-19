@@ -7,10 +7,10 @@ import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
 import { DataList } from '../../ui/data-list/data-list';
 import { EmptyState } from '../../ui/empty-state/empty-state';
-import { formatMoney } from '../../ui/format';
+import { formatMoney, formatTaxRate } from '../../ui/format';
 import { Private } from '../../ui/private/private';
 import { PrivateMode } from '../../ui/private/private-mode';
-import { formatRatePercent, methodNames } from './share-tax';
+import { methodNames } from './share-tax';
 import { ShareTaxDialog } from './share-tax-dialog';
 
 /** How the grants of an employee shares account are taxed, year by year. */
@@ -64,7 +64,7 @@ export class ShareTaxCard {
   }
 
   protected rate(year: ShareTaxYearItem): string {
-    return year.marginal === null || year.marginal === undefined ? '—' : formatRatePercent(year.marginal);
+    return year.marginal === null || year.marginal === undefined ? '—' : formatTaxRate(year.marginal);
   }
 
   protected money(value: number | null | undefined): string {

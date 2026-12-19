@@ -19,6 +19,7 @@ import {
   formatMoney,
   formatQuantity,
   plural,
+  formatRate,
 } from '../../ui/format';
 import { Icon } from '../../ui/icon/icon';
 import { Private } from '../../ui/private/private';
@@ -29,8 +30,6 @@ import { ShareAccountDialog } from './share-account-dialog';
 import { detailOf, ShareEntryDialog } from './share-entry-dialog';
 import { ShareTaxCard } from './share-tax-card';
 import { StockStrip } from './stock-strip';
-
-const rates = new Intl.NumberFormat('cs-CZ', { minimumFractionDigits: 2, maximumFractionDigits: 3 });
 
 @Component({
   selector: 'app-employee-shares',
@@ -147,7 +146,7 @@ export class EmployeeShares {
     const price = `Cena ${formatCurrencyUnitPrice(shares.price, currency)}`;
     return currency === 'CZK' || shares.rate === null || shares.rate === undefined
       ? price
-      : `${price} · kurz ČNB ${rates.format(shares.rate)}`;
+      : `${price} · kurz ČNB ${formatRate(shares.rate)}`;
   }
 
   protected value(shares: ShareEntriesItem): string {
