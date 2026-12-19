@@ -9,8 +9,40 @@ namespace EvilBrains.EvilStock.Business.Downloads;
 internal static class LockedDownload
 {
     /// <summary>
-    /// The download's result, or <see langword="null"/> when another instance holds the lock or a scheduled download is
-    /// not due, checked again once the lock is held.
+    /// Skips the download while another instance holds the lock, and a scheduled one that is not due, checked again
+    /// once the lock is held.
+    /// </summary>
+    public static async Task Run(
+        IDistributedLock locks,
+        LockName name,
+        bool scheduled,
+        Func<CancellationToken, Task<bool>> isDue,
+        Func<CancellationToken, Task> download,
+        ILogger logger,
+        CancellationToken token)
+    {
+        if (scheduled && !await isDue(token))
+            return;
+
+        await using var held = await locks.TryAcquire(name, token);
+
+        if (held is null)
+        {
+            logger.LogInformation("Download {Lock} skipped: another instance is downloading", name);
+
+            return;
+        }
+
+        using var whileHeld = CancellationTokenSource.CreateLinkedTokenSource(token, held.Lost);
+
+        if (scheduled && !await isDue(whileHeld.Token))
+            return;
+
+        await download(whileHeld.Token);
+    }
+
+    /// <summary>
+    /// The download's result, or <see langword="null"/> when it was skipped.
     /// </summary>
     public static async Task<TResult?> Run<TResult>(
         IDistributedLock locks,
@@ -22,54 +54,20 @@ internal static class LockedDownload
         CancellationToken token)
         where TResult : class
     {
-        if (scheduled && !await isDue(token))
-            return null;
+        TResult? result = null;
 
-        await using var held = await locks.TryAcquire(name, token);
-
-        if (held is null)
-        {
-            logger.LogInformation("Download {Lock} skipped: another instance is downloading", name);
-
-            return null;
-        }
-
-        using var whileHeld = CancellationTokenSource.CreateLinkedTokenSource(token, held.Lost);
-
-        if (scheduled && !await isDue(whileHeld.Token))
-            return null;
-
-        return await download(whileHeld.Token);
-    }
-
-    /// <summary>
-    /// Whether the download ran; see the overload with a result.
-    /// </summary>
-    public static async Task<bool> Run(
-        IDistributedLock locks,
-        LockName name,
-        bool scheduled,
-        Func<CancellationToken, Task<bool>> isDue,
-        Func<CancellationToken, Task> download,
-        ILogger logger,
-        CancellationToken token)
-    {
-        var ran = await Run(
+        await Run(
             locks,
             name,
             scheduled,
             isDue,
             async downloadToken =>
             {
-                await download(downloadToken);
-
-                return Ran;
+                result = await download(downloadToken);
             },
             logger,
             token);
 
-        return ran is not null;
+        return result;
     }
-
-    private static readonly object Ran = new();
 }
