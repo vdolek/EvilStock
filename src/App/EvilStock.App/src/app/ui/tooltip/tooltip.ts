@@ -123,7 +123,7 @@ export class Tooltip {
     const replacement = this.replacement();
     if (replacement !== undefined) return { text: replacement };
     const text = this.text();
-    // jsdom has no innerText.
+    // A browser always has innerText; jsdom has none.
     const rendered = this.host.innerText as string | undefined;
     if (this.tooltipUnlessShown() && rendered?.includes(text)) return undefined;
     return text ? { text, heading: this.tooltipHeading(), private: this.tooltipPrivate() } : undefined;

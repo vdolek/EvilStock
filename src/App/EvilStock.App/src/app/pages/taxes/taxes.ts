@@ -19,7 +19,7 @@ import { Icon } from '../../ui/icon/icon';
 import type { IconName } from '../../ui/icon/icons';
 import { LimitMeter } from '../../ui/limit-meter/limit-meter';
 import { PageHeader } from '../../ui/page-header/page-header';
-import { scaled } from '../../ui/private/amount-scale';
+import { amountScale, scaled } from '../../ui/private/amount-scale';
 import { PrivateMode } from '../../ui/private/private-mode';
 import { Private } from '../../ui/private/private';
 import { Segmented, SegmentedOption } from '../../ui/segmented/segmented';
@@ -204,7 +204,8 @@ export class Taxes {
    * the amount as it shows, so the sample amounts tell nothing.
    */
   protected exemptByLimit(section: TaxSectionItem): boolean {
-    const within = section.limit == null ? section.withinLimit : scaled(section.limitIncome) <= section.limit;
+    const within =
+      amountScale() === 1 || section.limit == null ? section.withinLimit : scaled(section.limitIncome) <= section.limit;
     return within && section.taxableIncome === 0;
   }
 
