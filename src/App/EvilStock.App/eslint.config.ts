@@ -4,6 +4,23 @@ import prettier from 'eslint-config-prettier/flat';
 import { defineConfig, globalIgnores } from 'eslint/config';
 import tseslint from 'typescript-eslint';
 
+const restrictedPaths = [
+  {
+    name: '@angular/common/http',
+    importNames: [
+      'HttpClient',
+      'HttpRequest',
+      'HttpBackend',
+      'HttpHandler',
+      'HttpXhrBackend',
+      'FetchBackend',
+      'httpResource',
+    ],
+    message: 'Call the API through the generated client in src/app/api/generated/.',
+  },
+  { name: '@angular/core', importNames: ['NgZone'], message: 'The application is zoneless.' },
+];
+
 export default defineConfig(
   globalIgnores(['.angular', 'icons', 'playwright-report', 'test-results', 'src/app/api/generated']),
   {
@@ -33,24 +50,23 @@ export default defineConfig(
       '@angular-eslint/component-selector': ['error', { type: 'element', prefix: 'app', style: 'kebab-case' }],
       '@angular-eslint/directive-selector': ['error', { type: 'attribute', prefix: 'app', style: 'camelCase' }],
       '@angular-eslint/prefer-signals': 'error',
+      'no-restricted-imports': ['error', { paths: restrictedPaths }],
+    },
+  },
+  {
+    files: ['src/app/**/*.ts'],
+    ignores: ['src/app/pages/**', 'src/app/investments/**', '**/*.spec.ts'],
+    rules: {
       'no-restricted-imports': [
         'error',
         {
-          paths: [
+          paths: restrictedPaths,
+          patterns: [
             {
-              name: '@angular/common/http',
-              importNames: [
-                'HttpClient',
-                'HttpRequest',
-                'HttpBackend',
-                'HttpHandler',
-                'HttpXhrBackend',
-                'FetchBackend',
-                'httpResource',
-              ],
-              message: 'Call the API through the generated client in src/app/api/generated/.',
+              regex: 'api/generated$',
+              message:
+                'Code the shell loads imports a generated service from its own file; the index pulls every service into the initial bundle.',
             },
-            { name: '@angular/core', importNames: ['NgZone'], message: 'The application is zoneless.' },
           ],
         },
       ],
