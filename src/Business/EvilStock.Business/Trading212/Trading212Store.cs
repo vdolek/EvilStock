@@ -64,7 +64,7 @@ internal sealed class Trading212Store(
     /// </summary>
     public async Task ReadInstruments(Trading212Read read, CancellationToken token)
     {
-        if (read.Orders.Count == 0 && read.Dividends.Count == 0 && !await this.BareAssets().AnyAsync(token))
+        if (read.Orders.Count == 0 && !await this.BareAssets().AnyAsync(token))
             return;
 
         try
