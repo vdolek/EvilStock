@@ -37,17 +37,18 @@ function firstOfThisMonth(): { day: string; name: string } {
   return { day: first.toISOString().slice(0, 10), name: monthNames.format(first) };
 }
 
-async function openCustomPeriod(page: Page): Promise<void> {
+async function openCustomPeriod(page: Page, isMobile: boolean): Promise<void> {
   const id = crypto.randomUUID().slice(0, 8);
   await uploadNewAccount(page, `E2E ${id}`, `Portfolio ${id}`);
   await expect(page.getByRole('dialog', { name: 'Import je hotový' })).toBeVisible();
   await page.goto('/?mode=portfolios');
+  if (isMobile) await page.getByRole('button', { name: /^Období:/ }).click();
   await page.getByRole('button', { name: 'Vlastní', exact: true }).click();
   await expect(page).toHaveURL(/period=custom/);
 }
 
 test('a range chosen by two clicks in the calendar goes into the address', async ({ page, isMobile }) => {
-  await openCustomPeriod(page);
+  await openCustomPeriod(page, isMobile);
   const start = tenthOfLastMonth();
   const end = firstOfThisMonth();
   const opener = page.getByRole('button', { name: 'Vybrat období v kalendáři' });
@@ -99,7 +100,7 @@ test('the field of a custom range and the periods stay over the overview on a na
 }) => {
   test.skip(isMobile, 'A phone puts the field on a row of its own.');
   await page.setViewportSize({ width: 900, height: 800 });
-  await openCustomPeriod(page);
+  await openCustomPeriod(page, isMobile);
 
   const [search, field, periods] = await Promise.all([
     page.getByRole('searchbox', { name: 'Hledat portfolio nebo účet' }).boundingBox(),
@@ -138,7 +139,7 @@ test('the field of a custom range and the periods stay over the overview on a na
 
 test('the calendar of the range stays under its field when the page scrolls', async ({ page, isMobile }) => {
   test.skip(isMobile, 'A phone shows the calendar as a sheet at the bottom edge.');
-  await openCustomPeriod(page);
+  await openCustomPeriod(page, isMobile);
   await expect(page.getByRole('table', { name: 'Portfolia' })).toBeVisible();
 
   const opener = page.getByRole('button', { name: 'Vybrat období v kalendáři' });

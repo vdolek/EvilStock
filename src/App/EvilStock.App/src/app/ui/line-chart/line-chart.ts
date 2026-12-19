@@ -19,8 +19,13 @@ import { DayRange } from '../calendar/day';
 import { RangeDrag, columnRange } from './range';
 import { ChartMarkers, MarkerGroup, groupMarkers } from './markers';
 import { placeTooltip } from './tooltip-place';
+import { ChartTooltipRow, dayTooltip } from './tooltip-html';
+import { ChartTone, faded, lineWeight, toneTokens } from './tones';
 import { weekSample } from './weeks';
 import { amountScale } from '../private/amount-scale';
+
+export type { ChartTone } from './tones';
+export type { ChartScenario, ChartTooltipRow } from './tooltip-html';
 
 /** The space between the day's line and its popup, in pixels, which the popup's arrow almost fills. */
 const tooltipGap = 10;
@@ -44,24 +49,6 @@ const scrollbarSpace = 22;
 const stripHeight = 44;
 const stripGap = 14;
 const dayLabelsHeight = 24;
-
-/**
- * The colour of an area: the value, the profit or the return; of a bar: the deposits or the outflows; of a dashed
- * line: a scenario of a projection.
- */
-export type ChartTone =
-  'value' | 'profit' | 'return' | 'deposits' | 'outflows' | 'pessimistic' | 'realistic' | 'optimistic';
-
-const toneTokens: Record<ChartTone, readonly [line: string, area: string, areaEnd: string]> = {
-  value: ['--color-chart-line', '--color-chart-area', '--color-chart-area-end'],
-  profit: ['--color-chart-profit', '--color-chart-profit-area', '--color-chart-profit-area-end'],
-  return: ['--color-chart-return', '--color-chart-return-area', '--color-chart-return-area-end'],
-  deposits: ['--color-chart-deposits', '--color-chart-deposits', '--color-chart-deposits'],
-  outflows: ['--color-chart-marker', '--color-chart-marker', '--color-chart-marker'],
-  pessimistic: ['--color-scenario-pessimistic', '--color-scenario-pessimistic', '--color-scenario-pessimistic'],
-  realistic: ['--color-scenario-realistic', '--color-scenario-realistic', '--color-scenario-realistic'],
-  optimistic: ['--color-scenario-optimistic', '--color-scenario-optimistic', '--color-scenario-optimistic'],
-};
 
 /** A line of values by day: `area` is solid and filled in its tone, `faint` a thin pale line in its tone, `step` dashed
  * and stepped, `dashed` a dashed line in its tone, `dotted` a muted dotted line; `bar` draws a column of each value in
@@ -122,41 +109,6 @@ export interface ChartColumnTop {
   trend?: number;
 }
 
-/** A scenario of a projection, whose colour marks its line and its row of the popup. */
-export type ChartScenario = 'pessimistic' | 'realistic' | 'optimistic';
-
-/**
- * A row of the day's popup; `trend` colours the text as a gain or a loss, `scenario` in the scenario's colour. `tone`
- * is the class of a dot's colour before the label, and `share` a percentage after an amount, readable in the private
- * mode.
- */
-export interface ChartTooltipRow {
-  label: string;
-  text: string;
-  trend?: number;
-  scenario?: ChartScenario;
-  tone?: string;
-  share?: string;
-}
-
-const escapes: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
-
-/** The style of a line by its weight: a bold one is wider with a glow in its colour, a thin one narrower and paler. */
-function lineWeight(color: string, weight: ChartSeries['weight'], width: number) {
-  if (weight === 'bold') return { color, width: 3, shadowColor: color, shadowBlur: 10 };
-  if (weight === 'thin') return { color, width: 1.5, opacity: 0.8 };
-  return { color, width };
-}
-
-/** A colour of a token, `#rrggbb`, at a sixth of its opacity; another form as it is. */
-function faded(color: string): string {
-  return /^#[\da-f]{6}$/i.test(color) ? `${color}2a` : color;
-}
-
-function escape(text: string): string {
-  return text.replace(/[&<>"']/g, (character) => escapes[character] ?? character);
-}
-
 /**
  * A line chart of series by day, drawn by Apache ECharts, which loads with the first chart. Pointing at a day or
  * touching it shows the day's popup; a selectable chart chooses a range of days by a mouse drag, which Escape cancels.
@@ -169,7 +121,7 @@ function escape(text: string): string {
     @if (markers(); as markers) {
       <div class="chart-markers" role="group" [attr.aria-label]="markers.title(markers.items.length)"></div>
     }`,
-  styleUrl: './line-chart.css',
+  styleUrls: ['./line-chart.css', './chart-markers.css', './chart-overlay.css'],
   encapsulation: ViewEncapsulation.None,
   host: {
     '[class.marked]': 'markers() !== undefined',
@@ -834,22 +786,7 @@ export class LineChart {
               : undefined;
             const day = index === undefined ? undefined : days[index];
             if (index === undefined || day === undefined) return '';
-            const rows = tooltip(index)
-              .map((row) => {
-                const trend = row.trend === undefined ? '' : row.trend > 0 ? ' gain' : row.trend < 0 ? ' loss' : '';
-                const tone = row.scenario ? ` scenario scenario-${row.scenario}` : '';
-                const dot = row.scenario
-                  ? `<span class="chart-dot${tone}"></span>`
-                  : row.tone
-                    ? `<span class="chart-dot ${escape(row.tone)}"></span>`
-                    : '';
-                const label = `<span class="chart-label">${dot}${escape(row.label)}</span>`;
-                if (row.share === undefined)
-                  return `${label}<span class="${valueClass}${trend}${tone}">${escape(row.text)}</span>`;
-                return `${label}<span class="chart-value"><span class="private-value">${escape(row.text)}</span><span class="chart-share">${escape(row.share)}</span></span>`;
-              })
-              .join('');
-            return `<div class="chart-tooltip"><span class="chart-day">${escape(formatDay(day))}</span>${rows}<span class="tooltip-arrow"></span></div>`;
+            return dayTooltip(formatDay(day), tooltip(index), valueClass);
           },
         },
         xAxis: strip

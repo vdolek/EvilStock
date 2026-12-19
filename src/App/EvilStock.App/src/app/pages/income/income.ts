@@ -1,12 +1,12 @@
 import { Component, computed, inject, linkedSignal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
 import { interval } from 'rxjs';
 import { getIncomeResource } from '../../api/generated';
 import type { IncomeItem } from '../../api/generated/model';
 import { CopyLink } from '../../investments/copy-link';
 import { PeriodPicker } from '../../investments/period-picker';
 import { priceDownload } from '../../investments/price-download';
+import { PriceDownloadAlerts } from '../../investments/price-download-alerts';
 import { Selection } from '../../investments/selection';
 import { SelectionPicker } from '../../investments/selection-picker';
 import { analysisCrumbs } from '../../shell/navigation';
@@ -15,7 +15,7 @@ import { BusyOverlay } from '../../ui/busy-overlay/busy-overlay';
 import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
 import { EmptyState } from '../../ui/empty-state/empty-state';
-import { formatCount, formatMoney, formatPercent, formatShare, plural } from '../../ui/format';
+import { formatCount, formatMoney, formatPercent, formatShare, formatTenths, plural } from '../../ui/format';
 import { Icon } from '../../ui/icon/icon';
 import { PageHeader } from '../../ui/page-header/page-header';
 import { Segmented, SegmentedOption } from '../../ui/segmented/segmented';
@@ -25,6 +25,7 @@ import { Tooltip } from '../../ui/tooltip/tooltip';
 import { IncomeState, KindFilter, kindFilters } from './income-state';
 import { IncomeChart } from './income-chart';
 import { IncomeTable } from './income-table';
+import { NoTransactions } from '../../investments/no-transactions/no-transactions';
 
 export const incomeHelp = {
   lastYear: 'Čisté příjmy za 12 měsíců končících posledním dnem období. Meziroční změna je proti 12 měsícům před nimi.',
@@ -34,19 +35,18 @@ export const incomeHelp = {
     'Dividendy: výplata na kus za posledních 12 měsíců krát dnešní počet kusů, ve stejných měsících jako loni. Úroky: poslední měsíc stále dokola. Staking: průměr posledních 3 měsíců. Nepočítá s nákupy, prodeji ani změnou sazeb.',
 };
 
-const monthNumber = new Intl.NumberFormat('cs-CZ', { maximumFractionDigits: 1 });
-
 /** The months of the range as `za 59,6 měsíce`; a part of a month makes the plural of few. */
 export function monthsText(count: number): string {
   const rounded = Math.round(count * 10) / 10;
   const word = Number.isInteger(rounded) ? plural(rounded, 'měsíc', 'měsíce', 'měsíců') : 'měsíce';
-  return `za ${monthNumber.format(rounded)} ${word}`;
+  return `za ${formatTenths(rounded)} ${word}`;
 }
 
 /** The dividends, interest and staking rewards of the selection by month and by asset, with a forecast. */
 @Component({
   selector: 'app-income',
   imports: [
+    NoTransactions,
     Alert,
     BusyOverlay,
     Button,
@@ -58,7 +58,7 @@ export function monthsText(count: number): string {
     IncomeTable,
     PageHeader,
     PeriodPicker,
-    RouterLink,
+    PriceDownloadAlerts,
     Segmented,
     SelectionPicker,
     Spinner,

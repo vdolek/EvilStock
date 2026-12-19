@@ -23,11 +23,12 @@ public class AssetsController : ControllerBase
         [FromQuery] Guid[]? portfolioIds,
         [FromQuery] Guid[]? tagIds,
         [FromQuery] bool untagged,
+        [FromQuery] bool allTags,
         [FromQuery] DateOnly? from,
         [FromQuery] DateOnly? to,
         CancellationToken token)
     {
-        var result = await assets.GetAssetDetail(key, portfolioIds, tagIds, untagged, from, to, token);
+        var result = await assets.GetAssetDetail(key, new SelectionQuery(portfolioIds, tagIds, untagged, allTags), from, to, token);
 
         if (result is AssetDetailItem item)
             return this.Ok(item);

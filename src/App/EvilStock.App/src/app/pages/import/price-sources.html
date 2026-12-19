@@ -1,4 +1,4 @@
-<app-card heading="Ceny a kurzy" icon="coins" [subtitle]="subtitle()">
+<app-card heading="Ceny a kurzy" icon="report-money" [subtitle]="subtitle()">
   @if (state.error()) {
     <app-alert tone="error">
       Stav cen se nepodařilo načíst.
@@ -52,7 +52,6 @@
       }
       <button
         appButton
-        class="download"
         type="button"
         variant="primary"
         icon="cloud-download"

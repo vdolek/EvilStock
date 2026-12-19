@@ -1,7 +1,11 @@
 .cards {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: var(--gap-cards);
+}
+
+.side {
+  container: side / inline-size;
 }
 
 .split {
@@ -21,11 +25,25 @@
   display: none;
 }
 
-@media (max-width: 40rem) {
-  .download {
-    order: 1;
+/* The split takes a select where its buttons would wrap. */
+@container side (max-width: 50rem) {
+  .split-label {
+    display: none;
+  }
+}
+
+@container side (max-width: 44rem) {
+  .split-buttons {
+    display: none;
   }
 
+  .split-select {
+    display: flex;
+    flex: 1;
+  }
+}
+
+@media (max-width: 40rem) {
   .split-label,
   .split-buttons {
     display: none;

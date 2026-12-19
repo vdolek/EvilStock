@@ -14,7 +14,7 @@ import { Trading212Download } from './trading212-download';
   template: `
     <app-page-header
       heading="Trading 212"
-      icon="chart-candle"
+      icon="chart-infographic"
       subtitle="Účet Invest se stahuje automaticky"
       [crumbs]="crumbs"
     />

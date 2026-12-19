@@ -32,7 +32,6 @@
   outline: none;
 }
 
-.grip,
 header {
   display: none;
 }
@@ -56,21 +55,12 @@ header {
   .panel {
     align-items: center;
     max-height: var(--sheet-height);
-    padding: var(--space-2) max(var(--space-4), env(safe-area-inset-right))
-      max(var(--space-4), env(safe-area-inset-bottom)) max(var(--space-4), env(safe-area-inset-left));
+    padding: var(--space-2) var(--sheet-edge-right) var(--sheet-edge-bottom) var(--sheet-edge-left);
     overflow-y: auto;
     border-color: var(--color-border);
     border-bottom: 0;
     border-radius: var(--radius-card) var(--radius-card) 0 0;
     background: var(--color-surface);
-  }
-
-  .grip {
-    display: block;
-    width: var(--space-8);
-    height: var(--space-1);
-    border-radius: var(--radius-pill);
-    background: var(--color-border-strong);
   }
 
   header {

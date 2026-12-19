@@ -1,4 +1,5 @@
 using EvilBrains.EvilStock.Api.Contract.Transactions;
+using EvilBrains.EvilStock.Business.Investments;
 using EvilBrains.EvilStock.Business.Transactions;
 using EvilBrains.EvilStock.Data.Entities;
 using EvilBrains.EvilStock.Domain.Investments;
@@ -13,9 +14,7 @@ public class TransactionListServiceTests
     private static readonly DateOnly February = new(2026, 2, 5);
 
     private static readonly TransactionListQuery All = new(
-        PortfolioIds: null,
-        TagIds: null,
-        Untagged: false,
+        Selection: new SelectionQuery(PortfolioIds: null, TagIds: null, Untagged: false, AllTags: false),
         From: null,
         To: null,
         Groups: null,
