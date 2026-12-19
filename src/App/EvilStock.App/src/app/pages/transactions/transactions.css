@@ -6,11 +6,8 @@
   --stat-tile-value-size: var(--font-size-card-title);
 }
 
-/* Not on a phone: layout containment would hold the filter sheet's fixed layers in the page. */
-@media (min-width: 40.0625rem) {
-  .side {
-    container-type: inline-size;
-  }
+.side {
+  container-type: inline-size;
 }
 
 @container (min-width: 66rem) {
@@ -81,6 +78,11 @@
 }
 
 @media (max-width: 40rem) {
+  /* Layout containment would hold the filter sheet's fixed layers in the page. */
+  .side {
+    container-type: normal;
+  }
+
   .tiles {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

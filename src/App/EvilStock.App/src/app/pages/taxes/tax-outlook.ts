@@ -7,7 +7,7 @@ import { Card } from '../../ui/card/card';
 import { pragueDay } from '../../ui/calendar/day';
 import { DataList } from '../../ui/data-list/data-list';
 import { EmptyState } from '../../ui/empty-state/empty-state';
-import { formatDay, formatMoney, formatSignedMoney, plural } from '../../ui/format';
+import { formatCount, formatDay, formatMoney, formatSignedMoney, plural } from '../../ui/format';
 import { Private } from '../../ui/private/private';
 import { Quantity } from '../../ui/quantity/quantity';
 import { Trend } from '../../ui/trend/trend';
@@ -39,6 +39,7 @@ export class TaxOutlook {
     return limits;
   });
 
+  protected readonly formatCount = formatCount;
   protected readonly formatDay = formatDay;
   protected readonly formatMoney = formatMoney;
   protected readonly formatSignedMoney = formatSignedMoney;

@@ -23,12 +23,10 @@
   display: none;
 }
 
-@media (min-width: 40.0625rem) {
-  .calc-button,
-  .export-button,
-  .export-sheet {
-    display: none;
-  }
+.calc-button,
+.export-button,
+.export-sheet {
+  display: none;
 }
 
 .comparison {
@@ -159,6 +157,15 @@
 }
 
 @media (max-width: 40rem) {
+  .calc-button,
+  .export-button {
+    display: inline-flex;
+  }
+
+  .export-sheet.open {
+    display: contents;
+  }
+
   .tiles {
     grid-template-columns: minmax(0, 1fr);
   }

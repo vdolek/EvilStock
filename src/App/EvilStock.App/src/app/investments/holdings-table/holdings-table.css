@@ -37,14 +37,6 @@ th.go {
   position: relative;
 }
 
-.hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
-
 /* On a phone a row is two lines: the name above its share, the value above the profit; the rest is in the detail. */
 @media (max-width: 40rem) {
   tbody tr {
