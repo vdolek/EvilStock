@@ -33,7 +33,7 @@ internal sealed class TransferListService(ApplicationDbContext dbContext, TimePr
                     Account = transaction.Portfolio.Account!.Name,
                     Platform = transaction.Portfolio.Account.Platform,
                     Kind = transaction.Kind,
-                    Symbol = transaction.Entries.Min(static entry => entry.Asset!.Symbol) ?? "",
+                    Symbol = transaction.Entries.Min(static entry => entry.Asset!.Ticker ?? entry.Asset.Symbol) ?? "",
                     Quantity = transaction.Entries.Sum(static entry => Math.Abs(entry.Quantity)),
                     Counterparty = transaction.Note,
                     ExchangeCandidates = Array.Empty<ExchangeCandidateItem>(),
@@ -79,7 +79,7 @@ internal sealed class TransferListService(ApplicationDbContext dbContext, TimePr
                     Account = transaction.Portfolio.Account!.Name,
                     Platform = transaction.Portfolio.Account.Platform,
                     Kind = transaction.Kind,
-                    Symbol = transaction.Entries.Min(static entry => entry.Asset!.Symbol) ?? "",
+                    Symbol = transaction.Entries.Min(static entry => entry.Asset!.Ticker ?? entry.Asset.Symbol) ?? "",
                     Quantity = transaction.Entries.Sum(static entry => Math.Abs(entry.Quantity)),
                     ExchangedFor = dbContext.Transactions
                         .Where(other => other.TransferOutTransactionId == transaction.Id)
@@ -126,7 +126,7 @@ internal sealed class TransferListService(ApplicationDbContext dbContext, TimePr
                         Account = transaction.Portfolio.Account!.Name,
                         Platform = transaction.Portfolio.Account.Platform,
                     },
-                    Symbol = transaction.Entries.Min(static entry => entry.Asset!.Symbol) ?? "",
+                    Symbol = transaction.Entries.Min(static entry => entry.Asset!.Ticker ?? entry.Asset.Symbol) ?? "",
                     Quantity = transaction.Entries.Sum(static entry => Math.Abs(entry.Quantity)),
                     Paid = transaction.TransferOutTransaction.RawRecord!.ImportRun!.Source == DataSource.AnyCoin
                         ? transaction.TransferOutTransaction.Entries.Sum(static entry => Math.Abs(entry.Quantity))
@@ -189,7 +189,7 @@ internal sealed class TransferListService(ApplicationDbContext dbContext, TimePr
                     TransactionId = transaction.Id,
                     Day = transaction.Day,
                     Portfolio = transaction.Portfolio!.Name,
-                    Symbol = transaction.Entries.Single().Asset!.Symbol,
+                    Symbol = transaction.Entries.Single().Asset!.Ticker ?? transaction.Entries.Single().Asset!.Symbol,
                     Quantity = Math.Abs(transaction.Entries.Single().Quantity),
                 },
                 transaction.Portfolio.AccountId,

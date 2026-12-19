@@ -114,8 +114,8 @@ internal sealed class TransactionListService(ApplicationDbContext dbContext, Tim
         return new TransactionAssetItem
         {
             Key = AssetKey.Of(asset),
-            Name = AssetNames.Display(asset.Kind, asset.Symbol, asset.Name),
-            Symbol = asset.Symbol,
+            Name = AssetNames.Display(asset.Kind, asset.ShownSymbol, asset.Name),
+            Symbol = asset.ShownSymbol,
             Kind = asset.Kind,
         };
     }

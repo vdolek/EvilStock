@@ -32,6 +32,8 @@ Mince, jejíž název zdroj ceny nedal, se zobrazuje jen symbolem.
 
 Aktivum je akcie, fond, kryptoměna nebo měna. Hotovost je aktivum v dané měně a portfolio jí
 může držet víc měn najednou. Aktivum má symbol, název, měnu, ve které se oceňuje, a zdroj ceny.
+Akcie a fond z Trading 212 se zobrazují symbolem burzy, jakmile ho Trading 212 uvede; jeho
+vlastní kód nástroje se nezobrazuje.
 
 Stejné aktivum z různých zdrojů je jedno aktivum pro zobrazení: akcie a fond podle ISIN,
 kryptoměna a měna podle symbolu, akcie a fond bez ISIN podle druhu a symbolu.

@@ -178,7 +178,7 @@ internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, T
         using var span = Spans.Source.StartActivity("List portfolio rows");
 
         var uploaded = await AccountDataDays.ListByAccount(dbContext, token);
-        var symbols = inputs.Assets.ToDictionary(static asset => asset.Id, static asset => asset.Symbol);
+        var symbols = inputs.Assets.ToDictionary(static asset => asset.Id, static asset => asset.ShownSymbol);
         var rows = new PortfolioRows([], []);
 
         foreach (var (portfolio, period) in portfolios.Zip(parts))

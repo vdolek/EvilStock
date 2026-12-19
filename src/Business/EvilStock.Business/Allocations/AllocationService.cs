@@ -102,7 +102,7 @@ internal sealed class AllocationService(ApplicationDbContext dbContext, TimeProv
             Key = part.Key,
             Kind = asset.Kind,
             Name = by == AllocationDimension.Asset ? asset.Name : null,
-            Symbol = by == AllocationDimension.Asset ? asset.Symbol : null,
+            Symbol = by == AllocationDimension.Asset ? asset.ShownSymbol : null,
             Value = Koruna(part.Value),
             Values = Values(part.Values),
         };

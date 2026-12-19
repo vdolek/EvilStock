@@ -132,7 +132,7 @@ internal sealed class TaxReportService(ApplicationDbContext dbContext, TimeProvi
             Day = sale.Day,
             Kind = sale.Kind,
             AssetKey = AssetKey.Of(asset),
-            Symbol = asset.Symbol,
+            Symbol = asset.ShownSymbol,
             Name = asset.Name,
             AccountId = account.Id,
             AccountName = account.Name,
@@ -181,7 +181,7 @@ internal sealed class TaxReportService(ApplicationDbContext dbContext, TimeProvi
                     Day = grant.Day,
                     AccountId = grant.AccountId,
                     AccountName = accounts[grant.AccountId].Name,
-                    Symbol = assets[grant.AssetId].Symbol,
+                    Symbol = assets[grant.AssetId].ShownSymbol,
                     Quantity = grant.Quantity,
                     Income = grant.Income,
                     Rate = grant.Rate,
@@ -202,7 +202,7 @@ internal sealed class TaxReportService(ApplicationDbContext dbContext, TimeProvi
                 {
                     Category = lot.Category,
                     AssetKey = AssetKey.Of(assets[lot.AssetId]),
-                    Symbol = assets[lot.AssetId].Symbol,
+                    Symbol = assets[lot.AssetId].ShownSymbol,
                     Name = assets[lot.AssetId].Name,
                     AccountId = lot.AccountId,
                     AccountName = accounts[lot.AccountId].Name,
@@ -220,7 +220,7 @@ internal sealed class TaxReportService(ApplicationDbContext dbContext, TimeProvi
                 {
                     AccountId = shares.AccountId,
                     AccountName = accounts[shares.AccountId].Name,
-                    Symbol = assets[shares.AssetId].Symbol,
+                    Symbol = assets[shares.AssetId].ShownSymbol,
                     Granted = shares.Granted,
                     GrantedQuantity = shares.GrantedQuantity,
                     GrantRate = shares.GrantRate,
@@ -244,7 +244,7 @@ internal sealed class TaxReportService(ApplicationDbContext dbContext, TimeProvi
             Day = warning.Day,
             AccountId = warning.AccountId,
             AccountName = warning.AccountId is { } accountId ? accounts.GetValueOrDefault(accountId)?.Name : null,
-            Symbol = warning.AssetId is { } assetId ? assets.GetValueOrDefault(assetId)?.Symbol : null,
+            Symbol = warning.AssetId is { } assetId ? assets.GetValueOrDefault(assetId)?.ShownSymbol : null,
         };
     }
 
