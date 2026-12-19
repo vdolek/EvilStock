@@ -30,6 +30,13 @@ public sealed record Asset
     public string? Isin { get; init; }
 
     /// <summary>
+    /// The symbol shown instead of <see cref="Symbol"/> where the source keys the asset by its own code: the exchange's,
+    /// else that code.
+    /// </summary>
+    [MaxLength(SymbolMaxLength)]
+    public string? ShownSymbol { get; init; }
+
+    /// <summary>
     /// The name the price source gives the asset.
     /// </summary>
     [MaxLength(AssetNames.MaxLength)]

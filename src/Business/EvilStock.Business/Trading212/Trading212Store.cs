@@ -62,6 +62,7 @@ internal sealed class Trading212Store(
 
         var instruments = Instruments(read);
         var assets = await this.FindAssets(instruments.Values, token);
+        await this.FillTickers(token);
         var tickersByAsset = assets.ToDictionary(static pair => pair.Value.Id, static pair => pair.Key);
         var portfolios = account is null ? [] : await this.ListPortfolios(account.Id, token);
         var kinds = await this.FindKinds(read, assets, token);
@@ -251,6 +252,53 @@ internal sealed class Trading212Store(
             .ToDictionary(static group => group.Key, static group => group.Sum(static instrument => instrument.OwnedQuantity), StringComparer.Ordinal);
 
         return new Trading212PieComposition(pieId, tickers.ToHashSet(StringComparer.Ordinal), created, owned);
+    }
+
+    /// <summary>
+    /// Every asset of Trading 212 entries without a shown symbol takes its instrument's exchange symbol, else its own;
+    /// a failed instrument list leaves them for the next download.
+    /// </summary>
+    private async Task FillTickers(CancellationToken token)
+    {
+        var bare = await dbContext.Assets
+            .Where(asset => asset.ShownSymbol == null
+                && asset.Kind != AssetKind.Currency
+                && dbContext.Entries.Any(entry => entry.AssetId == asset.Id && entry.Transaction!.Portfolio!.Account!.Platform == Platform.Trading212))
+            .Select(static asset => new BareAsset(asset.Id, asset.Symbol))
+            .ToListAsync(token);
+
+        if (bare.Count == 0)
+            return;
+
+        List<Trading212TradableInstrument> instruments;
+
+        try
+        {
+            instruments = await this.ListInstruments(token);
+        }
+        catch (Exception exception) when (exception is HttpRequestException or JsonException or TimeoutException or TaskCanceledException && !token.IsCancellationRequested)
+        {
+            return;
+        }
+
+        foreach (var asset in bare)
+        {
+            var shown = ExchangeTicker(instruments.Find(instrument => string.Equals(instrument.Ticker, asset.Symbol, StringComparison.Ordinal))) ?? asset.Symbol;
+
+            await dbContext.Assets
+                .Where(stored => stored.Id == asset.Id)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(static stored => stored.ShownSymbol, shown), token);
+        }
+    }
+
+    /// <summary>
+    /// The instrument's symbol on its exchange, where it has one that fits.
+    /// </summary>
+    private static string? ExchangeTicker(Trading212TradableInstrument? instrument)
+    {
+        var shown = instrument?.ShortName?.Trim();
+
+        return shown is { Length: > 0 and <= Asset.SymbolMaxLength } && !shown.Any(char.IsControl) ? shown : null;
     }
 
     /// <summary>
@@ -653,6 +701,7 @@ internal sealed class Trading212Store(
             {
                 Kind = kinds[ticker]!.Value,
                 Symbol = ticker,
+                ShownSymbol = ExchangeTicker((await this.ListInstruments(token)).Find(listed => string.Equals(listed.Ticker, ticker, StringComparison.Ordinal))) ?? ticker,
                 Isin = instrument.Isin,
                 QuoteAssetId = currencyAssets[QuoteCurrency(instrument.Currency)],
                 PriceSource = PriceSource.Yahoo,
@@ -676,6 +725,8 @@ internal sealed class Trading212Store(
     private sealed record PortfolioRow(Guid Id, string Name, string? ExternalId);
 
     private sealed record PieTicker(long PieId, string Ticker);
+
+    private sealed record BareAsset(Guid Id, string Symbol);
 
     /// <summary>
     /// The asset found for each ticker, every instrument the read names and the kind of each traded one without an asset.

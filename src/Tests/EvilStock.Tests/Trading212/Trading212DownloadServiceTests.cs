@@ -118,6 +118,38 @@ public class Trading212DownloadServiceTests
     }
 
     [Test]
+    public async Task AnAssetStoredWithoutAShownSymbolTakesTheTickerOfItsExchange()
+    {
+        await this.Download();
+
+        await using (var context = TestDatabase.CreateContext(this.connectionString))
+        {
+            Assert.That(
+                await context.Assets.Where(static asset => asset.Symbol == "AAA_US_EQ").Select(static asset => asset.ShownSymbol).SingleAsync(),
+                Is.EqualTo("AAA_US_EQ"),
+                "an instrument without an exchange symbol shows its own code");
+
+            await context.Assets.Where(static asset => asset.Symbol == "AAA_US_EQ").ExecuteUpdateAsync(static setters => setters.SetProperty(static asset => asset.ShownSymbol, (string?)null));
+        }
+
+        this.client.Instruments.Clear();
+        this.client.Instruments.Add(new Trading212TradableInstrument(Stock.Ticker, "STOCK", Stock.Isin, Stock.Currency, "Alpha Corp", " AAA "));
+
+        await this.Download();
+
+        await using (var context = TestDatabase.CreateContext(this.connectionString))
+        {
+            var asset = await context.Assets.SingleAsync(static asset => asset.Isin == "US0000000001");
+
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(asset.Symbol, Is.EqualTo("AAA_US_EQ"), "the source's code stays the key");
+                Assert.That(asset.ShownSymbol, Is.EqualTo("AAA"));
+            }
+        }
+    }
+
+    [Test]
     public async Task ADividendStoresItsGrossAmountInTheCurrencyOfTheInstrument()
     {
         this.client.Histories["dividends"].Add(new Trading212Dividend("v1", 20, "CZK", new DateTimeOffset(2026, 3, 12, 15, 0, 0, TimeSpan.Zero), "DIVIDEND", Stock, 0.5m, 2));

@@ -15,7 +15,7 @@ internal sealed record HistoryInputs(IReadOnlyList<HistoryAsset> Assets, IReadOn
         using var span = Spans.Source.StartActivity("Load history inputs");
 
         var assets = await dbContext.Assets
-            .Select(static asset => new HistoryAsset(asset.Id, asset.Kind, asset.QuoteAssetId, asset.Symbol, asset.Isin, asset.Name))
+            .Select(static asset => new HistoryAsset(asset.Id, asset.Kind, asset.QuoteAssetId, asset.Symbol, asset.Isin, asset.Name, asset.ShownSymbol))
             .ToListAsync(token);
 
         var prices = await dbContext.Prices

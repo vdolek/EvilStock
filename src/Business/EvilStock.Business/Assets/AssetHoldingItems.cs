@@ -27,8 +27,8 @@ internal static class AssetHoldingItems
         return new AssetHoldingItem
         {
             Key = holding.Key,
-            Name = AssetNames.Display(asset.Kind, asset.Symbol, asset.Name),
-            Symbol = asset.Symbol,
+            Name = AssetNames.Display(asset.Kind, asset.ShownSymbol, asset.Name),
+            Symbol = asset.ShownSymbol,
             Kind = asset.Kind,
             Currency = AssetCurrency.Key(asset, assets),
             Isin = asset.Isin,

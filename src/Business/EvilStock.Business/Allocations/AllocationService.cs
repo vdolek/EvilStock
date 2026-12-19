@@ -75,7 +75,7 @@ internal sealed class AllocationService(ApplicationDbContext dbContext, TimeProv
 
     private static AllocationItem Item(AllocationSet set, HistoryInputs inputs, Func<AllocationPart, AllocationPartItem> part)
     {
-        var symbols = inputs.Assets.ToDictionary(static asset => asset.Id, static asset => asset.Symbol);
+        var symbols = inputs.Assets.ToDictionary(static asset => asset.Id, static asset => asset.ShownSymbol);
 
         return new AllocationItem
         {
@@ -100,7 +100,7 @@ internal sealed class AllocationService(ApplicationDbContext dbContext, TimeProv
             Key = part.Key,
             Kind = asset.Kind,
             Name = by == AllocationDimension.Asset ? asset.Name : null,
-            Symbol = by == AllocationDimension.Asset ? asset.Symbol : null,
+            Symbol = by == AllocationDimension.Asset ? asset.ShownSymbol : null,
             Value = Koruna.Round(part.Value),
             Values = Values(part.Values),
         };
