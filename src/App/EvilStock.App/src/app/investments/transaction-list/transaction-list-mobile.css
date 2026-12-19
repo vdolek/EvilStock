@@ -120,7 +120,7 @@
     grid-area: day;
   }
 
-  .day::after {
+  .row:has(> .portfolio) > .day::after {
     margin-left: var(--space-2);
     content: '·';
   }
