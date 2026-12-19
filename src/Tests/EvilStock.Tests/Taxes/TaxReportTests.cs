@@ -306,6 +306,19 @@ public class TaxReportTests
     }
 
     [Test]
+    public void TheCreditNeverExceedsTheTaxOfTheBaseRoundedDown()
+    {
+        var report = Calculate([], [Dividend(Stock, "2026-03-01", net: 427.125m, gross: 502.5m)]);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(report.Foreign.Tax, Is.EqualTo(1_500m), "15 % of 10 000");
+            Assert.That(report.Foreign.Credit, Is.EqualTo(1_500m), "the credit stops at the tax");
+            Assert.That(report.Foreign.ToPay, Is.Zero);
+        }
+    }
+
+    [Test]
     public void ADividendWithoutItsGrossAmountWarns()
     {
         var report = Calculate([], [Dividend(Stock, "2026-03-01", net: 85, gross: null)]);

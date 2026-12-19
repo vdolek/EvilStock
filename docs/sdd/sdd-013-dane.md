@@ -88,7 +88,7 @@ Dividenda je ze zahraničí, když ISIN aktiva začíná jinou zemí než CZ; ú
 Základ je hrubá částka v korunách zaokrouhlená na celá sta dolů, daň 15 % ze základu. Sražená daň
 se počítá jako v [SDD-012](sdd-012-prijmy.md) zvoleným kurzem a do přiznání jde po zemích nejvýš
 15 % hrubé částky země; srážku nad 15 % stránka označí, rozdíl se nárokuje jen v zahraničí.
-Zápočet je nejvýš 15 % příjmů zemí, které daň srazily, doplatek se zaokrouhlí na celé koruny
+Zápočet je nejvýš 15 % příjmů zemí, které daň srazily, a nejvýš daň ze základu; doplatek se zaokrouhlí na celé koruny
 nahoru. Dividenda a úrok z českého zdroje, navrácení kapitálu a odměny do přiznání nejdou.
 
 ### Zaměstnanecké akcie

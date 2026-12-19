@@ -16,7 +16,7 @@ internal static class TaxForeign
 
     private const decimal Hundred = 100;
 
-    // A withholding this far above the treaty rate is not a rounding of the source currency.
+    // A withholding this far above the treaty rate is not a rounding of the gross currency.
     private const decimal WithholdingTolerance = 1;
 
     public static TaxForeignIncome Calculate(TaxReportInput input, TaxConverter converter, List<TaxReportWarning> warnings)
@@ -67,7 +67,7 @@ internal static class TaxForeign
             .ToList();
 
         warnings.AddRange(payouts
-            .Where(static payout => payout.Withheld - (payout.Gross * TaxRate) > WithholdingTolerance)
+            .Where(static payout => payout.InGrossCurrency && payout.Withheld - (payout.Gross * TaxRate) > WithholdingTolerance)
             .Select(static payout => new TaxReportWarning(TaxReportWarningKind.ExcessWithholding, payout.TransactionId, payout.Day, AssetId: payout.AssetId)));
 
         return Income(countries);
@@ -84,7 +84,7 @@ internal static class TaxForeign
         var tax = separateBase * TaxRate;
         var creditIncome = Whole(countries.Where(static country => country.Withheld > 0).Sum(static country => country.Gross));
         var paidAbroad = Whole(countries.Sum(static country => country.Credit));
-        var credit = Math.Min(paidAbroad, Whole(creditIncome * TaxRate));
+        var credit = Math.Min(Math.Min(paidAbroad, Whole(creditIncome * TaxRate)), tax);
         var toPay = Math.Ceiling(Math.Max(0, tax - credit));
 
         return new TaxForeignIncome(gross, countries.Sum(static country => country.Withheld), credit, tax, toPay, countries, separateBase, creditIncome, paidAbroad);
@@ -113,7 +113,14 @@ internal static class TaxForeign
 
         var rate = converter.Czk(new TaxAmount(grossAssetId, 1), transaction.Day);
 
-        return new CountryPayout(country, gross * rate, Withholding.Tax(gross, grossAssetId, rate, cash, net), transaction.Id, transaction.Day, transaction.SubjectAssetId);
+        return new CountryPayout(
+            country,
+            gross * rate,
+            Withholding.Tax(gross, grossAssetId, rate, cash, net),
+            transaction.Id,
+            transaction.Day,
+            transaction.SubjectAssetId,
+            cash.AssetId == grossAssetId);
     }
 
     /// <summary>
@@ -138,5 +145,9 @@ internal static class TaxForeign
         };
     }
 
-    private sealed record CountryPayout(string Country, decimal Gross, decimal Withheld, Guid TransactionId, DateOnly Day, Guid? AssetId);
+    /// <summary>
+    /// A payout of a country; `InGrossCurrency` where its cash is in the currency of its gross amount, so that what is
+    /// withheld holds no conversion.
+    /// </summary>
+    private sealed record CountryPayout(string Country, decimal Gross, decimal Withheld, Guid TransactionId, DateOnly Day, Guid? AssetId, bool InGrossCurrency = false);
 }
