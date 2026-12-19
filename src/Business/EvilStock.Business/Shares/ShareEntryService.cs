@@ -250,7 +250,7 @@ internal sealed class ShareEntryService(
             .Where(transaction => transactionIds.Contains(transaction.Id))
             .ExecuteUpdateAsync(setters => setters.SetProperty(static transaction => transaction.Created, clock.GetUtcNow().UtcDateTime), CancellationToken.None);
 
-        priceDownloads.Notify();
+        priceDownloads.Request();
     }
 
     /// <summary>

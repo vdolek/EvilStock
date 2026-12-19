@@ -14,7 +14,7 @@ namespace EvilBrains.EvilStock.Business.ImportRuns;
 internal sealed class ImportRunRecorder(ApplicationDbContext dbContext, PriceDownloadSignal priceDownloads, TimeProvider clock)
 {
     /// <summary>
-    /// Adds the run as failed; it holds once <c>Finish</c> updates it in the caller's transaction.
+    /// Adds the run as failed; it holds once a <c>Finish</c> method updates it in the caller's transaction.
     /// </summary>
     public ImportRun Start(DataSource source, Guid? accountId, DateTime started)
     {
@@ -40,7 +40,7 @@ internal sealed class ImportRunRecorder(ApplicationDbContext dbContext, PriceDow
     /// <summary>
     /// Ends the run of an account that may have been created during the run.
     /// </summary>
-    public async Task Finish(ImportRun run, Guid? accountId, int newRows, IReadOnlyList<string> warnings, CancellationToken token)
+    public async Task FinishForAccount(ImportRun run, Guid? accountId, int newRows, IReadOnlyList<string> warnings, CancellationToken token)
     {
         await this.Update(run.Id, Outcome(warnings), newRows, warnings, setters => setters.SetProperty(static importRun => importRun.AccountId, accountId), token);
     }
@@ -48,7 +48,7 @@ internal sealed class ImportRunRecorder(ApplicationDbContext dbContext, PriceDow
     /// <summary>
     /// Ends the run with its own outcome and error.
     /// </summary>
-    public async Task Finish(ImportRun run, ImportOutcome outcome, int newRows, IReadOnlyList<string> warnings, string? error, CancellationToken token)
+    public async Task FinishWith(ImportRun run, ImportOutcome outcome, int newRows, IReadOnlyList<string> warnings, string? error, CancellationToken token)
     {
         await this.Update(run.Id, outcome, newRows, warnings, setters => setters.SetProperty(static importRun => importRun.Error, error), token);
     }
@@ -63,7 +63,7 @@ internal sealed class ImportRunRecorder(ApplicationDbContext dbContext, PriceDow
             .Where(run => run.Id == importRunId)
             .ExecuteUpdateAsync(setters => setters.SetProperty(static run => run.Finished, clock.GetUtcNow().UtcDateTime), CancellationToken.None);
 
-        priceDownloads.Notify();
+        priceDownloads.Request();
     }
 
     /// <summary>
