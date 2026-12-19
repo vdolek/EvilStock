@@ -16,15 +16,15 @@ export const filingTexts: Record<TaxFilingLine, string> = {
   CryptoDifference: 'Úplatný převod kryptoaktiv: rozdíl',
   OtherIncome: 'Příjmy podle § 10 celkem',
   OtherExpenses: 'Výdaje podle § 10 celkem',
-  OtherBase: 'Dílčí základ daně podle § 10',
+  OtherBase: 'Dílčí základ daně podle § 10 (přenést na ř. 40)',
   ForeignIncome: 'Dividendy a úroky ze zahraničí',
   ForeignBase: 'Samostatný základ daně ze zahraničí',
-  SeparateBase: 'Samostatný základ daně celkem',
+  SeparateBase: 'Samostatný základ daně zaokrouhlený na celá sta Kč dolů',
   SeparateTax: 'Daň 15 % ze samostatného základu',
   CreditIncome: 'Příjmy ze zahraničí, u kterých se daň započítává',
   TaxPaidAbroad: 'Daň zaplacená v zahraničí',
   Credit: 'Započtená daň zaplacená v zahraničí',
-  TaxAfterCredit: 'Daň ze samostatného základu po zápočtu',
+  TaxAfterCredit: 'Daň ze samostatného základu po zápočtu (přenést na ř. 74a)',
 };
 
 /** Where the row goes: `Příloha 2 · ř. 207`, or a kind of the § 10 table: `Příloha 2 · tabulka, druh D`. */
@@ -64,6 +64,10 @@ const warningTexts: Record<TaxReportWarningKind, { tone: AlertTone; text: string
   MissingRate: { tone: 'warning', text: 'Chybí kurz ČNB, částky v měně se počítají jako nula.' },
   MissingGross: { tone: 'warning', text: 'Dividenda nemá hrubou částku, sražená daň se počítá jako nula.' },
   UnknownCountry: { tone: 'info', text: 'U dividendy nejde z ISIN určit zemi zdroje.' },
+  ExcessWithholding: {
+    tone: 'info',
+    text: 'Sraženo víc než smluvní sazba 15 %. Do přiznání jde 15 %, rozdíl lze nárokovat jen v zahraničí.',
+  },
   IncomeWithoutCash: { tone: 'warning', text: 'Dividenda nemá připsanou hotovost a do přiznání nejde.' },
   ProvisionalRate: {
     tone: 'info',

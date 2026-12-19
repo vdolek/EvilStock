@@ -62,15 +62,15 @@ internal static class TaxExportTexts
             TaxFilingLine.CryptoDifference => "Úplatný převod kryptoaktiv: rozdíl",
             TaxFilingLine.OtherIncome => "Příjmy podle § 10 celkem",
             TaxFilingLine.OtherExpenses => "Výdaje podle § 10 celkem",
-            TaxFilingLine.OtherBase => "Dílčí základ daně podle § 10",
+            TaxFilingLine.OtherBase => "Dílčí základ daně podle § 10 (přenést na ř. 40)",
             TaxFilingLine.ForeignIncome => "Dividendy a úroky ze zahraničí",
             TaxFilingLine.ForeignBase => "Samostatný základ daně ze zahraničí",
-            TaxFilingLine.SeparateBase => "Samostatný základ daně celkem",
+            TaxFilingLine.SeparateBase => "Samostatný základ daně zaokrouhlený na celá sta Kč dolů",
             TaxFilingLine.SeparateTax => "Daň 15 % ze samostatného základu",
             TaxFilingLine.CreditIncome => "Příjmy ze zahraničí, u kterých se daň započítává",
             TaxFilingLine.TaxPaidAbroad => "Daň zaplacená v zahraničí",
             TaxFilingLine.Credit => "Započtená daň zaplacená v zahraničí",
-            TaxFilingLine.TaxAfterCredit => "Daň ze samostatného základu po zápočtu",
+            TaxFilingLine.TaxAfterCredit => "Daň ze samostatného základu po zápočtu (přenést na ř. 74a)",
             _ => throw new System.Diagnostics.UnreachableException(),
         };
     }

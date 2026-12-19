@@ -270,6 +270,67 @@ public class TaxReportTests
     }
 
     [Test]
+    public void AttachmentFourRoundsTheBaseDownAndCreditsOnlyCountriesThatWithheld()
+    {
+        HistoryTransaction[] transactions =
+        [
+            Dividend(Stock, "2026-03-01", net: 425, gross: 500),
+            Interest("2026-06-30", net: 117.25m),
+        ];
+
+        FilingValue[] expected =
+            [new("401a", 12_345), new("406", 12_345), new("409", 12_300), new("410", 1_845), new("411", 10_000), new("412", 1_500), new("413", 1_500), new("414", 345)];
+
+        var report = Calculate([], transactions);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(Rows(report), Is.EqualTo(expected));
+            Assert.That((report.Foreign.Tax, report.Foreign.Credit, report.Foreign.ToPay), Is.EqualTo((1_845m, 1_500m, 345m)), "the tile takes the rows");
+        }
+    }
+
+    [Test]
+    public void TaxWithheldAboveTheTreatyRateGoesIntoTheReturnAtFifteenPercentAndWarns()
+    {
+        FilingValue[] expected = [new("412", 1_500), new("413", 1_500)];
+
+        var report = Calculate([], [Dividend(Stock, "2026-03-01", net: 350, gross: 500)]);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(Rows(report).Where(static row => row.Row is "412" or "413"), Is.EqualTo(expected));
+            Assert.That(report.Foreign.Withheld, Is.EqualTo(3_000m), "all the tax withheld abroad");
+            Assert.That(report.Warnings.Single().Kind, Is.EqualTo(TaxReportWarningKind.ExcessWithholding));
+        }
+    }
+
+    [Test]
+    public void TheCreditNeverExceedsTheTaxOfTheBaseRoundedDown()
+    {
+        var report = Calculate([], [Dividend(Stock, "2026-03-01", net: 427.125m, gross: 502.5m)]);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(report.Foreign.Tax, Is.EqualTo(1_500m), "15 % of 10 000");
+            Assert.That(report.Foreign.Credit, Is.EqualTo(1_500m), "the credit stops at the tax");
+            Assert.That(report.Foreign.ToPay, Is.Zero);
+        }
+    }
+
+    [Test]
+    public void ExpensesAboveTheTaxableIncomeAreClaimedUpToItAndTheLossIsLeft()
+    {
+        var report = Calculate([Sale(Stock, "2026-05-01", 6000, Lot("2025-01-10", 10, 7000))]);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That((report.Securities.ClaimableExpenses, report.Securities.UnclaimedLoss), Is.EqualTo((120_000m, 20_000m)));
+            Assert.That(report.Securities.Base, Is.Zero);
+        }
+    }
+
+    [Test]
     public void ADividendWithoutItsGrossAmountWarns()
     {
         var report = Calculate([], [Dividend(Stock, "2026-03-01", net: 85, gross: null)]);
@@ -349,6 +410,26 @@ public class TaxReportTests
             lots.Select(lot => lot with { AssetId = assetId }).ToArray());
     }
 
+    private static FilingValue[] Rows(TaxReportSet report)
+    {
+        return report.Filing.Where(static row => row.Attachment == 4).Select(static row => new FilingValue(row.Row, row.Value)).ToArray();
+    }
+
+    private static HistoryTransaction Interest(string day, decimal net)
+    {
+        return new HistoryTransaction(
+            Guid.CreateVersion7(),
+            Portfolio,
+            Day(day),
+            TransactionKind.Interest,
+            TransferOutTransactionId: null,
+            Confirmed: false,
+            [new HistoryEntry(Usd, net)],
+            SubjectAssetId: null,
+            GrossAmount: null,
+            GrossAssetId: null);
+    }
+
     private static HistoryTransaction Dividend(Guid assetId, string day, decimal net, decimal? gross)
     {
         return new HistoryTransaction(
@@ -363,4 +444,6 @@ public class TaxReportTests
             GrossAmount: gross,
             GrossAssetId: gross is null ? null : Usd);
     }
+
+    private sealed record FilingValue(string Row, decimal Value);
 }

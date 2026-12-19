@@ -44,7 +44,8 @@ internal sealed class TaxSales(TaxReportInput input, TaxConverter converter, dec
         var sales = drafts.ConvertAll(draft => Sale(draft, withinLimit && draft.Tested, taxedShare));
         var taxableIncome = sales.Sum(static sale => sale.TaxableIncome);
         var expenses = sales.Sum(static sale => sale.TaxableExpenses);
-        var taxBase = Math.Max(0, taxableIncome - expenses);
+        var claimable = Math.Min(expenses, taxableIncome);
+        var taxBase = taxableIncome - claimable;
 
         return new TaxSection(
             category,
@@ -55,6 +56,8 @@ internal sealed class TaxSales(TaxReportInput input, TaxConverter converter, dec
             sales.Sum(static sale => sale.ExemptIncome),
             taxableIncome,
             expenses,
+            claimable,
+            expenses - claimable,
             taxBase,
             taxBase * taxRate,
             sales);

@@ -17,6 +17,8 @@ function section(category: 'Securities' | 'Crypto', changes: Partial<TaxSectionI
     exempt: 0,
     taxableIncome: 0,
     expenses: 0,
+    claimableExpenses: 0,
+    unclaimedLoss: 0,
     base: 0,
     tax: 0,
     sales: [],
@@ -141,6 +143,27 @@ describe('Taxes', () => {
 
     expect(await screen.findAllByText('dílčí základ daně')).toHaveLength(2);
     expect(screen.queryByText('vše osvobozeno limitem, do přiznání nic')).toBeNull();
+  });
+
+  it('shows the expenses that can be claimed and the loss that cannot', async () => {
+    await setup();
+    await respond(
+      report({
+        securities: section('Securities', {
+          income: 8_339,
+          taxableIncome: 8_339,
+          expenses: 8_714,
+          claimableExpenses: 8_339,
+          unclaimedLoss: 375,
+        }),
+      }),
+    );
+
+    const tile = (await screen.findByText('Uplatnit lze do výše příjmů')).closest('dl');
+    if (!tile) throw new Error('The claimable expenses are not in the tile.');
+    expect(within(tile).getByText('Ztráta se neuplatní (§ 10 odst. 4)').nextElementSibling?.textContent).toContain(
+      '375',
+    );
   });
 
   it('opens a sale onto the lots it took', async () => {
