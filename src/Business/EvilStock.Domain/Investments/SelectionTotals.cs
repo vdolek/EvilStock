@@ -83,7 +83,8 @@ internal sealed class SelectionTotals(InvestmentLedger ledger, IReadOnlySet<Guid
         var (previousValue, previousComplete) = (this.value, this.complete);
 
         (this.value, this.complete) = this.Value(inRange);
-        this.UpdatePeak(previousValue, outflow);
+        var dayPeak = Math.Max(this.peak, previousValue);
+        this.peak = this.LoweredPeak(dayPeak, outflow);
 
         if (day == this.dayBefore)
             this.start = (this.deposits, this.withdrawals, this.invested, this.value);
@@ -96,7 +97,7 @@ internal sealed class SelectionTotals(InvestmentLedger ledger, IReadOnlySet<Guid
         var denominator = previousValue + inflow;
         var numerator = this.value + outflow;
 
-        if (denominator > 0 && numerator > 0 && denominator >= this.peak * MinBaseShare && this.complete && previousComplete)
+        if (denominator > 0 && numerator > 0 && denominator >= dayPeak * MinBaseShare && this.complete && previousComplete)
             this.timeWeighted *= (double)(numerator / denominator);
 
         if (inflow != outflow)
@@ -118,14 +119,15 @@ internal sealed class SelectionTotals(InvestmentLedger ledger, IReadOnlySet<Guid
     }
 
     /// <summary>
-    /// Takes in the value of the previous day and lowers the highest value in the share an outflow took of the selection.
+    /// The highest value after the day, lowered by an outflow in the share it took of a fully priced selection, at most
+    /// to <see cref="MinBaseShare"/> of itself.
     /// </summary>
-    private void UpdatePeak(decimal previousValue, decimal outflow)
+    private decimal LoweredPeak(decimal peak, decimal outflow)
     {
-        this.peak = Math.Max(this.peak, previousValue);
+        if (outflow <= 0 || !this.complete || this.value + outflow <= 0)
+            return peak;
 
-        if (outflow > 0 && this.value + outflow > 0)
-            this.peak *= this.value / (this.value + outflow);
+        return Math.Max(peak * this.value / (this.value + outflow), peak * MinBaseShare);
     }
 
     public History History(DateOnly to)

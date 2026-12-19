@@ -736,6 +736,16 @@ public class InvestmentHistoryTests
         Assert.That(history.Period.TimeWeightedReturn, Is.EqualTo(3.0).Within(Tolerance), "the remainder after a transfer out has its own return");
     }
 
+    [Test]
+    public void AnOutflowLowersTheHighestValueAtMostToAPercent()
+    {
+        HistoryTransaction[] transactions = [Deposit(Source, "2026-01-05", 1000), Withdrawal(Source, "2026-01-06", 999.99m), Transaction(Source, "2026-01-07", TransactionKind.Interest, (Czk, 0.01m))];
+
+        var history = Calculate([], transactions, [Source], from: null, to: "2026-01-07");
+
+        Assert.That(history.Period.TimeWeightedReturn, Is.Zero.Within(Tolerance), "a remainder of a haléř after a withdrawal has no return");
+    }
+
     [TestCase("2026-01-08")]
     [TestCase("2026-01-01")]
     [TestCase(null)]
