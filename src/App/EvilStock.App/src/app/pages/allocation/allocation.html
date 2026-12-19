@@ -1,6 +1,6 @@
 <div class="page">
   @if (accounts.error()) {
-    <app-page-header heading="Alokace" [crumbs]="crumbs" />
+    <app-page-header heading="Alokace" icon="chart-donut" [crumbs]="crumbs" />
     <app-alert tone="error">
       Alokaci se nepodařilo načíst.
       <button appButton type="button" icon="refresh" variant="ghost" [small]="true" (click)="accounts.reload()">
@@ -8,24 +8,20 @@
       </button>
     </app-alert>
   } @else if (!accounts.hasValue()) {
-    <app-page-header heading="Alokace" [crumbs]="crumbs" />
+    <app-page-header heading="Alokace" icon="chart-donut" [crumbs]="crumbs" />
     <app-card><app-spinner text="Načítám alokaci…" [block]="true" /></app-card>
   } @else if (selection.tree().length === 0) {
-    <app-page-header heading="Alokace" [crumbs]="crumbs" />
-    <app-card>
-      <app-empty-state icon="chart-donut" text="Zatím tu nejsou žádné transakce. Nahrajte export z Portu.">
-        <a appButton variant="primary" icon="upload" routerLink="/import/portu">Nahrát soubor</a>
-      </app-empty-state>
-    </app-card>
+    <app-page-header heading="Alokace" icon="chart-donut" [crumbs]="crumbs" />
+    <app-no-transactions icon="chart-donut" />
   } @else {
     <div class="top">
-      <app-page-header heading="Alokace" [crumbs]="crumbs" [subtitle]="selection.description()" />
+      <app-page-header heading="Alokace" icon="chart-donut" [crumbs]="crumbs" [subtitle]="selection.description()" />
       <div class="toolbar">
         <app-period-picker class="period" [start]="firstTransaction()" />
         <app-copy-link class="copy" />
         <button
           appButton
-          class="download"
+          class="download page-action"
           type="button"
           icon="refresh"
           [iconOnly]="true"
@@ -38,17 +34,11 @@
       </div>
     </div>
 
-    @if (prices.pending()) {
-      <app-alert tone="info">Stahuji ceny nově nahraných transakcí. Alokace se pak sama obnoví.</app-alert>
-    }
-    @switch (prices.outcome()) {
-      @case ('skipped') {
-        <app-alert tone="info">Právě běží jiné stažení. Alokaci obnovte za chvíli.</app-alert>
-      }
-      @case ('failed') {
-        <app-alert tone="error">Stažení se nepodařilo spustit. Zkuste to znovu.</app-alert>
-      }
-    }
+    <app-price-download-alerts
+      [download]="prices"
+      refreshes="Alokace se pak sama obnoví."
+      later="Alokaci obnovte za chvíli."
+    />
 
     <div class="board">
       <app-selection-picker />

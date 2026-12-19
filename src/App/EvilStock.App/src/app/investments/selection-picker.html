@@ -1,8 +1,13 @@
-<button type="button" class="selection-button" aria-haspopup="dialog" (click)="openSheet()">
+<button
+  type="button"
+  class="selection-button"
+  aria-haspopup="dialog"
+  [attr.aria-label]="'Výběr: ' + selection.summary() + ', ' + selection.portfolioCount()"
+  (click)="openSheet()"
+>
   <app-icon name="filter" />
-  <span class="selection-summary">Výběr: {{ selection.summary() }}</span>
-  <span class="selection-count">{{ selection.portfolioCount() }}</span>
-  <app-icon name="chevron-right" />
+  <span class="selection-summary">{{ selection.summary() }}</span>
+  <span class="selection-count">{{ count() }}</span>
 </button>
 
 <app-sheet heading="Výběr" icon="filter" [(open)]="sheetOpen">

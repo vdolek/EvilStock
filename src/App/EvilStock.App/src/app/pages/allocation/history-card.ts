@@ -12,8 +12,8 @@ import type { Breakdown } from './parts';
 import { Unit, partSeries } from './series';
 
 const unitOptions: readonly SegmentedOption<Unit>[] = [
-  { value: 'share', label: 'Podíl v %', icon: 'percentage' },
-  { value: 'value', label: 'Hodnota v Kč', icon: 'coins' },
+  { value: 'share', label: 'Podíl v %', icon: 'chart-pie' },
+  { value: 'value', label: 'Hodnota v Kč', icon: 'cash' },
 ];
 
 /** A whole percentage for the value axis: `25 %`. */

@@ -2,6 +2,7 @@ import { Component, Injectable, inject, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { WalletDownloadsService, getWalletDownloadStateResource } from '../../api/generated';
 import type { WalletDownloadStateItem } from '../../api/generated/model';
+import { freshRead } from '../../cache/api-cache';
 import { Alert } from '../../ui/alert/alert';
 import { Button } from '../../ui/button/button';
 import { formatCount, plural } from '../../ui/format';
@@ -13,7 +14,7 @@ import { DownloadSource } from './download-source';
 class WalletSource extends DownloadSource {
   private readonly downloads = inject(WalletDownloadsService);
 
-  readonly state = getWalletDownloadStateResource();
+  readonly state = getWalletDownloadStateResource({ context: freshRead() });
 
   ready(state: WalletDownloadStateItem): boolean {
     return state.addresses > 0;

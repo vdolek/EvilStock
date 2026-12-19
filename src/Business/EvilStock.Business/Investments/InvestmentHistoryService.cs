@@ -10,9 +10,7 @@ namespace EvilBrains.EvilStock.Business.Investments;
 internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, TimeProvider clock) : IInvestmentHistoryService
 {
     public async Task<InvestmentHistoryResult> GetInvestmentHistory(
-        IReadOnlyList<Guid>? portfolioIds,
-        IReadOnlyList<Guid>? tagIds,
-        bool untagged,
+        SelectionQuery selectionQuery,
         DateOnly? from,
         DateOnly? to,
         CancellationToken token)
@@ -23,10 +21,10 @@ internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, T
         if (InvestmentSelection.RangeFailure(from, lastDay, today) is { } failure)
             return failure;
 
-        if ((tagIds is { Count: > 0 } || untagged) && portfolioIds is { Count: > 0 })
+        if (selectionQuery.IsMixed)
             return InvestmentHistoryFailure.MixedSelection;
 
-        var (selection, groups) = await InvestmentSelection.Resolve(dbContext, portfolioIds, tagIds, untagged, token);
+        var (selection, groups) = await InvestmentSelection.Resolve(dbContext, selectionQuery, token);
 
         var portfolios = await this.ListSelectedPortfolios(selection, token);
 
@@ -115,7 +113,7 @@ internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, T
                     SourcePortfolioId = inflow.SourcePortfolioId,
                     SourcePortfolio = inflow.SourcePortfolioId is { } source ? names[source].Name : null,
                     SourceAccount = inflow.SourcePortfolioId is { } sourceAccount ? names[sourceAccount].Account : null,
-                    Amount = Koruna(inflow.Amount),
+                    Amount = Koruna.Round(inflow.Amount),
                 })
                 .ToList(),
             history.Outflows
@@ -129,7 +127,7 @@ internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, T
                     TargetPortfolioId = outflow.TargetPortfolioId,
                     TargetPortfolio = outflow.TargetPortfolioId is { } target ? names[target].Name : null,
                     TargetAccount = outflow.TargetPortfolioId is { } targetAccount ? names[targetAccount].Account : null,
-                    Amount = Koruna(outflow.Amount),
+                    Amount = Koruna.Round(outflow.Amount),
                 })
                 .ToList());
     }
@@ -147,9 +145,9 @@ internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, T
         {
             TagId = group.TagId,
             Name = group.Name,
-            Value = Koruna(last.Value),
-            Invested = Koruna(last.Invested),
-            Profit = Koruna(last.Profit),
+            Value = Koruna.Round(last.Value),
+            Invested = Koruna.Round(last.Invested),
+            Profit = Koruna.Round(last.Profit),
             TimeWeightedReturn = period.Period.TimeWeightedReturn,
             TimeWeightedReturnAnnual = period.Period.TimeWeightedReturnAnnual,
             DataAsOf = portfolios
@@ -191,9 +189,9 @@ internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, T
                 Name = portfolio.Name,
                 Platform = portfolio.Platform,
                 Account = portfolio.Account,
-                Value = Koruna(last.Value),
-                Invested = Koruna(last.Invested),
-                Profit = Koruna(last.Profit),
+                Value = Koruna.Round(last.Value),
+                Invested = Koruna.Round(last.Invested),
+                Profit = Koruna.Round(last.Profit),
                 TimeWeightedReturn = period.Period.TimeWeightedReturn,
                 TimeWeightedReturnAnnual = period.Period.TimeWeightedReturnAnnual,
                 DataAsOf = this.DataAsOf(portfolio, uploaded),
@@ -221,13 +219,13 @@ internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, T
         return new InvestmentDayItem
         {
             Day = day.Day,
-            Value = Koruna(day.Value),
-            Deposits = Koruna(day.Deposits),
-            Withdrawals = Koruna(day.Withdrawals),
-            Invested = Koruna(day.Invested),
-            Profit = Koruna(day.Profit),
-            Outflows = Koruna(day.Outflows),
-            InvestedOutflows = Koruna(day.InvestedOutflows),
+            Value = Koruna.Round(day.Value),
+            Deposits = Koruna.Round(day.Deposits),
+            Withdrawals = Koruna.Round(day.Withdrawals),
+            Invested = Koruna.Round(day.Invested),
+            Profit = Koruna.Round(day.Profit),
+            Outflows = Koruna.Round(day.Outflows),
+            InvestedOutflows = Koruna.Round(day.InvestedOutflows),
             TimeWeightedReturn = day.TimeWeightedReturn,
         };
     }
@@ -238,19 +236,14 @@ internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, T
         {
             From = period.From,
             To = period.To,
-            Deposits = Koruna(period.Deposits),
-            Withdrawals = Koruna(period.Withdrawals),
-            Profit = Koruna(period.Profit),
+            Deposits = Koruna.Round(period.Deposits),
+            Withdrawals = Koruna.Round(period.Withdrawals),
+            Profit = Koruna.Round(period.Profit),
             TimeWeightedReturn = period.TimeWeightedReturn,
             TimeWeightedReturnAnnual = period.TimeWeightedReturnAnnual,
             MoneyWeightedReturn = period.MoneyWeightedReturn,
             MoneyWeightedReturnAnnual = period.MoneyWeightedReturnAnnual,
         };
-    }
-
-    private static decimal Koruna(decimal amount)
-    {
-        return Math.Round(amount, 2, MidpointRounding.AwayFromZero);
     }
 
     private sealed record PortfolioRows(List<InvestmentPortfolioItem> Portfolios, List<AssetWithoutPriceItem> AssetsWithoutPrice);

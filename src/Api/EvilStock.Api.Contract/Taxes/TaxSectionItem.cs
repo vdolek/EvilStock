@@ -28,6 +28,16 @@ public sealed record TaxSectionItem
 
     public required decimal Expenses { get; init; }
 
+    /// <summary>
+    /// The expenses claimed, up to the taxable income.
+    /// </summary>
+    public required decimal ClaimableExpenses { get; init; }
+
+    /// <summary>
+    /// The expenses above the taxable income, which § 10 odst. 4 ZDP leaves unclaimed.
+    /// </summary>
+    public required decimal UnclaimedLoss { get; init; }
+
     public required decimal Base { get; init; }
 
     public required decimal Tax { get; init; }

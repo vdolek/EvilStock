@@ -26,15 +26,19 @@ describe('Portu', () => {
     expect(await screen.findByText('Zatím žádný běh.')).toBeTruthy();
   });
 
-  it('reloads the runs after an upload and follows the price download it started', async () => {
+  it('reloads the runs and the accounts after an upload and follows the price download it started', async () => {
     await setup();
     await chooseFile();
 
     await userEvent.setup().click(screen.getByRole('button', { name: 'Nahrát' }));
     await respond('POST', `/api/accounts/${classic.id}/portu-imports`, imported, 201);
     await respond('GET', runsUrl(['Portu']), runsPage([]));
-    await respond('GET', '/api/accounts', [classic]);
+    await respondAll('/api/accounts', [
+      { ...classic, portfolios: [{ id: '0193a000-0000-7000-8000-000000000101', name: 'Akcie' }] },
+    ]);
     await respond('GET', '/api/price-downloads', { ...state, pending: true });
+
+    expect(await screen.findByText('1 portfolio')).toBeTruthy();
 
     expect(await screen.findByRole('link', { name: /Stahuji ceny nových transakcí/ })).toBeTruthy();
 

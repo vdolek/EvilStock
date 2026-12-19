@@ -9,6 +9,7 @@ import { Selection } from './selection';
   imports: [Button, Tooltip],
   template: `<button
       appButton
+      class="page-action"
       type="button"
       [icon]="copied() === 'copied' ? 'check' : 'link'"
       [iconOnly]="true"
@@ -17,22 +18,13 @@ import { Selection } from './selection';
       appTooltip="Zkopírovat odkaz na výběr"
       (click)="copyLink()"
     ></button>
-    <span class="status" role="status">{{
+    <span class="visually-hidden" role="status">{{
       copied() === 'copied' ? 'Odkaz zkopírován' : copied() === 'failed' ? 'Odkaz se nepodařilo zkopírovat' : ''
     }}</span>`,
   styles: `
     :host {
       display: flex;
       flex: none;
-    }
-
-    .status {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-      white-space: nowrap;
     }
   `,
 })

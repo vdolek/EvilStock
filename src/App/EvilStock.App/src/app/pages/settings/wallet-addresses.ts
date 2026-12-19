@@ -6,6 +6,7 @@ import type { AccountItem, WalletAddressItem } from '../../api/generated/model';
 import { Platform, WalletNetwork } from '../../api/generated/model';
 import { Alert } from '../../ui/alert/alert';
 import { Button } from '../../ui/button/button';
+import { Tooltip } from '../../ui/tooltip/tooltip';
 import { Card } from '../../ui/card/card';
 import { DataList } from '../../ui/data-list/data-list';
 import { Dialog } from '../../ui/dialog/dialog';
@@ -33,6 +34,7 @@ import { networkTexts, shortAddress } from './wallet-networks';
     RouterLink,
     Select,
     Spinner,
+    Tooltip,
   ],
   templateUrl: './wallet-addresses.html',
   styleUrl: './wallet-addresses.css',
@@ -54,6 +56,10 @@ export class WalletAddresses {
   protected readonly account = computed(() => {
     const accounts = this.trezorAccounts();
     return accounts.find((account) => account.id === this.chosen()) ?? accounts.at(0);
+  });
+  protected readonly heading = computed(() => {
+    const name = this.account()?.name;
+    return name ? `Adresy účtu ${name}` : 'Adresy';
   });
   protected readonly noAccount = computed(() => this.accounts.hasValue() && this.trezorAccounts().length === 0);
 

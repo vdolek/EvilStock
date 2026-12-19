@@ -77,7 +77,7 @@ export class ConfirmedTransfers {
   }
 
   protected decided(transfer: ConfirmedTransferItem): { text: string; icon: IconName } {
-    if (transfer.exchangedFor) return { text: `Výměna za ${transfer.exchangedFor}`, icon: 'arrows-exchange' };
+    if (transfer.exchangedFor) return { text: `Výměna za ${transfer.exchangedFor}`, icon: 'replace' };
     return transfer.kind === TransactionKind.TransferOut
       ? { text: 'Výběr', icon: 'transfer-out' }
       : { text: 'Vklad', icon: 'transfer-in' };
