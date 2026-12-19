@@ -1,7 +1,8 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { TaxOutlookItem } from '../../api/generated/model';
 import { daysBetween } from '../../investments/period';
+import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
 import { pragueDay } from '../../ui/calendar/day';
 import { DataList } from '../../ui/data-list/data-list';
@@ -14,12 +15,19 @@ import { Trend } from '../../ui/trend/trend';
 /** What is left of each limit this year and the lots that pass the time test within three months. */
 @Component({
   selector: 'app-tax-outlook',
-  imports: [Card, DataList, EmptyState, Private, Quantity, RouterLink, Trend],
+  imports: [Button, Card, DataList, EmptyState, Private, Quantity, RouterLink, Trend],
   templateUrl: './tax-outlook.html',
   styleUrl: './tax-outlook.css',
 })
 export class TaxOutlook {
   readonly outlook = input.required<TaxOutlookItem>();
+
+  protected readonly firstLots = 10;
+  protected readonly allShown = signal(false);
+  protected readonly lots = computed(() => {
+    const lots = this.outlook().lots;
+    return this.allShown() ? lots : lots.slice(0, this.firstLots);
+  });
 
   protected readonly limits = computed(() => {
     const outlook = this.outlook();
