@@ -10,6 +10,8 @@ import { kindLooks } from '../../investments/journal';
 import { PeriodPicker } from '../../investments/period-picker';
 import { zoomBackLabels } from '../../investments/period';
 import { BackTrail } from '../../investments/back-trail';
+import { priceDownload } from '../../investments/price-download';
+import { PriceDownloadAlerts } from '../../investments/price-download-alerts';
 import { Selection } from '../../investments/selection';
 import { TransactionCard } from '../../investments/transaction-card/transaction-card';
 import { Alert } from '../../ui/alert/alert';
@@ -45,9 +47,9 @@ import { Trend } from '../../ui/trend/trend';
 type AssetView = 'price' | 'value' | 'profit';
 
 const viewOptions: readonly SegmentedOption<AssetView>[] = [
-  { value: 'price', label: 'Cena', icon: 'chart-area-line', tone: 'value' },
-  { value: 'value', label: 'Hodnota', icon: 'chart-candle', tone: 'profit' },
-  { value: 'profit', label: 'Zisk', icon: 'coins', tone: 'return' },
+  { value: 'price', label: 'Cena', icon: 'zoom-money', tone: 'value' },
+  { value: 'value', label: 'Hodnota', icon: 'chart-area-line', tone: 'value' },
+  { value: 'profit', label: 'Zisk', icon: 'chart-line', tone: 'profit' },
 ];
 
 const chartLabels: Record<AssetView, string> = {
@@ -60,7 +62,7 @@ const kindIcons: Record<AssetKind, IconName> = {
   [AssetKind.Stock]: 'chart-candle',
   [AssetKind.Fund]: 'chart-candle',
   [AssetKind.Crypto]: 'coin',
-  [AssetKind.Currency]: 'wallet',
+  [AssetKind.Currency]: 'cash-banknote',
 };
 
 /** A piece count with the asset's symbol: `0,084 BTC`. */
@@ -98,6 +100,7 @@ function signed(value: number | null | undefined): string {
     LineChart,
     PageHeader,
     PeriodPicker,
+    PriceDownloadAlerts,
     Private,
     Quantity,
     RouterLink,
@@ -120,6 +123,9 @@ export class Asset {
   readonly key = input.required<string>();
 
   protected readonly detail = getAssetDetailResource(this.key, this.selection.params);
+  protected readonly prices = priceDownload(() => {
+    this.detail.reload();
+  });
   /** The last detail of this asset, kept while the next one loads. */
   protected readonly data = linkedSignal<AssetDetailItem | undefined, AssetDetailItem | undefined>({
     source: () => (this.detail.hasValue() ? this.detail.value() : undefined),
@@ -146,9 +152,9 @@ export class Asset {
           { name: 'Průměrná nákupní cena', kind: 'step', values: days.map((day) => day.averageCost ?? null) },
         ];
       case 'value':
-        return [{ name: 'Hodnota', kind: 'area', tone: 'profit', values: days.map((day) => day.value ?? null) }];
+        return [{ name: 'Hodnota', kind: 'area', tone: 'value', values: days.map((day) => day.value ?? null) }];
       case 'profit':
-        return [{ name: 'Zisk', kind: 'area', tone: 'return', values: days.map((day) => day.profit ?? null) }];
+        return [{ name: 'Zisk', kind: 'area', tone: 'profit', values: days.map((day) => day.profit ?? null) }];
     }
   });
   /** The buys and sales on the price; the other views show them in the day's popup only. */

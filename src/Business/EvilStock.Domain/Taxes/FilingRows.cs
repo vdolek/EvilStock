@@ -42,6 +42,6 @@ public static class FilingRows
             _ => throw new UnreachableException(),
         };
 
-        return new TaxFilingRow(line, attachment, row, Math.Round(value, 0, MidpointRounding.AwayFromZero));
+        return new TaxFilingRow(line, attachment, row, Math.Round(value, 0, MidpointRounding.AwayFromZero), Code: null);
     }
 }

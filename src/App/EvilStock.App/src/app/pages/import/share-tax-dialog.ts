@@ -13,7 +13,8 @@ import { InputFrame } from '../../ui/input-frame/input-frame';
 import { Segmented } from '../../ui/segmented/segmented';
 import type { SegmentedOption } from '../../ui/segmented/segmented';
 import { Switch } from '../../ui/switch/switch';
-import { formatRatePercent, marginal, methodNames, parsePercent } from './share-tax';
+import { formatTaxRate } from '../../ui/format';
+import { marginal, methodNames, parsePercent } from './share-tax';
 
 interface RateForm {
   year: string;
@@ -117,7 +118,7 @@ export class ShareTaxDialog {
     const value = this.form().value();
     const parts = [value.incomeTaxRate, value.socialRate, value.socialBase, value.healthRate, value.healthBase];
     if (parts.some((part) => parsePercent(part) === undefined)) return undefined;
-    return formatRatePercent(marginal(this.settingOf(value)));
+    return formatTaxRate(marginal(this.settingOf(value)));
   });
 
   constructor() {

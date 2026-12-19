@@ -10,9 +10,7 @@ internal sealed class AssetDetailService(ApplicationDbContext dbContext, TimePro
 {
     public async Task<AssetDetailResult> GetAssetDetail(
         string key,
-        IReadOnlyList<Guid>? portfolioIds,
-        IReadOnlyList<Guid>? tagIds,
-        bool untagged,
+        SelectionQuery selectionQuery,
         DateOnly? from,
         DateOnly? to,
         CancellationToken token)
@@ -23,10 +21,10 @@ internal sealed class AssetDetailService(ApplicationDbContext dbContext, TimePro
         if (InvestmentSelection.RangeFailure(from, lastDay, today) is { } failure)
             return failure;
 
-        if ((tagIds is { Count: > 0 } || untagged) && portfolioIds is { Count: > 0 })
+        if (selectionQuery.IsMixed)
             return InvestmentHistoryFailure.MixedSelection;
 
-        var (selection, _) = await InvestmentSelection.Resolve(dbContext, portfolioIds, tagIds, untagged, token);
+        var (selection, _) = await InvestmentSelection.Resolve(dbContext, selectionQuery, token);
         var inputs = await HistoryInputs.Load(dbContext, lastDay, token);
         var history = Calculate(inputs, selection, key, from, lastDay);
 
@@ -47,8 +45,8 @@ internal sealed class AssetDetailService(ApplicationDbContext dbContext, TimePro
                     Price = day.Price,
                     Quantity = day.Quantity,
                     AverageCost = day.AverageCost,
-                    Value = AssetHoldingItems.Koruna(day.Value),
-                    Profit = AssetHoldingItems.Koruna(day.Profit),
+                    Value = Koruna.Round(day.Value),
+                    Profit = Koruna.Round(day.Profit),
                 })
                 .ToArray(),
             Trades = history.Trades
@@ -60,11 +58,11 @@ internal sealed class AssetDetailService(ApplicationDbContext dbContext, TimePro
                     Kind = trade.Kind,
                     Quantity = trade.Quantity,
                     Price = trade.Price,
-                    Amount = AssetHoldingItems.Koruna(trade.Amount),
-                    Realized = trade.Kind == JournalKind.Sell ? AssetHoldingItems.Koruna(trade.Realized) : null,
+                    Amount = Koruna.Round(trade.Amount),
+                    Realized = trade.Kind == JournalKind.Sell ? Koruna.Round(trade.Realized) : null,
                 })
                 .ToArray(),
-            SelectionValue = AssetHoldingItems.Koruna(history.SelectionValue),
+            SelectionValue = Koruna.Round(history.SelectionValue),
         };
     }
 

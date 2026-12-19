@@ -1,22 +1,38 @@
-<div class="controls">
-  <div class="range" [class.unused]="selection.period() !== 'custom'">
-    @if (selection.period() === 'custom') {
-      <app-date-range-input
-        label="Vlastní období"
-        [from]="selection.customFrom()"
-        [to]="selection.to()"
-        [min]="start() ?? firstDay"
-        [max]="selection.today()"
-        [error]="selection.rangeError()"
-        (rangeChange)="selection.chooseRange($event)"
-      />
-    }
+<button
+  type="button"
+  class="period-button"
+  aria-haspopup="dialog"
+  [attr.aria-label]="'Období: ' + periodLabel()"
+  (click)="sheetOpen.set(true)"
+>
+  <app-icon name="calendar" />
+  <span class="period-label">{{ periodLabel() }}</span>
+  <app-icon name="chevron-down" />
+</button>
+
+<app-sheet heading="Období" icon="calendar" [(open)]="sheetOpen">
+  <div class="controls">
+    <div class="range" [class.unused]="selection.period() !== 'custom'">
+      @if (selection.period() === 'custom') {
+        <app-date-range-input
+          label="Vlastní období"
+          [from]="selection.customFrom()"
+          [to]="selection.to()"
+          [min]="start() ?? firstDay"
+          [max]="selection.today()"
+          [error]="selection.rangeError()"
+          (rangeChange)="selection.chooseRange($event)"
+        />
+      }
+    </div>
+    <app-segmented
+      class="periods"
+      label="Období"
+      [options]="periods"
+      [value]="selection.period()"
+      [shortInNarrowPage]="true"
+      [listOnPhone]="true"
+      (valueChange)="choosePeriod($event)"
+    />
   </div>
-  <app-segmented
-    class="periods"
-    label="Období"
-    [options]="periods"
-    [value]="selection.period()"
-    (valueChange)="choosePeriod($event)"
-  />
-</div>
+</app-sheet>

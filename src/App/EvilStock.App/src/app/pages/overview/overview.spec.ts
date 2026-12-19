@@ -161,12 +161,22 @@ function history(changes: Partial<InvestmentHistoryItem> = {}): InvestmentHistor
 
 let http: HttpTestingController;
 
+/** The one history request still open; a request the page dropped for a newer one does not count. */
+function liveHistory(): TestRequest {
+  TestBed.tick();
+  const requests = http
+    .match((candidate) => candidate.url === '/api/investment-history')
+    .filter((request) => !request.cancelled);
+  expect(requests).toHaveLength(1);
+  return requests[0];
+}
+
 function historyRequest(): Promise<TestRequest['request']> {
-  return waitFor(() => http.expectOne((request) => request.url === '/api/investment-history').request);
+  return waitFor(() => liveHistory().request);
 }
 
 async function respondHistory(body: InvestmentHistoryItem = history()): Promise<TestRequest['request']> {
-  const request = await waitFor(() => http.expectOne((candidate) => candidate.url === '/api/investment-history'));
+  const request = await waitFor(() => liveHistory());
   request.flush(body);
   return request.request;
 }
@@ -272,17 +282,16 @@ describe('Overview', () => {
         .map((row) => within(row).getAllByRole('cell')[1].textContent.replace(/\s+/g, ' ').trim());
 
     expect(shares()).toEqual(['75,0 %', '25,0 %']);
-    expect(screen.getByText('2 z 3 vybraných portfolií')).toBeTruthy();
+    expect(screen.getByRole('region', { name: 'Portfolia' }).textContent).toContain('2 z 3 vybraných portfolií');
     await userEvent.click(screen.getByRole('switch', { name: 'Skrýt prázdná (1)' }));
     expect(shares()).toEqual(['75,0 %', '25,0 %', '0,00017 %']);
-    expect(screen.getByText('3 vybraná portfolia')).toBeTruthy();
+    expect(screen.getByRole('region', { name: 'Portfolia' }).textContent).toContain('3 vybraná portfolia');
   });
 
   it('offers an upload without a single portfolio', async () => {
     await setup([]);
 
-    expect(await screen.findByRole('link', { name: 'Nahrát soubor' })).toBeTruthy();
-    http.expectNone((request) => request.url === '/api/investment-history');
+    expect(await screen.findByRole('link', { name: 'Otevřít Import' })).toBeTruthy();
   });
 
   it('asks for every portfolio with nothing checked and for the checked one at once after checking it', async () => {
@@ -359,8 +368,8 @@ describe('Overview', () => {
     it('starts with nothing checked, asking for every tag and the portfolios without one, sorted by value', async () => {
       await setup([classic], [shares]);
       const request = await respondHistory(history({ tags: [tagRow(shares.id, 'Akcie', 10), tagRow(null, null, 20)] }));
-      expect(request.params.getAll('tagIds')).toEqual([shares.id]);
-      expect(request.params.get('untagged')).toBe('true');
+      expect(request.params.get('allTags')).toBe('true');
+      expect(request.params.has('tagIds')).toBe(false);
       expect(request.params.has('portfolioIds')).toBe(false);
 
       const table = await screen.findByRole('table', { name: 'Štítky' });
@@ -372,13 +381,13 @@ describe('Overview', () => {
       expect(screen.getAllByText('Vše · 2 portfolia')[0]).toBeTruthy();
     });
 
-    it('asks for the history once, with the untagged portfolios, when the tags come before the accounts', async () => {
+    it('asks for the history of every tag once, before the tags and the accounts come', async () => {
       await renderOverview();
       (await waitFor(() => http.expectOne('/api/tags'))).flush([shares]);
       await new Promise((resolve) => setTimeout(resolve));
       (await waitFor(() => http.expectOne('/api/accounts'))).flush([classic]);
 
-      expect((await historyRequest()).params.get('untagged')).toBe('true');
+      expect((await historyRequest()).params.get('allTags')).toBe('true');
     });
 
     it('offers no untagged check when every portfolio has a tag', async () => {
@@ -880,6 +889,24 @@ describe('Overview', () => {
     download.flush({ skipped: false, sources: [] });
 
     await respondHistory();
+  });
+
+  it('reloads the assets shown after downloading prices', async () => {
+    await setup();
+    await respondHistory();
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Aktiva' }));
+    const holdings = { from: '2026-01-02', to: today, assets: [fund('VWCE', [assetPart('a', 'Akciové', 3)])] };
+    (await waitFor(() => http.expectOne((candidate) => candidate.url === '/api/asset-holdings'))).flush(holdings);
+
+    await user.click(screen.getByRole('button', { name: 'Stáhnout ceny' }));
+    (await waitFor(() => http.expectOne({ method: 'POST', url: '/api/price-downloads' }))).flush({
+      skipped: false,
+      sources: [],
+    });
+
+    await respondHistory();
+    (await waitFor(() => http.expectOne((candidate) => candidate.url === '/api/asset-holdings'))).flush(holdings);
   });
 
   it('reloads the overview once a download of imported data ends', async () => {

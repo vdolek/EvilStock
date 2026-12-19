@@ -61,6 +61,28 @@ public class TaxOutlookTests
     }
 
     [Test]
+    public void LotsOfOneAssetBoughtOnOneDayInOneAccountAreOneLot()
+    {
+        var outlook = Calculate(
+            [
+                Lot("2024-01-10", 10, 100),
+                Lot("2024-01-10", 5, 50),
+                Lot("2024-01-11", 1, 10),
+            ],
+            Platform.Trading212);
+
+        var lot = outlook.Lots[0];
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(outlook.Lots, Has.Count.EqualTo(2), "lots of one day are merged, other days stay apart");
+            Assert.That(lot.Quantity, Is.EqualTo(15m));
+            Assert.That(lot.Cost, Is.EqualTo(3000m));
+            Assert.That(lot.Gain, Is.EqualTo(6000m));
+        }
+    }
+
+    [Test]
     public void TheLimitLeftIsTheLimitLessTheIncomeAndNeverBelowZero()
     {
         var outlook = Calculate([], Platform.Trading212, Sale(Stock, 2000), Sale(Coin, 6000));

@@ -17,6 +17,7 @@ import {
 } from '../../investments/price-download';
 import { followPendingDownload } from './pending-download';
 import { outcomeLabel, runNote } from './run-labels';
+import { freshRead } from '../../cache/api-cache';
 import { RunNote } from './run-note';
 
 @Component({
@@ -31,7 +32,7 @@ export class PriceSources {
   /** After every download that reached the server. */
   readonly downloaded = output();
 
-  protected readonly state = getPriceDownloadStateResource();
+  protected readonly state = getPriceDownloadStateResource({ context: freshRead() });
   protected readonly downloading = signal(false);
   protected readonly limitNote = priceDownloadLimitNote;
   protected readonly outcome = signal<PriceDownloadOutcome | undefined>(undefined);
