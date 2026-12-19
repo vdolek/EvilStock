@@ -32,11 +32,11 @@ internal sealed class Trading212DownloadService(
     // A Pie's order fills its instruments within minutes; a younger fill waits, so the order is never split.
     private static readonly TimeSpan SettleTime = TimeSpan.FromMinutes(15);
 
-    // 100 000 items of 50 a page, far beyond any account's history; a source that pages on is broken.
-    private const int MaxPages = 2_000;
+    // 50 000 items of a kind, far beyond any account's history; a source that pages on is broken.
+    private const int MaxPages = 1_000;
 
-    // Beyond a first download of a long history at the limits of the API.
-    private static readonly TimeSpan ReadDeadline = TimeSpan.FromHours(1);
+    // Every page of the three kinds at the API's six requests a minute.
+    private static readonly TimeSpan ReadDeadline = TimeSpan.FromHours(9);
 
     public async Task DownloadTrading212(Trading212DownloadTrigger trigger, CancellationToken token)
     {
