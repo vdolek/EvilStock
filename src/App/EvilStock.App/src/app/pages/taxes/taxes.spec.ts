@@ -143,6 +143,21 @@ describe('Taxes', () => {
     expect(screen.queryByText('vše osvobozeno limitem, do přiznání nic')).toBeNull();
   });
 
+  it('shows the expenses that can be claimed and the loss that cannot', async () => {
+    await setup();
+    await respond(
+      report({
+        securities: section('Securities', { income: 8_339, taxableIncome: 8_339, expenses: 8_714, base: 0, tax: 0 }),
+      }),
+    );
+
+    const tile = (await screen.findByText('Uplatnit lze do výše příjmů')).closest('dl');
+    if (!tile) throw new Error('The claimable expenses are not in the tile.');
+    expect(within(tile).getByText('Ztráta se neuplatní (§ 10 odst. 4)').nextElementSibling?.textContent).toContain(
+      '375',
+    );
+  });
+
   it('opens a sale onto the lots it took', async () => {
     const user = userEvent.setup();
     await setup();

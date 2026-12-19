@@ -14,6 +14,11 @@ internal static class TaxForeign
 
     private const int CountryLength = 2;
 
+    private const decimal Hundred = 100;
+
+    // A withholding this far above the treaty rate is not a rounding of the source currency.
+    private const decimal WithholdingTolerance = 1;
+
     public static TaxForeignIncome Calculate(TaxReportInput input, TaxConverter converter, List<TaxReportWarning> warnings)
     {
         var isins = input.Assets.ToDictionary(static asset => asset.Id, static asset => asset.Isin);
@@ -61,11 +66,33 @@ internal static class TaxForeign
             .OrderByDescending(static country => country.Gross)
             .ToList();
 
-        var totalGross = countries.Sum(static country => country.Gross);
-        var credit = countries.Sum(static country => country.Credit);
-        var tax = totalGross * TaxRate;
+        warnings.AddRange(payouts
+            .Where(static payout => payout.Withheld - (payout.Gross * TaxRate) > WithholdingTolerance)
+            .Select(static payout => new TaxReportWarning(TaxReportWarningKind.ExcessWithholding, payout.TransactionId, payout.Day, AssetId: payout.AssetId)));
 
-        return new TaxForeignIncome(totalGross, countries.Sum(static country => country.Withheld), credit, tax, Math.Max(0, tax - credit), countries);
+        return Income(countries);
+    }
+
+    /// <summary>
+    /// The rows of attachment 4: the base rounded down to whole hundreds and taxed at 15 %, the tax withheld up to the
+    /// treaty rate credited from the countries that withheld it, and the tax after the credit rounded up.
+    /// </summary>
+    private static TaxForeignIncome Income(List<TaxCountry> countries)
+    {
+        var gross = countries.Sum(static country => country.Gross);
+        var separateBase = Math.Floor(Whole(gross) / Hundred) * Hundred;
+        var tax = separateBase * TaxRate;
+        var creditIncome = Whole(countries.Where(static country => country.Withheld > 0).Sum(static country => country.Gross));
+        var paidAbroad = Whole(countries.Sum(static country => country.Credit));
+        var credit = Math.Min(paidAbroad, Whole(creditIncome * TaxRate));
+        var toPay = Math.Ceiling(Math.Max(0, tax - credit));
+
+        return new TaxForeignIncome(gross, countries.Sum(static country => country.Withheld), credit, tax, toPay, countries, separateBase, creditIncome, paidAbroad);
+    }
+
+    private static decimal Whole(decimal value)
+    {
+        return Math.Round(value, 0, MidpointRounding.AwayFromZero);
     }
 
     /// <summary>
@@ -75,18 +102,18 @@ internal static class TaxForeign
     private static CountryPayout Payout(HistoryTransaction transaction, string country, HistoryEntry cash, decimal net, TaxConverter converter, List<TaxReportWarning> warnings)
     {
         if (transaction.Kind == TransactionKind.Interest)
-            return new CountryPayout(country, net, 0);
+            return new CountryPayout(country, net, 0, transaction.Id, transaction.Day, transaction.SubjectAssetId);
 
         if (transaction is not { GrossAmount: { } gross, GrossAssetId: { } grossAssetId })
         {
             warnings.Add(new TaxReportWarning(TaxReportWarningKind.MissingGross, transaction.Id, transaction.Day, AssetId: transaction.SubjectAssetId));
 
-            return new CountryPayout(country, net, 0);
+            return new CountryPayout(country, net, 0, transaction.Id, transaction.Day, transaction.SubjectAssetId);
         }
 
         var rate = converter.Czk(new TaxAmount(grossAssetId, 1), transaction.Day);
 
-        return new CountryPayout(country, gross * rate, Withholding.Tax(gross, grossAssetId, rate, cash, net));
+        return new CountryPayout(country, gross * rate, Withholding.Tax(gross, grossAssetId, rate, cash, net), transaction.Id, transaction.Day, transaction.SubjectAssetId);
     }
 
     /// <summary>
@@ -111,5 +138,5 @@ internal static class TaxForeign
         };
     }
 
-    private sealed record CountryPayout(string Country, decimal Gross, decimal Withheld);
+    private sealed record CountryPayout(string Country, decimal Gross, decimal Withheld, Guid TransactionId, DateOnly Day, Guid? AssetId);
 }

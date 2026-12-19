@@ -8,8 +8,6 @@ namespace EvilBrains.EvilStock.Domain.Taxes;
 /// </summary>
 public static class TaxReport
 {
-    private const decimal ForeignTaxRate = 0.15m;
-
     // § 38v ZDP: exempt income above this is notified.
     private const decimal NoticeLimit = 5_000_000;
 
@@ -152,18 +150,14 @@ public static class TaxReport
 
         if (foreign.Gross > 0)
         {
-            var gross = Math.Round(foreign.Gross, 0, MidpointRounding.AwayFromZero);
-            var tax = Math.Round(gross * ForeignTaxRate, 0, MidpointRounding.AwayFromZero);
-            var credit = Math.Round(foreign.Credit, 0, MidpointRounding.AwayFromZero);
-
-            rows.Add(FilingRows.Row(TaxFilingLine.ForeignIncome, gross));
-            rows.Add(FilingRows.Row(TaxFilingLine.ForeignBase, gross));
-            rows.Add(FilingRows.Row(TaxFilingLine.SeparateBase, gross));
-            rows.Add(FilingRows.Row(TaxFilingLine.SeparateTax, tax));
-            rows.Add(FilingRows.Row(TaxFilingLine.CreditIncome, gross));
-            rows.Add(FilingRows.Row(TaxFilingLine.TaxPaidAbroad, foreign.Withheld));
-            rows.Add(FilingRows.Row(TaxFilingLine.Credit, credit));
-            rows.Add(FilingRows.Row(TaxFilingLine.TaxAfterCredit, Math.Max(0, tax - credit)));
+            rows.Add(FilingRows.Row(TaxFilingLine.ForeignIncome, foreign.Gross));
+            rows.Add(FilingRows.Row(TaxFilingLine.ForeignBase, foreign.Gross));
+            rows.Add(FilingRows.Row(TaxFilingLine.SeparateBase, foreign.SeparateBase));
+            rows.Add(FilingRows.Row(TaxFilingLine.SeparateTax, foreign.Tax));
+            rows.Add(FilingRows.Row(TaxFilingLine.CreditIncome, foreign.CreditIncome));
+            rows.Add(FilingRows.Row(TaxFilingLine.TaxPaidAbroad, foreign.PaidAbroad));
+            rows.Add(FilingRows.Row(TaxFilingLine.Credit, foreign.Credit));
+            rows.Add(FilingRows.Row(TaxFilingLine.TaxAfterCredit, foreign.ToPay));
         }
 
         return rows;

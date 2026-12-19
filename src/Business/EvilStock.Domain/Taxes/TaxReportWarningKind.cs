@@ -26,6 +26,11 @@ public enum TaxReportWarningKind
     UnknownCountry,
 
     /// <summary>
+    /// A dividend withheld above the treaty rate of 15 %; the return credits 15 %, the rest is claimed abroad.
+    /// </summary>
+    ExcessWithholding,
+
+    /// <summary>
     /// A dividend or interest paid in pieces, not in cash; it is not in the report.
     /// </summary>
     IncomeWithoutCash,

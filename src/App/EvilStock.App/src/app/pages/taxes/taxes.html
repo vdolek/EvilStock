@@ -117,6 +117,16 @@
                 <dt>Výdaje</dt>
                 <dd class="numeric" appPrivate>{{ formatMoney(section.expenses) }}</dd>
               </div>
+              @if (section.expenses > section.taxableIncome) {
+                <div>
+                  <dt>Uplatnit lze do výše příjmů</dt>
+                  <dd class="numeric" appPrivate>{{ formatMoney(section.taxableIncome) }}</dd>
+                </div>
+                <div>
+                  <dt>Ztráta se neuplatní (§ 10 odst. 4)</dt>
+                  <dd class="numeric" appPrivate>{{ formatMoney(section.expenses - section.taxableIncome) }}</dd>
+                </div>
+              }
             </dl>
           </app-stat-tile>
         }

@@ -270,6 +270,42 @@ public class TaxReportTests
     }
 
     [Test]
+    public void AttachmentFourRoundsTheBaseDownAndCreditsOnlyCountriesThatWithheld()
+    {
+        HistoryTransaction[] transactions =
+        [
+            Dividend(Stock, "2026-03-01", net: 425, gross: 500),
+            Interest("2026-06-30", net: 117.25m),
+        ];
+
+        (string Row, decimal Value)[] expected =
+            [("401a", 12_345m), ("406", 12_345m), ("409", 12_300m), ("410", 1_845m), ("411", 10_000m), ("412", 1_500m), ("413", 1_500m), ("414", 345m)];
+
+        var report = Calculate([], transactions);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(Rows(report), Is.EqualTo(expected));
+            Assert.That((report.Foreign.Tax, report.Foreign.Credit, report.Foreign.ToPay), Is.EqualTo((1_845m, 1_500m, 345m)), "the tile takes the rows");
+        }
+    }
+
+    [Test]
+    public void TaxWithheldAboveTheTreatyRateGoesIntoTheReturnAtFifteenPercentAndWarns()
+    {
+        (string Row, decimal Value)[] expected = [("412", 1_500m), ("413", 1_500m)];
+
+        var report = Calculate([], [Dividend(Stock, "2026-03-01", net: 350, gross: 500)]);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(Rows(report).Where(static row => row.Row is "412" or "413"), Is.EqualTo(expected));
+            Assert.That(report.Foreign.Withheld, Is.EqualTo(3_000m), "all the tax withheld abroad");
+            Assert.That(report.Warnings.Single().Kind, Is.EqualTo(TaxReportWarningKind.ExcessWithholding));
+        }
+    }
+
+    [Test]
     public void ADividendWithoutItsGrossAmountWarns()
     {
         var report = Calculate([], [Dividend(Stock, "2026-03-01", net: 85, gross: null)]);
@@ -347,6 +383,26 @@ public class TaxReportTests
             new TaxAmount(Usd, incomeUsd),
             Fee: null,
             lots.Select(lot => lot with { AssetId = assetId }).ToArray());
+    }
+
+    private static (string Row, decimal Value)[] Rows(TaxReportSet report)
+    {
+        return report.Filing.Where(static row => row.Attachment == 4).Select(static row => (row.Row, row.Value)).ToArray();
+    }
+
+    private static HistoryTransaction Interest(string day, decimal net)
+    {
+        return new HistoryTransaction(
+            Guid.CreateVersion7(),
+            Portfolio,
+            Day(day),
+            TransactionKind.Interest,
+            TransferOutTransactionId: null,
+            Confirmed: false,
+            [new HistoryEntry(Usd, net)],
+            SubjectAssetId: null,
+            GrossAmount: null,
+            GrossAssetId: null);
     }
 
     private static HistoryTransaction Dividend(Guid assetId, string day, decimal net, decimal? gross)
