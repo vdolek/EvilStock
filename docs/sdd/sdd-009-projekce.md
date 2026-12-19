@@ -38,7 +38,7 @@ měsíc mají výnos i vklad v poměru dnů. Cesta začíná dnešní hodnotou v
 Simulace má pevné semínko, takže stejná data dají stejná čísla.
 
 Scénáře v každém měsíci jsou percentily hodnot cest: Pesimistický 10., Realistický 50. (medián)
-a Optimistický 90. Vloženo je dnešní investovaná částka plus budoucí vklady. Zisk scénáře je
+a Optimistický 90. Investováno je dnešní investovaná částka plus budoucí vklady. Zisk scénáře je
 jeho hodnota minus vloženo. Pravděpodobnost ztráty je podíl cest, jejichž hodnota je pod
 vloženou částkou.
 
@@ -52,9 +52,9 @@ vloženou částkou.
 ### Stránka
 
 Pod hlavičkou jsou dlaždice ke konci období: Pesimistický, Realistický a Optimistický s hodnotou
-a ziskem, Vloženo a Pravděpodobnost ztráty, každá s nápovědou s definicí. Graf ukazuje
+a ziskem, Investováno a Pravděpodobnost ztráty, každá s nápovědou s definicí. Graf ukazuje
 skutečnou hodnotu a investovanou částku do dneška, svislou čáru Dnes, od ní pás mezi 10. a 90.
-percentilem, tři čárkované scénáře a tečkované Vloženo. Ukazatel nad budoucím měsícem ukáže tři
+percentilem, tři čárkované scénáře a tečkované Investováno. Ukazatel nad budoucím měsícem ukáže tři
 scénáře, vloženo a pravděpodobnost ztráty. Nad grafem je přepínač Další vklady s popisem
 měsíčního vkladu.
 

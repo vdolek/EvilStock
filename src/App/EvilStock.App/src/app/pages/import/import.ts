@@ -16,6 +16,7 @@ import type { IconName } from '../../ui/icon/icons';
 import { PageHeader } from '../../ui/page-header/page-header';
 import { Spinner } from '../../ui/spinner/spinner';
 import { StatTile } from '../../ui/stat-tile/stat-tile';
+import { Tooltip } from '../../ui/tooltip/tooltip';
 import { pragueDay } from '../../ui/calendar/day';
 import { stateLabels } from './source-state';
 import { SourceStatuses } from './source-statuses';
@@ -43,7 +44,7 @@ const uploadActions: Partial<Record<ImportPage, SourceAction>> = {
 /** The state of every source: what is fine, what needs a hand, and each source's main action. */
 @Component({
   selector: 'app-import',
-  imports: [Alert, Badge, Button, Card, DataList, Icon, PageHeader, RouterLink, Spinner, StatTile],
+  imports: [Alert, Badge, Button, Card, DataList, Icon, PageHeader, RouterLink, Spinner, StatTile, Tooltip],
   templateUrl: './import.html',
   styleUrl: './import.css',
 })
