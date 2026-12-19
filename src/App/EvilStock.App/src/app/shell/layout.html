@@ -46,6 +46,14 @@
         >Odhlášení se nepodařilo, zůstáváte přihlášeni. Zkuste to znovu.</app-alert
       >
     }
+    @if (failedUrl(); as url) {
+      <app-alert class="load-failed" tone="error">
+        Stránka se nenačetla. Zkontrolujte připojení k&nbsp;internetu.
+        <button appButton type="button" icon="refresh" variant="ghost" [small]="true" (click)="retry(url)">
+          Zkusit znovu
+        </button>
+      </app-alert>
+    }
     @if (privateMode.sample()) {
       <app-alert class="sample-banner" tone="warning" iconName="masks-theater">
         <strong>Ukázkové částky.</strong> Částky a množství jsou náhodné, aritmetika mezi nimi sedí. Ceny za kus jsou
