@@ -121,7 +121,8 @@ Tabulka uvádí přílohu, řádek, popis a hodnotu na celé koruny s tlačítke
 
 Čísla řádků platí podle tiskopisu roku; pro rok bez známého tiskopisu platí poslední známý
 a stránka to uvede. Osvobozený příjem jednoho prodeje nad 5 000 000 Kč stránka označí jako povinné
-oznámení. Druh přílohy 2 s prodejem přes platformu se sídlem v zahraničí má ve sloupci 5 kód z.
+oznámení. Druh přílohy 2 s prodejem přes platformu se sídlem v zahraničí má ve sloupci 5 kód z;
+prodej zaměstnaneckých akcií je zahraniční, když ISIN aktiva nezačíná CZ.
 
 ### Stránka
 

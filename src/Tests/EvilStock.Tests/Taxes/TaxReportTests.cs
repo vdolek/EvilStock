@@ -359,6 +359,19 @@ public class TaxReportTests
     }
 
     [Test]
+    public void AnEmployeeShareSaleIsAbroadByTheIsinOfItsAsset()
+    {
+        var foreign = Calculate([Sale(Stock, "2026-05-01", 6000, Lot("2025-01-10", 10, 4000))], platform: Platform.EmployeeShares);
+        var czech = Calculate([Sale(CzechStock, "2026-05-01", 6000, Lot("2025-01-10", 10, 4000))], platform: Platform.EmployeeShares);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(foreign.Filing.Where(static row => string.Equals(row.Row, "D", StringComparison.Ordinal)).Select(static row => row.Code), Is.All.EqualTo("z"));
+            Assert.That(czech.Filing.Where(static row => string.Equals(row.Row, "D", StringComparison.Ordinal)).Select(static row => row.Code), Is.All.Null);
+        }
+    }
+
+    [Test]
     public void ADividendOfAnInternationalIsinHasAnUnknownCountry()
     {
         var report = Calculate([], [Dividend(Bond, "2026-03-01", net: 100, gross: 100)]);
@@ -414,13 +427,14 @@ public class TaxReportTests
         decimal? shareRate = null,
         HistoryPrice[]? prices = null,
         TaxRateKind rate = TaxRateKind.Daily,
-        int year = 2026)
+        int year = 2026,
+        Platform platform = Platform.Trading212)
     {
         IReadOnlyList<HistoryTransaction> history = transactions ?? [];
         var lots = new TaxLotSet([.. disposals], [], grants is null ? [] : [.. grants], [], []);
         var rates = new TaxRates(Assets, prices ?? FlatRates, Day("2026-12-31"));
         var shareRates = shareRate is { } known ? new Dictionary<Guid, decimal> { [Account] = known } : [];
-        var input = new TaxReportInput(year, lots, rates, Assets, history, [new TaxPortfolio(Portfolio, Account, Platform.Trading212, Automatic: false)], shareRates);
+        var input = new TaxReportInput(year, lots, rates, Assets, history, [new TaxPortfolio(Portfolio, Account, platform, Automatic: false)], shareRates);
 
         return TaxReport.Calculate(input, rate, 0.23m);
     }

@@ -50,7 +50,7 @@ public static class TaxReport
             crypto,
             foreign,
             shares,
-            Filing(securities, crypto, foreign, shares, AbroadPortfolios(input)),
+            Filing(securities, crypto, foreign, shares, SaleAbroad(input)),
             warnings,
             securities.Tax + crypto.Tax + foreign.ToPay + shares.Tax,
             converter.Fallback);
@@ -133,17 +133,18 @@ public static class TaxReport
     }
 
     /// <summary>
-    /// The portfolios on a platform seated abroad, whose sales are income from a source abroad.
+    /// Whether a sale is income from a source abroad.
     /// </summary>
-    private static HashSet<Guid> AbroadPortfolios(TaxReportInput input)
+    private static Func<TaxSale, bool> SaleAbroad(TaxReportInput input)
     {
-        return input.Portfolios
-            .Where(static portfolio => TaxForeign.Abroad(portfolio.Platform))
-            .Select(static portfolio => portfolio.PortfolioId)
-            .ToHashSet();
+        var platforms = input.Portfolios.ToDictionary(static portfolio => portfolio.PortfolioId, static portfolio => portfolio.Platform);
+        var isins = input.Assets.ToDictionary(static asset => asset.Id, static asset => asset.Isin);
+
+        return sale => platforms.TryGetValue(sale.PortfolioId, out var platform)
+            && TaxForeign.SaleAbroad(platform, isins.GetValueOrDefault(sale.AssetId));
     }
 
-    private static List<TaxFilingRow> Filing(TaxSection securities, TaxSection crypto, TaxForeignIncome foreign, TaxShares shares, HashSet<Guid> abroad)
+    private static List<TaxFilingRow> Filing(TaxSection securities, TaxSection crypto, TaxForeignIncome foreign, TaxShares shares, Func<TaxSale, bool> abroad)
     {
         var rows = new List<TaxFilingRow>();
 
@@ -181,14 +182,14 @@ public static class TaxReport
 
     /// <summary>
     /// The row of one kind of the § 10 table with its taxable income, its expenses up to the income and the difference,
-    /// coded `z` where a taxable sale was made on a platform abroad; answers the income in whole korunas.
+    /// coded `z` where a taxable sale is income from a source abroad; answers the income in whole korunas.
     /// </summary>
-    private static decimal Kind(List<TaxFilingRow> rows, TaxSection section, HashSet<Guid> abroad, TaxFilingLine income, TaxFilingLine expenses, TaxFilingLine difference)
+    private static decimal Kind(List<TaxFilingRow> rows, TaxSection section, Func<TaxSale, bool> abroad, TaxFilingLine income, TaxFilingLine expenses, TaxFilingLine difference)
     {
         if (section.TaxableIncome <= 0)
             return 0;
 
-        var code = section.Sales.Exists(sale => sale.TaxableIncome > 0 && abroad.Contains(sale.PortfolioId)) ? AbroadCode : null;
+        var code = section.Sales.Exists(sale => sale.TaxableIncome > 0 && abroad(sale)) ? AbroadCode : null;
         var incomeRow = FilingRows.Row(income, section.TaxableIncome) with { Code = code };
         var expensesRow = FilingRows.Row(expenses, section.ClaimableExpenses) with { Code = code };
 

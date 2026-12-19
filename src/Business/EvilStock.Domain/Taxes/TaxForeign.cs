@@ -127,11 +127,13 @@ internal static class TaxForeign
     }
 
     /// <summary>
-    /// Whether the platform is seated abroad.
+    /// Whether a sale is income from a source abroad: the platform is seated abroad, or an employee share has no Czech ISIN.
     /// </summary>
-    public static bool Abroad(Platform platform)
+    public static bool SaleAbroad(Platform platform, string? isin)
     {
-        return !string.Equals(PlatformCountry(platform), Czechia, StringComparison.Ordinal);
+        var country = platform == Platform.EmployeeShares ? SourceCountry(isin) : PlatformCountry(platform);
+
+        return !string.Equals(country, Czechia, StringComparison.Ordinal);
     }
 
     /// <summary>
