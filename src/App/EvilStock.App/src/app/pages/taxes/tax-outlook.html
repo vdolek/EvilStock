@@ -30,7 +30,7 @@
           </tr>
         </thead>
         <tbody>
-          @for (lot of outlook().lots; track lot.accountId + lot.assetKey + lot.acquired) {
+          @for (lot of lots(); track lot.accountId + lot.assetKey + lot.acquired) {
             <tr>
               <th scope="row" class="name">
                 <span class="mark numeric" aria-hidden="true">{{ lot.symbol.slice(0, 4) }}</span>
@@ -57,6 +57,16 @@
           }
         </tbody>
       </table>
+      @if (outlook().lots.length > lots().length) {
+        <div class="more-line">
+          <span class="shown"
+            >Zobrazeno {{ formatCount(lots().length) }} z {{ formatCount(outlook().lots.length) }}</span
+          >
+          <button appButton type="button" icon="chevron-down" [small]="true" (click)="allShown.set(true)">
+            Zobrazit všechny
+          </button>
+        </div>
+      }
     }
   </div>
 </app-card>

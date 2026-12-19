@@ -81,10 +81,30 @@ footer {
   border-top: var(--border-width) solid var(--color-border);
 }
 
+/* A phone shows a dialog as a sheet from the bottom edge: the body scrolls, the footer stays. */
 @media (max-width: 40rem) {
+  dialog {
+    width: 100%;
+    max-width: none;
+    margin: auto 0 0;
+    border-bottom: 0;
+    border-radius: var(--radius-card) var(--radius-card) 0 0;
+  }
+
+  .sheet-grip {
+    margin-top: var(--space-2);
+  }
+
+  header,
+  .body {
+    padding-right: var(--sheet-edge-right);
+    padding-left: var(--sheet-edge-left);
+  }
+
   footer {
     display: grid;
     grid-auto-columns: minmax(0, 1fr);
     grid-auto-flow: column;
+    padding: var(--space-3) var(--sheet-edge-right) var(--sheet-edge-bottom) var(--sheet-edge-left);
   }
 }

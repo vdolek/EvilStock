@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
-import { render, screen, waitFor } from '@testing-library/angular';
+import { render, screen, waitFor, within } from '@testing-library/angular';
 import { userEvent } from '@testing-library/user-event';
 import { Session } from '../auth/session';
 import { amountScale } from '../ui/private/amount-scale';
@@ -27,7 +27,7 @@ async function setup() {
         { path: 'transactions', component: Blank, data: { named: 'Transakce' } },
         { path: 'portfolios/:id', component: Blank, data: { back: '/', investment: true, named: 'portfolio' } },
         { path: 'assets/:key', component: Blank, data: { back: '/', investment: true, named: 'aktivum' } },
-        { path: '**', component: Blank },
+        { path: '**', component: Blank, data: { notFound: true } },
       ]),
     ],
   });
@@ -106,6 +106,38 @@ describe('Layout', () => {
     await waitFor(() => {
       expect(analyses.getAttribute('aria-current')).toBe('page');
     });
+  });
+
+  it('keeps Přehled of the mobile bar active on a detail opened from it and on a missing page', async () => {
+    await setup();
+    const router = TestBed.inject(Router);
+    const tabs = document.querySelector('nav.tabs');
+    if (!(tabs instanceof HTMLElement)) throw new Error('The mobile bar is missing.');
+    const bar = within(tabs);
+    const overview = bar.getByRole('link', { name: 'Přehled', hidden: true });
+    const transactions = bar.getByRole('link', { name: 'Transakce', hidden: true });
+
+    await router.navigateByUrl('/transactions');
+    await router.navigateByUrl('/assets/a');
+    await waitFor(() => {
+      expect(transactions.getAttribute('aria-current')).toBe('page');
+    });
+    expect(overview.getAttribute('aria-current')).toBeNull();
+
+    await router.navigateByUrl('/neexistuje');
+    await waitFor(() => {
+      expect(overview.getAttribute('aria-current')).toBe('page');
+    });
+    expect(transactions.getAttribute('aria-current')).toBeNull();
+  });
+
+  it('marks Import of the mobile bar with the worst source state, else the transfers left to pair', async () => {
+    const { controller } = await setup();
+
+    controller.expectOne('/api/source-statuses').flush([]);
+    controller.expectOne((request) => request.url === '/api/transfers/unpaired').flush({ items: [], total: 3 });
+
+    expect(await screen.findByRole('img', { name: '3 nespárované přesuny', hidden: true })).toBeTruthy();
   });
 
   it('stays signed in and says so when the sign-out fails', async () => {

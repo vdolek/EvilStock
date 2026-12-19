@@ -4,7 +4,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  padding: var(--space-3) var(--space-5);
+  padding: var(--space-3) var(--card-padding);
   border-top: var(--border-width) solid var(--color-divider);
   font-size: var(--font-size-label);
   color: var(--color-text-muted);
@@ -27,7 +27,7 @@
 
 @media (max-width: 40rem) {
   :host {
-    padding: var(--space-3) var(--space-4);
+    padding: var(--space-3) var(--card-padding);
   }
 
   .size-label {

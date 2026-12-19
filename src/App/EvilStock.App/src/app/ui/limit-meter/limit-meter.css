@@ -9,6 +9,10 @@
   --meter-color: var(--color-warning);
 }
 
+:host(.blurred) {
+  --meter-color: var(--color-text-muted);
+}
+
 .track {
   height: var(--space-2);
   overflow: hidden;

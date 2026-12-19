@@ -30,16 +30,24 @@ export interface Range {
 
 export const firstDay = '2000-01-01';
 
-/** The same day a year earlier; 29 February goes to 28 February. */
-export function yearBefore(day: string): string {
+/** The same day `months` calendar months earlier; a day the month lacks goes to its last day. */
+export function sameDayMonthsBefore(day: string, months: number): string {
   const [year = 0, month = 1, date = 1] = day.split('-').map(Number);
-  const lastOfMonth = new Date(Date.UTC(year - 1, month, 0)).getUTCDate();
-  return `${String(year - 1)}-${String(month).padStart(2, '0')}-${String(Math.min(date, lastOfMonth)).padStart(2, '0')}`;
+  const first = new Date(Date.UTC(year, month - 1 - months, 1));
+  const lastOfMonth = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate();
+  first.setUTCDate(Math.min(date, lastOfMonth));
+  return first.toISOString().slice(0, 10);
 }
 
-/** The day `days` days before `day`. */
-function daysBefore(day: string, days: number): string {
-  return new Date(Date.parse(day) - days * 86_400_000).toISOString().slice(0, 10);
+/** The day after `day`. */
+function nextDay(day: string): string {
+  return new Date(Date.parse(day) + 86_400_000).toISOString().slice(0, 10);
+}
+
+/** The range ending on `to` that starts the day after the same day `months` months earlier. */
+function monthsRange(to: string, months: number): Range {
+  const from = nextDay(sameDayMonthsBefore(to, months));
+  return { from: from < firstDay ? firstDay : from, to };
 }
 
 /** The range of a period ending on `to`; a custom period starts on `customFrom`. */
@@ -49,18 +57,12 @@ export function periodRange(period: Period, to: string, customFrom: string): Ran
       return { to };
     case 'year':
       return { from: `${to.slice(0, 4)}-01-01`, to };
-    case 'months12': {
-      const from = yearBefore(to);
-      return { from: from < firstDay ? firstDay : from, to };
-    }
-    case 'months3': {
-      const from = daysBefore(to, 90);
-      return { from: from < firstDay ? firstDay : from, to };
-    }
-    case 'month': {
-      const from = daysBefore(to, 30);
-      return { from: from < firstDay ? firstDay : from, to };
-    }
+    case 'months12':
+      return monthsRange(to, 12);
+    case 'months3':
+      return monthsRange(to, 3);
+    case 'month':
+      return monthsRange(to, 1);
     case 'custom':
       return { from: customFrom, to };
   }
