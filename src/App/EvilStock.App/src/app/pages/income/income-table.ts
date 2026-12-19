@@ -30,6 +30,10 @@ const sortValues: Record<string, (row: IncomeRowItem) => SortValue> = {
   forecast: (row) => row.forecast,
 };
 
+/** What the payouts column counts. */
+const payoutsHelp =
+  'Počet dní, kdy přišla výplata. Výplaty jednoho dne do více portfolií se počítají jednou; Transakce je počítají každou zvlášť.';
+
 export const yieldOnCostHelp = 'Příjmy aktiva za posledních 12 měsíců dělené jeho pořizovací cenou (yield on cost).';
 
 /** The sums of the rows shown. */
@@ -74,7 +78,7 @@ export class IncomeTable {
   protected readonly totals = computed(() => incomeTotals(this.rows(), this.forecast()));
   protected readonly sortOptions: SortOption[] = [
     { column: 'net', label: 'Čistě', first: 'descending' },
-    { column: 'payouts', label: 'Výplat', first: 'descending' },
+    { column: 'payouts', label: 'Dny výplat', first: 'descending' },
     { column: 'tax', label: 'Srážková daň', first: 'descending' },
     { column: 'last', label: 'Poslední výplata', first: 'descending' },
     { column: 'yieldOnCost', label: 'Výnos z nákupu', first: 'descending' },
@@ -84,6 +88,7 @@ export class IncomeTable {
 
   protected readonly kindNames = incomeKindNames;
   protected readonly yieldOnCostHelp = yieldOnCostHelp;
+  protected readonly payoutsHelp = payoutsHelp;
   protected readonly formatCount = formatCount;
   protected readonly formatDay = formatDay;
   protected readonly formatMoney = formatMoney;
@@ -116,6 +121,6 @@ export class IncomeTable {
   }
 
   protected payouts(count: number): string {
-    return `${formatCount(count)} ${plural(count, 'výplata', 'výplaty', 'výplat')}`;
+    return `${formatCount(count)} ${plural(count, 'den výplaty', 'dny výplat', 'dnů výplat')}`;
   }
 }

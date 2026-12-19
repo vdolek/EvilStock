@@ -5,6 +5,7 @@ import { TagsService, listAccountsResource, listTagsResource } from '../../api/g
 import type { TagItem } from '../../api/generated/model';
 import { Alert } from '../../ui/alert/alert';
 import { Button } from '../../ui/button/button';
+import { Tooltip } from '../../ui/tooltip/tooltip';
 import { Card } from '../../ui/card/card';
 import { DataList } from '../../ui/data-list/data-list';
 import { Dialog } from '../../ui/dialog/dialog';
@@ -23,7 +24,7 @@ const shownNames = 6;
 
 @Component({
   selector: 'app-tags',
-  imports: [Alert, Button, Card, DataList, Dialog, EmptyState, Icon, PageHeader, Spinner, TagDialog],
+  imports: [Alert, Button, Card, DataList, Dialog, EmptyState, Icon, PageHeader, Spinner, TagDialog, Tooltip],
   templateUrl: './tags.html',
   styleUrls: ['../page.css', './tags.css'],
 })

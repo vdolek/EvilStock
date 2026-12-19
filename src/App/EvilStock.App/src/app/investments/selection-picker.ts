@@ -25,6 +25,10 @@ export class SelectionPicker {
   /** The mode and checks shown: in the open sheet its draft. */
   protected readonly mode = computed(() => (this.sheetOpen() ? this.draftMode() : this.selection.mode()));
   protected readonly checked = computed(() => (this.sheetOpen() ? this.draft() : this.selection.checked()));
+  /** The number of portfolios the applied selection holds. */
+  protected readonly count = computed(
+    () => this.selection.selectedPortfolios(this.selection.mode(), this.selection.checked()).size,
+  );
 
   protected chooseMode(mode: Mode): void {
     const checked = mode === 'tags' ? this.selection.checkedTags() : this.selection.checkedPortfolios();

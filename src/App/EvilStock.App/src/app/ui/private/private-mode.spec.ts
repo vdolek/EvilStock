@@ -46,15 +46,15 @@ describe('PrivateMode', () => {
     privateMode().choose('sample');
     TestBed.tick();
 
-    expect(formatMoney(10000)).toBe('3\u00a0000 Kč');
+    expect(formatMoney(10000)).toBe('3\u00a0000\u00a0Kč');
     expect(formatQuantity(10)).toBe('3');
     expect(formatExactQuantity(0.00258111)).toBe('0,0007743');
-    expect(formatUnitPrice(1451)).toBe('1\u00a0451 Kč');
+    expect(formatUnitPrice(1451)).toBe('1\u00a0451\u00a0Kč');
     expect(document.documentElement.classList.contains('private-mode')).toBe(false);
 
     amountScale.set(1);
     expect(revisit().mode()).toBe('sample');
-    expect(formatMoney(10000)).toBe('3\u00a0000 Kč');
+    expect(formatMoney(10000)).toBe('3\u00a0000\u00a0Kč');
   });
 
   it('draws a new factor each time the sample amounts are switched on and shows real amounts when off', () => {
@@ -63,14 +63,14 @@ describe('PrivateMode', () => {
 
     mode.choose('sample');
     TestBed.tick();
-    expect(formatMoney(10000)).toBe('3\u00a0000 Kč');
+    expect(formatMoney(10000)).toBe('3\u00a0000\u00a0Kč');
 
     mode.choose('off');
     TestBed.tick();
-    expect(formatMoney(10000)).toBe('10\u00a0000 Kč');
+    expect(formatMoney(10000)).toBe('10\u00a0000\u00a0Kč');
 
     mode.choose('sample');
     TestBed.tick();
-    expect(formatMoney(10000)).toBe('30\u00a0000 Kč');
+    expect(formatMoney(10000)).toBe('30\u00a0000\u00a0Kč');
   });
 });

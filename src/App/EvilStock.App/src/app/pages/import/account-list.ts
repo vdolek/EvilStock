@@ -1,9 +1,11 @@
+import { freshRead } from '../../cache/api-cache';
 import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { AccountsService, listAccountsResource, previewAccountDeleteResource } from '../../api/generated';
 import type { AccountItem, Platform } from '../../api/generated/model';
 import { Alert } from '../../ui/alert/alert';
 import { Button } from '../../ui/button/button';
+import { Tooltip } from '../../ui/tooltip/tooltip';
 import { Card } from '../../ui/card/card';
 import { Dialog } from '../../ui/dialog/dialog';
 import { EmptyState } from '../../ui/empty-state/empty-state';
@@ -23,7 +25,7 @@ interface Removed {
 /** The accounts of a platform, each renamed or deleted with everything it holds. */
 @Component({
   selector: 'app-account-list',
-  imports: [Alert, Button, Card, Dialog, EmptyState, Icon, RenameAccountDialog, Spinner],
+  imports: [Alert, Button, Card, Dialog, EmptyState, Icon, RenameAccountDialog, Spinner, Tooltip],
   templateUrl: './account-list.html',
   styleUrl: './account-list.css',
 })
@@ -47,7 +49,10 @@ export class AccountList {
   protected readonly confirming = signal<AccountItem | undefined>(undefined);
   protected readonly deleting = signal(false);
   protected readonly deleteFailed = signal(false);
-  private readonly preview = previewAccountDeleteResource(computed(() => this.confirming()?.id));
+  private readonly preview = previewAccountDeleteResource(
+    computed(() => this.confirming()?.id),
+    { context: freshRead() },
+  );
   protected readonly previewFailed = computed(() => this.preview.error() !== undefined);
 
   /** What the delete takes, once counted. */

@@ -14,9 +14,7 @@ namespace EvilBrains.EvilStock.Business.Benchmarks;
 internal sealed class BenchmarkService(ApplicationDbContext dbContext, TimeProvider clock) : IBenchmarkService
 {
     public async Task<BenchmarkComparisonResult> GetBenchmarkComparison(
-        IReadOnlyList<Guid>? portfolioIds,
-        IReadOnlyList<Guid>? tagIds,
-        bool untagged,
+        SelectionQuery selectionQuery,
         DateOnly? from,
         DateOnly? to,
         IReadOnlyList<Benchmark> benchmarks,
@@ -28,10 +26,10 @@ internal sealed class BenchmarkService(ApplicationDbContext dbContext, TimeProvi
         if (InvestmentSelection.RangeFailure(from, lastDay, today) is { } failure)
             return failure;
 
-        if ((tagIds is { Count: > 0 } || untagged) && portfolioIds is { Count: > 0 })
+        if (selectionQuery.IsMixed)
             return InvestmentHistoryFailure.MixedSelection;
 
-        var (selection, _) = await InvestmentSelection.Resolve(dbContext, portfolioIds, tagIds, untagged, token);
+        var (selection, _) = await InvestmentSelection.Resolve(dbContext, selectionQuery, token);
         var inputs = await HistoryInputs.Load(dbContext, lastDay, token);
         var (history, firstDay) = Calculate(inputs, selection, from, lastDay);
         var chosen = benchmarks.Distinct().ToList();
@@ -55,7 +53,7 @@ internal sealed class BenchmarkService(ApplicationDbContext dbContext, TimeProvi
         {
             Period = InvestmentHistoryService.PeriodItem(history.Period),
             FirstDay = firstDay,
-            Value = history.Days.Count > 0 ? Koruna(history.Days[^1].Value) : history.Period.StartValue,
+            Value = history.Days.Count > 0 ? Koruna.Round(history.Days[^1].Value) : history.Period.StartValue,
             Days = SelectionDays(history),
             Years = selectionYears.Select(static year => new BenchmarkYearItem { Year = year.Year, From = year.From, To = year.To, Return = year.Return }).ToArray(),
             Benchmarks = chosen
@@ -128,11 +126,11 @@ internal sealed class BenchmarkService(ApplicationDbContext dbContext, TimeProvi
             ReturnAnnual = outcome.ReturnAnnual,
             ReturnDifference = period.TimeWeightedReturn - outcome.Return,
             ReturnDifferenceAnnual = period.TimeWeightedReturnAnnual - outcome.ReturnAnnual,
-            ShadowValue = Koruna(outcome.ShadowValue),
+            ShadowValue = Koruna.Round(outcome.ShadowValue),
             MoneyWeightedReturn = outcome.MoneyWeightedReturn,
             MoneyWeightedReturnAnnual = outcome.MoneyWeightedReturnAnnual,
-            ValueDifference = Koruna(history.Days[^1].Value - outcome.ShadowValue),
-            Days = outcome.Days.Select(static day => new BenchmarkDayItem { Return = day.Return, ShadowValue = Koruna(day.ShadowValue) }).ToArray(),
+            ValueDifference = Koruna.Round(history.Days[^1].Value - outcome.ShadowValue),
+            Days = outcome.Days.Select(static day => new BenchmarkDayItem { Return = day.Return, ShadowValue = Koruna.Round(day.ShadowValue) }).ToArray(),
             Years = years
                 .Select((year, index) => new BenchmarkYearReturnItem
                 {
@@ -163,18 +161,13 @@ internal sealed class BenchmarkService(ApplicationDbContext dbContext, TimeProvi
             days.Add(new BenchmarkSelectionDayItem
             {
                 Day = day.Day,
-                Value = Koruna(day.Value),
-                Deposited = Koruna(deposited),
+                Value = Koruna.Round(day.Value),
+                Deposited = Koruna.Round(deposited),
                 TimeWeightedReturn = day.TimeWeightedReturn,
             });
         }
 
         return days;
-    }
-
-    private static decimal Koruna(decimal amount)
-    {
-        return Math.Round(amount, 2, MidpointRounding.AwayFromZero);
     }
 
     /// <summary>

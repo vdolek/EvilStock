@@ -23,13 +23,13 @@ export const kindLooks: Record<JournalKind, JournalLook> = {
   [JournalKind.Withdrawal]: withdrawal,
   [JournalKind.Dividend]: { label: 'Dividenda', icon: 'gift', tone: income },
   [JournalKind.CapitalReturn]: { label: 'Navrácení kapitálu', icon: 'arrow-back-up', tone: income },
-  [JournalKind.Interest]: { label: 'Úrok', icon: 'percentage', tone: income },
+  [JournalKind.Interest]: { label: 'Úrok', icon: 'moneybag', tone: income },
   [JournalKind.Reward]: { label: 'Odměna', icon: 'award', tone: income },
-  [JournalKind.StakingReward]: { label: 'Odměna ze stakingu', icon: 'coins', tone: income },
+  [JournalKind.StakingReward]: { label: 'Odměna ze stakingu', icon: 'stack-2', tone: income },
   [JournalKind.Fee]: { label: 'Poplatek', icon: 'receipt-tax', tone: 'kind-fee' },
   [JournalKind.Transfer]: { label: 'Přesun', icon: 'arrows-exchange', tone: neutral },
   [JournalKind.Exchange]: { label: 'Výměna', icon: 'replace', tone: neutral },
-  [JournalKind.CurrencyExchange]: { label: 'Směna měny', icon: 'currency-dollar', tone: neutral },
+  [JournalKind.CurrencyExchange]: { label: 'Směna měny', icon: 'exchange', tone: neutral },
   [JournalKind.StockSplit]: { label: 'Rozdělení akcií', icon: 'arrows-split-2', tone: neutral },
   [JournalKind.Vesting]: { label: 'Přidělení akcií', icon: 'briefcase', tone: 'kind-vesting' },
 };
@@ -42,7 +42,7 @@ export const groupLooks: Record<JournalGroup, JournalLook> = {
   [JournalGroup.Income]: { label: 'Výnosy', icon: 'gift', tone: income },
   [JournalGroup.Fees]: { label: 'Poplatky a daně', icon: 'receipt-tax', tone: 'kind-fee' },
   [JournalGroup.Transfers]: { label: 'Přesuny', icon: 'arrows-exchange', tone: neutral },
-  [JournalGroup.Other]: { label: 'Ostatní', icon: 'currency-dollar', tone: neutral },
+  [JournalGroup.Other]: { label: 'Ostatní', icon: 'dots', tone: neutral },
 };
 
 /** The chips of the groups with their counts, in the order of the groups. */

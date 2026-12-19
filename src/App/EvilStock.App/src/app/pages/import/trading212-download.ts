@@ -2,6 +2,7 @@ import { Component, Injectable, inject, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Trading212DownloadsService, getTrading212DownloadStateResource } from '../../api/generated';
 import type { Trading212DownloadStateItem } from '../../api/generated/model';
+import { freshRead } from '../../cache/api-cache';
 import { Alert } from '../../ui/alert/alert';
 import { DownloadCard } from './download-card';
 import { DownloadSource } from './download-source';
@@ -10,7 +11,7 @@ import { DownloadSource } from './download-source';
 class Trading212Source extends DownloadSource {
   private readonly downloads = inject(Trading212DownloadsService);
 
-  readonly state = getTrading212DownloadStateResource();
+  readonly state = getTrading212DownloadStateResource({ context: freshRead() });
 
   ready(state: Trading212DownloadStateItem): boolean {
     return state.configured;

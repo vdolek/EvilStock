@@ -1,3 +1,5 @@
+using EvilBrains.EvilStock.Business.Investments;
+
 namespace EvilBrains.EvilStock.Business.Allocations;
 
 public interface IAllocationService
@@ -8,9 +10,7 @@ public interface IAllocationService
     /// <paramref name="to"/>.
     /// </summary>
     public Task<AllocationResult> GetAllocation(
-        IReadOnlyList<Guid>? portfolioIds,
-        IReadOnlyList<Guid>? tagIds,
-        bool untagged,
+        SelectionQuery selectionQuery,
         DateOnly? from,
         DateOnly? to,
         AllocationDimension by,

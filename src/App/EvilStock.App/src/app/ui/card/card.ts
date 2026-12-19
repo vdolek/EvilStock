@@ -25,7 +25,7 @@ let nextCardId = 0;
             }
           </div>
         </div>
-        <div class="actions"><ng-content select="[cardActions]" /></div>
+        <div class="actions card-actions"><ng-content select="[cardActions]" /></div>
       </header>
     }
     <div class="body" [class.flush]="flush()"><ng-content /></div>

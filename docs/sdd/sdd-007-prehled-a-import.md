@@ -8,7 +8,7 @@
 
 Co ukazují stránky Přehled, Import a Nastavení, v jakých stavech a jak se ovládají. Výpočet
 ukazatelů patří [SDD-005](sdd-005-ukazatele.md), stránka Transakce a detaily
-[SDD-008](sdd-008-transakce-a-detaily.md), stránka Projekce [SDD-009](sdd-009-projekce.md), stránka Alokace [SDD-010](sdd-010-alokace.md), stránka Srovnání [SDD-011](sdd-011-srovnani.md), stránka Příjmy [SDD-012](sdd-012-prijmy.md),
+[SDD-008](sdd-008-transakce-a-detaily.md), stránka Projekce [SDD-009](sdd-009-projekce.md), stránka Alokace [SDD-010](sdd-010-alokace.md), stránka Srovnání [SDD-011](sdd-011-srovnani.md), stránka Příjmy [SDD-012](sdd-012-prijmy.md), stránka Daně [SDD-013](sdd-013-dane.md),
 nahrávání a stahování
 [SDD-006](sdd-006-zdroje-dat.md), přihlášení a změna hesla [SDD-003](sdd-003-prihlaseni.md),
 vzhled, komponenty a soukromý režim [SDD-002](sdd-002-vzhled.md).
@@ -56,9 +56,9 @@ po potvrzení. Podnadpis stránky shrnuje výběr, například Vše, 49 portfoli
 34 portfolií.
 
 Období je Vlastní, Od začátku, Letos, 12 měsíců, 3 měsíce nebo Měsíc; výchozí je Od začátku. Od
-začátku začíná první transakcí výběru, Letos prvním dnem roku, 12 měsíců rok, 3 měsíce 90 dní a
-Měsíc 30 dní před dneškem; všech pět končí dneškem. Vlastní má vlevo od přepínače pole se dny Od a
-Do pro libovolný rozsah dní do dneška; jiné období pole nemá. Den jde napsat i vybrat v kalendáři,
+začátku začíná první transakcí výběru, Letos prvním dnem roku; 12 měsíců, 3 měsíce a Měsíc začínají
+dnem po stejném dni o 12, 3 a 1 měsíc dříve; všech pět končí dneškem. Vlastní má vlevo od přepínače
+pole se dny Od a Do pro libovolný rozsah dní do dneška; jiné období pole nemá. Den jde napsat i vybrat v kalendáři,
 který vybírá celé měsíce a přepnout jde na dny. Kalendář začíná první transakcí výběru. Období
 z celých měsíců začíná prvním dnem prvního měsíce, nejdřív první transakcí, a končí posledním dnem
 posledního, v aktuálním měsíci dneškem.

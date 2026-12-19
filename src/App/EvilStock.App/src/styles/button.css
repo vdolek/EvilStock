@@ -74,6 +74,12 @@
 }
 
 @media (max-width: 40rem) {
+  /* An action of a page's toolbar row is a full-size target on a phone. */
+  .button.icon-only.page-action {
+    width: var(--control-height);
+    min-height: var(--control-height);
+  }
+
   .button.collapse-on-mobile {
     width: var(--control-height);
     min-height: var(--control-height);

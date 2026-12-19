@@ -47,10 +47,10 @@ public static class BenchmarkComparison
         return new BenchmarkOutcome(
             days,
             periodReturn,
-            AnnualReturn.OrDefault(periodReturn, length),
+            AnnualReturn.OrDefault(periodReturn, dayBefore, period.To),
             shadowValue,
             moneyWeighted,
-            moneyWeighted is { } rate ? AnnualReturn.OrDefault(rate, length) : null);
+            moneyWeighted is { } rate ? AnnualReturn.OrDefault(rate, dayBefore, period.To) : null);
     }
 
     /// <summary>

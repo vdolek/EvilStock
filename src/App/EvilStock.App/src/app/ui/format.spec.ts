@@ -23,37 +23,37 @@ describe('formatQuantity', () => {
 
 describe('formatUnitPrice', () => {
   it('keeps whole crowns and four significant digits below that', () => {
-    expect(formatUnitPrice(1451.23)).toBe('1\u00a0451 Kč');
-    expect(formatUnitPrice(84.374)).toBe('84,37 Kč');
-    expect(formatUnitPrice(0.40123)).toBe('0,4012 Kč');
+    expect(formatUnitPrice(1451.23)).toBe('1\u00a0451\u00a0Kč');
+    expect(formatUnitPrice(84.374)).toBe('84,37\u00a0Kč');
+    expect(formatUnitPrice(0.40123)).toBe('0,4012\u00a0Kč');
   });
 });
 
 describe('formatCurrencyUnitPrice', () => {
   it('keeps two decimals and four significant digits below that', () => {
-    expect(formatCurrencyUnitPrice(3, 'EUR')).toBe('3,00 EUR');
-    expect(formatCurrencyUnitPrice(60.8213, 'EUR')).toBe('60,82 EUR');
-    expect(formatCurrencyUnitPrice(8.1712, 'USD')).toBe('8,17 USD');
-    expect(formatCurrencyUnitPrice(0.40123, 'USD')).toBe('0,4012 USD');
+    expect(formatCurrencyUnitPrice(3, 'EUR')).toBe('3,00\u00a0EUR');
+    expect(formatCurrencyUnitPrice(60.8213, 'EUR')).toBe('60,82\u00a0EUR');
+    expect(formatCurrencyUnitPrice(8.1712, 'USD')).toBe('8,17\u00a0USD');
+    expect(formatCurrencyUnitPrice(0.40123, 'USD')).toBe('0,4012\u00a0USD');
   });
 });
 
 describe('formatMoney', () => {
   it('keeps crowns from 100 Kč, hellers below where there are any and never shows a nonzero amount as zero', () => {
-    expect(formatMoney(1476.28)).toBe('1\u00a0476 Kč');
-    expect(formatMoney(49)).toBe('49 Kč');
-    expect(formatMoney(0.4)).toBe('0,40 Kč');
-    expect(formatMoney(0.0012)).toBe('0,0012 Kč');
-    expect(formatMoney(1e-12)).toBe('0 Kč');
-    expect(formatSignedMoney(1.23)).toBe('+1,23 Kč');
-    expect(formatSignedMoney(-2100)).toBe('-2\u00a0100 Kč');
+    expect(formatMoney(1476.28)).toBe('1\u00a0476\u00a0Kč');
+    expect(formatMoney(49)).toBe('49\u00a0Kč');
+    expect(formatMoney(0.4)).toBe('0,40\u00a0Kč');
+    expect(formatMoney(0.0012)).toBe('0,0012\u00a0Kč');
+    expect(formatMoney(1e-12)).toBe('0\u00a0Kč');
+    expect(formatSignedMoney(1.23)).toBe('+1,23\u00a0Kč');
+    expect(formatSignedMoney(-2100)).toBe('-2\u00a0100\u00a0Kč');
   });
 });
 
 describe('formatCurrency', () => {
   it('keeps two decimals and two significant digits below a cent', () => {
-    expect(formatCurrency(60.8213, 'EUR')).toBe('60,82 EUR');
-    expect(formatCurrency(0.0012, 'USD')).toBe('0,0012 USD');
+    expect(formatCurrency(60.8213, 'EUR')).toBe('60,82\u00a0EUR');
+    expect(formatCurrency(0.0012, 'USD')).toBe('0,0012\u00a0USD');
   });
 });
 

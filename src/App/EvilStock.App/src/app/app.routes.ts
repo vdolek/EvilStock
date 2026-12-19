@@ -163,6 +163,7 @@ export const routes: Routes = [
       {
         path: '**',
         title: 'Stránka nenalezena · EvilStock',
+        data: { notFound: true } satisfies PageData,
         loadComponent: () => import('./shell/not-found').then((m) => m.NotFound),
       },
     ],
