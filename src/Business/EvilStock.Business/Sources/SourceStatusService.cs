@@ -35,6 +35,8 @@ internal sealed class SourceStatusService(
     {
         var accounts = await dbContext.Accounts
             .OrderBy(static account => account.Name)
+            .ThenBy(static account => account.Platform)
+            .ThenBy(static account => account.Id)
             .Select(static account => new SourceAccount(account.Id, account.Platform, account.Name))
             .ToListAsync(token);
 
@@ -55,6 +57,7 @@ internal sealed class SourceStatusService(
             var ownRuns = runs
                 .Where(run => definition.Sources.Contains(run.Source))
                 .OrderByDescending(static run => run.Started)
+                .ThenByDescending(static run => run.Id)
                 .ToList();
             var days = own.ConvertAll(account => DataAsOf(account, uploaded, today));
 
