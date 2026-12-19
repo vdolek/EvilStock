@@ -18,9 +18,7 @@ import { PrivacyChoice, privacyChoices } from '../ui/private/privacy-choice';
 import { Sheet } from '../ui/sheet/sheet';
 import { BackTrail } from '../investments/back-trail';
 import { InvestmentLinks, pageActive } from '../investments/investment-links';
-import { SourceState, stateLabels } from '../pages/import/source-state';
 import { SourceStatuses } from '../pages/import/source-statuses';
-import { formatCount, plural } from '../ui/format';
 import { analysisPages, type PageData } from './navigation';
 import { Panel } from './panel';
 
@@ -64,18 +62,8 @@ export class Layout {
 
   private readonly statuses = inject(SourceStatuses);
 
-  /** What the mobile bar marks on Import: the worst source state, else the transfers left to pair. */
-  protected readonly importMark = computed<{ tone: SourceState; label: string } | undefined>(() => {
-    const states = [...this.statuses.states().values()];
-    const worst = (['failed', 'warning', 'stale'] as const).find((state) => states.includes(state));
-    if (worst) return { tone: worst, label: stateLabels[worst].text };
-    const unpaired = this.statuses.unpairedTransfers();
-    if (!unpaired) return undefined;
-    return {
-      tone: 'warning',
-      label: `${formatCount(unpaired)} ${plural(unpaired, 'nespárovaný přesun', 'nespárované přesuny', 'nespárovaných přesunů')}`,
-    };
-  });
+  /** What the mobile bar marks on Import. */
+  protected readonly importMark = this.statuses.importMark;
 
   private pageData(): PageData {
     let route: ActivatedRouteSnapshot = this.router.routerState.snapshot.root;
