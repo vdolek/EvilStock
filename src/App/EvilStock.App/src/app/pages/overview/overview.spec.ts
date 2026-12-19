@@ -272,10 +272,10 @@ describe('Overview', () => {
         .map((row) => within(row).getAllByRole('cell')[1].textContent.replace(/\s+/g, ' ').trim());
 
     expect(shares()).toEqual(['75,0 %', '25,0 %']);
-    expect(screen.getByText('2 z 3 vybraných portfolií')).toBeTruthy();
+    expect(screen.getByRole('region', { name: 'Portfolia' }).textContent).toContain('2 z 3 vybraných portfolií');
     await userEvent.click(screen.getByRole('switch', { name: 'Skrýt prázdná (1)' }));
     expect(shares()).toEqual(['75,0 %', '25,0 %', '0,00017 %']);
-    expect(screen.getByText('3 vybraná portfolia')).toBeTruthy();
+    expect(screen.getByRole('region', { name: 'Portfolia' }).textContent).toContain('3 vybraná portfolia');
   });
 
   it('offers an upload without a single portfolio', async () => {

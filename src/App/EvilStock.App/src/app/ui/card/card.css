@@ -55,8 +55,51 @@
 }
 
 @media (max-width: 40rem) {
+  .header {
+    gap: var(--space-2);
+    padding: var(--row-padding-compact) var(--card-padding);
+  }
+
+  /* Actions stay on the heading's line while they fit, a segmented switch takes a line of its own. */
+  .title {
+    flex: 1 1 auto;
+    gap: var(--space-2);
+  }
+
+  .actions {
+    flex: 1 1 auto;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .actions:has(> :only-child) {
+    justify-content: flex-end;
+  }
+
+  .mark {
+    width: auto;
+    height: auto;
+    background: none;
+    --icon-size: var(--icon-size-card);
+  }
+
+  h2 {
+    font-size: var(--font-size-control);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .titles {
+    gap: 0;
+  }
+
+  .subtitle {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
   .actions:has(app-segmented) {
-    flex: 1 1 100%;
+    display: contents;
   }
 }
 

@@ -143,3 +143,9 @@ button.colored[aria-pressed='true'] .dot {
     white-space: nowrap;
   }
 }
+
+@media (max-width: 40rem) {
+  :host-context(.card-actions) {
+    flex: 1 1 100%;
+  }
+}

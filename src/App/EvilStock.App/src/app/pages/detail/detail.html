@@ -58,8 +58,17 @@
       @if (tagId() !== undefined) {
         <app-card heading="Portfolia štítku" icon="folders" [flush]="true">
           @if (tagId() !== 'untagged') {
-            <a cardActions appButton variant="ghost" icon="pencil" [small]="true" routerLink="/settings/tags">
-              Upravit štítek
+            <a
+              cardActions
+              appButton
+              variant="ghost"
+              icon="pencil"
+              [small]="true"
+              [collapseOnMobile]="true"
+              aria-label="Upravit štítek"
+              routerLink="/settings/tags"
+            >
+              <span class="collapsible">Upravit štítek</span>
             </a>
           }
           <app-busy-overlay [busy]="history.isLoading()" [flush]="true">
