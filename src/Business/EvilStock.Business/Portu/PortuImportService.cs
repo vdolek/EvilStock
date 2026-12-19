@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using EvilBrains.EvilStock.Api.Contract.Investments;
 using EvilBrains.EvilStock.Api.Contract.Portu;
+using EvilBrains.EvilStock.Business.Assets;
 using EvilBrains.EvilStock.Business.ImportRuns;
 using EvilBrains.EvilStock.Business.Investments;
 using EvilBrains.EvilStock.Business.Lock;
@@ -239,22 +240,16 @@ internal sealed class PortuImportService(
             .Distinct(StringComparer.Ordinal)
             .ToList();
 
+        var resolved = await CurrencyAssets.Resolve(dbContext, currencies, token);
+
         var existing = await dbContext.Assets
-            .Where(asset => (asset.Kind == AssetKind.Currency && currencies.Contains(asset.Symbol)) || (asset.Kind == AssetKind.Fund && symbols.Contains(asset.Symbol)))
+            .Where(asset => asset.Kind == AssetKind.Fund && symbols.Contains(asset.Symbol))
             .ToListAsync(token);
 
-        var assets = existing.ToDictionary(static asset => new AssetKey(asset.Kind, asset.Symbol));
-        var created = new List<Asset>();
-
-        foreach (var currency in currencies.Where(currency => !assets.ContainsKey(new AssetKey(AssetKind.Currency, currency))))
-        {
-            var asset = dbContext.Assets
-                .Add(new Asset { Kind = AssetKind.Currency, Symbol = currency, QuoteAssetId = Asset.CzkId, PriceSource = PriceSource.Cnb, PriceSymbol = currency })
-                .Entity;
-
-            assets[new AssetKey(AssetKind.Currency, currency)] = asset;
-            created.Add(asset);
-        }
+        var assets = existing
+            .Concat(resolved.Assets.Values)
+            .ToDictionary(static asset => new AssetKey(asset.Kind, asset.Symbol));
+        var created = resolved.Created.ToList();
 
         foreach (var fund in funds.Where(fund => !assets.ContainsKey(new AssetKey(AssetKind.Fund, fund.Symbol!))))
         {

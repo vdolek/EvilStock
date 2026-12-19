@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Json;
 using EvilBrains.EvilStock.Api.Contract.Revolut;
+using EvilBrains.EvilStock.Business.Assets;
 using EvilBrains.EvilStock.Business.Crypto;
 using EvilBrains.EvilStock.Business.ImportRuns;
 using EvilBrains.EvilStock.Business.Investments;
@@ -230,22 +231,16 @@ internal sealed class RevolutImportService(
             .Distinct(StringComparer.Ordinal)
             .ToList();
 
+        var resolved = await CurrencyAssets.Resolve(dbContext, currencies, token);
+
         var existing = await dbContext.Assets
-            .Where(asset => (asset.Kind == AssetKind.Currency && currencies.Contains(asset.Symbol)) || (asset.Kind == AssetKind.Crypto && coins.Contains(asset.Symbol)))
+            .Where(asset => asset.Kind == AssetKind.Crypto && coins.Contains(asset.Symbol))
             .ToListAsync(token);
 
-        var assets = existing.ToDictionary(static asset => new AssetKey(asset.Kind, asset.Symbol));
-        var created = new List<Asset>();
-
-        foreach (var currency in currencies.Where(currency => !assets.ContainsKey(new AssetKey(AssetKind.Currency, currency))))
-        {
-            var asset = dbContext.Assets
-                .Add(new Asset { Kind = AssetKind.Currency, Symbol = currency, QuoteAssetId = Asset.CzkId, PriceSource = PriceSource.Cnb, PriceSymbol = currency })
-                .Entity;
-
-            assets[new AssetKey(AssetKind.Currency, currency)] = asset;
-            created.Add(asset);
-        }
+        var assets = existing
+            .Concat(resolved.Assets.Values)
+            .ToDictionary(static asset => new AssetKey(asset.Kind, asset.Symbol));
+        var created = resolved.Created.ToList();
 
         var tradeCurrencies = TradeCurrencies(transactions);
 
