@@ -21,7 +21,7 @@
 }
 
 .table {
-  margin: 0 calc(-1 * var(--space-5));
+  margin: 0 calc(-1 * var(--card-padding));
 }
 
 td {
@@ -163,10 +163,6 @@ td {
 
   .tile-detail {
     display: none;
-  }
-
-  .table {
-    margin: 0 calc(-1 * var(--space-4));
   }
 
   .total {
