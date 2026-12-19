@@ -18,8 +18,8 @@ import { Spinner } from '../../ui/spinner/spinner';
 import { StatTile } from '../../ui/stat-tile/stat-tile';
 import { Tooltip } from '../../ui/tooltip/tooltip';
 import { pragueDay } from '../../ui/calendar/day';
-import { stateLabels } from './source-state';
-import { SourceStatuses } from './source-statuses';
+import { stateLabels } from '../../investments/source-state';
+import { SourceStatuses } from '../../investments/source-statuses';
 
 /** A source's main action: a download here, or a link to its page. */
 interface SourceAction {
@@ -66,17 +66,16 @@ export class Import {
       return [{ link, status, action }];
     });
   });
-  /** The sources with data or runs, and those of them in order. */
+  /** The sources with data or runs, those of them in order, and the first source in the worst state, as the import mark. */
   protected readonly health = computed(() => {
     const states = this.sources.states();
+    const worst = this.sources.worst();
     const tracked = this.rows().filter((row) => states.get(row.link.page) !== 'empty');
     const problems = tracked.filter((row) => !['ok', 'manual'].includes(states.get(row.link.page) ?? ''));
-    const first = problems.at(0);
-    const firstState = first ? states.get(first.link.page) : undefined;
+    const first = worst ? tracked.find((row) => states.get(row.link.page) === worst) : undefined;
     return {
       value: `${formatCount(tracked.length - problems.length)} z ${formatCount(tracked.length)}`,
-      detail:
-        first && firstState ? `${first.link.label}: ${stateLabels[firstState].text.toLowerCase()}` : 'Vše je v pořádku',
+      detail: first && worst ? `${first.link.label}: ${stateLabels[worst].text.toLowerCase()}` : 'Vše je v pořádku',
     };
   });
   protected readonly lastDownload = computed(() => {

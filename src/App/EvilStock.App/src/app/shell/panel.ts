@@ -6,8 +6,8 @@ import { Button } from '../ui/button/button';
 import { Icon } from '../ui/icon/icon';
 import { PrivateMode } from '../ui/private/private-mode';
 import { PrivacyChoice, privacyChoices } from '../ui/private/privacy-choice';
-import { SourceState, stateLabels } from '../pages/import/source-state';
-import { SourceStatuses, unpairedLabel } from '../pages/import/source-statuses';
+import { SourceState, stateLabels } from '../investments/source-state';
+import { SourceStatuses, unpairedLabel } from '../investments/source-statuses';
 import { InvestmentLinks, pageActive } from '../investments/investment-links';
 import { analysisPages, importPages, settingsPages, transfersPage } from './navigation';
 

@@ -1,10 +1,10 @@
-import type { SourceStatusItem } from '../../api/generated/model';
-import { ImportOutcome, ImportPage } from '../../api/generated/model';
-import type { BadgeTone } from '../../ui/badge/badge';
-import type { IconName } from '../../ui/icon/icons';
-import { daysBetween } from '../../investments/period';
+import type { SourceStatusItem } from '../api/generated/model';
+import { ImportOutcome, ImportPage } from '../api/generated/model';
+import type { BadgeTone } from '../ui/badge/badge';
+import type { IconName } from '../ui/icon/icons';
+import { daysBetween } from './period';
 
-/** A source's data older than this many days before today are stale. */
+/** Data older than this many days before today, or before the end day of a table, are stale. */
 export const staleDays = 7;
 
 export type SourceState = 'ok' | 'warning' | 'stale' | 'failed' | 'manual' | 'empty';

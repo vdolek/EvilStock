@@ -18,7 +18,7 @@ import { PrivacyChoice, privacyChoices } from '../ui/private/privacy-choice';
 import { Sheet } from '../ui/sheet/sheet';
 import { BackTrail } from '../investments/back-trail';
 import { InvestmentLinks, pageActive } from '../investments/investment-links';
-import { SourceStatuses } from '../pages/import/source-statuses';
+import { SourceStatuses } from '../investments/source-statuses';
 import { analysisPages, type PageData } from './navigation';
 import { Panel } from './panel';
 
