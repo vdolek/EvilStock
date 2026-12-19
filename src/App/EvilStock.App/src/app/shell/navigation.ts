@@ -128,4 +128,6 @@ export interface PageData {
   investment?: boolean;
   /** The page's name after „Zpět na“ on the back arrow of a detail opened from it. */
   named?: string;
+  /** The page of an unknown address. */
+  notFound?: boolean;
 }

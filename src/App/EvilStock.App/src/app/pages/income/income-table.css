@@ -198,6 +198,8 @@ tfoot tr > :last-child {
 
   tfoot tr {
     flex: 1;
+    align-items: baseline;
+    gap: var(--space-3);
     padding: var(--space-3) var(--space-4);
     border-top: var(--border-width) solid var(--color-border);
   }
@@ -208,8 +210,18 @@ tfoot tr > :last-child {
     border: 0;
   }
 
-  tfoot tr > :first-child,
-  tfoot .net {
+  /* The total keeps its net income and the withheld tax beside it. */
+  tfoot tr > :is(:first-child, .tax, .net) {
     display: block;
+  }
+
+  tfoot tr > .tax {
+    margin-left: auto;
+    font-size: var(--font-size-caption);
+  }
+
+  tfoot tr > .tax::before {
+    content: 'daň ';
+    color: var(--color-text-muted);
   }
 }

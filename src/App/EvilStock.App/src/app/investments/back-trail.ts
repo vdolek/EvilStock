@@ -10,6 +10,7 @@ interface Visit {
   readonly path: string;
   readonly query: Params;
   readonly named?: string;
+  readonly investment?: boolean;
 }
 
 /** Where the back arrow of an investment detail leads. */
@@ -54,6 +55,12 @@ export class BackTrail {
     };
   });
 
+  /** The page the details were opened from, or Přehled when they were opened from the address. */
+  readonly origin = computed(() => {
+    const first = this.trail().at(0);
+    return first && !first.investment ? first.path : '/';
+  });
+
   constructor() {
     this.router.events
       .pipe(
@@ -74,6 +81,7 @@ export class BackTrail {
       path: url.split(/[?#]/)[0],
       query: this.router.parseUrl(url).queryParams,
       named: data.named,
+      investment: data.investment,
     };
     this.trail.update((trail) => {
       if (!data.investment) return [visit];

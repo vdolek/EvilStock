@@ -145,6 +145,27 @@
     background: var(--color-bar);
   }
 
+  .tab-icon {
+    position: relative;
+    display: inline-flex;
+  }
+
+  .tab-mark {
+    position: absolute;
+    top: 0;
+    right: calc(-1 * var(--space-1));
+    width: var(--dot-size);
+    height: var(--dot-size);
+    border: var(--border-width) solid var(--color-bar);
+    border-radius: var(--radius-pill);
+    background: var(--color-warning);
+    box-sizing: content-box;
+  }
+
+  .tab-mark.failed {
+    background: var(--color-loss);
+  }
+
   .tabs a {
     display: flex;
     flex-direction: column;
