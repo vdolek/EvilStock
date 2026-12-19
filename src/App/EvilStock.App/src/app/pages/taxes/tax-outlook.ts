@@ -1,4 +1,4 @@
-import { Component, computed, input, signal } from '@angular/core';
+import { Component, computed, input, linkedSignal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { TaxOutlookItem } from '../../api/generated/model';
 import { daysBetween } from '../../investments/period';
@@ -23,7 +23,7 @@ export class TaxOutlook {
   readonly outlook = input.required<TaxOutlookItem>();
 
   protected readonly firstLots = 10;
-  protected readonly allShown = signal(false);
+  protected readonly allShown = linkedSignal({ source: this.outlook, computation: () => false });
   protected readonly lots = computed(() => {
     const lots = this.outlook().lots;
     return this.allShown() ? lots : lots.slice(0, this.firstLots);

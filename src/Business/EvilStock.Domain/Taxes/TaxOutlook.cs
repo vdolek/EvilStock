@@ -35,16 +35,19 @@ public static class TaxOutlook
 
     /// <summary>
     /// The lots of one asset bought on one day in one account as one: the pieces, the value, the cost and the gain
-    /// summed, each unknown when one lot lacks it.
+    /// summed, each unknown when one lot lacks it, and the gain of the sums.
     /// </summary>
     private static TaxOutlookLot Merge(List<TaxOutlookLot> lots)
     {
+        var value = Sum(lots, static lot => lot.Value);
+        var cost = Sum(lots, static lot => lot.Cost);
+
         return lots[0] with
         {
             Quantity = lots.Sum(static lot => lot.Quantity),
-            Value = Sum(lots, static lot => lot.Value),
-            Cost = Sum(lots, static lot => lot.Cost),
-            Gain = Sum(lots, static lot => lot.Gain),
+            Value = value,
+            Cost = cost,
+            Gain = value - cost,
         };
     }
 
