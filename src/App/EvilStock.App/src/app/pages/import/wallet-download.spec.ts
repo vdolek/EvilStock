@@ -53,4 +53,16 @@ describe('WalletDownload', () => {
     ).toEqual(walletRun.warnings);
     expect(within(card).getByText('6 adres v 5 sítích')).toBeTruthy();
   });
+
+  it('offers a retry when the state does not load', async () => {
+    await render(WalletDownload, {
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+    });
+    const request = await waitFor(() => TestBed.inject(HttpTestingController).expectOne('/api/wallet-downloads'));
+    request.flush(null, { status: 500, statusText: 'Server Error' });
+    await respondAll('/api/accounts', []);
+
+    expect(await screen.findByText(/Stav Trezoru se nepodařilo načíst/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Zkusit znovu' })).toBeTruthy();
+  });
 });
