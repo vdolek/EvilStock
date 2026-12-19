@@ -21,8 +21,10 @@ public static class PortuCsv
 
     private const int SymbolMaxLength = 32;
 
-    // Below the 20 integer digits of the database's numbers.
-    private const decimal MaxNumber = 1e18m;
+    // Far below the 20 integer digits of the database's numbers, so a value over a quantity stays a decimal.
+    private const decimal MaxNumber = 1e12m;
+
+    private const int MaxPlaces = 8;
 
     private const string TypeSeparator = " – ";
 
@@ -219,6 +221,9 @@ public static class PortuCsv
 
         if (Math.Abs(number) >= MaxNumber)
             throw new PortuFormatException(line, $"{name} je příliš velké číslo.");
+
+        if (number.Scale > MaxPlaces && number != Math.Round(number, MaxPlaces, MidpointRounding.ToZero))
+            throw new PortuFormatException(line, string.Create(CultureInfo.InvariantCulture, $"{name} má víc než {MaxPlaces} desetinných míst."));
 
         return number;
     }

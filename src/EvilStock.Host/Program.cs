@@ -28,6 +28,9 @@ var generatingOpenApi = string.Equals(entryAssemblyName, "GetDocument.Insider", 
 
 var builder = WebApplication.CreateBuilder(args);
 
+// A file upload raises the limit on its own action; every other request is a small JSON body.
+builder.WebHost.ConfigureKestrel(static options => options.Limits.MaxRequestBodySize = 64 * 1024);
+
 const string apiReferencePath = "/scalar";
 
 builder.Services.AddEvilStockHost();
@@ -95,16 +98,16 @@ builder.Services.AddRateLimiter(
                 var path = context.Request.Path;
                 var address = ClientPartition.Of(context.Connection.RemoteIpAddress);
 
+                // A read changes nothing, and a page of another site could spend the windows with images.
+                if ((HttpMethods.IsGet(context.Request.Method) || HttpMethods.IsHead(context.Request.Method)) && path.StartsWithSegments(AuthRoutes.Path, StringComparison.OrdinalIgnoreCase))
+                    return RateLimitPartition.GetNoLimiter("unlimited");
+
                 // Ahead of the prefix below, which would otherwise take both.
                 if (path.StartsWithSegments(AuthRoutes.LoginPath, StringComparison.OrdinalIgnoreCase))
                     return RateLimitPartition.GetFixedWindowLimiter("login|" + address, _ => loginWindow);
 
                 if (path.StartsWithSegments(AuthRoutes.RefreshPath, StringComparison.OrdinalIgnoreCase))
                     return RateLimitPartition.GetFixedWindowLimiter("refresh|" + address, _ => refreshWindow);
-
-                // Every page load asks who is signed in; it reads only the access token.
-                if (path.StartsWithSegments(AuthRoutes.SignedInUserPath, StringComparison.OrdinalIgnoreCase))
-                    return RateLimitPartition.GetNoLimiter("unlimited");
 
                 if (path.StartsWithSegments(AuthRoutes.Path, StringComparison.OrdinalIgnoreCase))
                     return RateLimitPartition.GetFixedWindowLimiter("auth|" + address, _ => authWindow);

@@ -9,6 +9,7 @@ namespace EvilBrains.EvilStock.Api.Contract.Taxes;
 /// </summary>
 public sealed record ShareTaxYearSetting
 {
+    [EnumDataType(typeof(ShareTaxMethod))]
     public required ShareTaxMethod Method { get; init; }
 
     [Range(typeof(decimal), "0", "100")]
