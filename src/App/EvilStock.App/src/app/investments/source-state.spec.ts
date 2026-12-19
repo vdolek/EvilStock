@@ -1,4 +1,4 @@
-import type { ImportRunItem, SourceStatusItem } from '../../api/generated/model';
+import type { ImportRunItem, SourceStatusItem } from '../api/generated/model';
 import { sourceState } from './source-state';
 
 const today = '2026-12-15';

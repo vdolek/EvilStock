@@ -11,6 +11,7 @@ import { Share } from '../../ui/share/share';
 import { Trend } from '../../ui/trend/trend';
 import { InvestmentLinks } from '../investment-links';
 import { daysBetween } from '../period';
+import { staleDays } from '../source-state';
 
 /** A row of the overview's table: a portfolio or a tag. */
 export interface Holding {
@@ -24,9 +25,6 @@ export interface Holding {
   readonly timeWeightedReturn: number;
   readonly dataAsOf?: string | null;
 }
-
-/** An account's data older than this many days before the end day is stale. */
-const staleDays = 7;
 
 /** Whether data as of a day are stale on the end day. */
 export function isStaleDay(dataAsOf: string | null | undefined, to: string): boolean {

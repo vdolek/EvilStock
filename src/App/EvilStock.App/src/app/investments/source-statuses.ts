@@ -2,12 +2,12 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
 import { distinctUntilChanged, filter, map } from 'rxjs';
-import { listSourceStatusesResource } from '../../api/generated/source-statuses/source-statuses.resource';
-import { listUnpairedTransfersResource } from '../../api/generated/transfers/transfers.resource';
-import type { ImportPage } from '../../api/generated/model';
-import { pragueDay } from '../../ui/calendar/day';
-import { ApiCache } from '../../cache/api-cache';
-import { formatCount, plural } from '../../ui/format';
+import { listSourceStatusesResource } from '../api/generated/source-statuses/source-statuses.resource';
+import { listUnpairedTransfersResource } from '../api/generated/transfers/transfers.resource';
+import type { ImportPage } from '../api/generated/model';
+import { pragueDay } from '../ui/calendar/day';
+import { ApiCache } from '../cache/api-cache';
+import { formatCount, plural } from '../ui/format';
 import { SourceState, sourceState, stateLabels } from './source-state';
 
 /** What a state mark of the import says. */
@@ -41,10 +41,15 @@ export class SourceStatuses {
     return new Map<ImportPage, SourceState>(this.statuses().map((status) => [status.page, sourceState(status, today)]));
   });
 
+  /** The worst state of a source that needs attention: failed, then warning, then stale. */
+  readonly worst = computed(() => {
+    const states = [...this.states().values()];
+    return (['failed', 'warning', 'stale'] as const).find((state) => states.includes(state));
+  });
+
   /** The worst state of a source, else the transfers left to pair. */
   readonly importMark = computed<ImportMark | undefined>(() => {
-    const states = [...this.states().values()];
-    const worst = (['failed', 'warning', 'stale'] as const).find((state) => states.includes(state));
+    const worst = this.worst();
     if (worst) return { tone: worst, label: stateLabels[worst].text };
     const unpaired = this.unpairedTransfers();
     return unpaired ? { tone: 'warning', label: unpairedLabel(unpaired) } : undefined;

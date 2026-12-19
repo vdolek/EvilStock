@@ -28,9 +28,9 @@ const statuses: SourceStatusItem[] = [
   { page: 'Prices', accounts: [], failed: false, canDownload: true },
 ];
 
-async function setup() {
+async function setup(items = statuses) {
   await render(Import, { providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])] });
-  await respond('GET', '/api/source-statuses', statuses);
+  await respond('GET', '/api/source-statuses', items);
   await respond('GET', '/api/transfers/unpaired?page=1&pageSize=1', { items: [], total: 0 });
 }
 
@@ -53,6 +53,14 @@ describe('Import', () => {
     expect(within(within(table).getByRole('row', { name: /Portu/ })).getByText('Selhalo')).toBeTruthy();
     expect(within(within(table).getByRole('row', { name: /Trading 212/ })).getByText('V pořádku')).toBeTruthy();
     expect(within(screen.getByRole('region', { name: 'Souhrn' })).getByText('1 z 2')).toBeTruthy();
+  });
+
+  it('names the first source in the worst state, as the import mark does', async () => {
+    const [portu, trading212, ...rest] = statuses;
+    await setup([{ ...portu, failed: false }, { ...trading212, failed: true }, ...rest]);
+    const summary = await screen.findByRole('region', { name: 'Souhrn' });
+
+    expect(within(summary).getByText('Trading 212: selhalo')).toBeTruthy();
   });
 
   it('downloads every source that can download at once', async () => {

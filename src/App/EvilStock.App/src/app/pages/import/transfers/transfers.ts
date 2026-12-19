@@ -4,7 +4,7 @@ import { formatCount, plural } from '../../../ui/format';
 import { PageHeader } from '../../../ui/page-header/page-header';
 import { Segmented, SegmentedOption } from '../../../ui/segmented/segmented';
 import { importCrumbs } from '../crumbs';
-import { SourceStatuses } from '../source-statuses';
+import { SourceStatuses } from '../../../investments/source-statuses';
 import { ConfirmedTransfers } from './confirmed-transfers';
 import { PairedTransfers } from './paired-transfers';
 import { UnpairedTransfers } from './unpaired-transfers';
