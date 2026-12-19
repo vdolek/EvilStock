@@ -1,8 +1,16 @@
 /*
- * On a phone a row is two lines: the kind and the asset beside the amount, the day and the portfolio beside the fee.
- * A trade adds a third line with its pieces and price.
+ * In a list as narrow as a phone a row is two lines: the kind and the asset beside the amount, the day and the
+ * portfolio beside the fee. A trade adds a third line with its pieces and price.
  */
 @media (max-width: 40rem) {
+  .month {
+    position: sticky;
+    top: var(--content-top);
+    z-index: var(--layer-raised);
+  }
+}
+
+@container transaction-list (max-width: 40rem) {
   .list,
   tbody {
     display: block;
@@ -13,9 +21,6 @@
   }
 
   .month {
-    position: sticky;
-    top: var(--content-top);
-    z-index: var(--layer-raised);
     display: block;
   }
 

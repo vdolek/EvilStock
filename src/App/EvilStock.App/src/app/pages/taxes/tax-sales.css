@@ -149,7 +149,42 @@ thead th {
   }
 }
 
-@media (max-width: 40rem) {
+/* A card as narrow as a phone lists the sales as rows of cards instead of columns. */
+@container (max-width: 60rem) {
+  table,
+  tbody {
+    display: block;
+  }
+
+  thead {
+    display: none;
+  }
+
+  .sale,
+  .lot {
+    padding: var(--space-3) var(--space-4);
+    border-bottom: var(--border-width) solid var(--color-divider);
+  }
+
+  .lot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-3);
+  }
+
+  .sale > *,
+  .lot > * {
+    display: block;
+    padding: 0;
+    border: 0;
+  }
+
+  [data-label]::before {
+    content: attr(data-label) ' ';
+    color: var(--color-text-muted);
+  }
+
   /* The day and the pieces sit beside the asset, the amounts below in two aligned columns. */
   .sale {
     display: grid;
