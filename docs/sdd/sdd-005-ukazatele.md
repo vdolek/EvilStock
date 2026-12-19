@@ -17,8 +17,8 @@ Každý ukazatel se počítá pro výběr portfolií, ke zvolenému dni a jako d
 je libovolná kombinace platforem, účtů a portfolií, i vše dohromady, nebo sjednocení portfolií
 zvolených štítků, kde se každé portfolio počítá jednou. Vše je v korunách.
 
-Zisk a oba výnosy se počítají za celou historii i za zvolené období: letošní rok, posledních 12
-měsíců nebo vlastní rozsah dní.
+Zisk a oba výnosy se počítají za celou historii i za zvolené období; volby období popisuje
+[SDD-007](sdd-007-prehled-a-import.md).
 
 ### Ocenění
 
@@ -129,7 +129,8 @@ Zisk za období se dělí na díly podle měny a každý díl na cenu, výnosy a
 - Cena dneška: včerejší závěrečná / průběžná. Platí průběžná.
 - Přesun ve výnosech: pořizovací cena / tržní cena dne. Platí tržní; pořizovací cena by v den
   přesunu vytvořila skok, který výnosem není.
-- Daně: počítat / nepočítat. Platí nepočítat.
+- Daně v ukazatelích: odečítat / neodečítat. Platí neodečítat; daně počítá jen stránka Daně
+  ([SDD-013](sdd-013-dane.md)).
 - Pořizovací cena prodaných kusů: vážený průměr / FIFO. Platí vážený průměr; FIFO po účtech
   počítají jen Daně ([SDD-013](sdd-013-dane.md)).
 - Kurz u kryptoměny: přes kotaci v dolarech / žádný. Platí žádný; krypto je samostatný díl, ne

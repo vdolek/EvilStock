@@ -26,6 +26,7 @@ import { BreakdownCard } from './breakdown-card';
 import { CurrencyEffectCard } from './currency-effect-card';
 import { HistoryCard } from './history-card';
 import { breakdown } from './parts';
+import { noTransactions } from '../../investments/no-transactions';
 
 const splitOptions: readonly (SegmentedOption<SplitBy> & { icon: IconName })[] = [
   { value: 'kind', label: 'Druh aktiva', icon: 'category' },
@@ -65,6 +66,7 @@ const splitOptions: readonly (SegmentedOption<SplitBy> & { icon: IconName })[] =
   host: { '(document:visibilitychange)': 'selection.refreshToday()' },
 })
 export class Allocation {
+  protected readonly noTransactions = noTransactions;
   protected readonly selection = inject(Selection);
   protected readonly state = inject(AllocationState);
   protected readonly accounts = this.selection.accounts;

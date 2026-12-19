@@ -25,6 +25,7 @@ import { Spinner } from '../../ui/spinner/spinner';
 import { StatTile } from '../../ui/stat-tile/stat-tile';
 import { Switch } from '../../ui/switch/switch';
 import { ListFilter, listFilterParams, readListFilter } from './filter';
+import { noTransactions } from '../../investments/no-transactions';
 
 const searchDelay = 300;
 
@@ -57,6 +58,7 @@ const searchDelay = 300;
   host: { '(document:visibilitychange)': 'selection.refreshToday()' },
 })
 export class Transactions {
+  protected readonly noTransactions = noTransactions;
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   protected readonly selection = inject(Selection);

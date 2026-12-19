@@ -25,6 +25,7 @@ import { Tooltip } from '../../ui/tooltip/tooltip';
 import { IncomeState, KindFilter, kindFilters } from './income-state';
 import { IncomeChart } from './income-chart';
 import { IncomeTable } from './income-table';
+import { noTransactions } from '../../investments/no-transactions';
 
 export const incomeHelp = {
   lastYear: 'Čisté příjmy za 12 měsíců končících posledním dnem období. Meziroční změna je proti 12 měsícům před nimi.',
@@ -69,6 +70,7 @@ export function monthsText(count: number): string {
   host: { '(document:visibilitychange)': 'selection.refreshToday()' },
 })
 export class Income {
+  protected readonly noTransactions = noTransactions;
   protected readonly selection = inject(Selection);
   protected readonly state = inject(IncomeState);
   protected readonly accounts = this.selection.accounts;

@@ -67,7 +67,7 @@ export const analysisPages: readonly LinkListItem[] = [
     link: '/allocation',
     icon: 'chart-donut',
     label: 'Alokace',
-    description: 'Jak se hodnota dělí podle druhu, platformy, štítku nebo aktiva',
+    description: 'Jak se hodnota dělí podle druhu, měny, platformy, účtu, štítku, portfolia nebo aktiva',
   },
   {
     link: '/projection',
@@ -100,7 +100,7 @@ export const analysisCrumbs: readonly Crumb[] = [{ label: 'Analýzy', link: '/an
 
 /** The pages of the settings, in the order of the panel. */
 export const settingsPages: readonly LinkListItem[] = [
-  { link: '/settings/tags', icon: 'tags', label: 'Štítky', description: 'Skupiny portfolií pro Přehled' },
+  { link: '/settings/tags', icon: 'tags', label: 'Štítky', description: 'Skupiny portfolií pro výběr' },
   {
     link: '/settings/connections',
     icon: 'plug-connected',

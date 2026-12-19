@@ -35,6 +35,12 @@
   margin-top: var(--space-4);
 }
 
+.stock-note {
+  margin: var(--space-2) 0 0;
+  font-size: var(--font-size-caption);
+  color: var(--color-text-muted);
+}
+
 .tiles {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
