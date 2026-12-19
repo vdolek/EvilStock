@@ -4,7 +4,6 @@ import type { ProjectionItem } from '../../api/generated/model';
 import { CopyLink } from '../../investments/copy-link';
 import { NoTransactions } from '../../investments/no-transactions/no-transactions';
 import { daysBetween, firstDay } from '../../investments/period';
-import { priceDownload } from '../../investments/price-download';
 import { Selection } from '../../investments/selection';
 import { SelectionPicker } from '../../investments/selection-picker';
 import { Alert } from '../../ui/alert/alert';
@@ -34,7 +33,6 @@ import { Private } from '../../ui/private/private';
 import { Segmented, SegmentedOption } from '../../ui/segmented/segmented';
 import { Spinner } from '../../ui/spinner/spinner';
 import { StatTile } from '../../ui/stat-tile/stat-tile';
-import { Tooltip } from '../../ui/tooltip/tooltip';
 import { Trend } from '../../ui/trend/trend';
 import { HorizonPicker } from './horizon-picker';
 import { Deposits, ProjectionState } from './projection-state';
@@ -93,7 +91,6 @@ export function formatMonths(months: number): string {
     SelectionPicker,
     Spinner,
     StatTile,
-    Tooltip,
     Trend,
   ],
   templateUrl: './projection.html',
@@ -108,9 +105,6 @@ export class Projection {
   protected readonly crumbs = analysisCrumbs;
 
   protected readonly projection = getProjectionResource(this.state.params);
-  protected readonly prices = priceDownload(() => {
-    this.projection.reload();
-  });
   /** The selection the projection is asked for. */
   private readonly selectionKey = computed(() => JSON.stringify(this.selection.portfolioParams() ?? null));
   /** The projection shown; the last one stays while the next one loads or the range is invalid. */
