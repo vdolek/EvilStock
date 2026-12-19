@@ -16,13 +16,20 @@
   --icon-size: var(--icon-size-small);
   font-size: var(--font-size-caption);
   font-weight: var(--font-weight-medium);
-  letter-spacing: var(--letter-spacing-caps);
-  text-transform: uppercase;
+  letter-spacing: var(--stat-tile-label-spacing, var(--letter-spacing-caps));
+  text-transform: var(--stat-tile-label-case, uppercase);
   color: var(--color-text-muted);
 }
 
 .label-text {
   flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+
+.label > app-help {
+  flex: none;
 }
 
 .note {

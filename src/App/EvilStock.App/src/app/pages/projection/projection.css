@@ -200,6 +200,8 @@
 @container (min-width: 40.0625rem) and (max-width: 64rem) {
   .tiles {
     --stat-tile-value-size: var(--font-size-control);
+    --stat-tile-label-case: none;
+    --stat-tile-label-spacing: normal;
   }
 
   .tiles app-stat-tile {

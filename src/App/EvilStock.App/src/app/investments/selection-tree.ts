@@ -15,7 +15,7 @@ export const sourceLinks: Record<Platform, string> = {
 
 export const platformIcons: Record<Platform, IconName> = {
   [Platform.Portu]: 'building-bank',
-  [Platform.Trading212]: 'chart-candle',
+  [Platform.Trading212]: 'chart-infographic',
   [Platform.Revolut]: 'credit-card',
   [Platform.Trezor]: 'shield-lock',
   [Platform.EmployeeShares]: 'briefcase',
