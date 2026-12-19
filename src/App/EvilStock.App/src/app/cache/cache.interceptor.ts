@@ -1,6 +1,6 @@
 import { HttpInterceptorFn, HttpResponse } from '@angular/common/http';
 import { inject } from '@angular/core';
-import { concat, filter, finalize, of, tap } from 'rxjs';
+import { concat, filter, finalize, of } from 'rxjs';
 import { ApiCache, isFreshRead } from './api-cache';
 
 /**
@@ -27,14 +27,13 @@ export const cacheInterceptor: HttpInterceptorFn = (request, next) => {
   const generation = cache.generation;
   const cached = isFreshRead(request.context) ? undefined : cache.get(key);
   const fresh = next(request).pipe(
-    tap((event) => {
-      if (event instanceof HttpResponse) cache.set(key, event, generation);
+    filter((event) => {
+      if (!(event instanceof HttpResponse)) return true;
+      const json = JSON.stringify(event.body);
+      cache.set(key, { response: event, json }, generation);
+      return json !== cached?.json;
     }),
-    filter(
-      (event) =>
-        !(cached && event instanceof HttpResponse && JSON.stringify(event.body) === JSON.stringify(cached.body)),
-    ),
   );
 
-  return cached ? concat(of(cached), fresh) : fresh;
+  return cached ? concat(of(cached.response), fresh) : fresh;
 };

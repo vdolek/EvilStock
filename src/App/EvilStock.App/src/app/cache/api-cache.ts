@@ -5,6 +5,12 @@ const capacity = 30;
 
 const freshOnly = new HttpContextToken(() => false);
 
+/** A stored response with its body as JSON, to compare a fresh body with. */
+export interface CachedResponse {
+  readonly response: HttpResponse<unknown>;
+  readonly json: string;
+}
+
 /** The context of a read that waits for the server: a single answer, or the state of a running download. */
 export function freshRead(): HttpContext {
   return new HttpContext().set(freshOnly, true);
@@ -21,26 +27,26 @@ export function isFreshRead(context: HttpContext): boolean {
  */
 @Injectable({ providedIn: 'root' })
 export class ApiCache {
-  private readonly responses = new Map<string, HttpResponse<unknown>>();
+  private readonly responses = new Map<string, CachedResponse>();
   private cleared = 0;
 
   get generation(): number {
     return this.cleared;
   }
 
-  get(key: string): HttpResponse<unknown> | undefined {
-    const response = this.responses.get(key);
-    if (response) {
+  get(key: string): CachedResponse | undefined {
+    const cached = this.responses.get(key);
+    if (cached) {
       this.responses.delete(key);
-      this.responses.set(key, response);
+      this.responses.set(key, cached);
     }
-    return response;
+    return cached;
   }
 
-  set(key: string, response: HttpResponse<unknown>, generation: number): void {
+  set(key: string, cached: CachedResponse, generation: number): void {
     if (generation !== this.cleared) return;
     this.responses.delete(key);
-    this.responses.set(key, response);
+    this.responses.set(key, cached);
     if (this.responses.size > capacity) this.responses.delete(this.responses.keys().next().value ?? key);
   }
 
