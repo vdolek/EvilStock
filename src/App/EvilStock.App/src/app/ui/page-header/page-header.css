@@ -106,6 +106,10 @@ p {
     white-space: nowrap;
   }
 
+  :host(.subpage) .actions {
+    margin-left: 0;
+  }
+
   :host(.subpage):has(.actions:empty) {
     position: absolute;
     width: 1px;
