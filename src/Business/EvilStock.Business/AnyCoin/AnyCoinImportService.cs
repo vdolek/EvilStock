@@ -23,15 +23,12 @@ internal sealed class AnyCoinImportService(
 {
     public async Task<AnyCoinImportResult> ImportAnyCoin(Guid accountId, Stream content, CancellationToken token)
     {
-        var platform = await dbContext.Accounts
-            .Where(account => account.Id == accountId)
-            .Select(static account => (Platform?)account.Platform)
-            .SingleOrDefaultAsync(token);
+        var account = await AccountUploads.Check(dbContext, accountId, Platform.Trezor, token);
 
-        if (platform is null)
+        if (account == UploadAccount.NotFound)
             return AnyCoinImportFailure.AccountNotFound;
 
-        if (platform != Platform.Trezor)
+        if (account == UploadAccount.OtherPlatform)
             return AnyCoinImportFailure.NotTrezorAccount;
 
         using var reader = new StreamReader(content, Encoding.UTF8);
@@ -43,13 +40,10 @@ internal sealed class AnyCoinImportService(
         {
             var rows = AnyCoinExport.Parse(text, InvestmentSelection.FirstDay, PragueCalendar.Today(clock));
 
-            await using var transaction = await dbContext.Database.BeginTransactionAsync(token);
-
             // The purchases pair with the arrivals a Trezor upload brings.
-            await locks.AcquireForTransaction(LockName.CryptoImport, token);
+            await using var transaction = await AccountUploads.BeginLocked(dbContext, locks, LockName.CryptoImport, accountId, token);
 
-            // A delete of the account may have finished while the upload waited.
-            if (!await dbContext.Accounts.AnyAsync(account => account.Id == accountId, token))
+            if (transaction is null)
                 return AnyCoinImportFailure.AccountNotFound;
 
             var item = await this.Import(accountId, rows, started, token);
