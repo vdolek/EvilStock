@@ -164,6 +164,7 @@ th.share {
   tbody tr > .share,
   tbody tr > .realized,
   tbody tr.linked > .unrealized-share,
+  tbody tr > .unrealized-share:has(> .none),
   .open {
     display: none;
   }
