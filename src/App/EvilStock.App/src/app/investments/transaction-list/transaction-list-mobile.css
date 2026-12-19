@@ -22,7 +22,7 @@
   .month th {
     display: flex;
     align-items: center;
-    min-height: 2rem;
+    min-height: var(--space-8);
     padding: 0 var(--space-3);
   }
 
