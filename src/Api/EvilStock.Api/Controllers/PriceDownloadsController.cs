@@ -6,9 +6,11 @@ using Microsoft.AspNetCore.Mvc;
 namespace EvilBrains.EvilStock.Api.Controllers;
 
 [ApiController]
-[Route("api/price-downloads")]
+[Route(Path)]
 public class PriceDownloadsController : ControllerBase
 {
+    public const string Path = "api/price-downloads";
+
     /// <summary>
     /// The last run of each source and the next scheduled download.
     /// </summary>

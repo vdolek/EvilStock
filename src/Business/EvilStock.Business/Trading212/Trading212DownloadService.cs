@@ -32,8 +32,11 @@ internal sealed class Trading212DownloadService(
     // A Pie's order fills its instruments within minutes; a younger fill waits, so the order is never split.
     private static readonly TimeSpan SettleTime = TimeSpan.FromMinutes(15);
 
-    // Far beyond any account's history; a source that pages on is broken.
-    private const int MaxPages = 10_000;
+    // 100 000 items of 50 a page, far beyond any account's history; a source that pages on is broken.
+    private const int MaxPages = 2_000;
+
+    // Beyond a first download of a long history at the limits of the API.
+    private static readonly TimeSpan ReadDeadline = TimeSpan.FromHours(1);
 
     public async Task DownloadTrading212(Trading212DownloadTrigger trigger, CancellationToken token)
     {
@@ -145,7 +148,13 @@ internal sealed class Trading212DownloadService(
         try
         {
             var known = account is null ? [] : await store.ListDedupeKeys(account.Id, token);
-            var read = await this.Read(known, warnings, token);
+
+            // A source that answers slowly page after page does not hold the lock for longer.
+            using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
+
+            deadline.CancelAfter(ReadDeadline);
+
+            var read = await this.Read(known, warnings, deadline.Token);
 
             await using var transaction = await dbContext.Database.BeginTransactionAsync(token);
 
@@ -153,7 +162,7 @@ internal sealed class Trading212DownloadService(
 
             await transaction.CommitAsync(token);
         }
-        catch (Exception exception) when (IsSourceFailure(exception) && !token.IsCancellationRequested)
+        catch (Exception exception) when ((IsSourceFailure(exception) || exception is OperationCanceledException) && !token.IsCancellationRequested)
         {
             // The record keeps the type, never content.
             await runs.Fail(DataSource.Trading212, account?.Id, started, exception.GetType().Name, token);
