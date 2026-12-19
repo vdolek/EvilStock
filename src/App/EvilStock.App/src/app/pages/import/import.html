@@ -30,12 +30,14 @@
   <section class="tiles" aria-label="Souhrn">
     <app-stat-tile label="Zdroje v pořádku" icon="circle-check" [value]="health().value" [detail]="health().detail" />
     <app-stat-tile
+      class="time-tile"
       label="Poslední stažení"
       icon="cloud-download"
       [value]="lastDownload()?.time ?? '–'"
       [detail]="lastDownload()?.source ?? 'Zatím nic'"
     />
     <app-stat-tile
+      class="time-tile"
       label="Další stažení"
       icon="clock"
       [value]="nextDownload()?.time ?? '–'"

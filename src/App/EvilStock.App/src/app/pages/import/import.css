@@ -85,6 +85,11 @@
 @media (max-width: 40rem) {
   .tiles {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-flow: dense;
+  }
+
+  .time-tile {
+    grid-column: 1 / -1;
   }
 
   .source {
