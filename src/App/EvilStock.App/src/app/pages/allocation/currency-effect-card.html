@@ -4,7 +4,7 @@
       <app-stat-tile
         class="profit-tile"
         label="Zisk za období"
-        icon="trending-up"
+        icon="chart-line"
         [amount]="true"
         [value]="formatSignedMoney(total.profit)"
         [trend]="total.profit"
@@ -12,7 +12,7 @@
       >
       <app-stat-tile
         label="z toho cena"
-        icon="chart-line"
+        icon="zoom-money"
         [amount]="true"
         [value]="formatSignedMoney(total.price)"
         [trend]="total.price"
@@ -130,7 +130,7 @@
       <section class="chart" aria-labelledby="effect-chart-heading">
         <div class="head">
           <h3 id="effect-chart-heading" class="chart-heading">
-            <app-icon name="chart-line" />Jak se vliv kurzu načítal od začátku období
+            <app-icon name="arrows-exchange" />Jak se vliv kurzu načítal od začátku období
           </h3>
           @if (selection.zoom()?.back?.period; as back) {
             <button

@@ -47,7 +47,7 @@ import { Trend } from '../../ui/trend/trend';
 type AssetView = 'price' | 'value' | 'profit';
 
 const viewOptions: readonly SegmentedOption<AssetView>[] = [
-  { value: 'price', label: 'Cena', icon: 'currency-dollar', tone: 'value' },
+  { value: 'price', label: 'Cena', icon: 'zoom-money', tone: 'value' },
   { value: 'value', label: 'Hodnota', icon: 'chart-area-line', tone: 'value' },
   { value: 'profit', label: 'Zisk', icon: 'chart-line', tone: 'profit' },
 ];
