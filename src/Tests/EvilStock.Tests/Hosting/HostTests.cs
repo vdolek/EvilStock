@@ -43,6 +43,18 @@ public class HostTests
     }
 
     [Test]
+    public async Task AnApiResponseIsCompressedWhenTheClientAcceptsIt()
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, new Uri("/api/nope", UriKind.Relative));
+
+        request.Headers.AcceptEncoding.ParseAdd("br, gzip");
+
+        using var response = await this.client.SendAsync(request);
+
+        Assert.That(response.Content.Headers.ContentEncoding, Is.EqualTo(["br"]), "JSON of the API goes compressed, Brotli first");
+    }
+
+    [Test]
     public void ARequestBodyIsLimitedTo64KilobytesUnlessItsActionRaisesIt()
     {
         var kestrel = this.host.Services.GetRequiredService<IOptions<KestrelServerOptions>>().Value;
