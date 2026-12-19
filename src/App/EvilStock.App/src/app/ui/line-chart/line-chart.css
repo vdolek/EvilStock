@@ -144,6 +144,12 @@ app-line-chart .chart-marker::before {
   content: '';
 }
 
+@media (max-width: 40rem) {
+  app-line-chart .chart-marker::before {
+    inset: calc((0.75rem - var(--touch-target)) / 2);
+  }
+}
+
 app-line-chart .chart-marker.shown,
 app-line-chart .chart-marker:focus-visible {
   outline: 2px solid var(--color-chart-marker);

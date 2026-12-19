@@ -237,6 +237,7 @@
   --warning-min-width: 20rem;
   --outlook-limit-min-width: 12rem;
   --help-size: 1.25rem;
+  --touch-target: 2.5rem;
   --popover-height: 32rem;
   --grid-size: 3rem;
   --input-min-width: 16rem;
@@ -256,6 +257,7 @@
 
 @media (max-width: 40rem) {
   :root {
+    --segment-height: var(--control-height-small);
     --gap-page: var(--space-2);
     --gap-cards: var(--space-2);
     --gap-tiles: var(--space-2);
