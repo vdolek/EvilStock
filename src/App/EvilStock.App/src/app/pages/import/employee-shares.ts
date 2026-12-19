@@ -7,6 +7,7 @@ import { PortfolioNames } from '../../investments/names';
 import { Alert } from '../../ui/alert/alert';
 import { Badge } from '../../ui/badge/badge';
 import { Button } from '../../ui/button/button';
+import { Tooltip } from '../../ui/tooltip/tooltip';
 import { Card } from '../../ui/card/card';
 import { DataList } from '../../ui/data-list/data-list';
 import { Dialog } from '../../ui/dialog/dialog';
@@ -49,6 +50,7 @@ import { StockStrip } from './stock-strip';
     ShareTaxCard,
     StatTile,
     StockStrip,
+    Tooltip,
   ],
   templateUrl: './employee-shares.html',
   styleUrl: './employee-shares.css',

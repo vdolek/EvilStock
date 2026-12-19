@@ -2,21 +2,6 @@
   display: block;
 }
 
-.all {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  font-size: var(--font-size-label);
-  font-weight: var(--font-weight-medium);
-  color: var(--color-accent-text);
-  text-decoration: none;
-  --icon-size: var(--icon-size-small);
-}
-
-.all:hover {
-  text-decoration: underline;
-}
-
 .groups {
   padding: var(--space-3) var(--card-padding);
   border-bottom: var(--border-width) solid var(--color-border);

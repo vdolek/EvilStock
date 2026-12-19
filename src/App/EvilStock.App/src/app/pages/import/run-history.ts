@@ -6,6 +6,7 @@ import type { DataSource, ImportRunItem } from '../../api/generated/model';
 import { Alert } from '../../ui/alert/alert';
 import { Badge } from '../../ui/badge/badge';
 import { Button } from '../../ui/button/button';
+import { Tooltip } from '../../ui/tooltip/tooltip';
 import { Card } from '../../ui/card/card';
 import { DataList } from '../../ui/data-list/data-list';
 import { Dialog } from '../../ui/dialog/dialog';
@@ -35,7 +36,21 @@ interface Removed {
 @Component({
   selector: 'app-run-history',
   providers: [ShownNames],
-  imports: [Alert, Badge, Button, Card, DataList, Dialog, EmptyState, Icon, PagedList, RunNote, Spinner, Switch],
+  imports: [
+    Alert,
+    Badge,
+    Button,
+    Card,
+    DataList,
+    Dialog,
+    EmptyState,
+    Icon,
+    PagedList,
+    RunNote,
+    Spinner,
+    Switch,
+    Tooltip,
+  ],
   templateUrl: './run-history.html',
   styleUrl: './run-history.css',
 })

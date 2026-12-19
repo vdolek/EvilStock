@@ -9,7 +9,6 @@ import { Card } from '../../ui/card/card';
 import { Chips } from '../../ui/chips/chips';
 import { EmptyState } from '../../ui/empty-state/empty-state';
 import { formatCount } from '../../ui/format';
-import { Icon } from '../../ui/icon/icon';
 import { Spinner } from '../../ui/spinner/spinner';
 import { groupChips } from '../journal';
 import { TransactionList } from '../transaction-list/transaction-list';
@@ -18,11 +17,19 @@ import { transactionPages } from '../transaction-pages';
 /** The transactions of a detail in a card, with the kind chips, the next 50 on request and a link to all of them. */
 @Component({
   selector: 'app-transaction-card',
-  imports: [Alert, BusyOverlay, Button, Card, Chips, EmptyState, Icon, RouterLink, Spinner, TransactionList],
+  imports: [Alert, BusyOverlay, Button, Card, Chips, EmptyState, RouterLink, Spinner, TransactionList],
   template: `
     <app-card [heading]="heading()" icon="receipt" [subtitle]="subtitle()" [flush]="true">
-      <a cardActions class="all" routerLink="/transactions" [queryParams]="allParams()">
-        Všechny v Transakcích <app-icon name="arrow-right" />
+      <a
+        cardActions
+        appButton
+        variant="ghost"
+        icon="arrow-right"
+        [small]="true"
+        routerLink="/transactions"
+        [queryParams]="allParams()"
+      >
+        Všechny v Transakcích
       </a>
       @if (pages.list.error()) {
         <app-alert class="error" tone="error">
