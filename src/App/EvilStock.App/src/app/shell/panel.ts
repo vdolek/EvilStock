@@ -6,9 +6,8 @@ import { Button } from '../ui/button/button';
 import { Icon } from '../ui/icon/icon';
 import { PrivateMode } from '../ui/private/private-mode';
 import { PrivacyChoice, privacyChoices } from '../ui/private/privacy-choice';
-import { formatCount, plural } from '../ui/format';
 import { SourceState, stateLabels } from '../pages/import/source-state';
-import { SourceStatuses } from '../pages/import/source-statuses';
+import { SourceStatuses, unpairedLabel } from '../pages/import/source-statuses';
 import { InvestmentLinks, pageActive } from '../investments/investment-links';
 import { analysisPages, importPages, settingsPages, transfersPage } from './navigation';
 
@@ -37,7 +36,5 @@ export class Panel {
   protected readonly settingsPages = settingsPages;
   protected readonly transfersPage = transfersPage;
 
-  protected unpairedLabel(count: number): string {
-    return `${formatCount(count)} ${plural(count, 'nespárovaný', 'nespárované', 'nespárovaných')}`;
-  }
+  protected readonly unpairedLabel = unpairedLabel;
 }

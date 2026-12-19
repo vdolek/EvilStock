@@ -6,7 +6,19 @@ import { listSourceStatusesResource, listUnpairedTransfersResource } from '../..
 import type { ImportPage } from '../../api/generated/model';
 import { pragueDay } from '../../ui/calendar/day';
 import { ApiCache } from '../../cache/api-cache';
-import { SourceState, sourceState } from './source-state';
+import { formatCount, plural } from '../../ui/format';
+import { SourceState, sourceState, stateLabels } from './source-state';
+
+/** What a state mark of the import says. */
+export interface ImportMark {
+  readonly tone: SourceState;
+  readonly label: string;
+}
+
+/** `3 nespárované přesuny`. */
+export function unpairedLabel(count: number): string {
+  return `${formatCount(count)} ${plural(count, 'nespárovaný přesun', 'nespárované přesuny', 'nespárovaných přesunů')}`;
+}
 
 /** How long the state of the sources holds outside the pages of the import. */
 const statusesFresh = 60_000;
@@ -26,6 +38,15 @@ export class SourceStatuses {
   readonly states = computed(() => {
     const today = pragueDay(new Date());
     return new Map<ImportPage, SourceState>(this.statuses().map((status) => [status.page, sourceState(status, today)]));
+  });
+
+  /** The worst state of a source, else the transfers left to pair. */
+  readonly importMark = computed<ImportMark | undefined>(() => {
+    const states = [...this.states().values()];
+    const worst = (['failed', 'warning', 'stale'] as const).find((state) => states.includes(state));
+    if (worst) return { tone: worst, label: stateLabels[worst].text };
+    const unpaired = this.unpairedTransfers();
+    return unpaired ? { tone: 'warning', label: unpairedLabel(unpaired) } : undefined;
   });
 
   private readonly cache = inject(ApiCache);

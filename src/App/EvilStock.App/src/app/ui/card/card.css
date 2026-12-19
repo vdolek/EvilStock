@@ -76,6 +76,12 @@
     justify-content: flex-end;
   }
 
+  /* Icon buttons always stay beside the heading, whose subtitle gives way. */
+  .header:has(> .actions > [appButton]):not(:has(> .actions > :not(.icon-only, .collapse-on-mobile, app-segmented)))
+    .title {
+    flex-basis: 0;
+  }
+
   .mark {
     width: auto;
     height: auto;
