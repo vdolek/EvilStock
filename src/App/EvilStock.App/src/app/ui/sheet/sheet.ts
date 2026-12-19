@@ -23,7 +23,7 @@ let nextSheetId = 0;
       [attr.aria-labelledby]="headingId"
       (keydown.escape)="escape($event)"
     >
-      <span class="grip" aria-hidden="true"></span>
+      <span class="sheet-grip" aria-hidden="true"></span>
       <header>
         <h2 [id]="headingId"><app-icon [name]="icon()" />{{ heading() }}</h2>
         <button

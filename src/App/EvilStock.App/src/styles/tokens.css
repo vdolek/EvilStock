@@ -219,6 +219,9 @@
   --chart-rail: 1.75rem;
   --chart-strip-height: 3.5rem;
   --sheet-height: 85dvh;
+  --sheet-edge-left: max(var(--space-4), env(safe-area-inset-left));
+  --sheet-edge-right: max(var(--space-4), env(safe-area-inset-right));
+  --sheet-edge-bottom: max(var(--space-4), env(safe-area-inset-bottom));
   --tree-indent: 1.25rem;
   --tree-toggle-size: 1.25rem;
   --checkbox-size: 1rem;
