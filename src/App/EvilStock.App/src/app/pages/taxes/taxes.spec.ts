@@ -240,6 +240,55 @@ describe('Taxes', () => {
     expect(within(lots).getByText('11. 1. 2027')).toBeTruthy();
   });
 
+  it('lists the first ten lots that pass the test soon and all of them on request', async () => {
+    const user = userEvent.setup();
+    await setup();
+    const lots = Array.from({ length: 12 }, (_, index) => ({
+      category: 'Securities' as const,
+      assetKey: 'isin-IE0000000001',
+      symbol: 'VWCE',
+      accountId: '0193a000-0000-7000-8000-000000000001',
+      accountName: 'Invest',
+      platform: 'Trading212' as const,
+      acquired: `2024-01-${String(index + 10)}`,
+      exemptFrom: `2027-01-${String(index + 11)}`,
+      quantity: 1,
+      value: 600,
+      cost: 200,
+      gain: 400,
+    }));
+    await respond(report({ outlook: { securitiesLeft: 0, cryptoLeft: 0, lots, shares: [] } }));
+
+    const table = await screen.findByRole('table', { name: 'Dávky, které brzy splní časový test' });
+    expect(within(table).getAllByRole('rowheader')).toHaveLength(10);
+    await user.click(screen.getByRole('button', { name: 'Zobrazit všechny (12)' }));
+    expect(within(table).getAllByRole('rowheader')).toHaveLength(12);
+    expect(screen.queryByRole('button', { name: /Zobrazit všechny/ })).toBeNull();
+  });
+
+  it('shows only the grant of employee shares when none are held', async () => {
+    await setup();
+    const shares = {
+      accountId: '0193a000-0000-7000-8000-000000000002',
+      accountName: 'Acme',
+      symbol: 'ACME',
+      granted: 10_000,
+      grantedQuantity: 10,
+      grantRate: 0.45,
+      grantTax: 4_500,
+      held: 0,
+      value: 0,
+      saleTax: 0,
+      net: 0,
+      incomplete: false,
+    };
+    await respond(report({ outlook: { securitiesLeft: 0, cryptoLeft: 0, lots: [], shares: [shares] } }));
+
+    expect(await screen.findByText(/Daň a pojistné z přidělení/)).toBeTruthy();
+    expect(screen.queryByText('Dnes držíš')).toBeNull();
+    expect(screen.queryByText('Čistá hodnota po dani')).toBeNull();
+  });
+
   it('asks for the rate, the year and the tax rate chosen and keeps them in the address', async () => {
     const user = userEvent.setup();
     await setup('/?year=2026');

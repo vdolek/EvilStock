@@ -106,3 +106,7 @@ td {
     gap: var(--space-2);
   }
 }
+
+.more {
+  align-self: flex-start;
+}
