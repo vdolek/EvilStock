@@ -143,6 +143,7 @@ function history(changes: Partial<InvestmentHistoryItem> = {}): InvestmentHistor
         profit: 20_000,
         outflows: 0,
         investedOutflows: 0,
+        periodProfit: 20_000,
         timeWeightedReturn: 0,
       },
     ],
@@ -560,11 +561,11 @@ describe('Overview', () => {
     });
   });
 
-  it("switches the chart to the profit and the return from the period's first day without loading again", async () => {
+  it('switches the chart to the profit and the return of the period without loading again', async () => {
     await setup();
     const days = [
-      { ...history().days[0], day: '2026-01-02', profit: 20_000, timeWeightedReturn: 0.05 },
-      { ...history().days[0], profit: 35_000, timeWeightedReturn: 0.12 },
+      { ...history().days[0], day: '2026-01-02', profit: 20_000, periodProfit: 10_000, timeWeightedReturn: 0.05 },
+      { ...history().days[0], profit: 35_000, periodProfit: 25_000, timeWeightedReturn: 0.12 },
     ];
     await respondHistory(history({ days, period: { ...history().period, profit: 25_000, timeWeightedReturn: 0.12 } }));
     const user = userEvent.setup();
