@@ -95,6 +95,8 @@ public class PortuCsvTests
     [TestCase("05.02.2026;Main;Vklad z bankovního účtu;;;;;;1,00;CZK;;", TestName = "A day after today")]
     [TestCase("05.01.2026;Main;Poplatek;;;;\u0000;;-1,00;CZK;;", TestName = "A control character")]
     [TestCase("05.01.2026;Main;Vklad z bankovního účtu;;;;;;10000000000000000000,00;CZK;;", TestName = "A number beyond the database")]
+    [TestCase("05.01.2026;Main;Vklad z bankovního účtu;;;;;;1000000000000,00;CZK;;", TestName = "A number of a trillion")]
+    [TestCase("05.01.2026;Main;Nákup – ABC GY;ABC GY;IE0000000001;0,000000001;;50,0000;-100,00;EUR;;", TestName = "Units of more than 8 decimal places")]
     [TestCase("05.01.2026;Main – DIP;Poplatek;;;;;;-1,00;CZK;;", TestName = "A portfolio named with the separator of the type")]
     [TestCase("05.01.2026;Main;Dividenda – ABC GY;ABC GY;IE0000000001;;;;0,85;EUR;15 %;abc", TestName = "A gross dividend that is no number")]
     public void ARowTheImportDoesNotUnderstandRefusesTheFile(string bad)

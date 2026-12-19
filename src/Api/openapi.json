@@ -2747,7 +2747,7 @@
             "name": "page",
             "in": "query",
             "schema": {
-              "maximum": 2147483647,
+              "maximum": 100000,
               "minimum": 1,
               "type": "integer",
               "format": "int32",

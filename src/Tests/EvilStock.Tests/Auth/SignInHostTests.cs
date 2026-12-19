@@ -30,6 +30,24 @@ public class SignInHostTests
     }
 
     [Test]
+    public async Task ReadsOfTheSignInSpendNoSignIn()
+    {
+        var connectionString = await TestDatabase.CreateDatabase("sign_in_reads");
+        await using var host = new EvilStockHost(connectionString);
+        using var client = host.CreateBrowserClient();
+
+        for (var attempt = 0; attempt < 70; attempt++)
+        {
+            using var read = await client.GetAsync(EvilStockHost.Login);
+            using var refresh = await client.GetAsync(new Uri(AuthRoutes.RefreshPath, UriKind.Relative));
+        }
+
+        using var response = await client.PostAsJsonAsync(EvilStockHost.Login, new LoginRequest { Email = "nobody@example.com", Password = "wrong-password-123" });
+
+        Assert.That(response.StatusCode, Is.Not.EqualTo(HttpStatusCode.TooManyRequests), "only a write spends the windows of /api/auth");
+    }
+
+    [Test]
     public async Task ASignInEndsTheSessionWhoseCookieItReplaces()
     {
         var connectionString = await TestDatabase.CreateDatabase("sign_in_replaces");
