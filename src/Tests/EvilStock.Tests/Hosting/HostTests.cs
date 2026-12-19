@@ -1,5 +1,8 @@
 using System.Net;
 using EvilBrains.EvilStock.Tests.Data;
+using Microsoft.AspNetCore.Server.Kestrel.Core;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 namespace EvilBrains.EvilStock.Tests.Hosting;
 
@@ -35,6 +38,14 @@ public class HostTests
             Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
             Assert.That(response.Content.Headers.ContentType?.MediaType, Is.EqualTo("application/problem+json"), "the API never answers with the app's HTML");
         }
+    }
+
+    [Test]
+    public void ARequestBodyIsLimitedTo64KilobytesUnlessItsActionRaisesIt()
+    {
+        var kestrel = this.host.Services.GetRequiredService<IOptions<KestrelServerOptions>>().Value;
+
+        Assert.That(kestrel.Limits.MaxRequestBodySize, Is.EqualTo(64 * 1024));
     }
 
     [Test]
@@ -98,6 +109,6 @@ public class HostTests
             connectionString,
             overrides: new Dictionary<string, string?>(StringComparer.Ordinal) { ["EvilBrains:EvilStock:Hosting:BehindReverseProxy"] = "true" });
 
-        Assert.That(unguarded.CreateClient, Throws.InstanceOf<Microsoft.Extensions.Options.OptionsValidationException>(), "without a range any caller could name its own address");
+        Assert.That(unguarded.CreateClient, Throws.InstanceOf<OptionsValidationException>(), "without a range any caller could name its own address");
     }
 }

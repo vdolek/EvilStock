@@ -33,7 +33,7 @@ public class TransactionListController : ControllerBase
         [FromQuery][MaxLength(100)] string? search,
         [FromQuery] bool groupByDay,
         CancellationToken token,
-        [FromQuery][Range(1, int.MaxValue)] int page = 1,
+        [FromQuery][Range(1, 100_000)] int page = 1,
         [FromQuery][Range(1, 100)] int pageSize = 50)
     {
         var result = await transactions.GetTransactions(new TransactionListQuery(new SelectionQuery(portfolioIds, tagIds, untagged, allTags), from, to, groups, assetKey, search, groupByDay, page, pageSize), token);
