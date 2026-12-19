@@ -13,7 +13,7 @@ const crowns = new Intl.NumberFormat('cs-CZ', { maximumFractionDigits: 0 });
   selector: 'app-limit-meter',
   template: `
     <div
-      class="track private-value"
+      class="track"
       role="meter"
       [attr.aria-label]="label()"
       aria-valuemin="0"
