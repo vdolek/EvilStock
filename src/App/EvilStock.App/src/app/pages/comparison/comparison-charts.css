@@ -17,36 +17,6 @@
   margin-bottom: var(--space-3);
 }
 
-.legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-4);
-  margin: 0;
-  padding: 0;
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-caption);
-  list-style: none;
-}
-
-.legend li {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.swatch {
-  width: 0.875rem;
-  border-top: 2px solid var(--tone-color);
-}
-
-.swatch.bold {
-  border-top-width: 3px;
-}
-
-.swatch.dotted {
-  border-top: 2px dotted var(--color-text-muted);
-}
-
 .short {
   display: none;
 }

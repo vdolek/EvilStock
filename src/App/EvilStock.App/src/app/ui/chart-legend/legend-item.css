@@ -1,0 +1,66 @@
+:host {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.mark {
+  flex: none;
+  width: var(--space-4);
+  border-top: var(--ring-width) solid var(--tone-color, var(--color-chart-line));
+  border-radius: var(--radius-pill);
+}
+
+.bold {
+  border-top-width: var(--space-1);
+}
+
+.pale {
+  opacity: 0.35;
+}
+
+.dashed {
+  border-top-width: var(--focus-width);
+  border-top-style: dashed;
+  border-radius: 0;
+}
+
+.dotted {
+  border-top-width: var(--focus-width);
+  border-top-style: dotted;
+  border-radius: 0;
+}
+
+.square,
+.hatched {
+  width: 0.625rem;
+  height: 0.625rem;
+  border: 0;
+  border-radius: var(--radius-mark);
+  background: var(--tone-color, var(--color-chart-line));
+}
+
+.hatched {
+  background: repeating-linear-gradient(
+    45deg,
+    var(--color-text-muted) 0 2px,
+    color-mix(in srgb, var(--color-text-muted) 20%, transparent) 2px 4px
+  );
+}
+
+.buy,
+.sell {
+  width: 0;
+  border: var(--space-1) solid transparent;
+  border-radius: 0;
+}
+
+.buy {
+  border-top: 0;
+  border-bottom: var(--space-2) solid var(--color-kind-buy);
+}
+
+.sell {
+  border-top: var(--space-2) solid var(--color-kind-sell);
+  border-bottom: 0;
+}

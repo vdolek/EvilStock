@@ -111,22 +111,22 @@
                 </button>
               }
             </span>
-            <div class="legend" aria-hidden="true">
+            <app-chart-legend aria-hidden="true">
               @switch (view()) {
                 @case ('price') {
-                  <span class="legend-price">Cena</span>
-                  <span class="legend-average">Průměrná nákupní cena</span>
-                  <span class="legend-buy">Nákup</span>
-                  <span class="legend-sell">Prodej</span>
+                  <app-legend-item mark="line">Cena</app-legend-item>
+                  <app-legend-item mark="dashed" class="chart-muted">Průměrná nákupní cena</app-legend-item>
+                  <app-legend-item mark="buy">Nákup</app-legend-item>
+                  <app-legend-item mark="sell">Prodej</app-legend-item>
                 }
                 @case ('value') {
-                  <span class="legend-value">Hodnota</span>
+                  <app-legend-item mark="line">Hodnota</app-legend-item>
                 }
                 @case ('profit') {
-                  <span class="legend-profit">Zisk</span>
+                  <app-legend-item mark="line" class="chart-profit">Zisk</app-legend-item>
                 }
               }
-            </div>
+            </app-chart-legend>
           </div>
           @if (data.days.length > 0) {
             <app-line-chart

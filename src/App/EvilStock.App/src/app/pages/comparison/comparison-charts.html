@@ -50,14 +50,13 @@
 
 <ng-template #head let-legend>
   <div class="head">
-    <ul class="legend" aria-label="Legenda">
+    <app-chart-legend aria-label="Legenda">
       @for (item of legend; track item.name) {
-        <li [class]="item.tone">
-          <span class="swatch" [class]="item.style"></span><span class="full">{{ item.name }}</span
-          ><span class="short">{{ item.shortName }}</span>
-        </li>
+        <app-legend-item [mark]="item.style" [class]="item.tone">
+          <span class="full">{{ item.name }}</span><span class="short">{{ item.shortName }}</span>
+        </app-legend-item>
       }
-    </ul>
+    </app-chart-legend>
     @if (selection.zoom()?.back?.period; as back) {
       <button appButton type="button" variant="ghost" icon="zoom-reset" [small]="true" (click)="selection.zoomOut()">
         {{ zoomBackLabels[back] }}

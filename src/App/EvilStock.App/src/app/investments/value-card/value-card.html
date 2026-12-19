@@ -79,34 +79,34 @@
       </button>
     }
   </span>
-  <div class="legend" aria-hidden="true">
+  <app-chart-legend aria-hidden="true">
     @switch (view()) {
       @case ('value') {
         @if (addOutflows()) {
-          <span class="legend-value">Hodnota + výběry</span>
-          <span class="legend-actual">Skutečná</span>
-          <span class="legend-invested">Investováno + výběry</span>
+          <app-legend-item mark="line">Hodnota + výběry</app-legend-item>
+          <app-legend-item mark="pale">Skutečná</app-legend-item>
+          <app-legend-item mark="dashed" class="chart-muted">Investováno + výběry</app-legend-item>
         } @else {
-          <span class="legend-value">Hodnota</span>
-          <span class="legend-invested">Investováno</span>
+          <app-legend-item mark="line">Hodnota</app-legend-item>
+          <app-legend-item mark="dashed" class="chart-muted">Investováno</app-legend-item>
         }
         @if (history().outflows.length > 0) {
-          <span class="legend-outflow">Výběry</span>
+          <app-legend-item mark="square" class="chart-outflows">Výběry</app-legend-item>
         }
       }
       @case ('profit') {
-        <span class="legend-profit">Zisk</span>
+        <app-legend-item mark="line" class="chart-profit">Zisk</app-legend-item>
       }
       @case ('return') {
-        <span class="legend-return">Časově vážený výnos</span>
+        <app-legend-item mark="line" class="chart-return">Časově vážený výnos</app-legend-item>
       }
       @case ('deposits') {
-        <span class="legend-deposits">Vklady</span>
-        <span class="legend-withdrawals">Výběry</span>
-        <span class="legend-average">Průměrný vklad za měsíc</span>
+        <app-legend-item mark="square" class="chart-deposits">Vklady</app-legend-item>
+        <app-legend-item mark="square" class="chart-outflows">Výběry</app-legend-item>
+        <app-legend-item mark="dashed" class="chart-secondary">Průměrný vklad za měsíc</app-legend-item>
       }
     }
-  </div>
+  </app-chart-legend>
 </div>
 @if (history().days.length > 0) {
   <app-line-chart

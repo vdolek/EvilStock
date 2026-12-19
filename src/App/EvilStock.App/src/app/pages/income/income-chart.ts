@@ -9,6 +9,7 @@ import { Segmented, SegmentedOption } from '../../ui/segmented/segmented';
 import { IncomeBar, forecastStart, incomeSeries } from './columns';
 import { IncomeState, IncomeView } from './income-state';
 import { IncomeKinds, IncomeYear, incomeYears, kindsTotal, yearLabel } from './years';
+import { ChartLegend, LegendItem } from '../../ui/chart-legend/chart-legend';
 
 const viewOptions: readonly SegmentedOption<IncomeView>[] = [
   { value: 'months', label: 'Měsíce' },
@@ -43,7 +44,7 @@ function monthTitle(month: IncomeMonthItem): string {
 /** The income by month with the 12 months' average, or by year, the forecast hatched after its mark. */
 @Component({
   selector: 'app-income-chart',
-  imports: [Card, Help, LineChart, Segmented],
+  imports: [ChartLegend, LegendItem, Card, Help, LineChart, Segmented],
   templateUrl: './income-chart.html',
   styleUrl: './income-chart.css',
 })

@@ -25,6 +25,7 @@ import { monthlyDeposits } from './deposits';
 import { ChartView } from '../filter';
 import { Period, zoomBackLabels } from '../period';
 import { Selection } from '../selection';
+import { ChartLegend, LegendItem } from '../../ui/chart-legend/chart-legend';
 
 function outflowTitle(count: number): string {
   return count === 1 ? 'Výběr' : `${String(count)} ${plural(count, 'výběr', 'výběry', 'výběrů')}`;
@@ -90,7 +91,20 @@ const chartLabels: Record<ChartView, string> = {
  */
 @Component({
   selector: 'app-value-card',
-  imports: [Button, EmptyState, Help, Icon, LineChart, Private, Segmented, Switch, Tooltip, Trend],
+  imports: [
+    ChartLegend,
+    LegendItem,
+    Button,
+    EmptyState,
+    Help,
+    Icon,
+    LineChart,
+    Private,
+    Segmented,
+    Switch,
+    Tooltip,
+    Trend,
+  ],
   templateUrl: './value-card.html',
   styleUrl: './value-card.css',
   host: { role: 'region', 'aria-label': 'Vývoj' },

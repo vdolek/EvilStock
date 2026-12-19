@@ -145,11 +145,11 @@
             </button>
           }
         </div>
-        <ul class="legend" aria-label="Legenda vlivu kurzu">
+        <app-chart-legend aria-label="Legenda vlivu kurzu">
           @for (line of lines(); track line.name) {
-            <li [class]="line.tone"><span class="swatch line"></span>{{ line.name }}</li>
+            <app-legend-item mark="line" [class]="line.tone">{{ line.name }}</app-legend-item>
           }
-        </ul>
+        </app-chart-legend>
         <app-line-chart
           label="Graf vlivu kurzu"
           [days]="item().days"

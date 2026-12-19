@@ -7,18 +7,19 @@
     (valueChange)="state.chooseUnit($event)"
   />
   <div class="head">
-    <ul class="legend" aria-label="Legenda">
+    <app-chart-legend aria-label="Legenda">
       @for (part of parts(); track part.key) {
-        <li
+        <app-legend-item
+          [mark]="tags() ? 'line' : 'square'"
           [class]="part.tone"
           [class.dim]="state.active() !== undefined && state.active() !== part.key"
           (pointerenter)="state.active.set(part.key)"
           (pointerleave)="state.active.set(undefined)"
         >
-          <span class="swatch" [class.line]="tags()"></span>{{ part.name }}
-        </li>
+          {{ part.name }}
+        </app-legend-item>
       }
-    </ul>
+    </app-chart-legend>
     @if (selection.zoom()?.back?.period; as back) {
       <button appButton type="button" variant="ghost" icon="zoom-reset" [small]="true" (click)="selection.zoomOut()">
         {{ zoomBackLabels[back] }}
