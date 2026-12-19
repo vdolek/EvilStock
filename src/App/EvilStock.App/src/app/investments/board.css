@@ -41,6 +41,13 @@
   flex: 0 1 auto;
 }
 
+/* The period's field goes under it on a narrow page; the buttons stay on the line of the periods. */
+@container (max-width: 46rem) {
+  .toolbar {
+    align-items: flex-start;
+  }
+}
+
 .side {
   flex: 1 1 0;
   order: 1;
