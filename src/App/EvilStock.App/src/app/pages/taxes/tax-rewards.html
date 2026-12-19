@@ -29,9 +29,9 @@
             <app-limit-meter [label]="'Limit ' + row.name" [value]="row.income" [limit]="row.limit" />
           </td>
           <td class="status">
-            @if (row.exempt) {
+            @if (row.state === 'exempt') {
               <app-badge tone="success" icon="shield-check">Osvobozeno · limit</app-badge>
-            } @else {
+            } @else if (row.state === 'taxable') {
               <app-badge tone="warning">Zdanitelné celé · limit překročen</app-badge>
             }
           </td>

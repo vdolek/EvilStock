@@ -173,6 +173,46 @@ describe('Taxes', () => {
     }
   });
 
+  const rewards: TaxReportItem['rewards'] = [
+    {
+      kind: 'Staking',
+      platforms: ['Revolut'],
+      count: 4,
+      income: 30_000,
+      limit: 50_000,
+      exempt: true,
+      taxableIncome: 0,
+      tax: 0,
+    },
+  ];
+
+  it('judges the limit of a reward from the sample amount as it shows', async () => {
+    localStorage.setItem('evilstock.private-mode', 'sample');
+    localStorage.setItem('evilstock.private-scale', '2');
+    try {
+      await setup();
+      await respond(report({ rewards }));
+
+      const card = await screen.findByRole('table', { name: 'Odměny kryptoaktiv' });
+      expect(within(card).getByText('Zdanitelné celé · limit překročen')).toBeTruthy();
+    } finally {
+      localStorage.clear();
+    }
+  });
+
+  it('tells nothing of the limit of a reward while the amounts are blurred', async () => {
+    localStorage.setItem('evilstock.private-mode', 'blur');
+    try {
+      await setup();
+      await respond(report({ rewards }));
+
+      const card = await screen.findByRole('table', { name: 'Odměny kryptoaktiv' });
+      expect(within(card).queryByText(/limit překročen|Osvobozeno/)).toBeNull();
+    } finally {
+      localStorage.clear();
+    }
+  });
+
   it('shows the expenses that can be claimed and the loss that cannot', async () => {
     await setup();
     await respond(
