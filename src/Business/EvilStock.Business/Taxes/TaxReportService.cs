@@ -69,7 +69,7 @@ internal sealed class TaxReportService(ApplicationDbContext dbContext, TimeProvi
             Crypto = Section(chosen.Crypto, assets, accounts),
             Foreign = Foreign(chosen.Foreign),
             Shares = Shares(chosen.Shares, assets, accounts),
-            Filing = chosen.Filing.Select(static row => new TaxFilingItem { Line = row.Line, Attachment = row.Attachment, Row = row.Row, Value = row.Value }).ToArray(),
+            Filing = chosen.Filing.Select(static row => new TaxFilingItem { Line = row.Line, Attachment = row.Attachment, Row = row.Row, Value = row.Value, Code = row.Code }).ToArray(),
             Warnings = chosen.Warnings.Select(warning => Warning(warning, assets, accounts)).ToArray(),
             Estimate = chosen.Estimate,
             Outlook = reportYear == today.Year ? Outlook(TaxOutlook.Calculate(input, chosen, today), assets, accounts) : null,

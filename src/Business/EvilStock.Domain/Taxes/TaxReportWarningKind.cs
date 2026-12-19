@@ -21,7 +21,8 @@ public enum TaxReportWarningKind
     MissingGross,
 
     /// <summary>
-    /// A dividend from an asset without an ISIN; its source country is unknown and it counts as foreign.
+    /// A dividend from an asset without an ISIN or with an international one; its source country is unknown and it
+    /// counts as foreign.
     /// </summary>
     UnknownCountry,
 
@@ -56,7 +57,7 @@ public enum TaxReportWarningKind
     MissingShareRate,
 
     /// <summary>
-    /// The exempt income of the year exceeds the limit of the notice.
+    /// An exempt sale whose income exceeds the limit of the notice.
     /// </summary>
     ExemptNotice,
 

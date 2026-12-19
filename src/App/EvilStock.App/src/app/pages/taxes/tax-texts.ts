@@ -31,7 +31,7 @@ export const filingTexts: Record<TaxFilingLine, string> = {
 export function filingPlace(row: TaxFilingItem): string {
   return /^\d/.test(row.row)
     ? `Příloha ${String(row.attachment)} · ř. ${row.row}`
-    : `Příloha ${String(row.attachment)} · tabulka, druh ${row.row}`;
+    : `Příloha ${String(row.attachment)} · tabulka, druh ${row.row}${row.code ? `, kód ${row.code}` : ''}`;
 }
 
 /** The warnings of one kind: what they mean, the transactions they concern and where to fix them. */
@@ -63,7 +63,10 @@ const warningTexts: Record<TaxReportWarningKind, { tone: AlertTone; text: string
   },
   MissingRate: { tone: 'warning', text: 'Chybí kurz ČNB, částky v měně se počítají jako nula.' },
   MissingGross: { tone: 'warning', text: 'Dividenda nemá hrubou částku, sražená daň se počítá jako nula.' },
-  UnknownCountry: { tone: 'info', text: 'U dividendy nejde z ISIN určit zemi zdroje.' },
+  UnknownCountry: {
+    tone: 'info',
+    text: 'U dividendy nejde z ISIN určit zemi zdroje (chybí, nebo je mezinárodní XS, EU či QS). U ADR je zemí zdroje stát emitenta.',
+  },
   ExcessWithholding: {
     tone: 'info',
     text: 'Sraženo víc než smluvní sazba 15 %. Do přiznání jde 15 %, rozdíl lze nárokovat jen v zahraničí.',
@@ -88,7 +91,7 @@ const warningTexts: Record<TaxReportWarningKind, { tone: AlertTone; text: string
   },
   ExemptNotice: {
     tone: 'warning',
-    text: 'Osvobozené příjmy přesáhly 5 000 000 Kč, je potřeba je oznámit správci daně (§ 38v).',
+    text: 'Osvobozený příjem nad 5 mil. Kč oznamte do lhůty pro přiznání (§ 38v).',
   },
   UnknownForm: {
     tone: 'info',

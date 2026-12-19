@@ -16,6 +16,9 @@ internal static class TaxForeign
 
     private const decimal Hundred = 100;
 
+    // ISIN prefixes of international issues, which name no state.
+    private static readonly HashSet<string> InternationalPrefixes = new(["XS", "EU", "QS"], StringComparer.Ordinal);
+
     // A withholding this far above the treaty rate is not a rounding of the gross currency.
     private const decimal WithholdingTolerance = 1;
 
@@ -124,11 +127,24 @@ internal static class TaxForeign
     }
 
     /// <summary>
-    /// The country of the ISIN; empty where there is none.
+    /// Whether the platform is seated abroad.
+    /// </summary>
+    public static bool Abroad(Platform platform)
+    {
+        return !string.Equals(PlatformCountry(platform), Czechia, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// The country of the ISIN; empty where there is none or the ISIN is international.
     /// </summary>
     private static string SourceCountry(string? isin)
     {
-        return isin is { Length: > CountryLength } ? isin[..CountryLength].ToUpperInvariant() : "";
+        if (isin is not { Length: > CountryLength })
+            return "";
+
+        var prefix = isin[..CountryLength].ToUpperInvariant();
+
+        return InternationalPrefixes.Contains(prefix) ? "" : prefix;
     }
 
     /// <summary>
