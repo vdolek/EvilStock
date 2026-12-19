@@ -1,3 +1,4 @@
+/* The period controls of a page: a field beside the choices on a desktop, a button with a sheet on a phone. */
 :host {
   display: flex;
   flex-direction: column;

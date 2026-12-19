@@ -56,7 +56,7 @@ const horizonOptions: readonly SegmentedOption<Horizon>[] = [
       </div>
     </app-sheet>
   `,
-  styleUrls: ['../../investments/period-picker.css', './horizon-picker.css'],
+  styleUrls: ['../../investments/period-controls.css', './horizon-picker.css'],
   host: { role: 'group', 'aria-label': 'Období projekce' },
 })
 export class HorizonPicker {

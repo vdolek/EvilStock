@@ -1,4 +1,4 @@
-import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
+import { Component, computed, inject, linkedSignal, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { interval } from 'rxjs';
@@ -12,6 +12,7 @@ import { Holding, HoldingsTable } from '../../investments/holdings-table/holding
 import { periodNames } from '../../investments/period';
 import { PeriodPicker } from '../../investments/period-picker';
 import { priceDownload } from '../../investments/price-download';
+import { PriceDownloadAlerts } from '../../investments/price-download-alerts';
 import { Selection, untaggedId, untaggedName } from '../../investments/selection';
 import { SelectionPicker } from '../../investments/selection-picker';
 import { Alert } from '../../ui/alert/alert';
@@ -48,6 +49,7 @@ const defaultSort: Sort = { column: 'value', direction: 'descending' };
     HoldingsTable,
     PageHeader,
     PeriodPicker,
+    PriceDownloadAlerts,
     RouterLink,
     Segmented,
     SelectionPicker,
@@ -142,8 +144,10 @@ export class Overview {
   });
   /** The last day of the history shown, which staleness is judged against. */
   protected readonly shownTo = computed(() => this.data()?.period.to ?? this.selection.to());
+  private readonly assetsCard = viewChild(AssetsCard);
   protected readonly prices = priceDownload(() => {
     this.history.reload();
+    this.assetsCard()?.reload();
   });
 
   protected readonly periodName = computed(() => periodNames[this.period()]);

@@ -11,6 +11,7 @@ import { PeriodPicker } from '../../investments/period-picker';
 import { zoomBackLabels } from '../../investments/period';
 import { BackTrail } from '../../investments/back-trail';
 import { priceDownload } from '../../investments/price-download';
+import { PriceDownloadAlerts } from '../../investments/price-download-alerts';
 import { Selection } from '../../investments/selection';
 import { TransactionCard } from '../../investments/transaction-card/transaction-card';
 import { Alert } from '../../ui/alert/alert';
@@ -99,6 +100,7 @@ function signed(value: number | null | undefined): string {
     LineChart,
     PageHeader,
     PeriodPicker,
+    PriceDownloadAlerts,
     Private,
     Quantity,
     RouterLink,
