@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { getPriceDownloadStateResource } from '../../api/generated';
 import { Icon } from '../../ui/icon/icon';
 import { Spinner } from '../../ui/spinner/spinner';
+import { freshRead } from '../../cache/api-cache';
 import { followPendingDownload } from './pending-download';
 
 /**
@@ -22,7 +23,7 @@ import { followPendingDownload } from './pending-download';
   styleUrl: './price-pending.css',
 })
 export class PricePending {
-  private readonly state = getPriceDownloadStateResource();
+  private readonly state = getPriceDownloadStateResource({ context: freshRead() });
   protected readonly following = signal(false);
   protected readonly finished = signal(false);
   private seenPending = false;

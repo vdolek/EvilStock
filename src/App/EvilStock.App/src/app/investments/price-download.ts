@@ -1,6 +1,7 @@
 import { type Signal, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { PriceDownloadsService, getPriceDownloadStateResource } from '../api/generated';
+import { freshRead } from '../cache/api-cache';
 import { followPendingDownload } from '../pages/import/pending-download';
 
 /** How a download asked for on an investment page ended, when not by downloading. */
@@ -20,7 +21,11 @@ export function priceDownload(reload: () => void): PriceDownload {
   const downloads = inject(PriceDownloadsService);
   const downloading = signal(false);
   const outcome = signal<PriceDownloadOutcome | undefined>(undefined);
-  const pending = followPendingDownload(getPriceDownloadStateResource(), (value) => value.pending, reload).pending;
+  const pending = followPendingDownload(
+    getPriceDownloadStateResource({ context: freshRead() }),
+    (value) => value.pending,
+    reload,
+  ).pending;
 
   return {
     downloading: downloading.asReadonly(),

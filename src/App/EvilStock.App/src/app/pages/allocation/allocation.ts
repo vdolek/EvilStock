@@ -1,12 +1,12 @@
 import { Component, computed, inject, linkedSignal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
 import { interval } from 'rxjs';
 import { getAllocationResource } from '../../api/generated';
 import type { AllocationItem } from '../../api/generated/model';
 import { CopyLink } from '../../investments/copy-link';
 import { PeriodPicker } from '../../investments/period-picker';
 import { priceDownload } from '../../investments/price-download';
+import { PriceDownloadAlerts } from '../../investments/price-download-alerts';
 import { Selection } from '../../investments/selection';
 import { SelectionPicker } from '../../investments/selection-picker';
 import { analysisCrumbs } from '../../shell/navigation';
@@ -26,6 +26,7 @@ import { BreakdownCard } from './breakdown-card';
 import { CurrencyEffectCard } from './currency-effect-card';
 import { HistoryCard } from './history-card';
 import { breakdown } from './parts';
+import { NoTransactions } from '../../investments/no-transactions/no-transactions';
 
 const splitOptions: readonly (SegmentedOption<SplitBy> & { icon: IconName })[] = [
   { value: 'kind', label: 'Druh aktiva', icon: 'category' },
@@ -41,6 +42,7 @@ const splitOptions: readonly (SegmentedOption<SplitBy> & { icon: IconName })[] =
 @Component({
   selector: 'app-allocation',
   imports: [
+    NoTransactions,
     Alert,
     BreakdownCard,
     BusyOverlay,
@@ -52,7 +54,7 @@ const splitOptions: readonly (SegmentedOption<SplitBy> & { icon: IconName })[] =
     HistoryCard,
     PageHeader,
     PeriodPicker,
-    RouterLink,
+    PriceDownloadAlerts,
     Segmented,
     Select,
     SelectionPicker,

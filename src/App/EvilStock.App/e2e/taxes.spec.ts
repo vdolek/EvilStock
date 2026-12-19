@@ -10,7 +10,11 @@ test('the Taxes page downloads both PDFs of the year shown', async ({ page }) =>
     ['Pro úřad', '-pro-urad.pdf'],
   ] as const) {
     const download = page.waitForEvent('download');
-    await page.getByRole('button', { name: `Stáhnout ${label}` }).click();
+    await page.getByRole('button', { name: 'Exportovat' }).filter({ visible: true }).click();
+    await page
+      .getByRole('dialog', { name: 'Exportovat' })
+      .getByRole('button', { name: `Stáhnout ${label}` })
+      .click();
     const file = await download;
     expect(file.suggestedFilename()).toMatch(new RegExp(`^dane-\\d{4}${suffix.replace('.', '\\.')}$`));
     const path = await file.path();

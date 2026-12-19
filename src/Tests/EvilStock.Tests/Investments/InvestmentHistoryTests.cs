@@ -725,6 +725,27 @@ public class InvestmentHistoryTests
         }
     }
 
+    [Test]
+    public void ATransferOutTakesItsShareOfThePeak()
+    {
+        HistoryPrice[] prices = [Price(Fund, "2026-01-05", 100), Price(Fund, "2026-01-07", 200), Price(Fund, "2026-01-08", 300), Price(Fund, "2026-01-09", 400)];
+        HistoryTransaction[] transactions = [.. Bought(Source, "2026-01-05", 100, 100), Transaction(Source, "2026-01-06", TransactionKind.TransferOut, (Fund, -99.6m))];
+
+        var history = Calculate(prices, transactions, [Source], from: "2026-01-07", to: "2026-01-09");
+
+        Assert.That(history.Period.TimeWeightedReturn, Is.EqualTo(3.0).Within(Tolerance), "the remainder after a transfer out has its own return");
+    }
+
+    [Test]
+    public void AnOutflowLowersTheHighestValueAtMostToAPercent()
+    {
+        HistoryTransaction[] transactions = [Deposit(Source, "2026-01-05", 1000), Withdrawal(Source, "2026-01-06", 999.99m), Transaction(Source, "2026-01-07", TransactionKind.Interest, (Czk, 0.01m))];
+
+        var history = Calculate([], transactions, [Source], from: null, to: "2026-01-07");
+
+        Assert.That(history.Period.TimeWeightedReturn, Is.Zero.Within(Tolerance), "a remainder of a haléř after a withdrawal has no return");
+    }
+
     [TestCase("2026-01-08")]
     [TestCase("2026-01-01")]
     [TestCase(null)]

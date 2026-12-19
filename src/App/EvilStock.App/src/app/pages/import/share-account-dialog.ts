@@ -15,6 +15,7 @@ import { Highlight } from '../../ui/highlight/highlight';
 import { Icon } from '../../ui/icon/icon';
 import { InputFrame } from '../../ui/input-frame/input-frame';
 import { Spinner } from '../../ui/spinner/spinner';
+import { freshRead } from '../../cache/api-cache';
 import { StockStrip } from './stock-strip';
 
 const nameMaxLength = 100;
@@ -207,7 +208,7 @@ export class ShareAccountDialog {
     this.state.set({ step: 'verifying', symbol });
     let stock: StockItem;
     try {
-      stock = await firstValueFrom(this.stocks.getStock(symbol));
+      stock = await firstValueFrom(this.stocks.getStock(symbol, { context: freshRead() }));
     } catch (error) {
       if (sequence === this.sequence) this.state.set({ step: 'refused', symbol, message: stockRefusal(error, symbol) });
       return;
@@ -242,7 +243,7 @@ export class ShareAccountDialog {
   private async run(query: string, sequence: number): Promise<void> {
     let answer: SearchAnswer;
     try {
-      answer = { query, offers: await firstValueFrom(this.stocks.searchStocks({ query })) };
+      answer = { query, offers: await firstValueFrom(this.stocks.searchStocks({ query }, { context: freshRead() })) };
     } catch {
       answer = { query, unavailable: true };
     }

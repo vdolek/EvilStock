@@ -1,6 +1,6 @@
 <div class="page">
   @if (accounts.error()) {
-    <app-page-header heading="Transakce" />
+    <app-page-header heading="Transakce" icon="receipt" />
     <app-alert tone="error">
       Transakce se nepodařilo načíst.
       <button appButton type="button" icon="refresh" variant="ghost" [small]="true" (click)="accounts.reload()">
@@ -8,18 +8,14 @@
       </button>
     </app-alert>
   } @else if (!accounts.hasValue()) {
-    <app-page-header heading="Transakce" />
+    <app-page-header heading="Transakce" icon="receipt" />
     <app-card><app-spinner text="Načítám transakce…" [block]="true" /></app-card>
   } @else if (selection.tree().length === 0) {
-    <app-page-header heading="Transakce" />
-    <app-card>
-      <app-empty-state icon="receipt" text="Zatím tu nejsou žádné transakce. Nahrajte export z Portu.">
-        <a appButton variant="primary" icon="upload" routerLink="/import/portu">Nahrát soubor</a>
-      </app-empty-state>
-    </app-card>
+    <app-page-header heading="Transakce" icon="receipt" />
+    <app-no-transactions icon="receipt" />
   } @else {
     <div class="top">
-      <app-page-header heading="Transakce" [subtitle]="selection.description()" />
+      <app-page-header heading="Transakce" icon="receipt" [subtitle]="selection.description()" />
       <div class="toolbar">
         <app-period-picker class="period" [start]="firstTransaction()" />
         <app-copy-link class="copy" />

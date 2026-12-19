@@ -11,10 +11,12 @@
     variant="ghost"
     icon="refresh"
     [small]="true"
+    [collapseOnMobile]="true"
     [busy]="loading()"
+    aria-label="Obnovit"
     (click)="reload()"
   >
-    Obnovit
+    <span class="collapsible">Obnovit</span>
   </button>
 
   @if (deleteFailed() && !confirming()) {
@@ -71,11 +73,11 @@
                       variant="ghost"
                       icon="trash"
                       [small]="true"
+                      [iconOnly]="true"
+                      appTooltip="Smazat"
                       [attr.aria-label]="'Smazat import ' + formatDateTime(run.started)"
                       (click)="confirm(run)"
-                    >
-                      Smazat
-                    </button>
+                    ></button>
                   }
                 </td>
               </tr>

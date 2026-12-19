@@ -83,7 +83,7 @@
                     <button
                       appButton
                       type="button"
-                      icon="arrows-exchange"
+                      icon="replace"
                       [small]="true"
                       [waiting]="decision.busy()"
                       [attr.aria-describedby]="'transfer-' + transfer.transactionId"
@@ -112,7 +112,7 @@
   }
 </app-card>
 
-<app-dialog heading="Je to výměna" icon="arrows-exchange" [(open)]="dialogOpen" [busy]="decision.busy()">
+<app-dialog heading="Je to výměna" icon="replace" [(open)]="dialogOpen" [busy]="decision.busy()">
   <span dialogSubtitle>
     @if (exchanging(); as transfer) {
       Odchod <span appPrivate>{{ formatAmount(transfer.quantity, transfer.symbol) }}</span> · {{ nameOf(transfer) }} ·
@@ -152,7 +152,7 @@
     appButton
     type="button"
     variant="primary"
-    icon="arrows-exchange"
+    icon="replace"
     [busy]="decision.busy()"
     [disabled]="!chosen()"
     (click)="exchange()"

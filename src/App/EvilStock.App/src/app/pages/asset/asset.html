@@ -1,6 +1,6 @@
 <div class="page">
   @if (notFound()) {
-    <app-page-header heading="Aktivum" [crumbs]="crumbs()" />
+    <app-page-header heading="Aktivum" icon="chart-candle" [crumbs]="crumbs()" />
     <app-card>
       <app-empty-state icon="search-off" text="Takové aktivum ve výběru není.">
         @let back = trail.target();
@@ -8,7 +8,7 @@
       </app-empty-state>
     </app-card>
   } @else if (detail.error() && !data()) {
-    <app-page-header heading="Aktivum" [crumbs]="crumbs()" />
+    <app-page-header heading="Aktivum" icon="chart-candle" [crumbs]="crumbs()" />
     <app-alert tone="error">
       Aktivum se nepodařilo načíst.
       <button appButton type="button" icon="refresh" variant="ghost" [small]="true" (click)="detail.reload()">
@@ -28,8 +28,26 @@
       <div class="toolbar">
         <app-period-picker class="period" />
         <app-copy-link class="copy" />
+        <button
+          appButton
+          class="page-action"
+          type="button"
+          icon="refresh"
+          [iconOnly]="true"
+          [small]="true"
+          [busy]="prices.downloading()"
+          aria-label="Stáhnout ceny"
+          appTooltip="Stáhnout ceny"
+          (click)="prices.download()"
+        ></button>
       </div>
     </div>
+
+    <app-price-download-alerts
+      [download]="prices"
+      refreshes="Detail se pak sám obnoví."
+      later="Detail obnovte za chvíli."
+    />
     <p class="from"><app-icon name="filter" />Výběr z Přehledu: {{ selection.description() }}</p>
 
     <app-busy-overlay [busy]="detail.isLoading()" text="Načítám aktivum…" [flush]="true">
@@ -139,7 +157,7 @@
           />
           <app-stat-tile
             label="Hodnota"
-            icon="wallet"
+            icon="cash"
             [amount]="true"
             [value]="money(holding.value)"
             [detail]="share(data)"
@@ -153,7 +171,7 @@
           />
           <app-stat-tile
             label="Nerealizovaný zisk"
-            icon="trending-up"
+            icon="chart-line"
             [amount]="true"
             [value]="signed(holding.unrealized)"
             [trend]="holding.unrealized ?? undefined"
@@ -169,7 +187,7 @@
           />
           <app-stat-tile
             label="Zisk celkem"
-            icon="coins"
+            icon="chart-line"
             help="Změna nerealizovaného zisku za období, realizovaný zisk a výnosy"
             [amount]="true"
             [value]="signed(holding.profit)"
@@ -244,7 +262,7 @@
       [showAsset]="false"
     />
   } @else {
-    <app-page-header heading="Aktivum" [crumbs]="crumbs()" />
+    <app-page-header heading="Aktivum" icon="chart-candle" [crumbs]="crumbs()" />
     <app-card><app-spinner text="Načítám aktivum…" [block]="true" /></app-card>
   }
 </div>

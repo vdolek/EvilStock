@@ -1,11 +1,10 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, ParamMap, Router } from '@angular/router';
-import { map } from 'rxjs';
 import type { GetAllocationParams } from '../../api/generated/model';
 import { AllocationDimension } from '../../api/generated/model';
 import { Selection } from '../../investments/selection';
 import type { Unit } from './series';
+import { queryParam, sameJson, updateQuery } from '../../investments/query-params';
 
 /** What the value of the selection splits by, as the address names it. */
 export type SplitBy = 'kind' | 'currency' | 'platform' | 'account' | 'tag' | 'portfolio' | 'asset';
@@ -34,12 +33,9 @@ export class AllocationState {
   private readonly route = inject(ActivatedRoute);
   private readonly selection = inject(Selection);
 
-  readonly by = toSignal(this.route.queryParamMap.pipe(map(readSplit)), { requireSync: true });
+  readonly by = queryParam(this.route, readSplit);
   /** What the chart shows; the shares are the default. */
-  readonly unit = toSignal(
-    this.route.queryParamMap.pipe(map((params): Unit => (params.get('unit') === 'value' ? 'value' : 'share'))),
-    { requireSync: true },
-  );
+  readonly unit = queryParam(this.route, (params): Unit => (params.get('unit') === 'value' ? 'value' : 'share'));
 
   /** The key of the part the pointer or focus is on, drawn out in the list, the donut and the chart. */
   readonly active = signal<string | undefined>(undefined);
@@ -50,7 +46,7 @@ export class AllocationState {
       const params = this.selection.params();
       return params && { ...params, by: dimensions[this.by()] };
     },
-    { equal: (a, b) => JSON.stringify(a) === JSON.stringify(b) },
+    { equal: sameJson },
   );
 
   chooseSplit(by: SplitBy): void {
@@ -62,11 +58,6 @@ export class AllocationState {
   }
 
   private update(queryParams: Record<string, string | null>): void {
-    void this.router.navigate([], {
-      relativeTo: this.route,
-      queryParams,
-      queryParamsHandling: 'merge',
-      replaceUrl: true,
-    });
+    void updateQuery(this.router, this.route, queryParams);
   }
 }
