@@ -278,8 +278,8 @@ public class TaxReportTests
             Interest("2026-06-30", net: 117.25m),
         ];
 
-        (string Row, decimal Value)[] expected =
-            [("401a", 12_345m), ("406", 12_345m), ("409", 12_300m), ("410", 1_845m), ("411", 10_000m), ("412", 1_500m), ("413", 1_500m), ("414", 345m)];
+        FilingValue[] expected =
+            [new("401a", 12_345), new("406", 12_345), new("409", 12_300), new("410", 1_845), new("411", 10_000), new("412", 1_500), new("413", 1_500), new("414", 345)];
 
         var report = Calculate([], transactions);
 
@@ -293,7 +293,7 @@ public class TaxReportTests
     [Test]
     public void TaxWithheldAboveTheTreatyRateGoesIntoTheReturnAtFifteenPercentAndWarns()
     {
-        (string Row, decimal Value)[] expected = [("412", 1_500m), ("413", 1_500m)];
+        FilingValue[] expected = [new("412", 1_500), new("413", 1_500)];
 
         var report = Calculate([], [Dividend(Stock, "2026-03-01", net: 350, gross: 500)]);
 
@@ -315,6 +315,18 @@ public class TaxReportTests
             Assert.That(report.Foreign.Tax, Is.EqualTo(1_500m), "15 % of 10 000");
             Assert.That(report.Foreign.Credit, Is.EqualTo(1_500m), "the credit stops at the tax");
             Assert.That(report.Foreign.ToPay, Is.Zero);
+        }
+    }
+
+    [Test]
+    public void ExpensesAboveTheTaxableIncomeAreClaimedUpToItAndTheLossIsLeft()
+    {
+        var report = Calculate([Sale(Stock, "2026-05-01", 6000, Lot("2025-01-10", 10, 7000))]);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That((report.Securities.ClaimableExpenses, report.Securities.UnclaimedLoss), Is.EqualTo((120_000m, 20_000m)));
+            Assert.That(report.Securities.Base, Is.Zero);
         }
     }
 
@@ -398,9 +410,9 @@ public class TaxReportTests
             lots.Select(lot => lot with { AssetId = assetId }).ToArray());
     }
 
-    private static (string Row, decimal Value)[] Rows(TaxReportSet report)
+    private static FilingValue[] Rows(TaxReportSet report)
     {
-        return report.Filing.Where(static row => row.Attachment == 4).Select(static row => (row.Row, row.Value)).ToArray();
+        return report.Filing.Where(static row => row.Attachment == 4).Select(static row => new FilingValue(row.Row, row.Value)).ToArray();
     }
 
     private static HistoryTransaction Interest(string day, decimal net)
@@ -432,4 +444,6 @@ public class TaxReportTests
             GrossAmount: gross,
             GrossAssetId: gross is null ? null : Usd);
     }
+
+    private sealed record FilingValue(string Row, decimal Value);
 }

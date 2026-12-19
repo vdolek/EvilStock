@@ -87,7 +87,7 @@ internal static class TaxForeign
         var credit = Math.Min(Math.Min(paidAbroad, Whole(creditIncome * TaxRate)), tax);
         var toPay = Math.Ceiling(Math.Max(0, tax - credit));
 
-        return new TaxForeignIncome(gross, countries.Sum(static country => country.Withheld), credit, tax, toPay, countries, separateBase, creditIncome, paidAbroad);
+        return new TaxForeignIncome(gross, separateBase, tax, creditIncome, paidAbroad, credit, toPay, countries.Sum(static country => country.Withheld), countries);
     }
 
     private static decimal Whole(decimal value)
@@ -102,13 +102,13 @@ internal static class TaxForeign
     private static CountryPayout Payout(HistoryTransaction transaction, string country, HistoryEntry cash, decimal net, TaxConverter converter, List<TaxReportWarning> warnings)
     {
         if (transaction.Kind == TransactionKind.Interest)
-            return new CountryPayout(country, net, 0, transaction.Id, transaction.Day, transaction.SubjectAssetId);
+            return new CountryPayout(country, net, 0, transaction.Id, transaction.Day, transaction.SubjectAssetId, InGrossCurrency: false);
 
         if (transaction is not { GrossAmount: { } gross, GrossAssetId: { } grossAssetId })
         {
             warnings.Add(new TaxReportWarning(TaxReportWarningKind.MissingGross, transaction.Id, transaction.Day, AssetId: transaction.SubjectAssetId));
 
-            return new CountryPayout(country, net, 0, transaction.Id, transaction.Day, transaction.SubjectAssetId);
+            return new CountryPayout(country, net, 0, transaction.Id, transaction.Day, transaction.SubjectAssetId, InGrossCurrency: false);
         }
 
         var rate = converter.Czk(new TaxAmount(grossAssetId, 1), transaction.Day);
@@ -149,5 +149,5 @@ internal static class TaxForeign
     /// A payout of a country; `InGrossCurrency` where its cash is in the currency of its gross amount, so that what is
     /// withheld holds no conversion.
     /// </summary>
-    private sealed record CountryPayout(string Country, decimal Gross, decimal Withheld, Guid TransactionId, DateOnly Day, Guid? AssetId, bool InGrossCurrency = false);
+    private sealed record CountryPayout(string Country, decimal Gross, decimal Withheld, Guid TransactionId, DateOnly Day, Guid? AssetId, bool InGrossCurrency);
 }

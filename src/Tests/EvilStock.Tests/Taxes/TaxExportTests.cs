@@ -125,6 +125,8 @@ public class TaxExportTests
             Exempt = 0,
             TaxableIncome = 0,
             Expenses = 0,
+            ClaimableExpenses = 0,
+            UnclaimedLoss = 0,
             Base = 0,
             Tax = 0,
             Sales = sales,

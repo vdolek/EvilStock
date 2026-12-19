@@ -118,6 +118,8 @@ internal sealed class TaxReportService(ApplicationDbContext dbContext, TimeProvi
             Exempt = section.Exempt,
             TaxableIncome = section.TaxableIncome,
             Expenses = section.Expenses,
+            ClaimableExpenses = section.ClaimableExpenses,
+            UnclaimedLoss = section.UnclaimedLoss,
             Base = section.Base,
             Tax = section.Tax,
             Sales = section.Sales.Select(sale => Sale(sale, assets[sale.AssetId], accounts[sale.AccountId])).ToArray(),

@@ -173,7 +173,7 @@ public static class TaxReport
             return 0;
 
         var incomeRow = FilingRows.Row(income, section.TaxableIncome);
-        var expensesRow = FilingRows.Row(expenses, Math.Min(section.Expenses, section.TaxableIncome));
+        var expensesRow = FilingRows.Row(expenses, section.ClaimableExpenses);
 
         rows.Add(incomeRow);
         rows.Add(expensesRow);

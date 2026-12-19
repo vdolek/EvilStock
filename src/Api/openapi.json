@@ -7507,6 +7507,8 @@
           "exempt",
           "taxableIncome",
           "expenses",
+          "claimableExpenses",
+          "unclaimedLoss",
           "base",
           "tax",
           "sales"
@@ -7545,6 +7547,16 @@
           },
           "expenses": {
             "type": "number",
+            "format": "double"
+          },
+          "claimableExpenses": {
+            "type": "number",
+            "description": "The expenses claimed, up to the taxable income.",
+            "format": "double"
+          },
+          "unclaimedLoss": {
+            "type": "number",
+            "description": "The expenses above the taxable income, which § 10 odst. 4 ZDP leaves unclaimed.",
             "format": "double"
           },
           "base": {

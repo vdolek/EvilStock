@@ -17,6 +17,8 @@ function section(category: 'Securities' | 'Crypto', changes: Partial<TaxSectionI
     exempt: 0,
     taxableIncome: 0,
     expenses: 0,
+    claimableExpenses: 0,
+    unclaimedLoss: 0,
     base: 0,
     tax: 0,
     sales: [],
@@ -147,7 +149,13 @@ describe('Taxes', () => {
     await setup();
     await respond(
       report({
-        securities: section('Securities', { income: 8_339, taxableIncome: 8_339, expenses: 8_714, base: 0, tax: 0 }),
+        securities: section('Securities', {
+          income: 8_339,
+          taxableIncome: 8_339,
+          expenses: 8_714,
+          claimableExpenses: 8_339,
+          unclaimedLoss: 375,
+        }),
       }),
     );
 
