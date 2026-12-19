@@ -11,7 +11,7 @@ odpoví, kolik majetek měl, kolik do něj bylo vloženo a jak se jeho hodnota v
 ## Investice
 
 - Aplikace sleduje investice na platformách Portu, Trading 212 a Revolut, v peněžence Trezor
-  a zaměstnanecké akcie Similarweb u IBI.
+  a zaměstnanecké akcie.
 - Ke každému dni od první transakce ukáže hodnotu, vklady, výběry, investovanou částku, zisk
   a výnos.
 - Totéž ukáže pro jedno portfolio, pro výběr několika i pro vše dohromady.
@@ -23,6 +23,8 @@ odpoví, kolik majetek měl, kolik do něj bylo vloženo a jak se jeho hodnota v
   portfolia a aktiva, ke dni i v čase.
 - Aplikace ukáže, kolik ze zisku za období udělal pohyb kurzů.
 - Aplikace ukáže příjmy z dividend, úroků a stakingu po měsících a odhadne je na 12 měsíců.
+- Aplikace připraví podklad k daňovému přiznání za rok: prodeje cenných papírů a kryptoaktiv,
+  dividendy a úroky ze zahraničí a přidělení zaměstnaneckých akcií.
 
 ## Zdroje dat
 
@@ -45,7 +47,5 @@ nepatří; příklady a testy jsou syntetické.
 
 ## Otevřené otázky
 
-- Jak se zobrazí jednotlivé akcie, fondy a mince uvnitř portfolia.
 - Jak projekce započítá budoucí přidělení zaměstnaneckých akcií.
-- Zda a jak aplikace počítá daně.
 - Kdy přibudou běžné a spořicí účty.
