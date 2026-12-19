@@ -50,42 +50,8 @@
   margin-top: var(--space-3);
 }
 
-.legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-4);
+app-chart-legend {
   margin-top: var(--space-4);
-  font-size: var(--font-size-caption);
-  color: var(--color-text-secondary);
-}
-
-.legend span {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.legend span::before {
-  content: '';
-  width: var(--space-4);
-  border-top: var(--focus-width) dashed var(--tone-color);
-}
-
-.legend .legend-value::before {
-  border-top: var(--ring-width) solid var(--color-chart-line);
-  border-radius: var(--radius-pill);
-}
-
-.legend .legend-band::before {
-  width: var(--space-3);
-  height: var(--space-3);
-  border: 0;
-  border-radius: var(--radius-mark);
-  background: var(--color-chart-band);
-}
-
-.legend .legend-invested::before {
-  border-top: var(--focus-width) dotted var(--color-text-muted);
 }
 
 .deposit-note {

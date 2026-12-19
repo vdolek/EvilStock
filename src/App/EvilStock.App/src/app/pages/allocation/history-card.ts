@@ -10,6 +10,7 @@ import { Segmented, SegmentedOption } from '../../ui/segmented/segmented';
 import { AllocationState } from './allocation-state';
 import type { Breakdown } from './parts';
 import { Unit, partSeries } from './series';
+import { ChartLegend, LegendItem } from '../../ui/chart-legend/chart-legend';
 
 const unitOptions: readonly SegmentedOption<Unit>[] = [
   { value: 'share', label: 'Podíl v %', icon: 'chart-pie' },
@@ -22,7 +23,7 @@ const formatAxisShare = (value: number) => `${String(Math.round(value * 100))} %
 /** The parts by day over the period: stacked, or lines where tags overlap. */
 @Component({
   selector: 'app-history-card',
-  imports: [Button, Card, LineChart, Segmented],
+  imports: [ChartLegend, LegendItem, Button, Card, LineChart, Segmented],
   templateUrl: './history-card.html',
   styleUrl: './history-card.css',
 })

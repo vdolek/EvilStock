@@ -9,6 +9,7 @@ import { formatAxisPercent, formatCompact, formatDay, formatMoney, formatPercent
 import { ChartSeries, ChartTooltipRow, LineChart } from '../../ui/line-chart/line-chart';
 import { Segmented, SegmentedOption } from '../../ui/segmented/segmented';
 import { infoOf } from './benchmarks';
+import { ChartLegend, LegendItem } from '../../ui/chart-legend/chart-legend';
 
 /** The chart a phone shows. */
 type ComparisonChart = 'return' | 'shadow';
@@ -19,7 +20,7 @@ const chartOptions: readonly SegmentedOption<ComparisonChart>[] = [
 ];
 
 /** A line of a chart's legend: `bold` the selection, `line` a benchmark in its colour, `dotted` muted. */
-interface LegendItem {
+interface LegendLine {
   name: string;
   /** The name on a phone. */
   shortName: string;
@@ -39,7 +40,7 @@ interface ChartBenchmark {
 /** The selection's time-weighted return against the benchmarks', and its value against their shadow portfolios. */
 @Component({
   selector: 'app-comparison-charts',
-  imports: [Button, Card, LineChart, NgTemplateOutlet, Segmented],
+  imports: [ChartLegend, LegendItem, Button, Card, LineChart, NgTemplateOutlet, Segmented],
   templateUrl: './comparison-charts.html',
   styleUrl: './comparison-charts.css',
 })
@@ -72,7 +73,7 @@ export class ComparisonCharts {
     }),
   );
 
-  protected readonly returnLegend = computed<LegendItem[]>(() => [
+  protected readonly returnLegend = computed<LegendLine[]>(() => [
     { name: 'Výběr', shortName: 'Výběr', style: 'bold', tone: 'chart-selection' },
     ...this.benchmarks().map((benchmark) => ({
       name: benchmark.name,
@@ -81,7 +82,7 @@ export class ComparisonCharts {
       tone: benchmark.tone,
     })),
   ]);
-  protected readonly shadowLegend = computed<LegendItem[]>(() => [
+  protected readonly shadowLegend = computed<LegendLine[]>(() => [
     { name: 'Hodnota výběru', shortName: 'Výběr', style: 'bold', tone: 'chart-selection' },
     ...this.benchmarks().map((benchmark) => ({
       name: `Stínové · ${benchmark.name}`,
@@ -89,7 +90,7 @@ export class ComparisonCharts {
       style: 'line' as const,
       tone: benchmark.tone,
     })),
-    { name: 'Vloženo', shortName: 'Vloženo', style: 'dotted', tone: '' },
+    { name: 'Vloženo', shortName: 'Vloženo', style: 'dotted', tone: 'chart-muted' },
   ]);
 
   protected readonly returnSeries = computed<ChartSeries[]>(() => [

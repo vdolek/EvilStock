@@ -43,6 +43,7 @@ import { Spinner } from '../../ui/spinner/spinner';
 import { StatTile } from '../../ui/stat-tile/stat-tile';
 import { Tooltip } from '../../ui/tooltip/tooltip';
 import { Trend } from '../../ui/trend/trend';
+import { ChartLegend, LegendItem } from '../../ui/chart-legend/chart-legend';
 
 type AssetView = 'price' | 'value' | 'profit';
 
@@ -89,6 +90,8 @@ function signed(value: number | null | undefined): string {
 @Component({
   selector: 'app-asset',
   imports: [
+    ChartLegend,
+    LegendItem,
     Alert,
     BusyOverlay,
     Button,

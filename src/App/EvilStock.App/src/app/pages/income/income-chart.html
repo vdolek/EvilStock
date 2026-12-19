@@ -7,20 +7,20 @@
     [value]="state.view()"
     (valueChange)="state.chooseView($event)"
   />
-  <ul class="legend" aria-label="Legenda">
-    <li class="income-dividends"><span class="swatch"></span>Dividendy</li>
-    <li class="income-interest"><span class="swatch"></span>Úroky</li>
-    <li class="income-staking"><span class="swatch"></span>Staking</li>
+  <app-chart-legend aria-label="Legenda">
+    <app-legend-item mark="square" class="income-dividends">Dividendy</app-legend-item>
+    <app-legend-item mark="square" class="income-interest">Úroky</app-legend-item>
+    <app-legend-item mark="square" class="income-staking">Staking</app-legend-item>
     @if (hasForecast()) {
-      <li><span class="swatch hatched"></span>Odhad</li>
+      <app-legend-item mark="hatched">Odhad</app-legend-item>
     }
     @if (state.view() === 'months') {
-      <li class="income-average">
-        <span class="swatch line"></span>Průměr za posledních 12 měsíců
+      <app-legend-item mark="line" class="income-average">
+        Průměr za posledních 12 měsíců
         <app-help heading="Průměr za posledních 12 měsíců" [text]="averageHelp" />
-      </li>
+      </app-legend-item>
     }
-  </ul>
+  </app-chart-legend>
   <app-line-chart
     [label]="heading()"
     [days]="days()"

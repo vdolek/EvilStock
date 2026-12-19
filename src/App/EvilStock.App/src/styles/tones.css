@@ -102,3 +102,31 @@
 .income-average {
   --tone-color: var(--color-text);
 }
+
+.chart-profit {
+  --tone-color: var(--color-chart-profit);
+}
+
+.chart-return {
+  --tone-color: var(--color-chart-return);
+}
+
+.chart-deposits {
+  --tone-color: var(--color-chart-deposits);
+}
+
+.chart-outflows {
+  --tone-color: var(--color-chart-marker);
+}
+
+.chart-band {
+  --tone-color: var(--color-chart-band);
+}
+
+.chart-muted {
+  --tone-color: var(--color-text-muted);
+}
+
+.chart-secondary {
+  --tone-color: var(--color-text-secondary);
+}

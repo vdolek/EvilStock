@@ -13,11 +13,12 @@ import { StatTile } from '../../ui/stat-tile/stat-tile';
 import { Trend } from '../../ui/trend/trend';
 import { effectLines, effectRows, effectTotal } from './effect';
 import type { PartRow } from './parts';
+import { ChartLegend, LegendItem } from '../../ui/chart-legend/chart-legend';
 
 /** The profit over the period split by currency into the price, the income and fees, and the move of the rate. */
 @Component({
   selector: 'app-currency-effect-card',
-  imports: [Button, Card, DataList, Icon, LineChart, Private, StatTile, Trend],
+  imports: [ChartLegend, LegendItem, Button, Card, DataList, Icon, LineChart, Private, StatTile, Trend],
   templateUrl: './currency-effect-card.html',
   styleUrl: './currency-effect-card.css',
 })

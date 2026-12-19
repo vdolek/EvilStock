@@ -37,6 +37,7 @@ import { Trend } from '../../ui/trend/trend';
 import { HorizonPicker } from './horizon-picker';
 import { Deposits, ProjectionState } from './projection-state';
 import { yearRows } from './year-rows';
+import { ChartLegend, LegendItem } from '../../ui/chart-legend/chart-legend';
 
 export type Scenario = 'pessimistic' | 'realistic' | 'optimistic';
 
@@ -73,6 +74,8 @@ export function formatMonths(months: number): string {
 @Component({
   selector: 'app-projection',
   imports: [
+    ChartLegend,
+    LegendItem,
     Alert,
     BusyOverlay,
     Button,
