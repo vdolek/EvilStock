@@ -34,6 +34,18 @@
   flex-direction: row-reverse;
 }
 
+/* In a right-aligned column the arrow hangs in the cell's padding after the label, outside the column width. */
+.data-list .end > .sort {
+  position: relative;
+}
+
+.data-list .end > .sort app-icon {
+  position: absolute;
+  top: 50%;
+  left: calc(100% + 0.125rem);
+  translate: 0 -50%;
+}
+
 .data-list .sort app-icon {
   opacity: 0.4;
 }
