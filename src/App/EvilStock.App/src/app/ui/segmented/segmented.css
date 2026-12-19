@@ -81,16 +81,27 @@ button.colored[aria-pressed='true'] .dot {
   opacity: 1;
 }
 
-.short {
+.short,
+.check {
   display: none;
 }
 
-@media (max-width: 40rem) {
-  .long {
+@container (max-width: 60rem) {
+  :host(.short-in-narrow-page) .long {
     display: none;
   }
 
-  .short {
+  :host(.short-in-narrow-page) .short {
+    display: inline;
+  }
+}
+
+@media (max-width: 40rem) {
+  :host(:not(.short-in-narrow-page)) .long {
+    display: none;
+  }
+
+  :host(:not(.short-in-narrow-page)) .short {
     display: inline;
   }
 
@@ -109,5 +120,26 @@ button.colored[aria-pressed='true'] .dot {
 
   button .dot {
     display: none;
+  }
+}
+
+@media (max-width: 40rem) {
+  :host(.list-on-phone) {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  :host(.list-on-phone) .check {
+    display: inline-flex;
+    margin-left: auto;
+    color: var(--color-accent-text);
+  }
+
+  :host(.list-on-phone) button {
+    flex-basis: auto;
+    justify-content: flex-start;
+    min-height: var(--control-height);
+    padding: 0 var(--space-3);
+    white-space: nowrap;
   }
 }

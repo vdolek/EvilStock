@@ -167,6 +167,16 @@
   --control-height-small: 2.25rem;
   --control-height-large: 2.75rem;
   --bar-height: 3.75rem;
+  /* The layers, from content raised over its neighbours to a sheet over everything. */
+  --layer-raised: 1;
+  --layer-sticky: 2;
+  --layer-bar: 3;
+  --layer-toolbar: 4;
+  --layer-popover: 5;
+  --layer-sheet: 6;
+  --selection-button-min-width: 6rem;
+  /* Where a page's sticky toolbar row stands on a phone: under the top bar, a gap below it. */
+  --toolbar-top: calc(var(--bar-height) + env(safe-area-inset-top) + var(--space-2));
   --tab-height: 3.25rem;
   --brand-mark-size: 1.875rem;
   --brand-mark-size-large: 2.75rem;

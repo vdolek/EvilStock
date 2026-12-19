@@ -1,6 +1,6 @@
 <div class="page">
   @if (notFound()) {
-    <app-page-header heading="Aktivum" [crumbs]="crumbs()" />
+    <app-page-header heading="Aktivum" icon="chart-candle" [crumbs]="crumbs()" />
     <app-card>
       <app-empty-state icon="search-off" text="Takové aktivum ve výběru není.">
         @let back = trail.target();
@@ -8,7 +8,7 @@
       </app-empty-state>
     </app-card>
   } @else if (detail.error() && !data()) {
-    <app-page-header heading="Aktivum" [crumbs]="crumbs()" />
+    <app-page-header heading="Aktivum" icon="chart-candle" [crumbs]="crumbs()" />
     <app-alert tone="error">
       Aktivum se nepodařilo načíst.
       <button appButton type="button" icon="refresh" variant="ghost" [small]="true" (click)="detail.reload()">
@@ -244,7 +244,7 @@
       [showAsset]="false"
     />
   } @else {
-    <app-page-header heading="Aktivum" [crumbs]="crumbs()" />
+    <app-page-header heading="Aktivum" icon="chart-candle" [crumbs]="crumbs()" />
     <app-card><app-spinner text="Načítám aktivum…" [block]="true" /></app-card>
   }
 </div>

@@ -1,6 +1,6 @@
 <div class="page">
   @if (loadError()) {
-    <app-page-header heading="Detail" />
+    <app-page-header heading="Detail" [icon]="portfolioId() !== undefined ? 'folder' : 'tag'" />
     <app-alert tone="error">
       Detail se nepodařilo načíst.
       <button
@@ -15,7 +15,10 @@
       </button>
     </app-alert>
   } @else if (notFound()) {
-    <app-page-header [heading]="portfolioId() !== undefined ? 'Portfolio' : 'Štítek'" />
+    <app-page-header
+      [heading]="portfolioId() !== undefined ? 'Portfolio' : 'Štítek'"
+      [icon]="portfolioId() !== undefined ? 'folder' : 'tag'"
+    />
     <app-card>
       <app-empty-state
         icon="search-off"
@@ -95,7 +98,7 @@
       <app-card><app-spinner text="Počítám…" [block]="true" /></app-card>
     }
   } @else {
-    <app-page-header heading="Detail" />
+    <app-page-header heading="Detail" [icon]="portfolioId() !== undefined ? 'folder' : 'tag'" />
     <app-card><app-spinner text="Načítám…" [block]="true" /></app-card>
   }
 </div>

@@ -8,7 +8,7 @@ export interface SegmentedOption<T extends string> {
   value: T;
   label: string;
   icon?: IconName;
-  /** The label on a phone, where the full one would not fit. */
+  /** The label where the full one would not fit: on a phone, or in a narrow page with `shortInNarrowPage`. */
   shortLabel?: string;
   /** The chart colour that marks the option with a dot and tints it when chosen. */
   tone?: ChartTone;
@@ -51,12 +51,20 @@ export interface SegmentedOption<T extends string> {
           } @else {
             {{ option.label }}
           }
+          @if (listOnPhone() && option.value === value()) {
+            <app-icon class="check" name="check" />
+          }
         </button>
       }
     }
   `,
   styleUrl: './segmented.css',
-  host: { role: 'group', '[attr.aria-label]': 'label()' },
+  host: {
+    role: 'group',
+    '[attr.aria-label]': 'label()',
+    '[class.short-in-narrow-page]': 'shortInNarrowPage()',
+    '[class.list-on-phone]': 'listOnPhone()',
+  },
 })
 export class Segmented<T extends string> {
   readonly options = input.required<readonly SegmentedOption<T>[]>();
@@ -65,4 +73,8 @@ export class Segmented<T extends string> {
   readonly disabled = input(false);
   /** Each option shows its icon alone, its label in a tooltip. */
   readonly iconOnly = input(false);
+  /** The short labels stand where the page is narrower than 60rem instead of on a phone. */
+  readonly shortInNarrowPage = input(false);
+  /** On a phone the options stand in a list, one under another. */
+  readonly listOnPhone = input(false);
 }

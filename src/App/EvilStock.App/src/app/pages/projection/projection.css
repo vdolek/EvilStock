@@ -15,6 +15,11 @@
   align-items: center;
   justify-content: flex-end;
   gap: var(--space-2);
+  margin-left: auto;
+}
+
+.horizon + .toolbar {
+  margin-left: 0;
 }
 
 .range {
@@ -192,14 +197,9 @@
 }
 
 @media (max-width: 40rem) {
-  .board {
-    align-items: stretch;
-  }
-
   .horizon {
-    flex: 1 1 100%;
-    order: 2;
     flex-direction: column-reverse;
+    margin-left: 0;
     align-items: stretch;
   }
 

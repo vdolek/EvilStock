@@ -113,14 +113,6 @@
     display: none;
   }
 
-  .board {
-    align-items: stretch;
-  }
-
-  .download {
-    order: 1;
-  }
-
   .benchmarks {
     display: block;
   }

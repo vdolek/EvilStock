@@ -3,12 +3,6 @@
   flex: 1;
 }
 
-@media (max-width: 40rem) {
-  .download {
-    order: 1;
-  }
-}
-
 .count {
   color: var(--color-text-muted);
 }
