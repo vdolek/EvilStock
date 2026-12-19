@@ -152,7 +152,9 @@ internal sealed class ImportRunService(
 
         await purchasePairing.RemoveWithoutArrival(token);
 
-        // The run and its rows as they came stay; the list shows the run as deleted.
+        // The rows as they came go; the run stays and the list shows it as deleted.
+        await dbContext.RawRecords.Where(record => record.ImportRunId == importRunId).ExecuteDeleteAsync(token);
+
         await dbContext.ImportRuns
             .Where(run => run.Id == importRunId)
             .ExecuteUpdateAsync(setters => setters.SetProperty(static run => run.Deleted, clock.GetUtcNow().UtcDateTime), token);
