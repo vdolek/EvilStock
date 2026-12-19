@@ -55,7 +55,15 @@ export default defineConfig(
   },
   {
     files: ['src/app/**/*.ts'],
-    ignores: ['src/app/pages/**', 'src/app/investments/**', '**/*.spec.ts'],
+    ignores: [
+      'src/app/pages/**',
+      'src/app/investments/names.ts',
+      'src/app/investments/price-download.ts',
+      'src/app/investments/selection.ts',
+      'src/app/investments/transaction-pages.ts',
+      'src/app/investments/assets-card/**',
+      '**/*.spec.ts',
+    ],
     rules: {
       'no-restricted-imports': [
         'error',
