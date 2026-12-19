@@ -97,11 +97,11 @@ button.colored[aria-pressed='true'] .dot {
 }
 
 @media (max-width: 40rem) {
-  :host(:not(.short-in-narrow-page)) .long {
+  :host(:not(.list-on-phone)) .long {
     display: none;
   }
 
-  :host(:not(.short-in-narrow-page)) .short {
+  :host(:not(.list-on-phone)) .short {
     display: inline;
   }
 

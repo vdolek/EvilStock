@@ -75,7 +75,7 @@ export class Segmented<T extends string> {
   readonly disabled = input(false);
   /** Each option shows its icon alone, its label in a tooltip. */
   readonly iconOnly = input(false);
-  /** The short labels stand where the page is narrower than 60rem instead of on a phone. */
+  /** The short labels stand also where the page is narrower than 60rem. */
   readonly shortInNarrowPage = input(false);
   /** On a phone the options stand in a list, one under another. */
   readonly listOnPhone = input(false);
