@@ -39,7 +39,7 @@ export const groupLooks: Record<JournalGroup, JournalLook> = {
   [JournalGroup.Sells]: { ...sell, label: 'Prodeje' },
   [JournalGroup.Deposits]: { ...deposit, label: 'Vklady' },
   [JournalGroup.Withdrawals]: { ...withdrawal, label: 'Výběry' },
-  [JournalGroup.Income]: { label: 'Výnosy', icon: 'gift', tone: income },
+  [JournalGroup.Income]: { label: 'Příjmy a odměny', icon: 'gift', tone: income },
   [JournalGroup.Fees]: { label: 'Poplatky a daně', icon: 'receipt-tax', tone: 'kind-fee' },
   [JournalGroup.Transfers]: { label: 'Přesuny', icon: 'arrows-exchange', tone: neutral },
   [JournalGroup.Other]: { label: 'Ostatní', icon: 'dots', tone: neutral },
