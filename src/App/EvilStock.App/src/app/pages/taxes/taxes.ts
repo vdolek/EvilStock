@@ -197,9 +197,14 @@ export class Taxes {
   }
 
   /** The section's line in its tile: whether the limit exempted it, or how much is taxed. */
+  /** Whether the limit exempts every sale; a sale outside the limit stays taxable within it. */
+  protected exemptByLimit(section: TaxSectionItem): boolean {
+    return section.withinLimit && section.taxableIncome === 0;
+  }
+
   protected sectionState(section: TaxSectionItem): string {
     if (section.income === 0) return 'žádné prodeje';
-    if (section.withinLimit) return 'vše osvobozeno limitem, do přiznání nic';
+    if (this.exemptByLimit(section)) return 'vše osvobozeno limitem, do přiznání nic';
     return section.base > 0 ? 'dílčí základ daně' : 'základ nula, do přiznání nic';
   }
 

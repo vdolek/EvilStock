@@ -87,7 +87,7 @@
             [label]="securities ? 'Cenné papíry · § 10' : 'Kryptoaktiva · § 10'"
             [icon]="securities ? 'chart-candle' : 'currency-bitcoin'"
             [edge]="true"
-            [class]="section.withinLimit ? 'tone-gain' : 'tone-warning'"
+            [class]="exemptByLimit(section) ? 'tone-gain' : 'tone-warning'"
             [amount]="true"
             [value]="formatMoney(section.base)"
             [detail]="sectionState(section)"
