@@ -66,6 +66,24 @@
   white-space: nowrap;
 }
 
+.sources-card {
+  container-type: inline-size;
+}
+
+/* Where the table is narrow on a wide screen, an action is its icon alone. */
+@media (min-width: 40.0625rem) {
+  @container (max-width: 60rem) {
+    .action .button {
+      width: var(--control-height-small);
+      padding: 0;
+    }
+
+    .action-text {
+      display: none;
+    }
+  }
+}
+
 @media (max-width: 40rem) {
   .tiles {
     grid-template-columns: minmax(0, 1fr);
