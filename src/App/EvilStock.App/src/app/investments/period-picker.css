@@ -6,10 +6,13 @@
   min-width: 0;
 }
 
-/* Right-aligned and wrapping; the field's place is kept without it, so that it appears and moves nothing. */
+.period-button {
+  display: none;
+}
+
+/* Right-aligned on one line; the field's place is kept without it, so that it appears and moves nothing. */
 .controls {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
   gap: var(--space-2);
@@ -23,15 +26,52 @@
   min-height: var(--control-height-small);
 }
 
-/* A phone has the field under the switch, only in the custom period. */
+/* A page too narrow for the field beside the periods puts it on a line of its own, only in the custom period. */
+@container (max-width: 46rem) {
+  .controls {
+    flex-wrap: wrap;
+  }
+
+  .range.unused {
+    display: none;
+  }
+}
+
+/* A phone has a button that opens the periods in a sheet, the field under them only in the custom period. */
 @media (max-width: 40rem) {
   :host {
     align-items: stretch;
   }
 
+  .period-button {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+    min-height: var(--control-height);
+    padding: 0 var(--space-2);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-control);
+    background: var(--color-surface);
+    color: var(--color-text);
+    font: inherit;
+    font-weight: var(--font-weight-semibold);
+    cursor: pointer;
+  }
+
+  .period-button app-icon {
+    flex: none;
+    color: var(--color-icon);
+  }
+
+  .period-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
   .controls {
     flex-direction: column;
-    flex-wrap: nowrap;
     align-items: stretch;
     gap: var(--space-3);
   }

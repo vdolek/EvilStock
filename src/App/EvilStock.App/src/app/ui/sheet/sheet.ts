@@ -21,7 +21,7 @@ let nextSheetId = 0;
       [attr.role]="open() ? 'dialog' : 'region'"
       [attr.aria-modal]="open() || null"
       [attr.aria-labelledby]="headingId"
-      (keydown.escape)="open.set(false)"
+      (keydown.escape)="escape($event)"
     >
       <span class="grip" aria-hidden="true"></span>
       <header>
@@ -52,6 +52,12 @@ export class Sheet {
   protected readonly headingId = `sheet-heading-${String(nextSheetId++)}`;
   private readonly panel = viewChild.required<ElementRef<HTMLElement>>('panel');
   private opener: HTMLElement | null = null;
+
+  /** Escape in a layer over the sheet, such as a calendar, closes that layer alone. */
+  protected escape(event: Event): void {
+    if (event.target instanceof Element && event.target.closest('[popover]')) return;
+    this.open.set(false);
+  }
 
   constructor() {
     afterRenderEffect(() => {

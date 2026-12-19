@@ -167,6 +167,8 @@
   --control-height-small: 2.25rem;
   --control-height-large: 2.75rem;
   --bar-height: 3.75rem;
+  /* Where a page's sticky toolbar row stands on a phone: under the top bar, a gap below it. */
+  --toolbar-top: calc(var(--bar-height) + env(safe-area-inset-top) + var(--space-2));
   --tab-height: 3.25rem;
   --brand-mark-size: 1.875rem;
   --brand-mark-size-large: 2.75rem;

@@ -9,6 +9,7 @@ import { Selection } from './selection';
   imports: [Button, Tooltip],
   template: `<button
       appButton
+      class="page-action"
       type="button"
       [icon]="copied() === 'copied' ? 'check' : 'link'"
       [iconOnly]="true"

@@ -44,7 +44,7 @@ export interface Crumb {
     <div class="actions"><ng-content /></div>
   `,
   styleUrl: './page-header.css',
-  host: { '[class.subpage]': 'subpage() && !titled()' },
+  host: { '[class.subpage]': 'subpage() && !titled()', '[class.titled]': 'titled()' },
 })
 export class PageHeader {
   readonly heading = input.required<string>();

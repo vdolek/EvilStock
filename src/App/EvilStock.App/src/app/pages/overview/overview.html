@@ -1,6 +1,6 @@
 <div class="page">
   @if (accounts.error()) {
-    <app-page-header heading="Přehled investic" />
+    <app-page-header heading="Přehled investic" icon="layout-dashboard" />
     <app-alert tone="error">
       Přehled se nepodařilo načíst.
       <button appButton type="button" icon="refresh" variant="ghost" [small]="true" (click)="accounts.reload()">
@@ -8,10 +8,10 @@
       </button>
     </app-alert>
   } @else if (!accounts.hasValue()) {
-    <app-page-header heading="Přehled investic" />
+    <app-page-header heading="Přehled investic" icon="layout-dashboard" />
     <app-card><app-spinner text="Načítám přehled…" [block]="true" /></app-card>
   } @else if (tree().length === 0) {
-    <app-page-header heading="Přehled investic" />
+    <app-page-header heading="Přehled investic" icon="layout-dashboard" />
     <app-card>
       <app-empty-state icon="layout-dashboard" text="Zatím tu nejsou žádné transakce. Nahrajte export z Portu.">
         <a appButton variant="primary" icon="upload" routerLink="/import/portu">Nahrát soubor</a>
@@ -19,13 +19,13 @@
     </app-card>
   } @else {
     <div class="top">
-      <app-page-header heading="Přehled investic" [subtitle]="selection.description()" />
+      <app-page-header heading="Přehled investic" icon="layout-dashboard" [subtitle]="selection.description()" />
       <div class="toolbar">
         <app-period-picker class="period" [start]="firstTransaction()" />
         <app-copy-link class="copy" />
         <button
           appButton
-          class="download"
+          class="download page-action"
           type="button"
           icon="refresh"
           [iconOnly]="true"

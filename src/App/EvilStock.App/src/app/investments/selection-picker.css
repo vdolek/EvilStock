@@ -20,17 +20,23 @@
 }
 
 @media (max-width: 40rem) {
+  /* The first item of the page's sticky toolbar row. */
   .selection-button {
+    position: sticky;
+    top: var(--toolbar-top);
+    z-index: 2;
+    grid-row: 1;
+    grid-column: 1;
     display: flex;
     align-items: center;
     gap: var(--space-2);
-    min-height: var(--control-height-large);
-    padding: 0 var(--space-3);
+    min-width: 0;
+    min-height: var(--control-height);
+    padding: 0 var(--space-2);
     border: var(--border-width) solid var(--color-border);
     border-radius: var(--radius-control);
     background: var(--color-surface);
     cursor: pointer;
-    --icon-size: var(--icon-size-large);
   }
 
   .selection-button app-icon {
@@ -39,6 +45,9 @@
 
   .selection-summary {
     flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     font-weight: var(--font-weight-semibold);
     text-align: left;
   }

@@ -1,6 +1,6 @@
 <div class="page">
   @if (accounts.error()) {
-    <app-page-header heading="Projekce" [crumbs]="crumbs" />
+    <app-page-header heading="Projekce" icon="trending-up" [crumbs]="crumbs" />
     <app-alert tone="error">
       Projekci se nepodařilo načíst.
       <button appButton type="button" icon="refresh" variant="ghost" [small]="true" (click)="accounts.reload()">
@@ -8,10 +8,10 @@
       </button>
     </app-alert>
   } @else if (!accounts.hasValue()) {
-    <app-page-header heading="Projekce" [crumbs]="crumbs" />
+    <app-page-header heading="Projekce" icon="trending-up" [crumbs]="crumbs" />
     <app-card><app-spinner text="Načítám projekci…" [block]="true" /></app-card>
   } @else if (selection.tree().length === 0) {
-    <app-page-header heading="Projekce" [crumbs]="crumbs" />
+    <app-page-header heading="Projekce" icon="trending-up" [crumbs]="crumbs" />
     <app-card>
       <app-empty-state icon="trending-up" text="Zatím tu nejsou žádné transakce. Nahrajte export z Portu.">
         <a appButton variant="primary" icon="upload" routerLink="/import/portu">Nahrát soubor</a>
@@ -19,29 +19,29 @@
     </app-card>
   } @else {
     <div class="top">
-      <app-page-header heading="Projekce" [crumbs]="crumbs" [subtitle]="subtitle()" />
-      <div class="toolbar">
-        <div class="horizon" role="group" aria-label="Období projekce">
-          <app-date-range-input
-            class="range"
-            label="Období projekce"
-            [from]="start() ?? ''"
-            [to]="state.range().to"
-            [min]="firstMonth() ?? firstDay"
-            [max]="state.latest()"
-            [error]="state.rangeError()"
-            (rangeChange)="state.chooseRange($event)"
+      <app-page-header heading="Projekce" icon="trending-up" [crumbs]="crumbs" [subtitle]="subtitle()" />
+      <div class="horizon" role="group" aria-label="Období projekce">
+        <app-date-range-input
+          class="range"
+          label="Období projekce"
+          [from]="start() ?? ''"
+          [to]="state.range().to"
+          [min]="firstMonth() ?? firstDay"
+          [max]="state.latest()"
+          [error]="state.rangeError()"
+          (rangeChange)="state.chooseRange($event)"
+        />
+        <div class="presets">
+          <span class="from-start">Od začátku</span>
+          <app-segmented
+            label="Předvolba období"
+            [options]="horizonOptions"
+            [value]="state.horizon()"
+            (valueChange)="state.chooseHorizon($event)"
           />
-          <div class="presets">
-            <span class="from-start">Od začátku</span>
-            <app-segmented
-              label="Předvolba období"
-              [options]="horizonOptions"
-              [value]="state.horizon()"
-              (valueChange)="state.chooseHorizon($event)"
-            />
-          </div>
         </div>
+      </div>
+      <div class="toolbar">
         <app-copy-link class="copy" />
       </div>
     </div>
