@@ -8,8 +8,11 @@ export interface ReturnState {
   readonly scroll: number;
 }
 
-/** How long a return waits for the page to grow tall enough. */
+/** How long a return holds the page at its place while the page's data renders. */
 const returnWait = 1000;
+
+/** What the user does to scroll a page, which ends a return. */
+const userScrolls = ['wheel', 'touchstart', 'keydown', 'pointerdown'];
 
 const pathOf = (url: string) => url.split(/[?#]/)[0];
 
@@ -29,9 +32,19 @@ export class PageScroll {
   private navigationId = 0;
   private restoredId: number | undefined;
   private returnTop: number | undefined;
+  /** Counts navigations and the user's scrolls; either ends the hold of an earlier return. */
+  private scrolling = 0;
 
   constructor() {
     this.scroller.setHistoryScrollRestoration('manual');
+    for (const type of userScrolls)
+      this.document.addEventListener(
+        type,
+        () => {
+          this.scrolling++;
+        },
+        { passive: true, capture: true },
+      );
     this.router.events.pipe(takeUntilDestroyed()).subscribe((event) => {
       if (event instanceof NavigationStart) this.leave(event);
       if (event instanceof NavigationEnd) this.arrive(event);
@@ -44,6 +57,7 @@ export class PageScroll {
   }
 
   private leave(event: NavigationStart): void {
+    this.scrolling++;
     const top = this.scroller.getScrollPosition()[1];
     this.byPath.set(this.path, top);
     this.byNavigation.set(this.navigationId, top);
@@ -55,24 +69,31 @@ export class PageScroll {
   private arrive(event: NavigationEnd): void {
     const path = pathOf(event.urlAfterRedirects);
     const restored = this.restoredId === undefined ? undefined : this.byNavigation.get(this.restoredId);
-    const top = restored ?? this.returnTop ?? (path === this.path ? undefined : 0);
+    const returned = restored ?? this.returnTop;
+    const top = returned ?? (path === this.path ? undefined : 0);
     this.path = path;
     this.navigationId = event.id;
-    if (top !== undefined)
-      setTimeout(() => {
-        this.scrollTo(top, performance.now());
-      });
+    if (top === undefined) return;
+    const scrolling = this.scrolling;
+    setTimeout(() => {
+      if (returned === undefined) this.scroller.scrollToPosition([0, top]);
+      else this.scrollTo(top, scrolling, performance.now());
+    });
   }
 
-  /** Scrolls once the page is tall enough, trying while its data renders. */
-  private scrollTo(top: number, started: number): void {
+  /**
+   * Scrolls once the page is tall enough and holds the place while its data renders, as content above it may change
+   * its height; the user's own scroll or the next navigation ends it.
+   */
+  private scrollTo(top: number, scrolling: number, started: number): void {
+    if (scrolling !== this.scrolling) return;
     const view = this.document.documentElement;
-    if (view.scrollHeight - view.clientHeight >= top || performance.now() - started > returnWait) {
-      this.scroller.scrollToPosition([0, top]);
-      return;
-    }
+    const waited = performance.now() - started > returnWait;
+    const tall = view.scrollHeight - view.clientHeight >= top;
+    if ((tall || waited) && this.scroller.getScrollPosition()[1] !== top) this.scroller.scrollToPosition([0, top]);
+    if (waited) return;
     requestAnimationFrame(() => {
-      this.scrollTo(top, started);
+      this.scrollTo(top, scrolling, started);
     });
   }
 }
