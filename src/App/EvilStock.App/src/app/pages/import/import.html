@@ -53,7 +53,7 @@
     </app-stat-tile>
   </section>
 
-  <app-card [flush]="true">
+  <app-card class="sources-card" [flush]="true">
     <table appDataList class="sources" aria-label="Zdroje">
       <thead>
         <tr>
@@ -103,9 +103,11 @@
                   [busy]="downloading() === page"
                   [waiting]="downloading() !== undefined"
                   [attr.aria-label]="row.action.text + ' ' + row.link.label"
+                  [appTooltip]="row.action.text"
+                  [tooltipUnlessShown]="true"
                   (click)="download(page)"
                 >
-                  {{ row.action.text }}
+                  <span class="action-text">{{ row.action.text }}</span>
                 </button>
               } @else {
                 <a
@@ -114,7 +116,9 @@
                   [small]="true"
                   [routerLink]="row.link.link"
                   [attr.aria-label]="row.action.text + ' ' + row.link.label"
-                  >{{ row.action.text }}</a
+                  [appTooltip]="row.action.text"
+                  [tooltipUnlessShown]="true"
+                  ><span class="action-text">{{ row.action.text }}</span></a
                 >
               }
             </td>
