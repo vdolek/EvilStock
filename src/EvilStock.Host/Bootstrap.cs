@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.Extensions.Options;
 
 namespace EvilBrains.EvilStock.Host;
@@ -17,6 +18,16 @@ public static class Bootstrap
             .AddOptions<DatabaseOptions>()
             .BindConfiguration(DatabaseOptions.Section)
             .ValidateOnStart();
+
+        services.AddResponseCompression(
+            static options =>
+            {
+                // The answers carry no secret beside what the caller sent.
+                options.EnableForHttps = true;
+                options.MimeTypes = ["application/json", "application/problem+json"];
+                options.Providers.Add<BrotliCompressionProvider>();
+                options.Providers.Add<GzipCompressionProvider>();
+            });
 
         return services;
     }
