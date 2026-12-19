@@ -1,0 +1,27 @@
+.name {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-weight: normal;
+}
+
+.title {
+  font-weight: 600;
+}
+
+.where,
+.kind {
+  font-size: var(--font-size-caption);
+  color: var(--color-text-muted);
+}
+
+.meter {
+  width: 30%;
+  min-width: 12rem;
+}
+
+@media (max-width: 40rem) {
+  .meter {
+    width: auto;
+  }
+}

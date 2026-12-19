@@ -78,6 +78,7 @@ function report(changes: Partial<TaxReportItem> = {}): TaxReportItem {
     }),
     crypto: section('Crypto', { income: 20_000, limitIncome: 20_000, exempt: 20_000 }),
     foreign: { gross: 1_000, withheld: 150, credit: 150, tax: 150, toPay: 0, countries: [] },
+    rewards: [],
     shares: { income: 0, tax: 0, grants: [] },
     filing: [
       { line: 'SecuritiesIncome', attachment: 2, row: 'D', value: 120_000 },
