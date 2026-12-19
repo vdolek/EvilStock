@@ -1,3 +1,4 @@
+import { freshRead } from '../../cache/api-cache';
 import { Component, computed, effect, inject, input, linkedSignal, output, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { ImportRunsService, listImportRunsResource, previewImportRunDeleteResource } from '../../api/generated';
@@ -70,7 +71,10 @@ export class RunHistory {
   protected readonly confirming = signal<ImportRunItem | undefined>(undefined);
   protected readonly deleting = signal(false);
   protected readonly deleteFailed = signal(false);
-  private readonly preview = previewImportRunDeleteResource(computed(() => this.confirming()?.id));
+  private readonly preview = previewImportRunDeleteResource(
+    computed(() => this.confirming()?.id),
+    { context: freshRead() },
+  );
   protected readonly previewFailed = computed(() => this.preview.error() !== undefined);
   protected readonly upload = computed(() => {
     const run = this.confirming();

@@ -3,6 +3,9 @@ import { Injectable } from '@angular/core';
 
 const capacity = 30;
 
+// The lifetime of an access token: an older response may belong to a session that ended in another tab.
+const maxAge = 15 * 60 * 1000;
+
 const freshOnly = new HttpContextToken(() => false);
 
 /** A stored response with its body as JSON, to compare a fresh body with. */
@@ -21,13 +24,18 @@ export function isFreshRead(context: HttpContext): boolean {
   return context.get(freshOnly);
 }
 
+interface Entry {
+  readonly cached: CachedResponse;
+  readonly stored: number;
+}
+
 /**
- * The last responses of the API's reads by address, the least recently used dropped first; `generation` counts the
- * clears, so a read answered after a write does not store what the write changed.
+ * The last responses of the API's reads by address for the lifetime of an access token, the least recently used
+ * dropped first; `generation` counts the clears, so a read answered after a write does not store what it changed.
  */
 @Injectable({ providedIn: 'root' })
 export class ApiCache {
-  private readonly responses = new Map<string, CachedResponse>();
+  private readonly responses = new Map<string, Entry>();
   private cleared = 0;
 
   get generation(): number {
@@ -35,18 +43,18 @@ export class ApiCache {
   }
 
   get(key: string): CachedResponse | undefined {
-    const cached = this.responses.get(key);
-    if (cached) {
-      this.responses.delete(key);
-      this.responses.set(key, cached);
-    }
-    return cached;
+    const entry = this.responses.get(key);
+    if (!entry) return undefined;
+    this.responses.delete(key);
+    if (Date.now() - entry.stored > maxAge) return undefined;
+    this.responses.set(key, entry);
+    return entry.cached;
   }
 
   set(key: string, cached: CachedResponse, generation: number): void {
     if (generation !== this.cleared) return;
     this.responses.delete(key);
-    this.responses.set(key, cached);
+    this.responses.set(key, { cached, stored: Date.now() });
     if (this.responses.size > capacity) this.responses.delete(this.responses.keys().next().value ?? key);
   }
 

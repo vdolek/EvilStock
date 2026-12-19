@@ -1,3 +1,4 @@
+import { freshRead } from '../../cache/api-cache';
 import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { AccountsService, listAccountsResource, previewAccountDeleteResource } from '../../api/generated';
@@ -47,7 +48,10 @@ export class AccountList {
   protected readonly confirming = signal<AccountItem | undefined>(undefined);
   protected readonly deleting = signal(false);
   protected readonly deleteFailed = signal(false);
-  private readonly preview = previewAccountDeleteResource(computed(() => this.confirming()?.id));
+  private readonly preview = previewAccountDeleteResource(
+    computed(() => this.confirming()?.id),
+    { context: freshRead() },
+  );
   protected readonly previewFailed = computed(() => this.preview.error() !== undefined);
 
   /** What the delete takes, once counted. */
