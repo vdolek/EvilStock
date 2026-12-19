@@ -1,83 +1,20 @@
-<app-card heading="Trezor" icon="wallet" subtitle="Čte se z veřejných adres každou hodinu">
-  @if (state.error()) {
-    <app-alert tone="error">
-      Stav Trezoru se nepodařilo načíst.
-      <button appButton type="button" icon="refresh" variant="ghost" [small]="true" (click)="state.reload()">
-        Zkusit znovu
-      </button>
-    </app-alert>
-  } @else if (state.hasValue()) {
-    @if (state.value().addresses === 0) {
-      <div class="empty">
-        <app-alert tone="info" iconName="wallet"
-          >Adresy peněženky nejsou zadané. Bez nich se Trezor nestahuje.</app-alert
-        >
-        <a appButton routerLink="/settings/wallet-addresses" icon="settings">Zadat adresy v Nastavení</a>
-      </div>
-    } @else {
-      <div class="last">
-        @if (state.value().lastRun; as run) {
-          <div class="run-head">
-            <p class="run">
-              <app-icon name="clock" /><span class="numeric">{{ formatDateTime(run.finished) }}</span>
-              <span>{{ newTransactions(run.newRows) }}</span>
-            </p>
-            <app-badge [tone]="outcomeLabel(run).tone" [icon]="outcomeLabel(run).icon">{{
-              outcomeLabel(run).text
-            }}</app-badge>
-          </div>
-          @if (run.error) {
-            <p class="note problem"><app-icon name="alert-triangle" />{{ run.error }}</p>
-          } @else if (run.warnings.length > 0) {
-            <ul class="warnings" aria-label="Varování">
-              @for (warning of run.warnings; track $index) {
-                <li class="note"><app-icon name="alert-triangle" />{{ warning }}</li>
-              }
-            </ul>
-          }
-        } @else {
-          <p class="run"><app-icon name="clock" />Zatím nestaženo</p>
-        }
-        <p class="addresses">
-          <span><app-icon name="wallet" />{{ addressesIn(state.value().addresses, state.value().networks) }}</span>
-          <a routerLink="/settings/wallet-addresses">Adresy<app-icon name="chevron-right" /></a>
-        </p>
-      </div>
-
-      <div class="next">
-        @if (running()) {
-          <app-spinner text="Stahuji Trezor…" />
-        } @else if (state.value().nextDownload; as next) {
-          <p class="run">
-            @if (due(next)) {
-              <app-icon name="clock" />Další stažení do minuty
-            } @else {
-              <app-icon name="clock" />Další stažení ve <span class="numeric">{{ formatTime(next) }}</span>
-            }
-          </p>
-        }
-        <button
-          appButton
-          class="download"
-          type="button"
-          variant="primary"
-          icon="cloud-download"
-          [busy]="requesting() || running()"
-          (click)="download()"
-        >
-          {{ running() ? 'Stahuji…' : 'Stáhnout teď' }}
-        </button>
-        @switch (outcome()) {
-          @case ('no-addresses') {
-            <app-alert tone="info">Adresy peněženky nejsou zadané.</app-alert>
-          }
-          @case ('failed') {
-            <app-alert tone="error">Stažení se nepodařilo spustit. Zkuste to znovu.</app-alert>
-          }
-        }
-      </div>
-    }
-  } @else {
-    <app-spinner text="Načítám stav Trezoru…" />
+<app-download-card
+  heading="Trezor"
+  icon="wallet"
+  subtitle="Čte se z veřejných adres každou hodinu"
+  of="Trezoru"
+  runningText="Stahuji Trezor…"
+  (downloaded)="downloaded.emit()"
+>
+  <div blocked class="empty">
+    <app-alert tone="info" iconName="wallet">Adresy peněženky nejsou zadané. Bez nich se Trezor nestahuje.</app-alert>
+    <a appButton routerLink="/settings/wallet-addresses" icon="settings">Zadat adresy v Nastavení</a>
+  </div>
+  @if (source.state.value(); as state) {
+    <p details class="addresses">
+      <span><app-icon name="wallet" />{{ addressesIn(state.addresses, state.networks) }}</span>
+      <a routerLink="/settings/wallet-addresses">Adresy<app-icon name="chevron-right" /></a>
+    </p>
   }
-</app-card>
+  <app-alert refused tone="info">Adresy peněženky nejsou zadané.</app-alert>
+</app-download-card>

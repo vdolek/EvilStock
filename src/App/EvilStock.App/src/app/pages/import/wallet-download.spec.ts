@@ -3,8 +3,9 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { render, screen, waitFor, within } from '@testing-library/angular';
+import { userEvent } from '@testing-library/user-event';
 import type { WalletDownloadStateItem } from '../../api/generated/model';
-import { respond, walletNone, walletRun } from './fixtures';
+import { respond, respondAll, walletNone, walletRun } from './fixtures';
 import { WalletDownload } from './wallet-download';
 
 async function setup(state: WalletDownloadStateItem) {
@@ -12,6 +13,7 @@ async function setup(state: WalletDownloadStateItem) {
     providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
   });
   await respond('GET', '/api/wallet-downloads', state);
+  await respondAll('/api/accounts', []);
   await waitFor(() => {
     expect(screen.queryByText(/^Načítám/)).toBeNull();
   });
@@ -32,7 +34,7 @@ describe('WalletDownload', () => {
     expect(within(card).queryByRole('button', { name: 'Stáhnout teď' })).toBeNull();
   });
 
-  it('lists every warning of the last download', async () => {
+  it('shows the note of the last download and offers its other warnings', async () => {
     await setup({
       addresses: 6,
       networks: 5,
@@ -42,7 +44,8 @@ describe('WalletDownload', () => {
     });
 
     const card = screen.getByRole('region', { name: 'Trezor' });
-    const warnings = within(card).getByRole('list', { name: 'Varování' });
+    await userEvent.setup().click(within(card).getByRole('button', { name: 'a 1 další' }));
+    const warnings = await screen.findByRole('list', { name: 'Varování' });
     expect(
       within(warnings)
         .getAllByRole('listitem')
