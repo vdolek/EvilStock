@@ -46,7 +46,7 @@
 
 .main {
   min-width: 0;
-  padding: var(--space-6) max(var(--space-8), env(safe-area-inset-right)) var(--space-8) var(--space-8);
+  padding: var(--space-6) max(var(--page-edge), env(safe-area-inset-right)) var(--space-8) var(--page-edge);
 }
 
 .content {
@@ -164,8 +164,8 @@
   }
 
   .main {
-    padding: var(--space-4) max(var(--space-4), env(safe-area-inset-right))
+    padding: var(--gap-page) max(var(--page-edge), env(safe-area-inset-right))
       calc(var(--tab-height) + var(--space-8) + env(safe-area-inset-bottom))
-      max(var(--space-4), env(safe-area-inset-left));
+      max(var(--page-edge), env(safe-area-inset-left));
   }
 }

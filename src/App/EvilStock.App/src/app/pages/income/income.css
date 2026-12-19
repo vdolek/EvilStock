@@ -6,13 +6,13 @@
 .cards {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: var(--gap-cards);
 }
 
 .tiles {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: var(--space-3);
+  gap: var(--gap-tiles);
   --stat-tile-value-size: var(--font-size-card-title);
 }
 
