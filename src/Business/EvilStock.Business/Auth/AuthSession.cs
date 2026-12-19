@@ -14,4 +14,11 @@ public sealed record AuthSession
     public required DateTime RefreshTokenExpires { get; init; }
 
     public required string Email { get; init; }
+
+    /// <summary>
+    /// The token of the known device a sign-in issues; a refresh issues none.
+    /// </summary>
+    public string? KnownDevice { get; init; }
+
+    public DateTime? KnownDeviceExpires { get; init; }
 }

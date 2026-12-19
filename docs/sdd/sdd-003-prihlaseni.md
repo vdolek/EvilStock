@@ -28,7 +28,8 @@ Chybný e-mail i chybné heslo dostanou stejnou odpověď: „Nesprávný e-mail
 chybných heslech k jednomu e-mailu z jedné adresy je přihlášení k tomu e-mailu z té adresy na 15
 minut zamčené, i pro správné heslo, a stránka to řekne. Z jiné adresy se lze přihlásit dál.
 Po 100 chybných heslech k jednomu e-mailu za hodinu ze všech adres dohromady se k tomu e-mailu
-hodinu nikdo nově nepřihlásí; už přihlášená zařízení běží dál. Neznámý e-mail se zamyká stejně
+hodinu nikdo nově nepřihlásí; už přihlášená zařízení běží dál a prohlížeč, ze kterého se uživatel
+v posledním roce přihlásil, se přihlásí i tak. Zámek adresy platí i pro něj. Neznámý e-mail se zamyká stejně
 jako e-mail uživatele. Správné heslo počítadlo adresy vynuluje;
 chyby starší než doba zamčení se zapomenou. Adresa je adresa IPv4, u IPv6 celá síť /64. Z jedné
 adresy jde nejvýš pět pokusů o přihlášení za minutu.
@@ -48,7 +49,8 @@ heslo se počítá do zamčení adresy stejně jako při přihlášení z téže
 přihlášení, ze kterého se heslo mění: po pěti chybných současných heslech je změna hesla v tom
 přihlášení na 15 minut zamčená z každé adresy. Správné současné heslo obě počítadla vynuluje.
 Strop na e-mail změnu hesla nepočítá ani nezastaví. Po změně skončí přihlášení na všech ostatních
-zařízeních; zařízení, na kterém se heslo změnilo, zůstane přihlášené.
+zařízeních a strop na e-mail je znovu zastaví; zařízení, na kterém se heslo změnilo, zůstane
+přihlášené i známé.
 
 ### Rozvržení
 
@@ -67,6 +69,8 @@ odhlášení. Přihlašovací stránka je mimo rozvržení aplikace, bez lišty 
   uživatele a zamčení neprozradí, který e-mail patří uživateli.
 - Strop na e-mail: žádný / 100 pokusů za hodinu ze všech adres. Platí strop; hádání z mnoha
   adres má horní mez.
+- Známý prohlížeč a strop na e-mail: platí pro všechny / známý prohlížeč ho obejde. Platí obejde;
+  kdo zná e-mail, uživatele strop nezamkne.
 
 ## Dopady
 

@@ -107,6 +107,8 @@ public class AuthApiTests
             Assert.That(loggedOut.StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
             Assert.That(refreshed.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized), "a signed-out refresh token is spent");
             Assert.That(answered.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized), "an access token dies with its session");
+            Assert.That(SetCookies(login).Count(static value => value.StartsWith(AuthCookies.KnownDevice + "=", StringComparison.Ordinal)), Is.EqualTo(1), "a sign-in marks the browser as a known device");
+            Assert.That(SetCookies(loggedOut).Any(static value => value.StartsWith(AuthCookies.KnownDevice + "=", StringComparison.Ordinal)), Is.False, "a sign-out keeps the browser known");
         }
     }
 
@@ -152,5 +154,10 @@ public class AuthApiTests
             .GetValues("Set-Cookie")
             .Single(static value => value.StartsWith(AuthCookies.Access + "=", StringComparison.Ordinal))
             .Split(';')[0];
+    }
+
+    private static IEnumerable<string> SetCookies(HttpResponseMessage response)
+    {
+        return response.Headers.TryGetValues("Set-Cookie", out var values) ? values : [];
     }
 }

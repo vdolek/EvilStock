@@ -31,6 +31,8 @@ internal sealed class AuthService(
 
     private static readonly JsonWebTokenHandler TokenHandler = new();
 
+    private static readonly TimeSpan KnownDeviceExpiration = TimeSpan.FromDays(365);
+
     /// <summary>
     /// The partition that counts an e-mail's failures from every client; no client partition looks like it.
     /// </summary>
@@ -51,14 +53,18 @@ internal sealed class AuthService(
         var normalized = UserEmail.Normalize(email);
         var user = await dbContext.Users.SingleOrDefaultAsync(user => user.Email == normalized, token);
 
+        // A known device of the user skips the e-mail's ceiling, so nobody else can lock the user out with it;
+        // its client's lockout holds.
+        var everyClient = !await this.IsKnownDevice(normalized, client.KnownDevice, token);
+
         // An unknown e-mail is counted and locked like a known one, so neither answer tells them apart.
-        var verification = await this.VerifyPassword(normalized, user, password, [client.Partition], everyClient: true, token);
+        var verification = await this.VerifyPassword(normalized, user, password, [client.Partition], everyClient, token);
 
         if (verification is not { } result)
             return LoginFailure.LockedOut;
 
         if (result == PasswordVerificationResult.Failed || user is null)
-            return await this.IsLockedOut(normalized, [client.Partition], everyClient: true, token) ? LoginFailure.LockedOut : LoginFailure.InvalidCredentials;
+            return await this.IsLockedOut(normalized, [client.Partition], everyClient, token) ? LoginFailure.LockedOut : LoginFailure.InvalidCredentials;
 
         await using var transaction = await dbContext.Database.BeginTransactionAsync(token);
 
@@ -78,12 +84,15 @@ internal sealed class AuthService(
         var (stored, session) = this.NewSession(user, Guid.CreateVersion7(), now.Add(options.Value.RefreshToken.SessionExpiration), client, now);
 
         dbContext.RefreshTokens.Add(stored);
+
+        var device = await this.RenewKnownDevice(user.Id, client.KnownDevice, now, token);
+
         await dbContext.SaveChangesAsync(token);
         await transaction.CommitAsync(token);
 
         logger.LogInformation("User {UserId} signed in", user.Id);
 
-        return session;
+        return session with { KnownDevice = device, KnownDeviceExpires = now.Add(KnownDeviceExpiration) };
     }
 
     public async Task<RefreshResult> Refresh(string refreshToken, ClientInfo client, CancellationToken token)
@@ -196,9 +205,15 @@ internal sealed class AuthService(
             .Where(stored => stored.UserId == userId && stored.AuthSessionId != authSessionId && stored.RevokedAt == null)
             .ExecuteUpdateAsync(setters => setters.SetProperty(static stored => stored.RevokedAt, now), token);
 
+        var kept = client.KnownDevice is { } presented ? Sha256Hex(presented) : null;
+
+        await dbContext.KnownDevices
+            .Where(device => device.UserId == userId && device.TokenHash != kept)
+            .ExecuteDeleteAsync(token);
+
         await transaction.CommitAsync(token);
 
-        logger.LogInformation("User {UserId} changed the password; every other session was ended", userId);
+        logger.LogInformation("User {UserId} changed the password; every other session and known device was ended", userId);
 
         return PasswordChangeOutcome.Changed;
     }
@@ -400,6 +415,39 @@ internal sealed class AuthService(
             .ExecuteUpdateAsync(setters => setters.SetProperty(static stored => stored.RevokedAt, now), token);
 
         await transaction.CommitAsync(token);
+    }
+
+    /// <summary>
+    /// Whether the browser presents a known device of the e-mail's user that has not expired.
+    /// </summary>
+    private async Task<bool> IsKnownDevice(string email, string? device, CancellationToken token)
+    {
+        if (device is null)
+            return false;
+
+        var hash = Sha256Hex(device);
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+
+        return await dbContext.KnownDevices.AnyAsync(known => known.TokenHash == hash && known.Expires > now && known.User!.Email == email, token);
+    }
+
+    /// <summary>
+    /// Replaces the device the browser presented, and drops the user's expired ones, with a new device; answers its
+    /// token. The caller saves it.
+    /// </summary>
+    private async Task<string> RenewKnownDevice(Guid userId, string? presented, DateTime now, CancellationToken token)
+    {
+        var presentedHash = presented is null ? null : Sha256Hex(presented);
+
+        await dbContext.KnownDevices
+            .Where(device => device.UserId == userId && (device.Expires <= now || device.TokenHash == presentedHash))
+            .ExecuteDeleteAsync(token);
+
+        var value = Base64UrlEncoder.Encode(RandomNumberGenerator.GetBytes(32));
+
+        dbContext.KnownDevices.Add(new() { Id = Guid.CreateVersion7(), UserId = userId, TokenHash = Sha256Hex(value), Expires = now.Add(KnownDeviceExpiration), Created = now });
+
+        return value;
     }
 
     /// <summary>
