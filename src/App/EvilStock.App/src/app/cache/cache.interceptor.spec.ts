@@ -102,6 +102,23 @@ describe('cacheInterceptor', () => {
     expect(bodies).toEqual([]);
   });
 
+  it('stays on the stored response when the fresh read fails', () => {
+    const { tags, controller } = setup();
+    const failures: unknown[] = [];
+
+    read(tags);
+    controller.expectOne('/api/tags').flush([{ name: 'Penze' }]);
+    const bodies: unknown[] = [];
+    tags.listTags().subscribe({
+      next: (body) => bodies.push(body),
+      error: (error: unknown) => failures.push(error),
+    });
+    controller.expectOne('/api/tags').error(new ProgressEvent('error'));
+
+    expect(bodies).toEqual([[{ name: 'Penze' }]]);
+    expect(failures).toEqual([]);
+  });
+
   it('answers a fresh read only from the server', () => {
     const { controller } = setup();
     const stocks = TestBed.inject(StocksService);

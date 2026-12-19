@@ -68,4 +68,42 @@ describe('PageScroll', () => {
       { timeout: 3000 },
     );
   });
+
+  it('holds the place while the page above it changes its height', async () => {
+    const { scrolls, scrollTo, visit } = setup();
+    const view = document.documentElement;
+    Object.defineProperty(view, 'scrollHeight', { configurable: true, value: 5000 });
+    try {
+      await visit('/');
+      scrollTo(800);
+      await visit('/tags/penze');
+      scrolls.length = 0;
+
+      await visit('/', TestBed.inject(PageScroll).returnTo('/'));
+      await vi.waitFor(() => {
+        expect(scrolls).toEqual([800]);
+      });
+      scrollTo(625);
+
+      await vi.waitFor(() => {
+        expect(scrolls).toEqual([800, 800]);
+      });
+    } finally {
+      Reflect.deleteProperty(view, 'scrollHeight');
+    }
+  });
+
+  it('leaves the place to the user once they scroll', async () => {
+    const { scrolls, scrollTo, visit } = setup();
+    await visit('/');
+    scrollTo(800);
+    await visit('/tags/penze');
+    scrolls.length = 0;
+
+    await visit('/', TestBed.inject(PageScroll).returnTo('/'));
+    document.dispatchEvent(new Event('wheel'));
+    await new Promise((resolve) => setTimeout(resolve, 1200));
+
+    expect(scrolls).toEqual([]);
+  });
 });
