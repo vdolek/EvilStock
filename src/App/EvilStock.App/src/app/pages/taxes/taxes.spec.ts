@@ -145,6 +145,20 @@ describe('Taxes', () => {
     expect(screen.queryByText('vše osvobozeno limitem, do přiznání nic')).toBeNull();
   });
 
+  it('judges the limit from the sample amount as it shows', async () => {
+    localStorage.setItem('evilstock.private-mode', 'sample');
+    localStorage.setItem('evilstock.private-scale', '2');
+    try {
+      await setup();
+      await respond(report({ crypto: section('Crypto', { income: 80_000, limitIncome: 80_000, exempt: 80_000 }) }));
+
+      expect(await screen.findAllByText('limit překročen')).toHaveLength(2);
+      expect(screen.queryByText('vše osvobozeno limitem, do přiznání nic')).toBeNull();
+    } finally {
+      localStorage.clear();
+    }
+  });
+
   it('shows the expenses that can be claimed and the loss that cannot', async () => {
     await setup();
     await respond(

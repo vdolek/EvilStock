@@ -19,6 +19,7 @@ import { Icon } from '../../ui/icon/icon';
 import type { IconName } from '../../ui/icon/icons';
 import { LimitMeter } from '../../ui/limit-meter/limit-meter';
 import { PageHeader } from '../../ui/page-header/page-header';
+import { amountScale, scaled } from '../../ui/private/amount-scale';
 import { Private } from '../../ui/private/private';
 import { Segmented, SegmentedOption } from '../../ui/segmented/segmented';
 import { Select } from '../../ui/select/select';
@@ -197,8 +198,10 @@ export class Taxes {
   }
 
   /** Whether the limit exempts every sale; a sale outside the limit stays taxable within it. */
+  /** Whether the limit exempted the section, judged from the amount as it shows so the sample amounts tell nothing. */
   protected exemptByLimit(section: TaxSectionItem): boolean {
-    return section.withinLimit && section.taxableIncome === 0;
+    if (amountScale() === 1) return section.withinLimit && section.taxableIncome === 0;
+    return section.limit != null && scaled(section.limitIncome) <= section.limit;
   }
 
   /** The section's line in its tile: whether the limit exempted it, or how much is taxed. */
