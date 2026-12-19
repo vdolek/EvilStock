@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, output, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { PriceDownloadsService, getPriceDownloadStateResource } from '../../api/generated';
@@ -14,7 +15,7 @@ import { followPendingDownload } from './pending-download';
 import { outcomeLabel, runNote } from './run-labels';
 import { RunNote } from './run-note';
 
-type DownloadOutcome = 'skipped' | 'failed';
+type DownloadOutcome = 'skipped' | 'limited' | 'failed';
 
 @Component({
   selector: 'app-price-sources',
@@ -71,8 +72,8 @@ export class PriceSources {
       if (item.skipped) this.outcome.set('skipped');
       this.state.reload();
       this.downloaded.emit();
-    } catch {
-      this.outcome.set('failed');
+    } catch (error) {
+      this.outcome.set(error instanceof HttpErrorResponse && error.status === 429 ? 'limited' : 'failed');
     } finally {
       this.downloading.set(false);
     }

@@ -1,10 +1,11 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { type Signal, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { PriceDownloadsService, getPriceDownloadStateResource } from '../api/generated';
 import { followPendingDownload } from '../pages/import/pending-download';
 
 /** How a download asked for on an investment page ended, when not by downloading. */
-export type PriceDownloadOutcome = 'skipped' | 'failed';
+export type PriceDownloadOutcome = 'skipped' | 'limited' | 'failed';
 
 /** The page's Stáhnout ceny and the download of newly imported data it waits for. */
 export interface PriceDownload {
@@ -33,8 +34,8 @@ export function priceDownload(reload: () => void): PriceDownload {
         const item = await firstValueFrom(downloads.createPriceDownload());
         if (item.skipped) outcome.set('skipped');
         reload();
-      } catch {
-        outcome.set('failed');
+      } catch (error) {
+        outcome.set(error instanceof HttpErrorResponse && error.status === 429 ? 'limited' : 'failed');
       } finally {
         downloading.set(false);
       }
