@@ -125,7 +125,7 @@ th.share {
   color: var(--color-icon);
 }
 
-/* On a phone a row is two lines: the asset beside its value above the unrealized profit; the rest is in the detail. */
+/* On a phone a row is two lines: the asset beside its value above the unrealized profit, the percentage too without a detail. */
 @media (max-width: 40rem) {
   tbody tr {
     display: grid;
@@ -152,12 +152,18 @@ th.share {
     font-size: var(--font-size-caption);
   }
 
+  .unrealized-share {
+    grid-column: 2;
+    grid-row: 3;
+    font-size: var(--font-size-caption);
+  }
+
   tbody tr > .quantity,
   tbody tr > .average,
   tbody tr > .price,
   tbody tr > .share,
   tbody tr > .realized,
-  tbody tr > .unrealized-share,
+  tbody tr.linked > .unrealized-share,
   .open {
     display: none;
   }
