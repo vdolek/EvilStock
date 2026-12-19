@@ -40,8 +40,8 @@ td {
 
 .swatch {
   display: inline-block;
-  width: var(--row-padding-compact);
-  height: var(--row-padding-compact);
+  width: 0.625rem;
+  height: 0.625rem;
   margin-right: var(--space-2);
   border-radius: var(--radius-mark);
   background: var(--tone-color);
@@ -115,7 +115,7 @@ td {
 }
 
 .swatch.line {
-  width: var(--row-padding-compact);
+  width: 0.625rem;
   height: 0.1875rem;
   margin: 0;
   border-radius: var(--radius-pill);

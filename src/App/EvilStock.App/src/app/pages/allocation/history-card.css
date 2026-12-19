@@ -30,8 +30,8 @@
 }
 
 .swatch {
-  width: var(--row-padding-compact);
-  height: var(--row-padding-compact);
+  width: 0.625rem;
+  height: 0.625rem;
   border-radius: var(--radius-mark);
   background: var(--tone-color);
 }

@@ -156,8 +156,8 @@ app-line-chart {
 }
 
 .legend .legend-outflow::before {
-  width: var(--row-padding-compact);
-  height: var(--row-padding-compact);
+  width: 0.625rem;
+  height: 0.625rem;
   border: none;
   background: var(--color-chart-marker);
 }
@@ -187,7 +187,7 @@ app-line-chart {
 
 .legend .legend-deposits::before,
 .legend .legend-withdrawals::before {
-  width: var(--row-padding-compact);
+  width: 0.625rem;
   height: 0.75rem;
   border: none;
   border-radius: var(--radius-mark);

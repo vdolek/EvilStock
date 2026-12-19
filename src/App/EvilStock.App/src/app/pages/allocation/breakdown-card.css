@@ -33,7 +33,7 @@
 
 .part {
   display: grid;
-  grid-template-columns: var(--row-padding-compact) minmax(0, 2fr) minmax(3rem, 1fr) 8rem 4.5rem 1rem;
+  grid-template-columns: 0.625rem minmax(0, 2fr) minmax(3rem, 1fr) 8rem 4.5rem 1rem;
   align-items: center;
   gap: var(--space-4);
   width: 100%;
@@ -69,8 +69,8 @@ button.part:hover,
 }
 
 .swatch {
-  width: var(--row-padding-compact);
-  height: var(--row-padding-compact);
+  width: 0.625rem;
+  height: 0.625rem;
   border-radius: var(--radius-mark);
   background: var(--tone-color);
 }
@@ -131,7 +131,7 @@ button.part:hover,
 
 @media (max-width: 40rem) {
   .part {
-    grid-template-columns: var(--row-padding-compact) minmax(0, 1fr) auto 1rem;
+    grid-template-columns: 0.625rem minmax(0, 1fr) auto 1rem;
     grid-template-areas:
       'swatch name share chevron'
       'swatch value share chevron';
