@@ -82,8 +82,8 @@ internal sealed class SelectionTotals(InvestmentLedger ledger, IReadOnlySet<Guid
 
         var (previousValue, previousComplete) = (this.value, this.complete);
 
-        this.peak = Math.Max(this.peak, previousValue);
         (this.value, this.complete) = this.Value(inRange);
+        this.UpdatePeak(previousValue, outflow);
 
         if (day == this.dayBefore)
             this.start = (this.deposits, this.withdrawals, this.invested, this.value);
@@ -115,6 +115,17 @@ internal sealed class SelectionTotals(InvestmentLedger ledger, IReadOnlySet<Guid
             this.periodOutflows,
             this.periodInvestedOutflows,
             this.timeWeighted - 1));
+    }
+
+    /// <summary>
+    /// Takes in the value of the previous day and lowers the highest value in the share an outflow took of the selection.
+    /// </summary>
+    private void UpdatePeak(decimal previousValue, decimal outflow)
+    {
+        this.peak = Math.Max(this.peak, previousValue);
+
+        if (outflow > 0 && this.value + outflow > 0)
+            this.peak *= this.value / (this.value + outflow);
     }
 
     public History History(DateOnly to)
