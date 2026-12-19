@@ -11,10 +11,12 @@
     variant="ghost"
     icon="refresh"
     [small]="true"
+    [collapseOnMobile]="true"
     [busy]="loading()"
+    aria-label="Obnovit"
     (click)="reload()"
   >
-    Obnovit
+    <span class="collapsible">Obnovit</span>
   </button>
 
   @if (deleteFailed() && !confirming()) {
