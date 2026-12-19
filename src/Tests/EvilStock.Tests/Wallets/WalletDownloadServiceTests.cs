@@ -4,6 +4,7 @@ using EvilBrains.EvilStock.Business.Crypto;
 using EvilBrains.EvilStock.Business.ImportRuns;
 using EvilBrains.EvilStock.Business.Lock;
 using EvilBrains.EvilStock.Business.Prices;
+using EvilBrains.EvilStock.Business.SourceKeys;
 using EvilBrains.EvilStock.Business.Trezor;
 using EvilBrains.EvilStock.Business.Wallets;
 using EvilBrains.EvilStock.Data.Entities;
@@ -13,6 +14,7 @@ using EvilBrains.EvilStock.Domain.Wallets;
 using EvilBrains.EvilStock.Tests.Data;
 using EvilBrains.EvilStock.Tests.ImportRuns;
 using EvilBrains.EvilStock.Tests.Prices;
+using EvilBrains.EvilStock.Tests.SourceKeys;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
@@ -28,6 +30,10 @@ public class WalletDownloadServiceTests
     private static readonly string?[] BitcoinCursors = [null, "[\"BTC\", 1]"];
 
     private static readonly string?[] BitcoinCursorsAfterDelete = [null, null];
+
+    private static readonly SourceKeyCipher Deployment = new(Options.Create(new SourceKeyOptions { EncryptionKey = EncryptionKeys.Of(1) }));
+
+    private static readonly SourceKeyCipher OtherDeployment = new(Options.Create(new SourceKeyOptions { EncryptionKey = EncryptionKeys.Of(2) }));
 
     private readonly FixedClock clock = new(new DateTimeOffset(2026, 6, 1, 12, 0, 0, TimeSpan.Zero));
 
@@ -135,6 +141,29 @@ public class WalletDownloadServiceTests
     }
 
     [Test]
+    public async Task AnEncryptedBitcoinKeyIsReadDecryptedAndNotReadWithAnotherDeploymentKey()
+    {
+        var accountId = await this.CreateAccount();
+        await this.AddEncryptedKey(accountId, "zpub-account");
+        await this.AddAddress(accountId, WalletNetwork.BnbSmartChain, "bsc-address");
+
+        var bitcoin = new FakeReader(WalletNetwork.Bitcoin, "BTC");
+        var bnb = new FakeReader(WalletNetwork.BnbSmartChain, "BNB");
+
+        await this.Download(Deployment, bitcoin, bnb);
+        this.clock.Now += TimeSpan.FromHours(2);
+        await this.Download(OtherDeployment, bitcoin, bnb);
+        var run = await this.LastRun();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(bitcoin.Addresses, Is.EqualTo(["zpub-account"]).AsCollection, "the reader gets the key decrypted, and only with its deployment key");
+            Assert.That(bnb.Addresses, Has.Count.EqualTo(2), "the other networks are read");
+            Assert.That(run.Warnings, Is.EqualTo("Bitcoin: chybí šifrovací klíč nasazení, kterým byl klíč účtu uložen, síť se nečte"));
+        }
+    }
+
+    [Test]
     public async Task DeletingAnUploadMakesTheNextDownloadReadTheAddressesWhole()
     {
         var accountId = await this.CreateAccount();
@@ -225,6 +254,11 @@ public class WalletDownloadServiceTests
 
     private async Task Download(params FakeReader[] readers)
     {
+        await this.Download(Deployment, readers);
+    }
+
+    private async Task Download(SourceKeyCipher cipher, params FakeReader[] readers)
+    {
         await using var context = TestDatabase.CreateContext(this.connectionString);
         var service = new WalletDownloadService(
             context,
@@ -235,6 +269,7 @@ public class WalletDownloadServiceTests
             new AnyCoinPurchasePairing(context),
             new WalletDownloadSignal(),
             new ImportRunRecorder(context, new PriceDownloadSignal(), this.clock),
+            cipher,
             Options.Create(new WalletOptions()),
             this.clock,
             NullLogger<WalletDownloadService>.Instance);
@@ -303,6 +338,22 @@ public class WalletDownloadServiceTests
         await context.SaveChangesAsync();
     }
 
+    private async Task AddEncryptedKey(Guid accountId, string key)
+    {
+        await using var context = TestDatabase.CreateContext(this.connectionString);
+        var id = Guid.CreateVersion7();
+
+        context.WalletAddresses.Add(new WalletAddress
+        {
+            Id = id,
+            AccountId = accountId,
+            Network = WalletNetwork.Bitcoin,
+            Address = BitcoinKeys.Fingerprint(key),
+            EncryptedKey = Deployment.EncryptText(key, BitcoinKeys.Associated(id)),
+        });
+        await context.SaveChangesAsync();
+    }
+
     /// <summary>
     /// Answers its moves and balance, records the cursor of each read, runs <c>WhileReading</c> inside a read, fails while
     /// asked to and lacks the setting it is given.
@@ -312,6 +363,8 @@ public class WalletDownloadServiceTests
         public List<ChainMove> Moves { get; } = [];
 
         public List<string?> Cursors { get; } = [];
+
+        public List<string> Addresses { get; } = [];
 
         public bool Failing { get; set; }
 
@@ -331,6 +384,7 @@ public class WalletDownloadServiceTests
         public async Task<WalletRead> Read(string address, string? cursor, CancellationToken token)
         {
             this.Cursors.Add(cursor);
+            this.Addresses.Add(address);
 
             if (this.WhileReading is not null)
                 await this.WhileReading();

@@ -7,8 +7,8 @@ using Microsoft.Extensions.Options;
 namespace EvilBrains.EvilStock.Business.SourceKeys;
 
 /// <summary>
-/// AES-256-GCM with a random nonce per encryption. The source is the associated data, so a secret holds only for the
-/// source it was saved for.
+/// AES-256-GCM with a random nonce per encryption. The source, or the given associated data, binds a secret to what it
+/// was saved for.
 /// </summary>
 internal sealed class SourceKeyCipher(IOptions<SourceKeyOptions> options) : ISourceKeyCipher
 {
@@ -21,6 +21,48 @@ internal sealed class SourceKeyCipher(IOptions<SourceKeyOptions> options) : ISou
     public byte[] Encrypt(KeySource source, SourceSecret secret)
     {
         var plain = JsonSerializer.SerializeToUtf8Bytes(new StoredSecret(secret.ApiKey, secret.ApiSecret));
+
+        try
+        {
+            return this.Seal(plain, Associated(source));
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(plain);
+        }
+    }
+
+    public SourceSecret? Decrypt(KeySource source, byte[] encrypted)
+    {
+        var plain = this.Open(encrypted, Associated(source));
+
+        if (plain is null)
+            return null;
+
+        try
+        {
+            var stored = JsonSerializer.Deserialize<StoredSecret>(plain);
+
+            return stored is { ApiKey: { } apiKey } ? new SourceSecret { ApiKey = apiKey, ApiSecret = stored.ApiSecret } : null;
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(plain);
+        }
+    }
+
+    public byte[] EncryptText(string text, string associated)
+    {
+        return this.Seal(Encoding.UTF8.GetBytes(text), Encoding.UTF8.GetBytes(associated));
+    }
+
+    public string? DecryptText(byte[] encrypted, string associated)
+    {
+        return this.Open(encrypted, Encoding.UTF8.GetBytes(associated)) is { } plain ? Encoding.UTF8.GetString(plain) : null;
+    }
+
+    private byte[] Seal(byte[] plain, byte[] associated)
+    {
         var encrypted = new byte[NonceSize + TagSize + plain.Length];
         var nonce = encrypted.AsSpan(0, NonceSize);
 
@@ -28,13 +70,12 @@ internal sealed class SourceKeyCipher(IOptions<SourceKeyOptions> options) : ISou
 
         using var aes = new AesGcm(this.Key(), TagSize);
 
-        aes.Encrypt(nonce, plain, encrypted.AsSpan(NonceSize + TagSize), encrypted.AsSpan(NonceSize, TagSize), Associated(source));
-        CryptographicOperations.ZeroMemory(plain);
+        aes.Encrypt(nonce, plain, encrypted.AsSpan(NonceSize + TagSize), encrypted.AsSpan(NonceSize, TagSize), associated);
 
         return encrypted;
     }
 
-    public SourceSecret? Decrypt(KeySource source, byte[] encrypted)
+    private byte[]? Open(byte[] encrypted, byte[] associated)
     {
         if (!this.Configured || encrypted.Length < NonceSize + TagSize)
             return null;
@@ -45,19 +86,15 @@ internal sealed class SourceKeyCipher(IOptions<SourceKeyOptions> options) : ISou
         {
             using var aes = new AesGcm(this.Key(), TagSize);
 
-            aes.Decrypt(encrypted.AsSpan(0, NonceSize), encrypted.AsSpan(NonceSize + TagSize), encrypted.AsSpan(NonceSize, TagSize), plain, Associated(source));
+            aes.Decrypt(encrypted.AsSpan(0, NonceSize), encrypted.AsSpan(NonceSize + TagSize), encrypted.AsSpan(NonceSize, TagSize), plain, associated);
 
-            var stored = JsonSerializer.Deserialize<StoredSecret>(plain);
-
-            return stored is { ApiKey: { } apiKey } ? new SourceSecret { ApiKey = apiKey, ApiSecret = stored.ApiSecret } : null;
+            return plain;
         }
         catch (CryptographicException)
         {
-            return null;
-        }
-        finally
-        {
             CryptographicOperations.ZeroMemory(plain);
+
+            return null;
         }
     }
 

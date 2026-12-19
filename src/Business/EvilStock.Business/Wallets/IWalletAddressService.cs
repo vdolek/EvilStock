@@ -21,4 +21,9 @@ public interface IWalletAddressService
     /// Deletes the address and keeps its transactions; <see langword="null"/> when deleted.
     /// </summary>
     public Task<WalletAddressFailure?> DeleteWalletAddress(Guid accountId, Guid addressId, CancellationToken token);
+
+    /// <summary>
+    /// Encrypts the Bitcoin account keys stored in plain text, once the deployment has the key of the sources.
+    /// </summary>
+    public Task EncryptBitcoinKeys(CancellationToken token);
 }

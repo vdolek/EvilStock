@@ -21,7 +21,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261219105731_KnownDevices";
+    public override string LastMigrationId => "20261219111303_WalletAddressEncryptedKey";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -690,6 +690,9 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<string>("Cursor")
                     .HasColumnType("jsonb");
+
+                b.Property<byte[]>("EncryptedKey")
+                    .HasColumnType("bytea");
 
                 b.Property<WalletNetwork>("Network")
                     .HasColumnType("\"WalletNetwork\"");

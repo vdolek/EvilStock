@@ -8,6 +8,7 @@ using EvilBrains.EvilStock.Api.HealthChecks;
 using EvilBrains.EvilStock.Business;
 using EvilBrains.EvilStock.Business.Auth;
 using EvilBrains.EvilStock.Business.Tracing;
+using EvilBrains.EvilStock.Business.Wallets;
 using EvilBrains.EvilStock.Data;
 using EvilBrains.EvilStock.Host;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -209,6 +210,7 @@ if (!generatingOpenApi)
 {
     await using var scope = app.Services.CreateAsyncScope();
     await scope.ServiceProvider.GetRequiredService<IAuthService>().SeedUser(CancellationToken.None);
+    await scope.ServiceProvider.GetRequiredService<IWalletAddressService>().EncryptBitcoinKeys(CancellationToken.None);
 }
 
 if (hosting.BehindReverseProxy)
