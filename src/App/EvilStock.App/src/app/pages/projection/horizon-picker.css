@@ -1,0 +1,21 @@
+.from-start {
+  font-size: var(--font-size-label);
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+@container (max-width: 46rem) {
+  .range {
+    order: 0;
+  }
+}
+
+@media (max-width: 40rem) {
+  .range {
+    order: 1;
+  }
+
+  .from-start {
+    display: none;
+  }
+}

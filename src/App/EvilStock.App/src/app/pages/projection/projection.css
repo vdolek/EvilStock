@@ -9,35 +9,6 @@
   gap: var(--space-4);
 }
 
-.horizon {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--space-2);
-  margin-left: auto;
-}
-
-.horizon + .toolbar {
-  margin-left: 0;
-}
-
-.range {
-  width: var(--range-field-width);
-}
-
-.presets {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.from-start {
-  font-size: var(--font-size-label);
-  color: var(--color-text-muted);
-  white-space: nowrap;
-}
-
 .tiles {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -211,24 +182,6 @@
 }
 
 @media (max-width: 40rem) {
-  .horizon {
-    flex-direction: column-reverse;
-    margin-left: 0;
-    align-items: stretch;
-  }
-
-  .range {
-    width: auto;
-  }
-
-  .from-start {
-    display: none;
-  }
-
-  .presets app-segmented {
-    flex: 1;
-  }
-
   .tiles,
   .basis {
     grid-template-columns: repeat(2, minmax(0, 1fr));
