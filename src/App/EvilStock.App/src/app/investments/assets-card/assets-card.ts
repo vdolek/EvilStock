@@ -107,6 +107,11 @@ export class AssetsCard {
     source: () => (this.holdings.hasValue() ? this.holdings.value() : undefined),
     computation: (value, previous) => value ?? previous?.value,
   });
+  /** Reads the assets again, after their prices changed. */
+  reload(): void {
+    this.holdings.reload();
+  }
+
   protected readonly allAssets = computed(() => this.data()?.assets ?? []);
   protected readonly hideSold = signal(true);
   protected readonly soldCount = computed(() => this.allAssets().filter(isSold).length);

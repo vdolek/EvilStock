@@ -1,4 +1,4 @@
-import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
+import { Component, computed, inject, linkedSignal, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { interval } from 'rxjs';
@@ -142,8 +142,10 @@ export class Overview {
   });
   /** The last day of the history shown, which staleness is judged against. */
   protected readonly shownTo = computed(() => this.data()?.period.to ?? this.selection.to());
+  private readonly assetsCard = viewChild(AssetsCard);
   protected readonly prices = priceDownload(() => {
     this.history.reload();
+    this.assetsCard()?.reload();
   });
 
   protected readonly periodName = computed(() => periodNames[this.period()]);

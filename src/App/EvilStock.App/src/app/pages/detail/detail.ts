@@ -1,4 +1,4 @@
-import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
+import { Component, computed, inject, input, linkedSignal, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { getInvestmentHistoryResource } from '../../api/generated';
 import type { GetInvestmentHistoryParams, InvestmentHistoryItem } from '../../api/generated/model';
@@ -140,8 +140,10 @@ export class Detail {
     { equal: (a, b) => JSON.stringify(a) === JSON.stringify(b) },
   );
   protected readonly history = getInvestmentHistoryResource(this.params);
+  private readonly assetsCard = viewChild(AssetsCard);
   protected readonly prices = priceDownload(() => {
     this.history.reload();
+    this.assetsCard()?.reload();
   });
   /** The last history of this detail, kept while the next one loads. */
   protected readonly data = linkedSignal<InvestmentHistoryItem | undefined, InvestmentHistoryItem | undefined>({
