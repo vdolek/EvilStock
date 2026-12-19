@@ -77,7 +77,8 @@
   }
 
   /* Icon buttons always stay beside the heading, whose subtitle gives way. */
-  .header:not(:has(> .actions > [appButton]:not(.icon-only, .collapse-on-mobile))) .title {
+  .header:has(> .actions > [appButton]):not(:has(> .actions > :not(.icon-only, .collapse-on-mobile, app-segmented)))
+    .title {
     flex-basis: 0;
   }
 
