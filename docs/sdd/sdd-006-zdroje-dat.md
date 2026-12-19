@@ -76,11 +76,12 @@ Každá mince má v účtu vlastní portfolio pojmenované podle mince; účty s
 Uživatel zadá veřejné adresy; u Bitcoinu veřejný klíč účtu, ze kterého aplikace adresy odvodí.
 Veřejný klíč aplikaci neopouští a v databázi je zašifrovaný šifrovacím klíčem nasazení; bez
 něj zůstane nezašifrovaný a zašifruje se při prvním startu s klíčem. Bez klíče, kterým byl
-zašifrován, se Bitcoin nečte a stažení to uvede v upozornění. Čtou se sítě Bitcoin, Ethereum,
-BNB Smart Chain, Solana a XRP a tokeny, které aplikace umí ocenit; token se pozná podle
-kontraktu, ne podle názvu. Čtou se jen potvrzené transakce. Z přesunu mezi vlastními adresami je
-ztrátou jen jeho poplatek. Výměna v peněžence je výměna aktiva: získaná mince převezme pořizovací
-cenu odevzdané.
+zašifrován, se Bitcoin nečte, stažení to uvede v upozornění a nastavení ukáže klíč jako
+nečitelný. Klíč zadaný znovu bez šifrovacího klíče nasazení se při startu s klíčem smaže a platí
+zašifrovaná kopie. Čtou se sítě Bitcoin, Ethereum, BNB Smart Chain, Solana a XRP a tokeny, které
+aplikace umí ocenit; token se pozná podle kontraktu, ne podle názvu. Čtou se jen potvrzené
+transakce. Z přesunu mezi vlastními adresami je ztrátou jen jeho poplatek. Výměna v peněžence je
+výměna aktiva: získaná mince převezme pořizovací cenu odevzdané.
 
 BNB Smart Chain se čte přes službu s klíčem, který uživatel zadává v Nastavení. Bez klíče se tato
 síť nečte.

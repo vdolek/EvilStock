@@ -107,7 +107,7 @@ internal sealed class SourceKeyCipher(IOptions<SourceKeyOptions> options) : ISou
 
         RandomNumberGenerator.Fill(nonce);
 
-        using var aes = new AesGcm(this.Key(), TagSize);
+        using var aes = this.Aes();
 
         aes.Encrypt(nonce, plain, encrypted.AsSpan(NonceSize + TagSize), encrypted.AsSpan(NonceSize, TagSize), associated);
 
@@ -123,7 +123,7 @@ internal sealed class SourceKeyCipher(IOptions<SourceKeyOptions> options) : ISou
 
         try
         {
-            using var aes = new AesGcm(this.Key(), TagSize);
+            using var aes = this.Aes();
 
             aes.Decrypt(encrypted.AsSpan(0, NonceSize), encrypted.AsSpan(NonceSize + TagSize), encrypted.AsSpan(NonceSize, TagSize), plain, associated);
 
@@ -140,6 +140,20 @@ internal sealed class SourceKeyCipher(IOptions<SourceKeyOptions> options) : ISou
     private static byte[] Associated(KeySource source)
     {
         return Encoding.UTF8.GetBytes(source.ToString());
+    }
+
+    private AesGcm Aes()
+    {
+        var key = this.Key();
+
+        try
+        {
+            return new AesGcm(key, TagSize);
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(key);
+        }
     }
 
     private byte[] Key()

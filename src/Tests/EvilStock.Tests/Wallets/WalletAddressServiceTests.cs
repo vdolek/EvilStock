@@ -145,7 +145,7 @@ public class WalletAddressServiceTests
     }
 
     [Test]
-    public async Task AKeyEnteredAgainWithoutTheDeploymentKeyStaysUnencryptedBesideTheEncryptedOne()
+    public async Task AKeyEnteredAgainWithoutTheDeploymentKeyGivesWayToTheEncryptedOne()
     {
         var first = await this.CreateAccount(Platform.Trezor, "První");
         var second = await this.CreateAccount(Platform.Trezor, "Druhý");
@@ -156,7 +156,7 @@ public class WalletAddressServiceTests
 
         var stored = await this.StoredAddresses();
 
-        Assert.That(stored.Count(static address => address.EncryptedKey is null), Is.EqualTo(1), "the start does not fail on the second copy of a key");
+        Assert.That(stored.Select(static address => address.EncryptedKey is not null), Is.EqualTo([true]).AsCollection, "the encrypted copy stays alone and no key stays in plain text");
     }
 
     private static SourceKeyCipher Cipher(string? encryptionKey)
