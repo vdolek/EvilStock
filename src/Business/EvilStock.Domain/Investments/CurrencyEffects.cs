@@ -38,11 +38,14 @@ internal sealed class CurrencyEffects
 
     private readonly List<decimal> totalDays = [];
 
+    private readonly bool fromStart;
+
     private bool started;
 
-    public CurrencyEffects(InvestmentLedger ledger, IReadOnlySet<Guid> portfolioIds, string?[] keys)
+    public CurrencyEffects(InvestmentLedger ledger, IReadOnlySet<Guid> portfolioIds, string?[] keys, DateOnly? from)
     {
         this.ledger = ledger;
+        this.fromStart = from is null || ledger.FirstDayOf(portfolioIds) is not { } first || from <= first;
         this.portfolioIds = portfolioIds;
         this.portfolios = ledger.PortfolioIndexes(portfolioIds);
         this.keys = keys;
@@ -213,9 +216,12 @@ internal sealed class CurrencyEffects
 
         var invested = SelectionTotals.InvestedChange(booked, this.portfolioIds);
 
+        // A range after the selection's first transaction counts a transfer across it at its value of the day.
         if (transaction.Kind is TransactionKind.TransferIn or TransactionKind.TransferOut)
         {
-            this.CountTransfer(booked, invested);
+            if (this.fromStart || (booked.OtherPortfolioId is { } other && this.portfolioIds.Contains(other)))
+                this.CountTransfer(booked, invested);
+
             return;
         }
 

@@ -47,7 +47,9 @@ ji nahradí závěrečná. Historie drží jednu cenu aktiva na den.
 | Časově vážený výnos | Zřetězené denní výnosy očištěné o vklady, výběry a přesuny. |
 
 Zisk odpovídá prodeji všeho ke dni, bez daní a prodejních poplatků. Obsahuje dividendy, úroky,
-odměny, poplatky i vliv kurzů. Zisk za období je změna hodnoty minus změna investované částky.
+odměny, poplatky i vliv kurzů. Zisk za období je změna hodnoty minus vklady, výběry a přesuny
+přes hranici výběru v hodnotě dne. Období, které začíná nejpozději prvním dnem výběru, má zisk
+za období rovný zisku.
 
 Denní výnos je součet hodnoty na konci dne a odchozích toků dne dělený součtem hodnoty
 předchozího dne a příchozích toků dne, minus jedna. Příchozí tok je vklad a přesun do výběru,
@@ -107,8 +109,8 @@ Zisk za období se dělí na díly podle měny a každý díl na cenu, výnosy a
   odevzdané.
 - Cena je zbytek zisku dílu: pohyb cen v měně kotace a rozdíl ceny obchodu proti závěrečné ceně
   dne.
-- Přesun přes hranici výběru přičte dílu aktiva hodnotu dne minus pořizovací cenu jako cenu.
-  Vklad, výběr a přesun uvnitř výběru díly nemění.
+- Vklad, výběr a přesun díly nemění; jen v období od prvního dne výběru přičte přesun přes
+  hranici výběru dílu aktiva hodnotu dne minus pořizovací cenu jako cenu.
 
 ### Přesun
 
@@ -116,8 +118,8 @@ Zisk za období se dělí na díly podle měny a každý díl na cenu, výnosy a
 - Přesun přes hranici výběru mění investovanou částku o pořizovací cenu přesouvaných aktiv;
   hotovost se přenáší v hodnotě dne.
 - Zisk dosažený před přesunem prodejem, dividendou nebo poplatkem zůstává zdrojovému portfoliu.
-- Oba výnosy berou přesun přes hranici výběru jako tok v tržní ceně dne. Výnos od nákupu ukáže
-  výběr, který obsahuje obě portfolia.
+- Oba výnosy a zisk za období berou přesun přes hranici výběru jako tok v tržní ceně dne. Výnos
+  od nákupu ukáže výběr, který obsahuje obě portfolia.
 
 ## Rozhodnutí
 
@@ -127,8 +129,9 @@ Zisk za období se dělí na díly podle měny a každý díl na cenu, výnosy a
 - Kurz: kurz platformy / kurz ČNB. Platí ČNB; všechny platformy se oceňují stejně.
 - Cena dne v historii: po hodinách / závěrečná. Platí závěrečná; ukazatele se počítají po dnech.
 - Cena dneška: včerejší závěrečná / průběžná. Platí průběžná.
-- Přesun ve výnosech: pořizovací cena / tržní cena dne. Platí tržní; pořizovací cena by v den
-  přesunu vytvořila skok, který výnosem není.
+- Přesun ve výnosech a v zisku za období: pořizovací cena / tržní cena dne. Platí tržní;
+  pořizovací cena by v den přesunu vytvořila skok, který výnosem není, a zisk vydělaný před
+  obdobím by přičetla do období.
 - Daně v ukazatelích: odečítat / neodečítat. Platí neodečítat; daně počítá jen stránka Daně
   ([SDD-013](sdd-013-dane.md)).
 - Pořizovací cena prodaných kusů: vážený průměr / FIFO. Platí vážený průměr; FIFO po účtech

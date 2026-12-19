@@ -69,6 +69,7 @@ function history(): InvestmentHistoryItem {
         profit: 20_000,
         outflows: 0,
         investedOutflows: 0,
+        periodProfit: 20_000,
         timeWeightedReturn: 0,
       },
     ],

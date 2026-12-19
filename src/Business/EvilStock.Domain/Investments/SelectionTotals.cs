@@ -14,6 +14,9 @@ internal sealed class SelectionTotals(InvestmentLedger ledger, IReadOnlySet<Guid
 
     private readonly DateOnly dayBefore = firstDay.AddDays(-1);
 
+    // A range from the selection's first transaction counts its profit as the total does.
+    private readonly bool fromStart = ledger.FirstDayOf(portfolioIds) is not { } first || firstDay <= first;
+
     private readonly List<Guid> unpairedTransfers = [];
 
     // The value of the day of each selected transfer without its other side, confirmed or not; none where an asset had
@@ -33,6 +36,8 @@ internal sealed class SelectionTotals(InvestmentLedger ledger, IReadOnlySet<Guid
     private decimal periodOutflows;
 
     private decimal periodInvestedOutflows;
+
+    private decimal periodNetFlows;
 
     private decimal deposits;
 
@@ -105,6 +110,7 @@ internal sealed class SelectionTotals(InvestmentLedger ledger, IReadOnlySet<Guid
 
         this.periodOutflows += outflow;
         this.periodInvestedOutflows += investedOutflow;
+        this.periodNetFlows += inflow - outflow;
 
         this.days.Add(new HistoryDay(
             day,
@@ -115,6 +121,7 @@ internal sealed class SelectionTotals(InvestmentLedger ledger, IReadOnlySet<Guid
             this.value - this.invested,
             this.periodOutflows,
             this.periodInvestedOutflows,
+            this.PeriodProfit(),
             this.timeWeighted - 1));
     }
 
@@ -130,6 +137,17 @@ internal sealed class SelectionTotals(InvestmentLedger ledger, IReadOnlySet<Guid
         return Math.Max(peak * this.value / (this.value + outflow), peak * MinBaseShare);
     }
 
+    /// <summary>
+    /// The change of the value minus the flows of the range at their value of the day; from the selection's first
+    /// transaction, the change of the value minus the change of the invested amount.
+    /// </summary>
+    private decimal PeriodProfit()
+    {
+        var counted = this.fromStart ? this.invested - this.start.Invested : this.periodNetFlows;
+
+        return this.value - this.start.Value - counted;
+    }
+
     public History History(DateOnly to)
     {
         var length = to.DayNumber - this.dayBefore.DayNumber;
@@ -140,7 +158,7 @@ internal sealed class SelectionTotals(InvestmentLedger ledger, IReadOnlySet<Guid
             this.start.Value,
             this.deposits - this.start.Deposits,
             this.withdrawals - this.start.Withdrawals,
-            this.value - this.start.Value - (this.invested - this.start.Invested),
+            this.PeriodProfit(),
             this.timeWeighted - 1,
             AnnualReturn.OrDefault(this.timeWeighted - 1, this.dayBefore, to),
             moneyWeighted,
