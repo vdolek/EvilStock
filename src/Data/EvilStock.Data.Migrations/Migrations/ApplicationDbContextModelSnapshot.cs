@@ -21,7 +21,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261219031121_AssetShownSymbol";
+    public override string LastMigrationId => "20261219102917_DeletedRunRawRecords";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -110,12 +110,12 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid?>("QuoteAssetId")
                     .HasColumnType("uuid");
 
-                b.Property<string>("Symbol")
-                    .IsRequired()
+                b.Property<string>("ShownSymbol")
                     .HasMaxLength(32)
                     .HasColumnType("character varying(32)");
 
-                b.Property<string>("ShownSymbol")
+                b.Property<string>("Symbol")
+                    .IsRequired()
                     .HasMaxLength(32)
                     .HasColumnType("character varying(32)");
 
