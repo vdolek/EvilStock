@@ -10,7 +10,7 @@
     <app-alert tone="info" iconName="wallet">Adresy peněženky nejsou zadané. Bez nich se Trezor nestahuje.</app-alert>
     <a appButton routerLink="/settings/wallet-addresses" icon="settings">Zadat adresy v Nastavení</a>
   </div>
-  @if (source.state.value(); as state) {
+  @if (source.state.hasValue() && source.state.value(); as state) {
     <p details class="addresses">
       <span><app-icon name="wallet" />{{ addressesIn(state.addresses, state.networks) }}</span>
       <a routerLink="/settings/wallet-addresses">Adresy<app-icon name="chevron-right" /></a>
