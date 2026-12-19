@@ -1,4 +1,17 @@
-<app-card heading="Adresy peněženky" icon="wallet" subtitle="Veřejné adresy, ze kterých se čte Trezor">
+<app-card [heading]="heading()" icon="wallet">
+  <button
+    cardActions
+    appButton
+    type="button"
+    icon="plus"
+    [variant]="noAccount() ? 'primary' : 'ghost'"
+    [small]="true"
+    aria-label="Nový účet Trezor"
+    aria-haspopup="dialog"
+    (click)="addingAccount.set(true)"
+  >
+    Nový účet
+  </button>
   <div class="toolbar">
     @if (trezorAccounts().length === 1) {
       <p class="account-select sole">
@@ -16,18 +29,6 @@
         </select>
       </app-select>
     }
-    <button
-      appButton
-      type="button"
-      icon="plus"
-      aria-label="Nový účet Trezor"
-      aria-haspopup="dialog"
-      [collapseOnMobile]="true"
-      [variant]="noAccount() ? 'primary' : 'secondary'"
-      (click)="addingAccount.set(true)"
-    >
-      <span class="collapsible">Nový účet</span>
-    </button>
     <button
       appButton
       type="button"

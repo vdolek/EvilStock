@@ -57,6 +57,10 @@ export class WalletAddresses {
     const accounts = this.trezorAccounts();
     return accounts.find((account) => account.id === this.chosen()) ?? accounts.at(0);
   });
+  protected readonly heading = computed(() => {
+    const name = this.account()?.name;
+    return name ? `Adresy účtu ${name}` : 'Adresy';
+  });
   protected readonly noAccount = computed(() => this.accounts.hasValue() && this.trezorAccounts().length === 0);
 
   protected readonly addresses = listWalletAddressesResource(computed(() => this.account()?.id));

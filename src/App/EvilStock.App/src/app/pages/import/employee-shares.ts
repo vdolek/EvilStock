@@ -75,6 +75,10 @@ export class EmployeeShares {
     const accounts = this.shareAccounts();
     return accounts.find((account) => account.id === this.chosen()) ?? accounts.at(0);
   });
+  protected readonly heading = computed(() => {
+    const name = this.account()?.name;
+    return name ? `Zápisy účtu ${name}` : 'Zápisy';
+  });
   protected readonly addingAccount = signal(false);
   protected readonly entering = signal(false);
 
