@@ -1,4 +1,5 @@
 using System.Text.Json;
+using EvilBrains.EvilStock.Business.Assets;
 using EvilBrains.EvilStock.Business.ImportRuns;
 using EvilBrains.EvilStock.Business.Prices;
 using EvilBrains.EvilStock.Data;
@@ -634,17 +635,7 @@ internal sealed class Trading212Store(
             .Distinct(StringComparer.Ordinal)
             .ToList();
 
-        var currencyAssets = await dbContext.Assets
-            .Where(asset => asset.Kind == AssetKind.Currency && currencies.Contains(asset.Symbol))
-            .ToDictionaryAsync(static asset => asset.Symbol, static asset => asset.Id, StringComparer.Ordinal, token);
-
-        foreach (var currency in currencies.Where(currency => !currencyAssets.ContainsKey(currency)))
-        {
-            var asset = new Asset { Kind = AssetKind.Currency, Symbol = currency, QuoteAssetId = Asset.CzkId, PriceSource = PriceSource.Cnb, PriceSymbol = currency };
-
-            dbContext.Assets.Add(asset);
-            currencyAssets[currency] = asset.Id;
-        }
+        var currencyAssets = (await CurrencyAssets.Resolve(dbContext, currencies, token)).Assets.ToDictionary(static pair => pair.Key, static pair => pair.Value.Id, StringComparer.Ordinal);
 
         var ids = new Dictionary<string, Guid>(currencyAssets, StringComparer.Ordinal);
 
