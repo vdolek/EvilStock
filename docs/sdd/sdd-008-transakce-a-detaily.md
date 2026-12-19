@@ -20,13 +20,13 @@ i období zachová. Seznam je jen ke čtení.
 ### Transakce: součty
 
 Nad seznamem jsou součty výběru za období: Nakoupeno s počtem nákupů, Prodáno s realizovaným
-ziskem, Vklady, Výběry, Výnosy (dividendy, navrácení kapitálu, úroky a všechny odměny) a Poplatky a daně.
+ziskem, Vklady, Výběry, Příjmy a odměny (dividendy, navrácení kapitálu, úroky a všechny odměny) a Poplatky a daně.
 Vklady a Výběry jsou vše, co do výběru přišlo zvenku nebo z něj odešlo ven, i kryptoměny
 a přidělené akcie; přesuny mezi portfolii mezi ně nepatří. Každý součet má nápovědu s definicí.
 
 ### Transakce: filtry
 
-Filtr druhu má volby Vše, Nákupy, Prodeje, Vklady, Výběry, Výnosy, Poplatky a daně, Přesuny
+Filtr druhu má volby Vše, Nákupy, Prodeje, Vklady, Výběry, Příjmy a odměny, Poplatky a daně, Přesuny
 a Ostatní, každou s počtem transakcí. Zaškrtnout jde víc voleb najednou; Vše filtr zruší.
 Hledání prochází symbol a název aktiva, portfolio, účet, platformu a poznámku a nerozlišuje
 velká a malá písmena ani háčky a čárky. Pole Aktivum zúží seznam na jedno aktivum výběru.
