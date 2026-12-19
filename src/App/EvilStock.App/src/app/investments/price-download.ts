@@ -7,6 +7,13 @@ import { followPendingDownload } from '../pages/import/pending-download';
 /** How a download asked for on an investment page ended, when not by downloading. */
 export type PriceDownloadOutcome = 'skipped' | 'limited' | 'failed';
 
+/** Whether the price download itself was refused for too many requests, rather than the session refresh before it. */
+export function isPriceDownloadLimit(error: unknown): boolean {
+  return (
+    error instanceof HttpErrorResponse && error.status === 429 && (error.url?.endsWith('/api/price-downloads') ?? false)
+  );
+}
+
 /** The page's Stáhnout ceny and the download of newly imported data it waits for. */
 export interface PriceDownload {
   readonly downloading: Signal<boolean>;
@@ -35,7 +42,7 @@ export function priceDownload(reload: () => void): PriceDownload {
         if (item.skipped) outcome.set('skipped');
         reload();
       } catch (error) {
-        outcome.set(error instanceof HttpErrorResponse && error.status === 429 ? 'limited' : 'failed');
+        outcome.set(isPriceDownloadLimit(error) ? 'limited' : 'failed');
       } finally {
         downloading.set(false);
       }

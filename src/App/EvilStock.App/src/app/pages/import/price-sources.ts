@@ -1,4 +1,3 @@
-import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, output, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { PriceDownloadsService, getPriceDownloadStateResource } from '../../api/generated';
@@ -11,6 +10,7 @@ import { Card } from '../../ui/card/card';
 import { Icon } from '../../ui/icon/icon';
 import { formatCount, formatDateTime, formatTime, plural } from '../../ui/format';
 import { Spinner } from '../../ui/spinner/spinner';
+import { isPriceDownloadLimit } from '../../investments/price-download';
 import { followPendingDownload } from './pending-download';
 import { outcomeLabel, runNote } from './run-labels';
 import { RunNote } from './run-note';
@@ -73,7 +73,7 @@ export class PriceSources {
       this.state.reload();
       this.downloaded.emit();
     } catch (error) {
-      this.outcome.set(error instanceof HttpErrorResponse && error.status === 429 ? 'limited' : 'failed');
+      this.outcome.set(isPriceDownloadLimit(error) ? 'limited' : 'failed');
     } finally {
       this.downloading.set(false);
     }
