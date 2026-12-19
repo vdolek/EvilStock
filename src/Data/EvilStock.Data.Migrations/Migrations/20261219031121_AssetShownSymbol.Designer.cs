@@ -17,8 +17,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace EvilBrains.EvilStock.Data.Migrations.Migrations;
 
 [DbContext(typeof(ApplicationDbContext))]
-[Migration("20261219031121_AssetTicker")]
-partial class AssetTickerColumn
+[Migration("20261219031121_AssetShownSymbol")]
+partial class AssetShownSymbolColumn
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -113,7 +113,7 @@ partial class AssetTickerColumn
                     .HasMaxLength(32)
                     .HasColumnType("character varying(32)");
 
-                b.Property<string>("Ticker")
+                b.Property<string>("ShownSymbol")
                     .HasMaxLength(32)
                     .HasColumnType("character varying(32)");
 

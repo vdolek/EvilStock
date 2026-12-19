@@ -4,12 +4,12 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 namespace EvilBrains.EvilStock.Data.Migrations.Migrations;
 
-public partial class AssetTickerColumn : Migration
+public partial class AssetShownSymbolColumn : Migration
 {
     protected override void Up(MigrationBuilder migrationBuilder)
     {
         migrationBuilder.AddColumn<string>(
-            name: "Ticker",
+            name: "ShownSymbol",
             table: "Assets",
             type: "character varying(32)",
             maxLength: 32,
@@ -19,7 +19,7 @@ public partial class AssetTickerColumn : Migration
     protected override void Down(MigrationBuilder migrationBuilder)
     {
         migrationBuilder.DropColumn(
-            name: "Ticker",
+            name: "ShownSymbol",
             table: "Assets");
     }
 }

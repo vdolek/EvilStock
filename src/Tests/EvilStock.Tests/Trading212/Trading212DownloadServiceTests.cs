@@ -125,11 +125,11 @@ public class Trading212DownloadServiceTests
         await using (var context = TestDatabase.CreateContext(this.connectionString))
         {
             Assert.That(
-                await context.Assets.Where(static asset => asset.Symbol == "AAA_US_EQ").Select(static asset => asset.Ticker).SingleAsync(),
+                await context.Assets.Where(static asset => asset.Symbol == "AAA_US_EQ").Select(static asset => asset.ShownSymbol).SingleAsync(),
                 Is.EqualTo("AAA_US_EQ"),
                 "an instrument without an exchange symbol shows its own code");
 
-            await context.Assets.Where(static asset => asset.Symbol == "AAA_US_EQ").ExecuteUpdateAsync(static setters => setters.SetProperty(static asset => asset.Ticker, (string?)null));
+            await context.Assets.Where(static asset => asset.Symbol == "AAA_US_EQ").ExecuteUpdateAsync(static setters => setters.SetProperty(static asset => asset.ShownSymbol, (string?)null));
         }
 
         this.client.Instruments.Clear();
@@ -144,7 +144,7 @@ public class Trading212DownloadServiceTests
             using (Assert.EnterMultipleScope())
             {
                 Assert.That(asset.Symbol, Is.EqualTo("AAA_US_EQ"), "the source's code stays the key");
-                Assert.That(asset.Ticker, Is.EqualTo("AAA"));
+                Assert.That(asset.ShownSymbol, Is.EqualTo("AAA"));
             }
         }
     }

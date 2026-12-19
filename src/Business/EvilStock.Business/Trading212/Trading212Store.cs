@@ -261,7 +261,7 @@ internal sealed class Trading212Store(
     private async Task FillTickers(CancellationToken token)
     {
         var bare = await dbContext.Assets
-            .Where(asset => asset.Ticker == null
+            .Where(asset => asset.ShownSymbol == null
                 && asset.Kind != AssetKind.Currency
                 && dbContext.Entries.Any(entry => entry.AssetId == asset.Id && entry.Transaction!.Portfolio!.Account!.Platform == Platform.Trading212))
             .Select(static asset => new BareAsset(asset.Id, asset.Symbol))
@@ -276,7 +276,7 @@ internal sealed class Trading212Store(
         {
             instruments = await this.ListInstruments(token);
         }
-        catch (HttpRequestException)
+        catch (Exception exception) when (exception is HttpRequestException or JsonException or TimeoutException or TaskCanceledException && !token.IsCancellationRequested)
         {
             return;
         }
@@ -287,7 +287,7 @@ internal sealed class Trading212Store(
 
             await dbContext.Assets
                 .Where(stored => stored.Id == asset.Id)
-                .ExecuteUpdateAsync(setters => setters.SetProperty(static stored => stored.Ticker, shown), token);
+                .ExecuteUpdateAsync(setters => setters.SetProperty(static stored => stored.ShownSymbol, shown), token);
         }
     }
 
@@ -298,7 +298,7 @@ internal sealed class Trading212Store(
     {
         var shown = instrument?.ShortName?.Trim();
 
-        return shown is { Length: > 0 and <= Asset.SymbolMaxLength } ? shown : null;
+        return shown is { Length: > 0 and <= Asset.SymbolMaxLength } && !shown.Any(char.IsControl) ? shown : null;
     }
 
     /// <summary>
@@ -701,7 +701,7 @@ internal sealed class Trading212Store(
             {
                 Kind = kinds[ticker]!.Value,
                 Symbol = ticker,
-                Ticker = ExchangeTicker((await this.ListInstruments(token)).Find(listed => string.Equals(listed.Ticker, ticker, StringComparison.Ordinal))) ?? ticker,
+                ShownSymbol = ExchangeTicker((await this.ListInstruments(token)).Find(listed => string.Equals(listed.Ticker, ticker, StringComparison.Ordinal))) ?? ticker,
                 Isin = instrument.Isin,
                 QuoteAssetId = currencyAssets[QuoteCurrency(instrument.Currency)],
                 PriceSource = PriceSource.Yahoo,

@@ -34,7 +34,7 @@ public sealed record Asset
     /// else that code.
     /// </summary>
     [MaxLength(SymbolMaxLength)]
-    public string? Ticker { get; init; }
+    public string? ShownSymbol { get; init; }
 
     /// <summary>
     /// The name the price source gives the asset.
