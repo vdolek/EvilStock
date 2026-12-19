@@ -63,7 +63,7 @@ a.part:hover,
 button.part:hover,
 .part.active,
 .part:focus-visible {
-  background: rgb(255 255 255 / 5%);
+  background: var(--color-hover);
 }
 
 .part-icon {

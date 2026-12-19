@@ -143,5 +143,7 @@
   .data-list [data-label]::before {
     content: attr(data-label) ' ';
     color: var(--color-text-muted);
+    font-family: var(--font-family);
+    font-size: var(--font-size-caption);
   }
 }

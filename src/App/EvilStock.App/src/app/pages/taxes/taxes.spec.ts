@@ -261,7 +261,8 @@ describe('Taxes', () => {
 
     const table = await screen.findByRole('table', { name: 'Dávky, které brzy splní časový test' });
     expect(within(table).getAllByRole('rowheader')).toHaveLength(10);
-    await user.click(screen.getByRole('button', { name: 'Zobrazit všechny (12)' }));
+    expect(screen.getByText('Zobrazeno 10 z 12')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Zobrazit všechny' }));
     expect(within(table).getAllByRole('rowheader')).toHaveLength(12);
     expect(screen.queryByRole('button', { name: /Zobrazit všechny/ })).toBeNull();
   });

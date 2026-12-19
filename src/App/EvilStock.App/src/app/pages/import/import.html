@@ -33,13 +33,13 @@
       label="Poslední stažení"
       icon="cloud-download"
       [value]="lastDownload()?.time ?? '–'"
-      [detail]="lastDownload()?.source"
+      [detail]="lastDownload()?.source ?? 'Zatím nic'"
     />
     <app-stat-tile
       label="Další stažení"
       icon="clock"
       [value]="nextDownload()?.time ?? '–'"
-      [detail]="nextDownload()?.source"
+      [detail]="nextDownload()?.source ?? 'Nic naplánováno'"
     />
     <app-stat-tile
       label="Nespárované přesuny"
@@ -80,7 +80,9 @@
             </th>
             <td class="accounts">{{ accountsText(row) }}</td>
             <td class="last-run">
-              <span [class.numeric]="row.status.lastRun">{{ lastRunText(row) }}</span>
+              <span [class.numeric]="row.status.lastRun" [class.plain-state]="!row.status.lastRun">{{
+                lastRunText(row)
+              }}</span>
               <span class="detail">{{ lastRunDetail(row) }}</span>
             </td>
             <td class="as-of numeric" data-label="Data k">

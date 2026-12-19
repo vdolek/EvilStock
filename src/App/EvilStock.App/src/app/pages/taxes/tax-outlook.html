@@ -58,17 +58,14 @@
         </tbody>
       </table>
       @if (outlook().lots.length > lots().length) {
-        <button
-          class="more"
-          appButton
-          type="button"
-          variant="ghost"
-          icon="chevron-down"
-          [small]="true"
-          (click)="allShown.set(true)"
-        >
-          Zobrazit všechny ({{ outlook().lots.length }})
-        </button>
+        <div class="more-line">
+          <span class="shown"
+            >Zobrazeno {{ formatCount(lots().length) }} z {{ formatCount(outlook().lots.length) }}</span
+          >
+          <button appButton type="button" icon="chevron-down" [small]="true" (click)="allShown.set(true)">
+            Zobrazit všechny
+          </button>
+        </div>
       }
     }
   </div>
