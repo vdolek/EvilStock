@@ -1,3 +1,4 @@
+using System.Runtime.ExceptionServices;
 using System.Text.Json;
 using EvilBrains.EvilStock.Business.Assets;
 using EvilBrains.EvilStock.Business.ImportRuns;
@@ -29,6 +30,8 @@ internal sealed class Trading212Store(
 
     private List<Trading212TradableInstrument>? listed;
 
+    private Exception? listFailure;
+
     public async Task<Account?> FindAccount(string name, CancellationToken token)
     {
         return await dbContext.Accounts
@@ -53,6 +56,25 @@ internal sealed class Trading212Store(
         return keys
             .Concat(unstored)
             .ToHashSet(StringComparer.Ordinal);
+    }
+
+    /// <summary>
+    /// Reads the instruments the source lists where saving the read will need them, so that the read happens outside
+    /// the database transaction of <see cref="Save"/>; a failure is thrown where the list is needed.
+    /// </summary>
+    public async Task ReadInstruments(Trading212Read read, CancellationToken token)
+    {
+        if (read.Orders.Count == 0 && !await this.BareAssets().AnyAsync(token))
+            return;
+
+        try
+        {
+            this.listed = await client.ListInstruments(token);
+        }
+        catch (Exception exception) when (exception is HttpRequestException or JsonException or TimeoutException or TaskCanceledException && !token.IsCancellationRequested)
+        {
+            this.listFailure = exception;
+        }
     }
 
     public async Task<Trading212Saved> Save(Account? account, Trading212Read read, DateTime started, List<string> warnings, CancellationToken token)
@@ -260,10 +282,7 @@ internal sealed class Trading212Store(
     /// </summary>
     private async Task FillTickers(CancellationToken token)
     {
-        var bare = await dbContext.Assets
-            .Where(asset => asset.ShownSymbol == null
-                && asset.Kind != AssetKind.Currency
-                && dbContext.Entries.Any(entry => entry.AssetId == asset.Id && entry.Transaction!.Portfolio!.Account!.Platform == Platform.Trading212))
+        var bare = await this.BareAssets()
             .Select(static asset => new BareAsset(asset.Id, asset.Symbol))
             .ToListAsync(token);
 
@@ -289,6 +308,17 @@ internal sealed class Trading212Store(
                 .Where(stored => stored.Id == asset.Id)
                 .ExecuteUpdateAsync(setters => setters.SetProperty(static stored => stored.ShownSymbol, shown), token);
         }
+    }
+
+    /// <summary>
+    /// The assets of Trading 212 entries without a shown symbol.
+    /// </summary>
+    private IQueryable<Asset> BareAssets()
+    {
+        return dbContext.Assets
+            .Where(asset => asset.ShownSymbol == null
+                && asset.Kind != AssetKind.Currency
+                && dbContext.Entries.Any(entry => entry.AssetId == asset.Id && entry.Transaction!.Portfolio!.Account!.Platform == Platform.Trading212));
     }
 
     /// <summary>
@@ -380,6 +410,9 @@ internal sealed class Trading212Store(
     /// </summary>
     private async Task<List<Trading212TradableInstrument>> ListInstruments(CancellationToken token)
     {
+        if (this.listFailure is not null)
+            ExceptionDispatchInfo.Throw(this.listFailure);
+
         return this.listed ??= await client.ListInstruments(token);
     }
 

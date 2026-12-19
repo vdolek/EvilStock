@@ -19,6 +19,11 @@ internal sealed class FakeTrading212Client : ITrading212Client
 
     public List<Trading212TradableInstrument> Instruments { get; } = [];
 
+    /// <summary>
+    /// Runs on every read of the instruments.
+    /// </summary>
+    public Action? Listing { get; set; }
+
     public Dictionary<string, List<object>> Histories { get; } = new(StringComparer.Ordinal) { ["orders"] = [], ["dividends"] = [], ["transactions"] = [] };
 
     public int PageSize { get; set; } = 50;
@@ -75,6 +80,8 @@ internal sealed class FakeTrading212Client : ITrading212Client
     public async Task<List<Trading212TradableInstrument>> ListInstruments(CancellationToken token)
     {
         await Task.CompletedTask;
+
+        this.Listing?.Invoke();
 
         return this.Instruments;
     }

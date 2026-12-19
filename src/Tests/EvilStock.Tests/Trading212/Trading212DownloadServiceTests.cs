@@ -414,9 +414,20 @@ public class Trading212DownloadServiceTests
         }
     }
 
-    private async Task Download()
+    [Test]
+    public async Task TheInstrumentsAreReadOutsideTheDatabaseTransaction()
+    {
+        var inTransaction = new List<bool>();
+
+        await this.Download(context => this.client.Listing = () => inTransaction.Add(context.Database.CurrentTransaction is not null));
+
+        Assert.That(inTransaction, Is.EqualTo([false]), "the instruments are read once, before the transaction of the save opens");
+    }
+
+    private async Task Download(Action<DbContext>? watch = null)
     {
         await using var context = TestDatabase.CreateContext(this.connectionString);
+        watch?.Invoke(context);
         var options = Options.Create(new Trading212Options());
         var clock = new FixedClock(new DateTimeOffset(2026, 3, 11, 12, 0, 0, TimeSpan.Zero));
         var runs = new ImportRunRecorder(context, new PriceDownloadSignal(), clock);
