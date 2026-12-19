@@ -106,3 +106,15 @@ td {
     gap: var(--space-2);
   }
 }
+
+.more-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.shown {
+  font-size: var(--font-size-label);
+  color: var(--color-text-muted);
+}

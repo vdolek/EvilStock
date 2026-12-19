@@ -63,11 +63,14 @@ button.dot[aria-pressed='true'] app-icon {
   color: var(--color-text-muted);
 }
 
-/* On a phone the chips stay on one line and scroll. */
+/* On a phone the chips stay on one line and scroll; the right edge fades out, the last chip scrolls clear of it. */
 @media (max-width: 40rem) {
   :host {
     flex-wrap: nowrap;
     overflow-x: auto;
+    padding-right: var(--space-6);
+    scroll-padding-inline: var(--space-6);
     scrollbar-width: none;
+    mask-image: linear-gradient(to right, #000 calc(100% - var(--space-6)), transparent);
   }
 }

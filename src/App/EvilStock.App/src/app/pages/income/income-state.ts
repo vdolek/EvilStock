@@ -1,10 +1,9 @@
 import { Injectable, Signal, inject } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, ParamMap, Router } from '@angular/router';
-import { map } from 'rxjs';
 import type { GetIncomeParams } from '../../api/generated/model';
 import { IncomeKind } from '../../api/generated/model';
 import { Selection } from '../../investments/selection';
+import { queryParam, updateQuery } from '../../investments/query-params';
 
 /** The rows of the table by kind, as the address names them; all of them by default. */
 export type KindFilter = 'all' | 'dividends' | 'interest' | 'staking';
@@ -34,8 +33,8 @@ export class IncomeState {
   private readonly route = inject(ActivatedRoute);
   private readonly selection = inject(Selection);
 
-  readonly view = toSignal(this.route.queryParamMap.pipe(map(readView)), { requireSync: true });
-  readonly kind = toSignal(this.route.queryParamMap.pipe(map(readKind)), { requireSync: true });
+  readonly view = queryParam(this.route, readView);
+  readonly kind = queryParam(this.route, readKind);
 
   /** The income query, once the selection is known and the range valid. */
   readonly params: Signal<GetIncomeParams | undefined> = this.selection.params;
@@ -49,11 +48,6 @@ export class IncomeState {
   }
 
   private update(queryParams: Record<string, string | null>): void {
-    void this.router.navigate([], {
-      relativeTo: this.route,
-      queryParams,
-      queryParamsHandling: 'merge',
-      replaceUrl: true,
-    });
+    void updateQuery(this.router, this.route, queryParams);
   }
 }

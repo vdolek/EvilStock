@@ -21,9 +21,7 @@ import { Icon } from '../../ui/icon/icon';
         @let closeDay = priceDay();
         @if (close !== undefined && closeDay !== undefined) {
           <span class="fact">
-            <app-icon name="chart-area-line" /><span class="numeric">{{
-              formatCurrencyUnitPrice(close, currency())
-            }}</span>
+            <app-icon name="zoom-money" /><span class="numeric">{{ formatCurrencyUnitPrice(close, currency()) }}</span>
             k
             {{ formatDay(closeDay) }}
           </span>

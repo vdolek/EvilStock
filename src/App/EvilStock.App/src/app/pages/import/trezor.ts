@@ -25,7 +25,7 @@ import { WalletDownload } from './wallet-download';
         #upload
         main
         [sources]="['AnyCoin', 'Trezor']"
-        (uploaded)="runs.reload(); prices.refresh()"
+        (uploaded)="runs.reload(); prices.refresh(); accounts.reload()"
         (accountAdded)="runs.reloadNames(); accounts.reload()"
       />
       <app-wallet-download #wallet side (downloaded)="runs.reload(); prices.refresh(); accounts.reload()" />

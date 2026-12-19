@@ -24,7 +24,7 @@ import { RunHistory } from './run-history';
         #upload
         main
         [sources]="['Revolut']"
-        (uploaded)="runs.reload(); prices.refresh()"
+        (uploaded)="runs.reload(); prices.refresh(); accounts.reload()"
         (accountAdded)="runs.reloadNames(); accounts.reload()"
       />
       <app-account-list

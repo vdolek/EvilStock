@@ -16,7 +16,7 @@ export interface SourceKeyTexts {
 export const sourceKeyTexts: Record<KeySource, SourceKeyTexts> = {
   [KeySource.Trading212]: {
     name: 'Trading 212',
-    icon: 'chart-candle',
+    icon: 'chart-infographic',
     purpose: 'Stahování účtu Invest',
     howTo: 'Klíč vytvoříte v aplikaci Trading 212 v Nastavení → API. Stačí oprávnění ke čtení.',
     withoutKey: 'Bez klíče se účet Trading 212 nestahuje.',

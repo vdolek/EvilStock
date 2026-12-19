@@ -1,6 +1,6 @@
 <div class="page">
   @if (accounts.error()) {
-    <app-page-header heading="Přehled investic" />
+    <app-page-header heading="Přehled investic" icon="layout-dashboard" />
     <app-alert tone="error">
       Přehled se nepodařilo načíst.
       <button appButton type="button" icon="refresh" variant="ghost" [small]="true" (click)="accounts.reload()">
@@ -8,24 +8,20 @@
       </button>
     </app-alert>
   } @else if (!accounts.hasValue()) {
-    <app-page-header heading="Přehled investic" />
+    <app-page-header heading="Přehled investic" icon="layout-dashboard" />
     <app-card><app-spinner text="Načítám přehled…" [block]="true" /></app-card>
   } @else if (tree().length === 0) {
-    <app-page-header heading="Přehled investic" />
-    <app-card>
-      <app-empty-state icon="layout-dashboard" text="Zatím tu nejsou žádné transakce. Nahrajte export z Portu.">
-        <a appButton variant="primary" icon="upload" routerLink="/import/portu">Nahrát soubor</a>
-      </app-empty-state>
-    </app-card>
+    <app-page-header heading="Přehled investic" icon="layout-dashboard" />
+    <app-no-transactions icon="layout-dashboard" />
   } @else {
     <div class="top">
-      <app-page-header heading="Přehled investic" [subtitle]="selection.description()" />
+      <app-page-header heading="Přehled investic" icon="layout-dashboard" [subtitle]="selection.description()" />
       <div class="toolbar">
         <app-period-picker class="period" [start]="firstTransaction()" />
         <app-copy-link class="copy" />
         <button
           appButton
-          class="download"
+          class="download page-action"
           type="button"
           icon="refresh"
           [iconOnly]="true"
@@ -38,17 +34,11 @@
       </div>
     </div>
 
-    @if (prices.pending()) {
-      <app-alert tone="info">Stahuji ceny nově nahraných transakcí. Přehled se pak sám obnoví.</app-alert>
-    }
-    @switch (prices.outcome()) {
-      @case ('skipped') {
-        <app-alert tone="info">Právě běží jiné stažení. Přehled obnovte za chvíli.</app-alert>
-      }
-      @case ('failed') {
-        <app-alert tone="error">Stažení se nepodařilo spustit. Zkuste to znovu.</app-alert>
-      }
-    }
+    <app-price-download-alerts
+      [download]="prices"
+      refreshes="Přehled se pak sám obnoví."
+      later="Přehled obnovte za chvíli."
+    />
 
     <div class="board">
       <app-selection-picker />
@@ -94,8 +84,17 @@
             subtitle="Portfolio s více štítky je v každém z nich, součet je v dlaždicích"
             [flush]="true"
           >
-            <a cardActions appButton variant="ghost" icon="pencil" [small]="true" routerLink="/settings/tags">
-              Upravit štítky
+            <a
+              cardActions
+              appButton
+              variant="ghost"
+              icon="pencil"
+              [small]="true"
+              [collapseOnMobile]="true"
+              aria-label="Upravit štítky"
+              routerLink="/settings/tags"
+            >
+              <span class="collapsible">Upravit štítky</span>
             </a>
             <app-segmented
               cardActions

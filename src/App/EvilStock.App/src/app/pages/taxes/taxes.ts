@@ -1,8 +1,7 @@
-import { DOCUMENT } from '@angular/common';
+import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
-import { firstValueFrom, map } from 'rxjs';
+import { firstValueFrom } from 'rxjs';
 import { TaxReportService, getTaxReportResource } from '../../api/generated';
 import type { GetTaxReportParams, TaxFilingItem, TaxReportItem, TaxSectionItem } from '../../api/generated/model';
 import { TaxExportFormat, TaxRateKind } from '../../api/generated/model';
@@ -15,19 +14,23 @@ import { CopyValue } from '../../ui/copy-value/copy-value';
 import { DataList } from '../../ui/data-list/data-list';
 import { formatMoney, formatShare } from '../../ui/format';
 import { Help } from '../../ui/help/help';
-import { Icon } from '../../ui/icon/icon';
 import type { IconName } from '../../ui/icon/icons';
 import { LimitMeter } from '../../ui/limit-meter/limit-meter';
 import { PageHeader } from '../../ui/page-header/page-header';
+import { Popover } from '../../ui/popover/popover';
+import { amountScale, scaled } from '../../ui/private/amount-scale';
+import { PrivateMode } from '../../ui/private/private-mode';
 import { Private } from '../../ui/private/private';
 import { Segmented, SegmentedOption } from '../../ui/segmented/segmented';
 import { Select } from '../../ui/select/select';
+import { Sheet } from '../../ui/sheet/sheet';
 import { Spinner } from '../../ui/spinner/spinner';
 import { StatTile } from '../../ui/stat-tile/stat-tile';
 import { TaxOutlook } from './tax-outlook';
 import { TaxSales } from './tax-sales';
 import { TaxShares } from './tax-shares';
 import { filingPlace, filingTexts, warningGroups } from './tax-texts';
+import { queryParam, updateQuery } from '../../investments/query-params';
 
 /** The rate kinds as the address names them. */
 const rateParams: Record<TaxRateKind, string> = { Daily: 'daily', Uniform: 'uniform' };
@@ -68,13 +71,15 @@ export const taxesHelp = {
     CopyValue,
     DataList,
     Help,
-    Icon,
     LimitMeter,
+    NgTemplateOutlet,
     PageHeader,
+    Popover,
     Private,
     RouterLink,
     Segmented,
     Select,
+    Sheet,
     Spinner,
     StatTile,
     TaxOutlook,
@@ -89,12 +94,13 @@ export class Taxes {
   private readonly route = inject(ActivatedRoute);
   private readonly reports = inject(TaxReportService);
   private readonly document = inject(DOCUMENT);
+  private readonly privateMode = inject(PrivateMode);
 
   protected readonly crumbs = analysisCrumbs;
   protected readonly help = taxesHelp;
   protected readonly taxRates = taxRates;
 
-  protected readonly params = toSignal(this.route.queryParamMap.pipe(map(readParams)), { requireSync: true });
+  protected readonly params = queryParam(this.route, readParams);
   protected readonly report = getTaxReportResource(this.params);
   /** The report shown; the last one stays while the next one loads. */
   protected readonly data = linkedSignal<
@@ -130,6 +136,16 @@ export class Taxes {
       )
       .join(' · '),
   );
+  /** The rate and the tax rate on the phone's button of the calculation. */
+  protected readonly calcLabel = computed(() => {
+    const data = this.data();
+    if (!data) return '';
+    const rate = this.rateOptions().find((option) => option.value === data.rate);
+    return `${rate?.shortLabel ?? rate?.label ?? ''} · ${String(data.taxRate)}\u00a0%`;
+  });
+  protected readonly calcOpen = signal(false);
+  protected readonly exportMenuOpen = signal(false);
+  protected readonly exportSheetOpen = signal(false);
   protected readonly warnings = computed(() => warningGroups(this.data()?.warnings ?? []));
   protected readonly subtitle = computed(() => {
     const data = this.data();
@@ -188,6 +204,8 @@ export class Taxes {
       this.exportFailed.set(true);
     } finally {
       this.exporting.set(null);
+      this.exportMenuOpen.set(false);
+      this.exportSheetOpen.set(false);
     }
   }
 
@@ -196,18 +214,31 @@ export class Taxes {
     return String(Math.round(row.value));
   }
 
-  /** The section's line in its tile: whether the limit exempted it, or how much is taxed. */
+  /**
+   * Whether the limit exempts every sale; a sale outside the limit stays taxable within it. The limit is judged from
+   * the amount as it shows, so the sample amounts tell nothing.
+   */
+  protected exemptByLimit(section: TaxSectionItem): boolean {
+    const within =
+      amountScale() === 1 || section.limit == null ? section.withinLimit : scaled(section.limitIncome) <= section.limit;
+    return within && section.taxableIncome === 0;
+  }
+
+  /** The tone of the section's tile; none while the amounts are blurred. */
+  protected sectionTone(section: TaxSectionItem): string {
+    if (this.privateMode.mode() === 'blur') return '';
+    return this.exemptByLimit(section) ? 'tone-gain' : 'tone-warning';
+  }
+
+  /** The section's line in its tile: whether the limit exempted it, or how much is taxed; blurred, only what it shows. */
   protected sectionState(section: TaxSectionItem): string {
     if (section.income === 0) return 'žádné prodeje';
-    if (section.withinLimit) return 'vše osvobozeno limitem, do přiznání nic';
+    if (this.privateMode.mode() === 'blur') return 'dílčí základ daně';
+    if (this.exemptByLimit(section)) return 'vše osvobozeno limitem, do přiznání nic';
     return section.base > 0 ? 'dílčí základ daně' : 'základ nula, do přiznání nic';
   }
 
   private update(queryParams: Record<string, string | null>): void {
-    void this.router.navigate([], {
-      queryParams,
-      queryParamsHandling: 'merge',
-      replaceUrl: true,
-    });
+    void updateQuery(this.router, this.route, queryParams);
   }
 }

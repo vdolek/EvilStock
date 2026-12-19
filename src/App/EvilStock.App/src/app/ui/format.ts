@@ -45,7 +45,7 @@ export function formatDate(moment: Date): string {
 
 /** A moment of the API in local time: `8. 12. 2026 22:15`. */
 export function formatDateTime(moment: string | Date): string {
-  return dateTime.format(new Date(moment)).replace(/\s+/g, ' ');
+  return dateTime.format(new Date(moment)).replace(/\s+/g, '\u00a0');
 }
 
 /** The local time of a moment of the API: `22:15`. */
@@ -55,9 +55,9 @@ export function formatTime(moment: string): string {
 
 /** A size in bytes, rounded: `412 kB`, `5 MB`. */
 export function formatBytes(bytes: number): string {
-  if (bytes < 1000) return `${String(bytes)} B`;
-  if (bytes < 1_000_000) return `${integer.format(bytes / 1000)} kB`;
-  return `${integer.format(bytes / 1_000_000)} MB`;
+  if (bytes < 1000) return `${String(bytes)}\u00a0B`;
+  if (bytes < 1_000_000) return `${integer.format(bytes / 1000)}\u00a0kB`;
+  return `${integer.format(bytes / 1_000_000)}\u00a0MB`;
 }
 
 /** The Czech form for a count: `one` for 1, `few` for 2 to 4, `many` otherwise. */
@@ -105,18 +105,18 @@ export function formatExactQuantity(value: number): string {
 
 /** Crowns from 100 Kč, hellers below where there are any: `1 486 250 Kč`, `49 Kč`, `0,40 Kč`, `0,0012 Kč`. */
 export function formatMoney(value: number): string {
-  return `${crowns(scaled(value))} Kč`;
+  return `${crowns(scaled(value))}\u00a0Kč`;
 }
 
 /** Crowns with a sign, rounded as `formatMoney`: `+274 250 Kč`, `-2 100 Kč`, `+1,23 Kč`. */
 export function formatSignedMoney(value: number): string {
   const text = crowns(scaled(value));
-  return `${value > 0 && text !== '0' ? '+' : ''}${text} Kč`;
+  return `${value > 0 && text !== '0' ? '+' : ''}${text}\u00a0Kč`;
 }
 
 /** A price of one piece in crowns, whole crowns or four significant digits: `1 451 Kč`, `84,37 Kč`, `0,4012 Kč`. */
 export function formatUnitPrice(value: number): string {
-  return `${(Math.abs(value) < 1000 ? fourDigits : money).format(value)} Kč`;
+  return `${(Math.abs(value) < 1000 ? fourDigits : money).format(value)}\u00a0Kč`;
 }
 
 const rate = number({ minimumFractionDigits: 3, maximumFractionDigits: 3 });
@@ -133,7 +133,7 @@ export function formatCurrency(value: number, symbol: string): string {
 
 function currencyAmount(value: number, symbol: string): string {
   const size = Math.abs(value);
-  return `${(size >= noise && size < 0.01 ? twoDigits : hellers).format(size < noise ? 0 : value)} ${symbol}`;
+  return `${(size >= noise && size < 0.01 ? twoDigits : hellers).format(size < noise ? 0 : value)}\u00a0${symbol}`;
 }
 
 /** A price of one piece in a currency, two decimals or four significant digits: `60,82 EUR`, `0,4012 USD`. */
@@ -141,7 +141,7 @@ export function formatCurrencyUnitPrice(value: number, symbol: string): string {
   if (Math.abs(value) >= 1) return currencyAmount(value, symbol);
   const precise = fourDigits.format(value);
   const decimals = precise.split(',')[1]?.length ?? 0;
-  return decimals > 2 ? `${precise} ${symbol}` : currencyAmount(value, symbol);
+  return decimals > 2 ? `${precise}\u00a0${symbol}` : currencyAmount(value, symbol);
 }
 
 const percentOptions: Intl.NumberFormatOptions = { style: 'percent', signDisplay: 'exceptZero' };
@@ -183,6 +183,25 @@ export function formatPoints(value: number): string {
 /** A percentage with a sign and at most two decimals for a chart axis: `+50 %`, `+0,4 %`. */
 export function formatAxisPercent(value: number): string {
   return axisPercent.format(value);
+}
+
+/** Whole crowns of an amount already shown, such as a sample one or a limit: `100 000 Kč`. */
+export function formatShownCrowns(value: number): string {
+  return `${money.format(value)}\u00a0Kč`;
+}
+
+const tenths = number({ maximumFractionDigits: 1 });
+
+/** A number to one decimal at most: `57,6`. */
+export function formatTenths(value: number): string {
+  return tenths.format(value);
+}
+
+const taxRate = number({ style: 'percent', minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/** A tax rate as a fraction, with two decimals: `45,81 %`. */
+export function formatTaxRate(value: number): string {
+  return taxRate.format(value);
 }
 
 /** A short amount for a chart axis: `1,5 mil.`. */
