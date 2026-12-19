@@ -384,6 +384,14 @@ public class TaxReportTests
     }
 
     [Test]
+    public void TheCreditWithoutAKnownCountryIsCappedForEachAsset()
+    {
+        var report = Calculate([], [Dividend(Bond, "2026-03-01", net: 70, gross: 100), Dividend(Coin, "2026-03-01", net: 100, gross: 100)]);
+
+        Assert.That(report.Foreign.Countries.Single().Credit, Is.EqualTo(300m), "withholding of one asset must not use the cap of another");
+    }
+
+    [Test]
     public void ADividendWithoutItsGrossAmountWarns()
     {
         var report = Calculate([], [Dividend(Stock, "2026-03-01", net: 85, gross: null)]);

@@ -64,7 +64,7 @@ internal static class TaxForeign
                 var gross = group.Sum(static payout => payout.Gross);
                 var withheld = group.Sum(static payout => payout.Withheld);
 
-                return new TaxCountry(group.Key, gross, withheld, Math.Min(withheld, gross * TaxRate));
+                return new TaxCountry(group.Key, gross, withheld, Credit(group));
             })
             .OrderByDescending(static country => country.Gross)
             .ToList();
@@ -91,6 +91,23 @@ internal static class TaxForeign
         var toPay = Math.Ceiling(Math.Max(0, tax - credit));
 
         return new TaxForeignIncome(gross, separateBase, tax, creditIncome, paidAbroad, credit, toPay, countries.Sum(static country => country.Withheld), countries);
+    }
+
+    /// <summary>
+    /// The tax withheld up to the treaty rate; without a known country, capped for each asset on its own.
+    /// </summary>
+    private static decimal Credit(IGrouping<string, CountryPayout> country)
+    {
+        return country.Key.Length > 0
+            ? Cap([.. country])
+            : country.GroupBy(static payout => payout.AssetId).Sum(static asset => Cap([.. asset]));
+    }
+
+    private static decimal Cap(List<CountryPayout> payouts)
+    {
+        var gross = payouts.Sum(static payout => payout.Gross);
+
+        return Math.Min(payouts.Sum(static payout => payout.Withheld), gross * TaxRate);
     }
 
     private static decimal Whole(decimal value)
