@@ -22,7 +22,7 @@ internal sealed class ProjectionService(ApplicationDbContext dbContext, TimeProv
     {
         var today = PragueCalendar.Today(clock);
 
-        if (from < InvestmentSelection.FirstDay || from > today)
+        if (InvestmentSelection.RangeFailure(from, today, today) is not null)
             return ProjectionFailure.FromOutOfRange;
 
         if (to <= today)
@@ -31,7 +31,7 @@ internal sealed class ProjectionService(ApplicationDbContext dbContext, TimeProv
         if (to > today.AddYears(MaxYears))
             return ProjectionFailure.ToTooFar;
 
-        if ((tagIds is { Count: > 0 } || untagged) && portfolioIds is { Count: > 0 })
+        if (InvestmentSelection.IsMixed(portfolioIds, tagIds, untagged))
             return ProjectionFailure.MixedSelection;
 
         var selection = await InvestmentSelection.Resolve(dbContext, portfolioIds, tagIds, untagged, token);

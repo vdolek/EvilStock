@@ -19,7 +19,7 @@ internal sealed class TransactionListService(ApplicationDbContext dbContext, Tim
         if (InvestmentSelection.RangeFailure(query.From, lastDay, today) is { } failure)
             return failure;
 
-        if ((query.TagIds is { Count: > 0 } || query.Untagged) && query.PortfolioIds is { Count: > 0 })
+        if (InvestmentSelection.IsMixed(query.PortfolioIds, query.TagIds, query.Untagged))
             return InvestmentHistoryFailure.MixedSelection;
 
         var (selection, _) = await InvestmentSelection.Resolve(dbContext, query.PortfolioIds, query.TagIds, query.Untagged, token);

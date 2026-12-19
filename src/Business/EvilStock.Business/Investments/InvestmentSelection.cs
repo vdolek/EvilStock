@@ -25,6 +25,14 @@ internal static class InvestmentSelection
     }
 
     /// <summary>
+    /// Whether a request selects portfolios together with tags.
+    /// </summary>
+    public static bool IsMixed(IReadOnlyList<Guid>? portfolioIds, IReadOnlyList<Guid>? tagIds, bool untagged)
+    {
+        return (tagIds is { Count: > 0 } || untagged) && portfolioIds is { Count: > 0 };
+    }
+
+    /// <summary>
     /// The portfolios of the <paramref name="tagIds"/> and, when <paramref name="untagged"/>, those without a tag, with
     /// a group a tag; else the <paramref name="portfolioIds"/>, every portfolio without any.
     /// </summary>

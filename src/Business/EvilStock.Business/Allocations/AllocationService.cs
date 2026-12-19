@@ -27,7 +27,7 @@ internal sealed class AllocationService(ApplicationDbContext dbContext, TimeProv
         if (InvestmentSelection.RangeFailure(from, lastDay, today) is { } failure)
             return failure;
 
-        if ((tagIds is { Count: > 0 } || untagged) && portfolioIds is { Count: > 0 })
+        if (InvestmentSelection.IsMixed(portfolioIds, tagIds, untagged))
             return InvestmentHistoryFailure.MixedSelection;
 
         var (selection, tagGroups) = await InvestmentSelection.Resolve(dbContext, portfolioIds, tagIds, untagged, token);
