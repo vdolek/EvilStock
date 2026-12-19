@@ -21,7 +21,7 @@ internal sealed class Trading212Store(
     ITrading212Client client,
     IOptions<Trading212Options> options,
     IOptions<DownloadOptions> downloads,
-    ImportRunRecorder runs)
+    IImportRunRecorder runs) : ITrading212Store
 {
     // London quotes in pence; the asset is priced in pounds.
     private const string Pence = "GBX";
@@ -39,9 +39,6 @@ internal sealed class Trading212Store(
             .SingleOrDefaultAsync(account => account.Platform == Platform.Trading212 && account.Name == name, token);
     }
 
-    /// <summary>
-    /// The keys of the items stored, and of those remembered as not stored.
-    /// </summary>
     public async Task<HashSet<string>> ListDedupeKeys(Guid accountId, CancellationToken token)
     {
         var keys = await dbContext.Transactions
@@ -58,10 +55,6 @@ internal sealed class Trading212Store(
             .ToHashSet(StringComparer.Ordinal);
     }
 
-    /// <summary>
-    /// Reads the instruments the source lists where saving the read will need them, so that the read happens outside
-    /// the database transaction of <see cref="Save"/>; a failure is thrown where the list is needed.
-    /// </summary>
     public async Task ReadInstruments(Trading212Read read, CancellationToken token)
     {
         if (read.Orders.Count == 0 && !await this.BareAssets().AnyAsync(token))

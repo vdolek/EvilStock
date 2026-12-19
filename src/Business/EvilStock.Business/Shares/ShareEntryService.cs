@@ -15,7 +15,7 @@ namespace EvilBrains.EvilStock.Business.Shares;
 internal sealed class ShareEntryService(
     ApplicationDbContext dbContext,
     IDistributedLock locks,
-    PriceDownloadSignal priceDownloads,
+    IPriceDownloadSignal priceDownloads,
     TimeProvider clock) : IShareEntryService
 {
     // A sale's fee and withdrawal carry the sale's id with these suffixes.

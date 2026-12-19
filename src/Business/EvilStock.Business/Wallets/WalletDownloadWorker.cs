@@ -7,7 +7,7 @@ namespace EvilBrains.EvilStock.Business.Wallets;
 
 internal sealed class WalletDownloadWorker(
     IServiceScopeFactory scopes,
-    WalletDownloadSignal signal,
+    IWalletDownloadSignal signal,
     IOptions<WalletOptions> options,
     TimeProvider clock,
     ILogger<WalletDownloadWorker> logger) : DownloadWorker<IWalletDownloadService>(scopes, signal, clock, logger)

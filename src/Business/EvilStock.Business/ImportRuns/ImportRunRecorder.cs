@@ -11,11 +11,8 @@ namespace EvilBrains.EvilStock.Business.ImportRuns;
 /// <summary>
 /// Records the runs of the uploads and the downloads that bring transactions.
 /// </summary>
-internal sealed class ImportRunRecorder(ApplicationDbContext dbContext, PriceDownloadSignal priceDownloads, TimeProvider clock)
+internal sealed class ImportRunRecorder(ApplicationDbContext dbContext, IPriceDownloadSignal priceDownloads, TimeProvider clock) : IImportRunRecorder
 {
-    /// <summary>
-    /// Adds the run as failed; it holds once a <c>Finish</c> method updates it in the caller's transaction.
-    /// </summary>
     public ImportRun Start(DataSource source, Guid? accountId, DateTime started)
     {
         var run = new ImportRun { Source = source, AccountId = accountId, Started = started, Finished = started, Outcome = ImportOutcome.Failed };
@@ -25,9 +22,6 @@ internal sealed class ImportRunRecorder(ApplicationDbContext dbContext, PriceDow
         return run;
     }
 
-    /// <summary>
-    /// Ends the run with its rows and the whole warnings that fit; a warning makes it succeed with warnings.
-    /// </summary>
     public async Task<ImportOutcome> Finish(ImportRun run, int newRows, IReadOnlyList<string> warnings, CancellationToken token)
     {
         var outcome = Outcome(warnings);
@@ -37,26 +31,16 @@ internal sealed class ImportRunRecorder(ApplicationDbContext dbContext, PriceDow
         return outcome;
     }
 
-    /// <summary>
-    /// Ends the run of an account that may have been created during the run.
-    /// </summary>
     public async Task FinishForAccount(ImportRun run, Guid? accountId, int newRows, IReadOnlyList<string> warnings, CancellationToken token)
     {
         await this.Update(run.Id, Outcome(warnings), newRows, warnings, setters => setters.SetProperty(static importRun => importRun.AccountId, accountId), token);
     }
 
-    /// <summary>
-    /// Ends the run with its own outcome and error.
-    /// </summary>
     public async Task FinishWith(ImportRun run, ImportOutcome outcome, int newRows, IReadOnlyList<string> warnings, string? error, CancellationToken token)
     {
         await this.Update(run.Id, outcome, newRows, warnings, setters => setters.SetProperty(static importRun => importRun.Error, error), token);
     }
 
-    /// <summary>
-    /// Wakes the price download; the run ends after the commit, so a download that listed its assets before is not
-    /// taken for one that saw them. Runs whatever the request does, since the rows are committed.
-    /// </summary>
     public async Task AnnounceNewRows(Guid importRunId)
     {
         await dbContext.ImportRuns
@@ -66,9 +50,6 @@ internal sealed class ImportRunRecorder(ApplicationDbContext dbContext, PriceDow
         priceDownloads.Request();
     }
 
-    /// <summary>
-    /// Records a run that stored nothing: a refused file or a failed download.
-    /// </summary>
     public async Task Fail(DataSource source, Guid? accountId, DateTime started, string error, CancellationToken token)
     {
         dbContext.ChangeTracker.Clear();

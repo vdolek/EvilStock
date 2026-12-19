@@ -26,8 +26,8 @@ internal sealed class PriceDownloadService(
     IDistributedLock locks,
     ICnbClient cnb,
     IYahooClient yahoo,
-    BenchmarkDownloader benchmarks,
-    Trading212DownloadSignal trading212Downloads,
+    IBenchmarkDownloader benchmarks,
+    ITrading212DownloadSignal trading212Downloads,
     IOptions<DownloadOptions> options,
     TimeProvider clock,
     ILogger<PriceDownloadService> logger) : IPriceDownloadService

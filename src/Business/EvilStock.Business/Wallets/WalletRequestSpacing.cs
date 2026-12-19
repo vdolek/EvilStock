@@ -6,7 +6,7 @@ namespace EvilBrains.EvilStock.Business.Wallets;
 /// <summary>
 /// Keeps the configured time, or the longer one the host needs, between two requests to one host, so a public source does not refuse the download.
 /// </summary>
-internal sealed class WalletRequestSpacing(IOptions<WalletOptions> options, TimeProvider clock)
+internal sealed class WalletRequestSpacing(IOptions<WalletOptions> options, TimeProvider clock) : IWalletRequestSpacing
 {
     private readonly ConcurrentDictionary<string, Host> hosts = new(StringComparer.OrdinalIgnoreCase);
 
