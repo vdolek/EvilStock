@@ -12,6 +12,7 @@ import { Holding, HoldingsTable } from '../../investments/holdings-table/holding
 import { periodNames } from '../../investments/period';
 import { PeriodPicker } from '../../investments/period-picker';
 import { priceDownload } from '../../investments/price-download';
+import { PriceDownloadAlerts } from '../../investments/price-download-alerts';
 import { Selection, untaggedId, untaggedName } from '../../investments/selection';
 import { SelectionPicker } from '../../investments/selection-picker';
 import { Alert } from '../../ui/alert/alert';
@@ -48,6 +49,7 @@ const defaultSort: Sort = { column: 'value', direction: 'descending' };
     HoldingsTable,
     PageHeader,
     PeriodPicker,
+    PriceDownloadAlerts,
     RouterLink,
     Segmented,
     SelectionPicker,

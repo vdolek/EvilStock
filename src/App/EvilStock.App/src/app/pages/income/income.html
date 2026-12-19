@@ -34,17 +34,11 @@
       </div>
     </div>
 
-    @if (prices.pending()) {
-      <app-alert tone="info">Stahuji ceny nově nahraných transakcí. Příjmy se pak samy obnoví.</app-alert>
-    }
-    @switch (prices.outcome()) {
-      @case ('skipped') {
-        <app-alert tone="info">Právě běží jiné stažení. Příjmy obnovte za chvíli.</app-alert>
-      }
-      @case ('failed') {
-        <app-alert tone="error">Stažení se nepodařilo spustit. Zkuste to znovu.</app-alert>
-      }
-    }
+    <app-price-download-alerts
+      [download]="prices"
+      refreshes="Příjmy se pak samy obnoví."
+      later="Příjmy obnovte za chvíli."
+    />
 
     <div class="board">
       <app-selection-picker />

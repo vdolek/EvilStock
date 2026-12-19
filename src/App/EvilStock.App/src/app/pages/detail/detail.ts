@@ -10,6 +10,7 @@ import { periodNames } from '../../investments/period';
 import { PeriodPicker } from '../../investments/period-picker';
 import { BackTrail } from '../../investments/back-trail';
 import { priceDownload } from '../../investments/price-download';
+import { PriceDownloadAlerts } from '../../investments/price-download-alerts';
 import { Selection, untaggedId, untaggedName } from '../../investments/selection';
 import { platformNames } from '../../investments/names';
 import { TransactionCard } from '../../investments/transaction-card/transaction-card';
@@ -52,6 +53,7 @@ interface Subject {
     HoldingsTable,
     PageHeader,
     PeriodPicker,
+    PriceDownloadAlerts,
     RouterLink,
     Spinner,
     Tooltip,

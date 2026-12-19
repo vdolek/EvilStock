@@ -12,7 +12,7 @@ import { Selection } from './selection';
   selector: 'app-period-picker',
   imports: [DateRangeInput, Icon, Segmented, Sheet],
   templateUrl: './period-picker.html',
-  styleUrl: './period-picker.css',
+  styleUrl: './period-controls.css',
   host: { role: 'group', 'aria-label': 'Období' },
 })
 export class PeriodPicker {

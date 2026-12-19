@@ -6,6 +6,7 @@ import type { BenchmarkComparisonItem, BenchmarkItem } from '../../api/generated
 import { CopyLink } from '../../investments/copy-link';
 import { PeriodPicker } from '../../investments/period-picker';
 import { priceDownload } from '../../investments/price-download';
+import { PriceDownloadAlerts } from '../../investments/price-download-alerts';
 import { Selection } from '../../investments/selection';
 import { SelectionPicker } from '../../investments/selection-picker';
 import { analysisCrumbs } from '../../shell/navigation';
@@ -128,6 +129,7 @@ function benchmarkRow(benchmark: BenchmarkItem, annual: boolean): ComparisonRow 
     Icon,
     PageHeader,
     PeriodPicker,
+    PriceDownloadAlerts,
     Private,
     SelectionPicker,
     Spinner,

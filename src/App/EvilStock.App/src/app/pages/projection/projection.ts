@@ -5,6 +5,7 @@ import { CopyLink } from '../../investments/copy-link';
 import { NoTransactions } from '../../investments/no-transactions/no-transactions';
 import { daysBetween, firstDay } from '../../investments/period';
 import { priceDownload } from '../../investments/price-download';
+import { PriceDownloadAlerts } from '../../investments/price-download-alerts';
 import { Selection } from '../../investments/selection';
 import { SelectionPicker } from '../../investments/selection-picker';
 import { Alert } from '../../ui/alert/alert';
@@ -88,6 +89,7 @@ export function formatMonths(months: number): string {
     LineChart,
     NoTransactions,
     PageHeader,
+    PriceDownloadAlerts,
     Private,
     Segmented,
     SelectionPicker,

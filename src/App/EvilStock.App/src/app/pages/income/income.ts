@@ -6,6 +6,7 @@ import type { IncomeItem } from '../../api/generated/model';
 import { CopyLink } from '../../investments/copy-link';
 import { PeriodPicker } from '../../investments/period-picker';
 import { priceDownload } from '../../investments/price-download';
+import { PriceDownloadAlerts } from '../../investments/price-download-alerts';
 import { Selection } from '../../investments/selection';
 import { SelectionPicker } from '../../investments/selection-picker';
 import { analysisCrumbs } from '../../shell/navigation';
@@ -57,6 +58,7 @@ export function monthsText(count: number): string {
     IncomeTable,
     PageHeader,
     PeriodPicker,
+    PriceDownloadAlerts,
     Segmented,
     SelectionPicker,
     Spinner,

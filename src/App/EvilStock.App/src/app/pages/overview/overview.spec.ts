@@ -891,6 +891,24 @@ describe('Overview', () => {
     await respondHistory();
   });
 
+  it('reloads the assets shown after downloading prices', async () => {
+    await setup();
+    await respondHistory();
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Aktiva' }));
+    const holdings = { from: '2026-01-02', to: today, assets: [fund('VWCE', [assetPart('a', 'Akciové', 3)])] };
+    (await waitFor(() => http.expectOne((candidate) => candidate.url === '/api/asset-holdings'))).flush(holdings);
+
+    await user.click(screen.getByRole('button', { name: 'Stáhnout ceny' }));
+    (await waitFor(() => http.expectOne({ method: 'POST', url: '/api/price-downloads' }))).flush({
+      skipped: false,
+      sources: [],
+    });
+
+    await respondHistory();
+    (await waitFor(() => http.expectOne((candidate) => candidate.url === '/api/asset-holdings'))).flush(holdings);
+  });
+
   it('reloads the overview once a download of imported data ends', async () => {
     await setup();
     await respondHistory();
