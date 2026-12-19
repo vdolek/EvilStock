@@ -3,7 +3,7 @@
   flex-direction: column;
   gap: var(--space-2);
   min-width: 0;
-  padding: var(--space-5);
+  padding: var(--tile-padding);
   border: var(--border-width) solid var(--color-border);
   border-radius: var(--radius-card);
   background: var(--color-surface);
@@ -23,6 +23,10 @@
 
 .label-text {
   flex: 1;
+}
+
+.label > app-help {
+  flex: none;
 }
 
 .note {
@@ -74,4 +78,37 @@
 
 :host(.compact) .value {
   font-size: var(--font-size-card-title);
+}
+
+/* The explanation moves into the help on a phone. */
+.narrow-help {
+  display: none;
+}
+
+/* A phone shows the label in a line or two beside its icon, the value at the width of the window and no explanation. */
+@media (max-width: 40rem) {
+  .label {
+    align-items: flex-start;
+    letter-spacing: normal;
+    text-transform: none;
+  }
+
+  .value {
+    font-size: clamp(
+      var(--font-size-control),
+      var(--stat-tile-value-fluid),
+      var(--stat-tile-value-size, var(--font-size-title))
+    );
+    overflow-wrap: normal;
+    white-space: nowrap;
+  }
+
+  .detail.explains,
+  .help.replaced {
+    display: none;
+  }
+
+  .narrow-help {
+    display: inline-flex;
+  }
 }

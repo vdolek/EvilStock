@@ -42,6 +42,7 @@
   --color-chart-marker: #f59e42;
   --color-chart-deposits: #4c8dff;
   --color-chart-column: rgb(255 255 255 / 5%);
+  --color-hover: rgb(255 255 255 / 5%);
   --color-kind-buy: #2bc4de;
   --color-kind-sell: #f472b6;
   --color-kind-deposit: #4c8dff;
@@ -135,6 +136,16 @@
   --space-6: 1.5rem;
   --space-8: 2rem;
 
+  /* Between a page's blocks, cards and tiles, inside a card and a tile, and at the page's edge; tighter on a phone. */
+  --gap-page: var(--space-5);
+  --gap-cards: var(--space-4);
+  --gap-tiles: var(--space-3);
+  --card-padding: var(--space-5);
+  --tile-padding: var(--space-5);
+  --page-edge: var(--space-8);
+  /* A tile's value on a phone follows the width of the window. */
+  --stat-tile-value-fluid: 4.4vw;
+
   --radius-mark: 0.1875rem;
   --radius-small: 0.4375rem;
   --radius-control: 0.625rem;
@@ -148,6 +159,7 @@
 
   --icon-size-small: 0.875rem;
   --icon-size: 1rem;
+  --icon-size-card: 1rem;
   --icon-size-large: 1.125rem;
   --icon-size-empty: 1.375rem;
   --icon-size-trend: 0.75em;
@@ -157,6 +169,20 @@
   --control-height-small: 2.25rem;
   --control-height-large: 2.75rem;
   --bar-height: 3.75rem;
+  /* The layers, from content raised over its neighbours to a sheet over everything. */
+  --layer-raised: 1;
+  --layer-sticky: 2;
+  --layer-bar: 3;
+  --layer-toolbar: 4;
+  --layer-popover: 5;
+  --layer-sheet: 6;
+  --selection-button-min-width: 6rem;
+  /* Where a page's sticky toolbar row stands on a phone: under the top bar, a gap below it. */
+  --toolbar-top: calc(var(--bar-height) + env(safe-area-inset-top) + var(--space-2));
+  /* Where content sticks on a phone: under the sticky toolbar row. */
+  --content-top: calc(var(--toolbar-top) + var(--control-height) + var(--space-2));
+  /* The vertical padding of a compact row or card header on a phone. */
+  --row-padding-compact: 0.625rem;
   --tab-height: 3.25rem;
   --brand-mark-size: 1.875rem;
   --brand-mark-size-large: 2.75rem;
@@ -194,6 +220,9 @@
   --chart-rail: 1.75rem;
   --chart-strip-height: 3.5rem;
   --sheet-height: 85dvh;
+  --sheet-edge-left: max(var(--space-4), env(safe-area-inset-left));
+  --sheet-edge-right: max(var(--space-4), env(safe-area-inset-right));
+  --sheet-edge-bottom: max(var(--space-4), env(safe-area-inset-bottom));
   --tree-indent: 1.25rem;
   --tree-toggle-size: 1.25rem;
   --checkbox-size: 1rem;
@@ -212,6 +241,7 @@
   --warning-min-width: 20rem;
   --outlook-limit-min-width: 12rem;
   --help-size: 1.25rem;
+  --touch-target: 2.5rem;
   --popover-height: 32rem;
   --grid-size: 3rem;
   --input-min-width: 16rem;
@@ -227,4 +257,15 @@
 
   --shadow-card: 0 24px 60px rgb(0 0 0 / 45%);
   --shadow-tooltip: 0 12px 32px rgb(0 0 0 / 60%);
+}
+
+@media (max-width: 40rem) {
+  :root {
+    --gap-page: var(--space-2);
+    --gap-cards: var(--space-2);
+    --gap-tiles: var(--space-2);
+    --card-padding: var(--space-3);
+    --tile-padding: var(--space-2) var(--space-3);
+    --page-edge: var(--space-2);
+  }
 }

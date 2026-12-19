@@ -1,5 +1,6 @@
 using System.Text.Json;
 using EvilBrains.EvilStock.Api.Contract.Transactions;
+using EvilBrains.EvilStock.Business.Investments;
 using EvilBrains.EvilStock.Business.Transactions;
 using EvilBrains.EvilStock.Data.Entities;
 using EvilBrains.EvilStock.Domain.Investments;
@@ -57,9 +58,7 @@ public class TransactionExplorerLinkTests
 
         var result = await service.GetTransactions(
             new TransactionListQuery(
-                PortfolioIds: null,
-                TagIds: null,
-                Untagged: false,
+                Selection: new SelectionQuery(PortfolioIds: null, TagIds: null, Untagged: false, AllTags: false),
                 From: null,
                 To: null,
                 Groups: null,

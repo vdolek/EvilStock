@@ -61,7 +61,8 @@ osvobozená část prodeje z dávek držených déle než tři roky a zbytek je 
 tří let splní. V roce 2025 platí pro test strop 40 000 000 Kč osvobozených příjmů.
 
 Dílčí základ je zdanitelný příjem minus výdaje zdanitelných dávek, nejméně nula; ztráta jednoho
-prodeje se započte se zisky jiných prodejů cenných papírů téhož roku. Odhad daně je základ krát
+prodeje se započte se zisky jiných prodejů cenných papírů téhož roku. Výdaje se uplatní nejvýš do
+zdanitelných příjmů; dlaždice uvede, kolik lze uplatnit a jaká ztráta se neuplatní. Odhad daně je základ krát
 sazba daně stránky.
 
 | Stav prodeje | Kdy |
@@ -75,7 +76,8 @@ sazba daně stránky.
 ### Kryptoaktiva
 
 Platí totéž co pro cenné papíry s vlastním limitem 100 000 Kč a vlastním testem tří let, pro
-prodeje od 15. 2. 2025. Osvobozené příjmy nad 40 000 000 Kč za rok se poměrně zdaní. Ztráty se
+prodeje od 15. 2. 2025. V roce 2025 se do limitu počítají jen převody od 15. 2. 2025; dřívější jsou
+zdanitelné. Osvobozené příjmy nad 40 000 000 Kč za rok se poměrně zdaní. Ztráty se
 započítávají jen mezi kryptoaktivy. Elektronické peněžní tokeny (stablecoiny USDC, EURC
 a podobné z pevného seznamu) se do limitu nepočítají a osvobozené nejsou; kryptoaktivum, jehož
 symbol vypadá jako stablecoin a v seznamu není, stránka označí upozorněním.
@@ -83,9 +85,13 @@ symbol vypadá jako stablecoin a v seznamu není, stránka označí upozornění
 ### Dividendy a úroky ze zahraničí
 
 Dividenda je ze zahraničí, když ISIN aktiva začíná jinou zemí než CZ; úrok podle sídla platformy.
-Základ je hrubá částka v korunách, daň 15 %. Sražená daň se počítá jako v
-[SDD-012](sdd-012-prijmy.md) zvoleným kurzem a započte se po zemích nejvýš do 15 % hrubé částky
-země. Dividenda a úrok z českého zdroje, navrácení kapitálu a odměny do přiznání nejdou.
+Mezinárodní ISIN (XS, EU, QS) zemi neurčuje: země zdroje je neznámá a stránka to označí.
+Základ je hrubá částka v korunách zaokrouhlená na celá sta dolů, daň 15 % ze základu. Sražená daň
+se počítá jako v [SDD-012](sdd-012-prijmy.md) zvoleným kurzem a do přiznání jde po zemích nejvýš
+15 % hrubé částky země; srážku nad 15 % stránka označí, rozdíl se nárokuje jen v zahraničí.
+Zápočet je nejvýš 15 % příjmů zemí, které daň srazily, a nejvýš daň ze základu; doplatek se
+zaokrouhlí na celé koruny nahoru. Dividenda a úrok z českého zdroje, navrácení kapitálu a odměny
+do přiznání nejdou.
 
 ### Zaměstnanecké akcie
 
@@ -109,12 +115,14 @@ Tabulka uvádí přílohu, řádek, popis a hodnotu na celé koruny s tlačítke
 
 - Příloha 1: příjem z přidělení akcií k přičtení k příjmům podle § 7.
 - Příloha 2, oddíl 2: druhy úplatný převod cenných papírů a úplatný převod kryptoaktiv, každý
-  s příjmy, výdaji a rozdílem; řádky 207, 208 a 209.
-- Příloha 4: samostatný základ dividend a úroků ze zahraničí a daň zaplacená v zahraničí.
+  s příjmy, výdaji a rozdílem; řádky 207, 208 a 209, který se přenáší na ř. 40.
+- Příloha 4: samostatný základ dividend a úroků ze zahraničí a daň zaplacená v zahraničí; ř. 414
+  se přenáší na ř. 74a.
 
 Čísla řádků platí podle tiskopisu roku; pro rok bez známého tiskopisu platí poslední známý
-a stránka to uvede. Osvobozené příjmy nad 5 000 000 Kč za rok stránka označí jako povinné
-oznámení.
+a stránka to uvede. Osvobozený příjem jednoho prodeje nad 5 000 000 Kč stránka označí jako povinné
+oznámení. Druh přílohy 2 s prodejem přes platformu se sídlem v zahraničí má ve sloupci 5 kód z;
+prodej zaměstnaneckých akcií je zahraniční, když ISIN aktiva nezačíná CZ.
 
 ### Stránka
 

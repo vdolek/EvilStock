@@ -82,8 +82,9 @@ internal sealed class SelectionTotals(InvestmentLedger ledger, IReadOnlySet<Guid
 
         var (previousValue, previousComplete) = (this.value, this.complete);
 
-        this.peak = Math.Max(this.peak, previousValue);
         (this.value, this.complete) = this.Value(inRange);
+        var dayPeak = Math.Max(this.peak, previousValue);
+        this.peak = this.LoweredPeak(dayPeak, outflow);
 
         if (day == this.dayBefore)
             this.start = (this.deposits, this.withdrawals, this.invested, this.value);
@@ -96,7 +97,7 @@ internal sealed class SelectionTotals(InvestmentLedger ledger, IReadOnlySet<Guid
         var denominator = previousValue + inflow;
         var numerator = this.value + outflow;
 
-        if (denominator > 0 && numerator > 0 && denominator >= this.peak * MinBaseShare && this.complete && previousComplete)
+        if (denominator > 0 && numerator > 0 && denominator >= dayPeak * MinBaseShare && this.complete && previousComplete)
             this.timeWeighted *= (double)(numerator / denominator);
 
         if (inflow != outflow)
@@ -117,6 +118,18 @@ internal sealed class SelectionTotals(InvestmentLedger ledger, IReadOnlySet<Guid
             this.timeWeighted - 1));
     }
 
+    /// <summary>
+    /// The highest value after the day, lowered by an outflow in the share it took of a fully priced selection, at most
+    /// to <see cref="MinBaseShare"/> of itself.
+    /// </summary>
+    private decimal LoweredPeak(decimal peak, decimal outflow)
+    {
+        if (outflow <= 0 || !this.complete || this.value + outflow <= 0)
+            return peak;
+
+        return Math.Max(peak * this.value / (this.value + outflow), peak * MinBaseShare);
+    }
+
     public History History(DateOnly to)
     {
         var length = to.DayNumber - this.dayBefore.DayNumber;
@@ -129,9 +142,9 @@ internal sealed class SelectionTotals(InvestmentLedger ledger, IReadOnlySet<Guid
             this.withdrawals - this.start.Withdrawals,
             this.value - this.start.Value - (this.invested - this.start.Invested),
             this.timeWeighted - 1,
-            AnnualReturn.OrDefault(this.timeWeighted - 1, length),
+            AnnualReturn.OrDefault(this.timeWeighted - 1, this.dayBefore, to),
             moneyWeighted,
-            moneyWeighted is { } rate ? AnnualReturn.OrDefault(rate, length) : null);
+            moneyWeighted is { } rate ? AnnualReturn.OrDefault(rate, this.dayBefore, to) : null);
 
         return new History(this.days, period, this.withoutPrice.Select(ledger.AssetId).ToArray(), this.unpairedTransfers, this.transferValues, this.inflows, this.outflows);
     }

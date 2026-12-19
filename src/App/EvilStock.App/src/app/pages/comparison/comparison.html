@@ -1,6 +1,6 @@
 <div class="page">
   @if (accounts.error()) {
-    <app-page-header heading="Srovnání" [crumbs]="crumbs" />
+    <app-page-header heading="Srovnání" icon="scale" [crumbs]="crumbs" />
     <app-alert tone="error">
       Srovnání se nepodařilo načíst.
       <button appButton type="button" icon="refresh" variant="ghost" [small]="true" (click)="accounts.reload()">
@@ -8,24 +8,20 @@
       </button>
     </app-alert>
   } @else if (!accounts.hasValue()) {
-    <app-page-header heading="Srovnání" [crumbs]="crumbs" />
+    <app-page-header heading="Srovnání" icon="scale" [crumbs]="crumbs" />
     <app-card><app-spinner text="Načítám srovnání…" [block]="true" /></app-card>
   } @else if (selection.tree().length === 0) {
-    <app-page-header heading="Srovnání" [crumbs]="crumbs" />
-    <app-card>
-      <app-empty-state icon="scale" text="Zatím tu nejsou žádné transakce. Nahrajte export z Portu.">
-        <a appButton variant="primary" icon="upload" routerLink="/import/portu">Nahrát soubor</a>
-      </app-empty-state>
-    </app-card>
+    <app-page-header heading="Srovnání" icon="scale" [crumbs]="crumbs" />
+    <app-no-transactions icon="scale" />
   } @else {
     <div class="top">
-      <app-page-header heading="Srovnání" [crumbs]="crumbs" [subtitle]="selection.description()" />
+      <app-page-header heading="Srovnání" icon="scale" [crumbs]="crumbs" [subtitle]="selection.description()" />
       <div class="toolbar">
         <app-period-picker class="period" [start]="firstTransaction()" />
         <app-copy-link class="copy" />
         <button
           appButton
-          class="download"
+          class="download page-action"
           type="button"
           icon="refresh"
           [iconOnly]="true"
@@ -38,20 +34,11 @@
       </div>
     </div>
 
-    @if (prices.pending()) {
-      <app-alert tone="info">Stahuji ceny nově nahraných transakcí. Srovnání se pak samo obnoví.</app-alert>
-    }
-    @switch (prices.outcome()) {
-      @case ('skipped') {
-        <app-alert tone="info">Právě běží jiné stažení. Srovnání obnovte za chvíli.</app-alert>
-      }
-      @case ('limited') {
-        <app-alert tone="warning">{{ prices.limitNote }}</app-alert>
-      }
-      @case ('failed') {
-        <app-alert tone="error">Stažení se nepodařilo spustit. Zkuste to znovu.</app-alert>
-      }
-    }
+    <app-price-download-alerts
+      [download]="prices"
+      refreshes="Srovnání se pak samo obnoví."
+      later="Srovnání obnovte za chvíli."
+    />
 
     <div class="board">
       <app-selection-picker />
@@ -112,7 +99,8 @@
                         </th>
                         <th scope="col" class="end">
                           <span class="head-help"
-                            >XIRR <app-help heading="Peněžně vážený výnos" [text]="definitions.moneyWeighted"
+                            >{{ annual() ? 'Peněžně vážený ročně' : 'Peněžně vážený' }}
+                            <app-help heading="Peněžně vážený výnos" [text]="definitions.moneyWeighted"
                           /></span>
                         </th>
                         <th scope="col" class="end">
@@ -163,7 +151,10 @@
                             <td class="end numeric value" [attr.data-label]="row.tone ? 'stínové' : null">
                               <span appPrivate>{{ formatMoney(figures.value) }}</span>
                             </td>
-                            <td class="end numeric xirr" data-label="XIRR">
+                            <td
+                              class="end numeric xirr"
+                              [attr.data-label]="annual() ? 'peněžně vážený ročně' : 'peněžně vážený'"
+                            >
                               {{ figures.moneyWeighted !== undefined ? formatPercent(figures.moneyWeighted) : '–' }}
                             </td>
                             <td

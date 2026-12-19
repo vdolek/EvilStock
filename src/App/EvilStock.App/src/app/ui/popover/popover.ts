@@ -16,7 +16,7 @@ let nextPopoverId = 0;
     <button
       #trigger
       type="button"
-      class="trigger"
+      class="trigger button secondary"
       aria-haspopup="dialog"
       [attr.aria-expanded]="open()"
       [attr.aria-controls]="panelId"

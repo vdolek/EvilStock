@@ -33,7 +33,7 @@ nápověda 12 px, číslo dlaždice 20 px, hlavní hodnota Přehledu 38 px, na m
 
 Rozestupy 4, 8, 12, 16, 20, 24 a 32 px. Rádius karty 14 px, modalu 16 px, pole a tlačítka 10 px.
 Výška pole a tlačítka 40 px, malého tlačítka 36 px. Levý panel je široký 248 px. Na mobilu má
-horní lišta 56 px a spodní navigace 60 px.
+horní lišta 60 px a spodní navigace 52 px nad bezpečnou zónou displeje.
 
 ### Ikony
 
