@@ -55,7 +55,7 @@ odchozí tok výběr a přesun z výběru. Výnos nula má den, kdy je dělitel 
 nejvyšší hodnoty výběru na konci některého z dřívějších dní, kdy čitatel není kladný, nebo kdy
 tento či předchozí den nemá některé držené aktivum cenu.
 
-Oba výnosy se uvádějí za období a u období delšího než rok také ročně.
+Oba výnosy se uvádějí za období a u období delšího než kalendářní rok také ročně.
 
 Denní řady zisku za období a časově váženého výnosu začínají před prvním dnem období na nule.
 Odchozí toky za období jsou výběry a přesuny z výběru od prvního dne období v hodnotě dne.

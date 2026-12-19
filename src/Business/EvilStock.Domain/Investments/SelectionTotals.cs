@@ -129,9 +129,9 @@ internal sealed class SelectionTotals(InvestmentLedger ledger, IReadOnlySet<Guid
             this.withdrawals - this.start.Withdrawals,
             this.value - this.start.Value - (this.invested - this.start.Invested),
             this.timeWeighted - 1,
-            AnnualReturn.OrDefault(this.timeWeighted - 1, length),
+            AnnualReturn.OrDefault(this.timeWeighted - 1, this.dayBefore, to),
             moneyWeighted,
-            moneyWeighted is { } rate ? AnnualReturn.OrDefault(rate, length) : null);
+            moneyWeighted is { } rate ? AnnualReturn.OrDefault(rate, this.dayBefore, to) : null);
 
         return new History(this.days, period, this.withoutPrice.Select(ledger.AssetId).ToArray(), this.unpairedTransfers, this.transferValues, this.inflows, this.outflows);
     }
