@@ -206,9 +206,17 @@ internal sealed class SelectionTotals(InvestmentLedger ledger, IReadOnlySet<Guid
         this.withdrawals += withdrawal;
         this.invested += investedChange;
 
-        var counted = transfer && otherPortfolioId is not null && !priced ? investedChange : inflow - outflow;
+        var counted = transfer && otherPortfolioId is not null && !priced ? this.CountedAtCostWithoutPrice(booked) : inflow - outflow;
 
         return new Flows(inflow, outflow, outflow > 0 ? -investedChange : 0, counted);
+    }
+
+    /// <summary>
+    /// A paired transfer's flow with each entry without a price at its cost and the others at their value of the day.
+    /// </summary>
+    private decimal CountedAtCostWithoutPrice(BookedTransaction booked)
+    {
+        return booked.Entries.Sum(entry => Math.Sign(entry.Quantity) * (ledger.CzkPrice(entry.Asset) is null ? Math.Abs(entry.Cost) : entry.Market));
     }
 
     /// <summary>

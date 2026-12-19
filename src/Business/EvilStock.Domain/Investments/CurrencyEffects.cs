@@ -216,11 +216,14 @@ internal sealed class CurrencyEffects
 
         var invested = SelectionTotals.InvestedChange(booked, this.portfolioIds);
 
-        // A range after the selection's first transaction counts a priced transfer across it at its value of the day.
+        // A range after the selection's first transaction counts a transfer across it at its value of the day, an asset
+        // without a price at its cost.
         if (transaction.Kind is TransactionKind.TransferIn or TransactionKind.TransferOut)
         {
-            if (this.fromStart || !booked.Priced || (booked.OtherPortfolioId is { } other && this.portfolioIds.Contains(other)))
+            if (this.fromStart || (booked.OtherPortfolioId is { } other && this.portfolioIds.Contains(other)))
                 this.CountTransfer(booked, invested);
+            else if (booked.OtherPortfolioId is not null)
+                this.CountUnpricedEntries(booked);
 
             return;
         }
@@ -262,6 +265,22 @@ internal sealed class CurrencyEffects
             var key = this.keys[entry.Asset] ?? AssetCurrency.Koruna;
 
             this.profits[key] = this.profits.GetValueOrDefault(key) + result;
+        }
+    }
+
+    /// <summary>
+    /// Adds each moved asset without a price its value of the day minus its cost.
+    /// </summary>
+    private void CountUnpricedEntries(BookedTransaction booked)
+    {
+        foreach (var entry in booked.Entries)
+        {
+            if (this.ledger.CzkPrice(entry.Asset) is not null || entry.Cost == 0)
+                continue;
+
+            var key = this.keys[entry.Asset] ?? AssetCurrency.Koruna;
+
+            this.profits[key] = this.profits.GetValueOrDefault(key) + (Math.Sign(entry.Quantity) * (entry.Market - Math.Abs(entry.Cost)));
         }
     }
 

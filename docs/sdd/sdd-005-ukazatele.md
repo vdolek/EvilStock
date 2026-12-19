@@ -110,7 +110,7 @@ Zisk za období se dělí na díly podle měny a každý díl na cenu, výnosy a
 - Cena je zbytek zisku dílu: pohyb cen v měně kotace a rozdíl ceny obchodu proti závěrečné ceně
   dne.
 - Vklad, výběr a přesun díly nemění. Přesun přes hranici výběru v období od prvního dne výběru
-  nebo bez ceny přičte dílu aktiva hodnotu dne minus pořizovací cenu jako cenu.
+  a přesouvané aktivum bez ceny přičte dílu aktiva hodnotu dne minus pořizovací cenu jako cenu.
 
 ### Přesun
 
