@@ -45,7 +45,7 @@ internal sealed class ProjectionService(ApplicationDbContext dbContext, TimeProv
         {
             History = history.Days
                 .Where(day => day.Day.AddDays(1).Day == 1 || day == last)
-                .Select(static day => new ProjectionHistoryItem { Day = day.Day, Value = Koruna(day.Value), Invested = Koruna(day.Invested) })
+                .Select(static day => new ProjectionHistoryItem { Day = day.Day, Value = Koruna.Round(day.Value), Invested = Koruna.Round(day.Invested) })
                 .ToArray(),
             Months = months.Select(MonthItem).ToArray(),
             Basis = basis is null ? null : BasisItem(basis),
@@ -81,8 +81,8 @@ internal sealed class ProjectionService(ApplicationDbContext dbContext, TimeProv
         return new ProjectionMonthItem
         {
             Day = month.Day,
-            Deposit = Koruna(month.Deposit),
-            Invested = Koruna(month.Invested),
+            Deposit = Koruna.Round(month.Deposit),
+            Invested = Koruna.Round(month.Invested),
             Pessimistic = ScenarioItem(month.Pessimistic),
             Realistic = ScenarioItem(month.Realistic),
             Optimistic = ScenarioItem(month.Optimistic),
@@ -92,7 +92,7 @@ internal sealed class ProjectionService(ApplicationDbContext dbContext, TimeProv
 
     private static ProjectionScenarioItem ScenarioItem(ProjectedScenario scenario)
     {
-        return new ProjectionScenarioItem { Value = Koruna(scenario.Value), Profit = Koruna(scenario.Profit) };
+        return new ProjectionScenarioItem { Value = Koruna.Round(scenario.Value), Profit = Koruna.Round(scenario.Profit) };
     }
 
     private static ProjectionBasisItem BasisItem(ProjectionBasis basis)
@@ -105,18 +105,8 @@ internal sealed class ProjectionService(ApplicationDbContext dbContext, TimeProv
             ShortHistory = basis.ShortHistory,
             AnnualReturn = basis.AnnualReturn,
             AnnualVolatility = basis.AnnualVolatility,
-            AverageMonthlyDeposit = Koruna(basis.AverageDeposit),
-            DepositTrendAnnual = Koruna(basis.DepositTrendAnnual),
+            AverageMonthlyDeposit = Koruna.Round(basis.AverageDeposit),
+            DepositTrendAnnual = Koruna.Round(basis.DepositTrendAnnual),
         };
-    }
-
-    private static decimal Koruna(decimal amount)
-    {
-        return Math.Round(amount, 2, MidpointRounding.AwayFromZero);
-    }
-
-    private static double Koruna(double amount)
-    {
-        return Math.Round(amount, 2, MidpointRounding.AwayFromZero);
     }
 }

@@ -249,7 +249,7 @@ internal sealed class TransferListService(ApplicationDbContext dbContext, TimePr
 
     private static decimal? TransferValue(IReadOnlyDictionary<Guid, decimal?> values, Guid transactionId)
     {
-        return values.GetValueOrDefault(transactionId) is { } value ? Math.Round(Math.Abs(value), 2, MidpointRounding.AwayFromZero) : null;
+        return values.GetValueOrDefault(transactionId) is { } value ? Koruna.Round(Math.Abs(value)) : null;
     }
 
     /// <summary>
