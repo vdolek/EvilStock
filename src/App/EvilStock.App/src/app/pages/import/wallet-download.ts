@@ -1,100 +1,49 @@
-import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, output, signal } from '@angular/core';
+import { Component, Injectable, inject, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
 import { WalletDownloadsService, getWalletDownloadStateResource } from '../../api/generated';
-import { Alert } from '../../ui/alert/alert';
-import { Badge } from '../../ui/badge/badge';
-import { Button } from '../../ui/button/button';
-import { Card } from '../../ui/card/card';
-import { Icon } from '../../ui/icon/icon';
-import { formatCount, formatDateTime, formatTime, plural } from '../../ui/format';
-import { Spinner } from '../../ui/spinner/spinner';
-import { followPendingDownload } from './pending-download';
+import type { WalletDownloadStateItem } from '../../api/generated/model';
 import { freshRead } from '../../cache/api-cache';
-import { outcomeLabel } from './run-labels';
+import { Alert } from '../../ui/alert/alert';
+import { Button } from '../../ui/button/button';
+import { formatCount, plural } from '../../ui/format';
+import { Icon } from '../../ui/icon/icon';
+import { DownloadCard } from './download-card';
+import { DownloadSource } from './download-source';
 
-type RequestOutcome = 'no-addresses' | 'failed';
+@Injectable()
+class WalletSource extends DownloadSource {
+  private readonly downloads = inject(WalletDownloadsService);
 
-interface RequestedDownload {
-  lastRunId: string | undefined;
-  at: number;
+  readonly state = getWalletDownloadStateResource({ context: freshRead() });
+
+  ready(state: WalletDownloadStateItem): boolean {
+    return state.addresses > 0;
+  }
+
+  request() {
+    return this.downloads.createWalletDownload();
+  }
 }
-
-/** How long a requested download may take to start; another instance holding the lock drops the request. */
-const awaitMilliseconds = 3 * 60_000;
 
 @Component({
   selector: 'app-wallet-download',
-  imports: [Alert, Badge, Button, Card, Icon, RouterLink, Spinner],
+  providers: [WalletSource, { provide: DownloadSource, useExisting: WalletSource }],
+  imports: [Alert, Button, DownloadCard, Icon, RouterLink],
   templateUrl: './wallet-download.html',
   styleUrl: './wallet-download.css',
 })
 export class WalletDownload {
-  private readonly downloads = inject(WalletDownloadsService);
+  protected readonly source = inject(WalletSource);
 
   /** After every download that ended. */
   readonly downloaded = output();
 
-  protected readonly state = getWalletDownloadStateResource({ context: freshRead() });
-  protected readonly requesting = signal(false);
-  protected readonly outcome = signal<RequestOutcome | undefined>(undefined);
-  /** A requested download not yet seen to end: until a newer run, as any instance may take it. */
-  private readonly requested = signal<RequestedDownload | undefined>(undefined);
-  private readonly follow = followPendingDownload(
-    this.state,
-    (value) => value.running || this.awaiting(value.lastRun?.id),
-    () => {
-      this.requested.set(undefined);
-      this.downloaded.emit();
-    },
-  );
-  protected readonly running = this.follow.pending;
-
-  protected readonly outcomeLabel = outcomeLabel;
-  protected readonly formatDateTime = formatDateTime;
-  protected readonly formatTime = formatTime;
-
   /** Reads the state again after another card changed the account. */
   reload(): void {
-    this.state.reload();
-  }
-
-  /** Whether the next scheduled download is due already; the worker checks every minute. */
-  protected due(next: string): boolean {
-    return new Date(next).getTime() <= Date.now();
-  }
-
-  protected newTransactions(count: number): string {
-    return `${formatCount(count)} ${plural(count, 'nová transakce', 'nové transakce', 'nových transakcí')}`;
+    this.source.state.reload();
   }
 
   protected addressesIn(addresses: number, networks: number): string {
     return `${formatCount(addresses)} ${plural(addresses, 'adresa', 'adresy', 'adres')} v ${formatCount(networks)} ${plural(networks, 'síti', 'sítích', 'sítích')}`;
-  }
-
-  private awaiting(lastRunId: string | undefined): boolean {
-    const requested = this.requested();
-    return (
-      requested !== undefined && requested.lastRunId === lastRunId && Date.now() - requested.at < awaitMilliseconds
-    );
-  }
-
-  protected async download(): Promise<void> {
-    this.requesting.set(true);
-    this.outcome.set(undefined);
-    const lastRunId = this.state.hasValue() ? this.state.value().lastRun?.id : undefined;
-    try {
-      await firstValueFrom(this.downloads.createWalletDownload());
-      this.requested.set({ lastRunId, at: Date.now() });
-      this.follow.expect();
-      this.state.reload();
-    } catch (error) {
-      const noAddresses = error instanceof HttpErrorResponse && error.status === 409;
-      this.outcome.set(noAddresses ? 'no-addresses' : 'failed');
-      if (noAddresses) this.state.reload();
-    } finally {
-      this.requesting.set(false);
-    }
   }
 }

@@ -1,0 +1,75 @@
+<app-card [heading]="heading()" [icon]="icon()" [subtitle]="subtitle()">
+  @if (state.error()) {
+    <app-alert tone="error">
+      Stav {{ of() }} se nepodařilo načíst.
+      <button appButton type="button" icon="refresh" variant="ghost" [small]="true" (click)="state.reload()">
+        Zkusit znovu
+      </button>
+    </app-alert>
+  } @else if (state.hasValue()) {
+    @if (!ready()) {
+      <ng-content select="[blocked]" />
+    } @else {
+      <div class="status">
+        <div class="status-row">
+          <div class="last">
+            @if (state.value().lastRun; as run) {
+              <div class="run-head">
+                <p class="run">
+                  <app-icon name="clock" /><span class="numeric">{{ formatDateTime(run.finished) }}</span>
+                  <span>{{ newTransactions(run.newRows) }}</span>
+                </p>
+                <app-badge [tone]="outcomeLabel(run).tone" [icon]="outcomeLabel(run).icon">{{
+                  outcomeLabel(run).text
+                }}</app-badge>
+              </div>
+              @if (runNote(run)) {
+                <p class="note" [class.problem]="run.outcome !== 'Succeeded'">
+                  <app-icon name="alert-triangle" /><app-run-note [run]="run" [label]="sourceLabel(run)" />
+                </p>
+              }
+            } @else {
+              <p class="run"><app-icon name="clock" />Zatím nestaženo</p>
+            }
+            <ng-content select="[details]" />
+          </div>
+
+          <div class="next">
+            @if (running()) {
+              <app-spinner [text]="runningText()" />
+            } @else if (state.value().nextDownload; as next) {
+              <p class="run">
+                @if (due(next)) {
+                  <app-icon name="clock" />Další stažení do minuty
+                } @else {
+                  <app-icon name="clock" />Další stažení ve <span class="numeric">{{ formatTime(next) }}</span>
+                }
+              </p>
+            }
+            <button
+              appButton
+              class="download"
+              type="button"
+              variant="primary"
+              icon="cloud-download"
+              [busy]="requesting() || running()"
+              (click)="download()"
+            >
+              {{ running() ? 'Stahuji…' : 'Stáhnout teď' }}
+            </button>
+            @switch (outcome()) {
+              @case ('refused') {
+                <div class="refused"><ng-content select="[refused]" /></div>
+              }
+              @case ('failed') {
+                <app-alert tone="error">Stažení se nepodařilo spustit. Zkuste to znovu.</app-alert>
+              }
+            }
+          </div>
+        </div>
+      </div>
+    }
+  } @else {
+    <app-spinner [text]="'Načítám stav ' + of() + '…'" />
+  }
+</app-card>
