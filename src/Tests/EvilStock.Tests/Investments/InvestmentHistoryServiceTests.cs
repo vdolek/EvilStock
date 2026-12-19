@@ -215,7 +215,7 @@ public class InvestmentHistoryServiceTests
         await using var context = TestDatabase.CreateContext(this.connectionString);
         var service = new InvestmentHistoryService(context, TimeProvider.System);
 
-        var result = await service.GetInvestmentHistory([this.cashPortfolioId], [this.cashTagId], untagged: false, allTags: false, from: null, Tuesday, CancellationToken.None);
+        var result = await service.GetInvestmentHistory(new SelectionQuery([this.cashPortfolioId], [this.cashTagId], Untagged: false, AllTags: false), from: null, Tuesday, CancellationToken.None);
 
         Assert.That(result.Value, Is.EqualTo(InvestmentHistoryFailure.MixedSelection));
     }
@@ -226,7 +226,7 @@ public class InvestmentHistoryServiceTests
         await using var context = TestDatabase.CreateContext(this.connectionString);
         var service = new InvestmentHistoryService(context, TimeProvider.System);
 
-        var result = await service.GetInvestmentHistory([this.fundPortfolioId], tagIds: null, untagged: false, allTags: false, Tuesday, Monday, CancellationToken.None);
+        var result = await service.GetInvestmentHistory(new SelectionQuery([this.fundPortfolioId], TagIds: null, Untagged: false, AllTags: false), Tuesday, Monday, CancellationToken.None);
 
         Assert.That(result.Value, Is.EqualTo(InvestmentHistoryFailure.FromAfterTo));
     }
@@ -238,9 +238,9 @@ public class InvestmentHistoryServiceTests
         var service = new InvestmentHistoryService(context, TimeProvider.System);
         var beforeFirstDay = new DateOnly(1999, 12, 31);
 
-        var fromBefore = await service.GetInvestmentHistory(portfolioIds: null, tagIds: null, untagged: false, allTags: false, beforeFirstDay, to: null, CancellationToken.None);
-        var toBefore = await service.GetInvestmentHistory(portfolioIds: null, tagIds: null, untagged: false, allTags: false, from: null, beforeFirstDay, CancellationToken.None);
-        var toAfter = await service.GetInvestmentHistory(portfolioIds: null, tagIds: null, untagged: false, allTags: false, from: null, DateOnly.MaxValue, CancellationToken.None);
+        var fromBefore = await service.GetInvestmentHistory(new SelectionQuery(PortfolioIds: null, TagIds: null, Untagged: false, AllTags: false), beforeFirstDay, to: null, CancellationToken.None);
+        var toBefore = await service.GetInvestmentHistory(new SelectionQuery(PortfolioIds: null, TagIds: null, Untagged: false, AllTags: false), from: null, beforeFirstDay, CancellationToken.None);
+        var toAfter = await service.GetInvestmentHistory(new SelectionQuery(PortfolioIds: null, TagIds: null, Untagged: false, AllTags: false), from: null, DateOnly.MaxValue, CancellationToken.None);
 
         using (Assert.EnterMultipleScope())
         {
@@ -266,7 +266,7 @@ public class InvestmentHistoryServiceTests
         await using var context = TestDatabase.CreateContext(this.connectionString);
         var service = new InvestmentHistoryService(context, TimeProvider.System);
 
-        var result = await service.GetInvestmentHistory(portfolioIds, tagIds: null, untagged: false, allTags: false, from, Tuesday, CancellationToken.None);
+        var result = await service.GetInvestmentHistory(new SelectionQuery(portfolioIds, TagIds: null, Untagged: false, AllTags: false), from, Tuesday, CancellationToken.None);
 
         return (InvestmentHistoryItem)result.Value;
     }
@@ -276,7 +276,7 @@ public class InvestmentHistoryServiceTests
         await using var context = TestDatabase.CreateContext(this.connectionString);
         var service = new InvestmentHistoryService(context, TimeProvider.System);
 
-        var result = await service.GetInvestmentHistory(portfolioIds: null, tagIds, untagged, allTags, from, Tuesday, CancellationToken.None);
+        var result = await service.GetInvestmentHistory(new SelectionQuery(PortfolioIds: null, tagIds, untagged, allTags), from, Tuesday, CancellationToken.None);
 
         return (InvestmentHistoryItem)result.Value;
     }

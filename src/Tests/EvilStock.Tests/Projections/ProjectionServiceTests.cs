@@ -1,4 +1,5 @@
 using EvilBrains.EvilStock.Api.Contract.Projections;
+using EvilBrains.EvilStock.Business.Investments;
 using EvilBrains.EvilStock.Business.Projections;
 using EvilBrains.EvilStock.Data.Entities;
 using EvilBrains.EvilStock.Domain.Investments;
@@ -91,7 +92,7 @@ public class ProjectionServiceTests
         await using var context = TestDatabase.CreateContext(this.connectionString);
         var service = new ProjectionService(context, Clock);
 
-        var result = await service.GetProjection(portfolioIds, tagIds, untagged: false, allTags: false, from, To, DepositMode.Average, CancellationToken.None);
+        var result = await service.GetProjection(new SelectionQuery(portfolioIds, tagIds, Untagged: false, AllTags: false), from, To, DepositMode.Average, CancellationToken.None);
 
         return (ProjectionItem)result.Value;
     }

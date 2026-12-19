@@ -30,7 +30,7 @@ public class AllocationController : ControllerBase
         [FromQuery][BindRequired] AllocationDimension by,
         CancellationToken token)
     {
-        var result = await allocation.GetAllocation(portfolioIds, tagIds, untagged, allTags, from, to, by, token);
+        var result = await allocation.GetAllocation(new SelectionQuery(portfolioIds, tagIds, untagged, allTags), from, to, by, token);
 
         if (result is AllocationItem item)
             return this.Ok(item);

@@ -230,7 +230,7 @@ public class TransferDecisionServiceTests
     private async Task<InvestmentHistoryItem> History()
     {
         await using var context = TestDatabase.CreateContext(this.connectionString);
-        var result = await new InvestmentHistoryService(context, TimeProvider.System).GetInvestmentHistory(portfolioIds: null, tagIds: null, untagged: false, allTags: false, from: null, LastDay, CancellationToken.None);
+        var result = await new InvestmentHistoryService(context, TimeProvider.System).GetInvestmentHistory(new SelectionQuery(PortfolioIds: null, TagIds: null, Untagged: false, AllTags: false), from: null, LastDay, CancellationToken.None);
 
         return (InvestmentHistoryItem)result.Value;
     }

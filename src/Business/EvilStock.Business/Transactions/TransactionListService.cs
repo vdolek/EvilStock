@@ -19,10 +19,10 @@ internal sealed class TransactionListService(ApplicationDbContext dbContext, Tim
         if (InvestmentSelection.RangeFailure(query.From, lastDay, today) is { } failure)
             return failure;
 
-        if (InvestmentSelection.IsMixed(query.PortfolioIds, query.TagIds, query.Untagged, query.AllTags))
+        if (query.Selection.IsMixed)
             return InvestmentHistoryFailure.MixedSelection;
 
-        var (selection, _) = await InvestmentSelection.Resolve(dbContext, query.PortfolioIds, query.TagIds, query.Untagged, query.AllTags, token);
+        var (selection, _) = await InvestmentSelection.Resolve(dbContext, query.Selection, token);
         var inputs = await HistoryInputs.Load(dbContext, lastDay, token);
         var rows = Calculate(inputs, selection, query.From, lastDay);
 

@@ -33,7 +33,7 @@ public class BenchmarkComparisonController : ControllerBase
         CancellationToken token)
     {
         IReadOnlyList<Benchmark> chosen = benchmarks ?? [];
-        var result = await comparison.GetBenchmarkComparison(portfolioIds, tagIds, untagged, allTags, from, to, chosen, token);
+        var result = await comparison.GetBenchmarkComparison(new SelectionQuery(portfolioIds, tagIds, untagged, allTags), from, to, chosen, token);
 
         if (result is BenchmarkComparisonItem item)
             return this.Ok(item);

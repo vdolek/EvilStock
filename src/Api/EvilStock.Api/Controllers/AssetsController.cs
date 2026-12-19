@@ -28,7 +28,7 @@ public class AssetsController : ControllerBase
         [FromQuery] DateOnly? to,
         CancellationToken token)
     {
-        var result = await assets.GetAssetDetail(key, portfolioIds, tagIds, untagged, allTags, from, to, token);
+        var result = await assets.GetAssetDetail(key, new SelectionQuery(portfolioIds, tagIds, untagged, allTags), from, to, token);
 
         if (result is AssetDetailItem item)
             return this.Ok(item);

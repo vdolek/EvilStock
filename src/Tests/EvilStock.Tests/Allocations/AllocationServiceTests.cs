@@ -134,7 +134,7 @@ public class AllocationServiceTests
 
         await using var context = TestDatabase.CreateContext(this.connectionString);
         var result = await new InvestmentHistoryService(context, TimeProvider.System)
-            .GetInvestmentHistory(portfolioIds: null, tagIds: null, untagged: false, allTags: false, from: null, Tuesday, CancellationToken.None);
+            .GetInvestmentHistory(new SelectionQuery(PortfolioIds: null, TagIds: null, Untagged: false, AllTags: false), from: null, Tuesday, CancellationToken.None);
         var history = (InvestmentHistoryItem)result.Value;
 
         using (Assert.EnterMultipleScope())
@@ -151,7 +151,7 @@ public class AllocationServiceTests
 
         await using var context = TestDatabase.CreateContext(this.connectionString);
         var result = await new InvestmentHistoryService(context, TimeProvider.System)
-            .GetInvestmentHistory(portfolioIds: null, tagIds: null, untagged: false, allTags: false, from: null, Tuesday, CancellationToken.None);
+            .GetInvestmentHistory(new SelectionQuery(PortfolioIds: null, TagIds: null, Untagged: false, AllTags: false), from: null, Tuesday, CancellationToken.None);
         var history = (InvestmentHistoryItem)result.Value;
         var koruna = item.CurrencyEffect!.Parts.Single();
 
@@ -177,7 +177,7 @@ public class AllocationServiceTests
         await using var context = TestDatabase.CreateContext(this.connectionString);
         var service = new AllocationService(context, TimeProvider.System);
 
-        var result = await service.GetAllocation([this.cashId], [this.cashTagId], untagged: false, allTags: false, from: null, Tuesday, AllocationDimension.Kind, CancellationToken.None);
+        var result = await service.GetAllocation(new SelectionQuery([this.cashId], [this.cashTagId], Untagged: false, AllTags: false), from: null, Tuesday, AllocationDimension.Kind, CancellationToken.None);
 
         Assert.That(result.Value, Is.EqualTo(InvestmentHistoryFailure.MixedSelection));
     }
@@ -198,7 +198,7 @@ public class AllocationServiceTests
         await using var context = TestDatabase.CreateContext(this.connectionString);
         var service = new AllocationService(context, TimeProvider.System);
 
-        var result = await service.GetAllocation(portfolioIds, tagIds, untagged, allTags, from: null, Tuesday, by, CancellationToken.None);
+        var result = await service.GetAllocation(new SelectionQuery(portfolioIds, tagIds, untagged, allTags), from: null, Tuesday, by, CancellationToken.None);
 
         return (AllocationItem)result.Value;
     }

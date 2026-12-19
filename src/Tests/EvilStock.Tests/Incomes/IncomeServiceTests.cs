@@ -1,5 +1,6 @@
 using EvilBrains.EvilStock.Api.Contract.Incomes;
 using EvilBrains.EvilStock.Business.Incomes;
+using EvilBrains.EvilStock.Business.Investments;
 using EvilBrains.EvilStock.Data.Entities;
 using EvilBrains.EvilStock.Domain.Investments;
 using EvilBrains.EvilStock.Tests.Data;
@@ -102,7 +103,7 @@ public class IncomeServiceTests
         await using var context = TestDatabase.CreateContext(this.connectionString);
         var service = new IncomeService(context, TimeProvider.System);
 
-        var result = await service.GetIncome(portfolioIds, tagIds, untagged: false, allTags: false, from: null, Tuesday, CancellationToken.None);
+        var result = await service.GetIncome(new SelectionQuery(portfolioIds, tagIds, Untagged: false, AllTags: false), from: null, Tuesday, CancellationToken.None);
 
         return (IncomeItem)result.Value;
     }

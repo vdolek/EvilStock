@@ -9,10 +9,7 @@ namespace EvilBrains.EvilStock.Business.Assets;
 internal sealed class AssetHoldingService(ApplicationDbContext dbContext, TimeProvider clock) : IAssetHoldingService
 {
     public async Task<AssetHoldingsResult> GetAssetHoldings(
-        IReadOnlyList<Guid>? portfolioIds,
-        IReadOnlyList<Guid>? tagIds,
-        bool untagged,
-        bool allTags,
+        SelectionQuery selectionQuery,
         DateOnly? from,
         DateOnly? to,
         CancellationToken token)
@@ -23,10 +20,10 @@ internal sealed class AssetHoldingService(ApplicationDbContext dbContext, TimePr
         if (InvestmentSelection.RangeFailure(from, lastDay, today) is { } failure)
             return failure;
 
-        if (InvestmentSelection.IsMixed(portfolioIds, tagIds, untagged, allTags))
+        if (selectionQuery.IsMixed)
             return InvestmentHistoryFailure.MixedSelection;
 
-        var (selection, _) = await InvestmentSelection.Resolve(dbContext, portfolioIds, tagIds, untagged, allTags, token);
+        var (selection, _) = await InvestmentSelection.Resolve(dbContext, selectionQuery, token);
         var inputs = await HistoryInputs.Load(dbContext, lastDay, token);
         var holdings = Calculate(inputs, selection, from, lastDay);
         var portfolios = await AssetHoldingItems.ListPortfolios(dbContext, selection, token);

@@ -1,3 +1,4 @@
+using EvilBrains.EvilStock.Business.Investments;
 using EvilBrains.EvilStock.Domain.Investments;
 
 namespace EvilBrains.EvilStock.Business.Transactions;
@@ -6,10 +7,7 @@ namespace EvilBrains.EvilStock.Business.Transactions;
 /// The selection and the range as by the investment history, the filters, and the page of the list from one.
 /// </summary>
 public sealed record TransactionListQuery(
-    IReadOnlyList<Guid>? PortfolioIds,
-    IReadOnlyList<Guid>? TagIds,
-    bool Untagged,
-    bool AllTags,
+    SelectionQuery Selection,
     DateOnly? From,
     DateOnly? To,
     IReadOnlyList<JournalGroup>? Groups,

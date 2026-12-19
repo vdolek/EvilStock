@@ -13,10 +13,7 @@ internal sealed class AllocationService(ApplicationDbContext dbContext, TimeProv
     public const string UntaggedKey = "untagged";
 
     public async Task<AllocationResult> GetAllocation(
-        IReadOnlyList<Guid>? portfolioIds,
-        IReadOnlyList<Guid>? tagIds,
-        bool untagged,
-        bool allTags,
+        SelectionQuery selectionQuery,
         DateOnly? from,
         DateOnly? to,
         AllocationDimension by,
@@ -28,10 +25,10 @@ internal sealed class AllocationService(ApplicationDbContext dbContext, TimeProv
         if (InvestmentSelection.RangeFailure(from, lastDay, today) is { } failure)
             return failure;
 
-        if (InvestmentSelection.IsMixed(portfolioIds, tagIds, untagged, allTags))
+        if (selectionQuery.IsMixed)
             return InvestmentHistoryFailure.MixedSelection;
 
-        var (selection, tagGroups) = await InvestmentSelection.Resolve(dbContext, portfolioIds, tagIds, untagged, allTags, token);
+        var (selection, tagGroups) = await InvestmentSelection.Resolve(dbContext, selectionQuery, token);
         var portfolios = await this.ListPortfolios(selection, token);
         var inputs = await HistoryInputs.Load(dbContext, lastDay, token);
 
@@ -51,7 +48,7 @@ internal sealed class AllocationService(ApplicationDbContext dbContext, TimeProv
         }
 
         var groups = by == AllocationDimension.Tag
-            ? await this.TagGroups(selection, tagGroups, tagIds is { Count: > 0 } || untagged || tagGroups.Count > 0, token)
+            ? await this.TagGroups(selection, tagGroups, selectionQuery.TagIds is { Count: > 0 } || selectionQuery.Untagged || tagGroups.Count > 0, token)
             : PortfolioGroups(by, portfolios);
         var byKey = groups.ToDictionary(static group => group.Group.Key, StringComparer.Ordinal);
         var allocationGroups = groups.ConvertAll(static group => group.Group);

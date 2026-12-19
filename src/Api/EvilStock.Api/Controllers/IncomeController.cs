@@ -28,7 +28,7 @@ public class IncomeController : ControllerBase
         [FromQuery] DateOnly? to,
         CancellationToken token)
     {
-        var result = await income.GetIncome(portfolioIds, tagIds, untagged, allTags, from, to, token);
+        var result = await income.GetIncome(new SelectionQuery(portfolioIds, tagIds, untagged, allTags), from, to, token);
 
         if (result is IncomeItem item)
             return this.Ok(item);

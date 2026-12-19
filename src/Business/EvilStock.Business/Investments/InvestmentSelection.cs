@@ -25,26 +25,14 @@ internal static class InvestmentSelection
     }
 
     /// <summary>
-    /// Whether a request selects portfolios together with tags.
+    /// The portfolios of the tags and, when untagged, those without a tag, with a group a tag; with all tags every tag
+    /// and the portfolios without a tag when there are some; else the portfolios, every portfolio without any or
+    /// without a tag.
     /// </summary>
-    public static bool IsMixed(IReadOnlyList<Guid>? portfolioIds, IReadOnlyList<Guid>? tagIds, bool untagged, bool allTags)
+    public static async Task<SelectedGroups> Resolve(ApplicationDbContext dbContext, SelectionQuery selectionQuery, CancellationToken token)
     {
-        return (tagIds is { Count: > 0 } || untagged || allTags) && portfolioIds is { Count: > 0 };
-    }
+        var (portfolioIds, tagIds, untagged, allTags) = selectionQuery;
 
-    /// <summary>
-    /// The portfolios of the <paramref name="tagIds"/> and, when <paramref name="untagged"/>, those without a tag, with
-    /// a group a tag; with <paramref name="allTags"/> every tag and the portfolios without a tag when there are some;
-    /// else the <paramref name="portfolioIds"/>, every portfolio without any or without a tag.
-    /// </summary>
-    public static async Task<SelectedGroups> Resolve(
-        ApplicationDbContext dbContext,
-        IReadOnlyList<Guid>? portfolioIds,
-        IReadOnlyList<Guid>? tagIds,
-        bool untagged,
-        bool allTags,
-        CancellationToken token)
-    {
         if (tagIds is { Count: > 0 } || untagged || allTags)
         {
             var groups = await ListTagGroups(dbContext, tagIds ?? [], untagged || allTags, allTags, token);
