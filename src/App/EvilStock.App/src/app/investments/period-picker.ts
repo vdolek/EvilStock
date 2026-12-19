@@ -1,5 +1,6 @@
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { DateRangeInput } from '../ui/date-range-input/date-range-input';
+import { formatDay } from '../ui/format';
 import { Icon } from '../ui/icon/icon';
 import { Segmented, SegmentedOption } from '../ui/segmented/segmented';
 import { Sheet } from '../ui/sheet/sheet';
@@ -31,9 +32,13 @@ export class PeriodPicker {
   ];
 
   protected readonly sheetOpen = signal(false);
-  protected readonly periodLabel = computed(
-    () => this.periods.find((option) => option.value === this.selection.period())?.label,
-  );
+  /** The period on the phone's button; a custom one by its days. */
+  protected readonly periodLabel = computed(() => {
+    const selection = this.selection;
+    const period = selection.period();
+    if (period === 'custom') return `${formatDay(selection.customFrom())} – ${formatDay(selection.to())}`;
+    return this.periods.find((option) => option.value === period)?.label;
+  });
 
   protected choosePeriod(period: Period): void {
     const selection = this.selection;

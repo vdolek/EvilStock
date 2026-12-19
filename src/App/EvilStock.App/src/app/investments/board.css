@@ -56,7 +56,7 @@
    */
   .page {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(6rem, 1fr) minmax(0, auto);
     container-type: normal;
   }
 
@@ -71,6 +71,7 @@
     grid-column: 1 / -1;
   }
 
+  .page > app-page-header:not(.titled),
   .top > app-page-header:not(.titled) {
     position: absolute;
     width: 1px;
@@ -83,7 +84,7 @@
   .page > .top > .toolbar {
     position: sticky;
     top: var(--toolbar-top);
-    z-index: 3;
+    z-index: 4;
     grid-row: 1;
     grid-column: 2;
     margin-left: 0;
@@ -110,7 +111,7 @@
   .page:has(app-selection-picker)::before {
     position: sticky;
     top: calc(var(--toolbar-top) - var(--space-2));
-    z-index: 1;
+    z-index: 2;
     grid-row: 1;
     grid-column: 1 / -1;
     margin: calc(-1 * var(--space-2)) calc(-1 * var(--page-edge));
