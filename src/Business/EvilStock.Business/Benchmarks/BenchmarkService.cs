@@ -17,6 +17,7 @@ internal sealed class BenchmarkService(ApplicationDbContext dbContext, TimeProvi
         IReadOnlyList<Guid>? portfolioIds,
         IReadOnlyList<Guid>? tagIds,
         bool untagged,
+        bool allTags,
         DateOnly? from,
         DateOnly? to,
         IReadOnlyList<Benchmark> benchmarks,
@@ -28,10 +29,10 @@ internal sealed class BenchmarkService(ApplicationDbContext dbContext, TimeProvi
         if (InvestmentSelection.RangeFailure(from, lastDay, today) is { } failure)
             return failure;
 
-        if (InvestmentSelection.IsMixed(portfolioIds, tagIds, untagged))
+        if (InvestmentSelection.IsMixed(portfolioIds, tagIds, untagged, allTags))
             return InvestmentHistoryFailure.MixedSelection;
 
-        var (selection, _) = await InvestmentSelection.Resolve(dbContext, portfolioIds, tagIds, untagged, token);
+        var (selection, _) = await InvestmentSelection.Resolve(dbContext, portfolioIds, tagIds, untagged, allTags, token);
         var inputs = await HistoryInputs.Load(dbContext, lastDay, token);
         var (history, firstDay) = Calculate(inputs, selection, from, lastDay);
         var chosen = benchmarks.Distinct().ToList();

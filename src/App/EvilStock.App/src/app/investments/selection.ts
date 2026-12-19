@@ -15,7 +15,7 @@ import { PortfolioNames, platformNames } from './names';
 import { selectionTree } from './selection-tree';
 
 /** The selected portfolios as a query names them. */
-export type SelectionParams = Pick<GetInvestmentHistoryParams, 'portfolioIds' | 'tagIds' | 'untagged'>;
+export type SelectionParams = Pick<GetInvestmentHistoryParams, 'portfolioIds' | 'tagIds' | 'untagged' | 'allTags'>;
 
 interface Zoom {
   readonly back: Pick<Filter, 'period' | 'from' | 'to'>;
@@ -111,11 +111,13 @@ export class Selection {
 
   /**
    * The portfolios of a query, once there is a portfolio and the selection is known; the untagged portfolios need the
-   * accounts too. Every portfolio checked asks for all of them without listing them; nothing checked asks for every
-   * tag, so that a table has a row for each.
+   * accounts too. Every portfolio checked asks for all of them without listing them; no tag checked asks for every tag
+   * at once, before the tags are known, so that a table has a row for each.
    */
   readonly portfolioParams = computed<SelectionParams | undefined>(
     () => {
+      const { mode, tags, portfolios } = this.filter();
+      if (!tags?.size && (mode === 'tags' || (mode === undefined && !portfolios?.size))) return { allTags: true };
       const accountsKnown = this.accounts.hasValue() || this.accounts.error() !== undefined;
       const tagsKnown = this.tags.hasValue() || this.tags.error() !== undefined;
       if (!accountsKnown || !tagsKnown || this.allIds().length === 0) return undefined;
@@ -124,8 +126,8 @@ export class Selection {
         const narrowed = checked.size > 0 && checked.size < this.allIds().length;
         return narrowed ? { portfolioIds: [...checked] } : {};
       }
-      const tags = checked.size > 0 ? checked : new Set(this.allTagIds());
-      return { tagIds: [...tags].filter((id) => id !== untaggedId), untagged: tags.has(untaggedId) };
+      const chosen = checked.size > 0 ? checked : new Set(this.allTagIds());
+      return { tagIds: [...chosen].filter((id) => id !== untaggedId), untagged: chosen.has(untaggedId) };
     },
     { equal: (a, b) => JSON.stringify(a) === JSON.stringify(b) },
   );

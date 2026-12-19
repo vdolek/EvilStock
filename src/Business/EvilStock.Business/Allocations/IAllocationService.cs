@@ -11,6 +11,7 @@ public interface IAllocationService
         IReadOnlyList<Guid>? portfolioIds,
         IReadOnlyList<Guid>? tagIds,
         bool untagged,
+        bool allTags,
         DateOnly? from,
         DateOnly? to,
         AllocationDimension by,

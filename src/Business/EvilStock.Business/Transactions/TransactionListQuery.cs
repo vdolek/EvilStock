@@ -9,6 +9,7 @@ public sealed record TransactionListQuery(
     IReadOnlyList<Guid>? PortfolioIds,
     IReadOnlyList<Guid>? TagIds,
     bool Untagged,
+    bool AllTags,
     DateOnly? From,
     DateOnly? To,
     IReadOnlyList<JournalGroup>? Groups,

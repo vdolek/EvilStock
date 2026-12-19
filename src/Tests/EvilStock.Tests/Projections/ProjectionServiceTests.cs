@@ -91,7 +91,7 @@ public class ProjectionServiceTests
         await using var context = TestDatabase.CreateContext(this.connectionString);
         var service = new ProjectionService(context, Clock);
 
-        var result = await service.GetProjection(portfolioIds, tagIds, untagged: false, from, To, DepositMode.Average, CancellationToken.None);
+        var result = await service.GetProjection(portfolioIds, tagIds, untagged: false, allTags: false, from, To, DepositMode.Average, CancellationToken.None);
 
         return (ProjectionItem)result.Value;
     }

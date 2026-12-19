@@ -13,6 +13,7 @@ internal sealed class IncomeService(ApplicationDbContext dbContext, TimeProvider
         IReadOnlyList<Guid>? portfolioIds,
         IReadOnlyList<Guid>? tagIds,
         bool untagged,
+        bool allTags,
         DateOnly? from,
         DateOnly? to,
         CancellationToken token)
@@ -23,10 +24,10 @@ internal sealed class IncomeService(ApplicationDbContext dbContext, TimeProvider
         if (InvestmentSelection.RangeFailure(from, lastDay, today) is { } failure)
             return failure;
 
-        if (InvestmentSelection.IsMixed(portfolioIds, tagIds, untagged))
+        if (InvestmentSelection.IsMixed(portfolioIds, tagIds, untagged, allTags))
             return InvestmentHistoryFailure.MixedSelection;
 
-        var (selection, _) = await InvestmentSelection.Resolve(dbContext, portfolioIds, tagIds, untagged, token);
+        var (selection, _) = await InvestmentSelection.Resolve(dbContext, portfolioIds, tagIds, untagged, allTags, token);
         var portfolios = await dbContext.Portfolios
             .Where(portfolio => selection.Contains(portfolio.Id))
             .OrderBy(static portfolio => portfolio.Account!.Platform)
