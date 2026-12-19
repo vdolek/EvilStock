@@ -26,7 +26,7 @@ const assetGroups: Record<AssetKind, AssetGroup> = {
 const assetGroupChips: readonly ChipOption<AssetGroup>[] = [
   { value: 'securities', label: 'Akcie a ETF', icon: 'chart-candle' },
   { value: 'crypto', label: 'Krypto', icon: 'coin' },
-  { value: 'cash', label: 'Hotovost', icon: 'wallet' },
+  { value: 'cash', label: 'Hotovost', icon: 'cash-banknote' },
 ];
 
 /** The currency filter's value of an asset: the code of its currency or `crypto`; none for an asset without a currency. */
@@ -107,6 +107,11 @@ export class AssetsCard {
     source: () => (this.holdings.hasValue() ? this.holdings.value() : undefined),
     computation: (value, previous) => value ?? previous?.value,
   });
+  /** Reads the assets again, after their prices changed. */
+  reload(): void {
+    this.holdings.reload();
+  }
+
   protected readonly allAssets = computed(() => this.data()?.assets ?? []);
   protected readonly hideSold = signal(true);
   protected readonly soldCount = computed(() => this.allAssets().filter(isSold).length);

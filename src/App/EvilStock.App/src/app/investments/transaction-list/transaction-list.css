@@ -1,5 +1,6 @@
 :host {
   display: block;
+  container: transaction-list / inline-size;
 }
 
 .list {
@@ -246,6 +247,10 @@ tbody:last-child tr:last-child td {
 .mobile-kind,
 .mobile-unit,
 .mobile-only {
+  display: none;
+}
+
+.go {
   display: none;
 }
 

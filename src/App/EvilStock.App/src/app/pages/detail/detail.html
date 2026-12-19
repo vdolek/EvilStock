@@ -1,6 +1,6 @@
 <div class="page">
   @if (loadError()) {
-    <app-page-header heading="Detail" />
+    <app-page-header heading="Detail" [icon]="portfolioId() !== undefined ? 'folder' : 'tag'" />
     <app-alert tone="error">
       Detail se nepodařilo načíst.
       <button
@@ -15,7 +15,10 @@
       </button>
     </app-alert>
   } @else if (notFound()) {
-    <app-page-header [heading]="portfolioId() !== undefined ? 'Portfolio' : 'Štítek'" />
+    <app-page-header
+      [heading]="portfolioId() !== undefined ? 'Portfolio' : 'Štítek'"
+      [icon]="portfolioId() !== undefined ? 'folder' : 'tag'"
+    />
     <app-card>
       <app-empty-state
         icon="search-off"
@@ -37,8 +40,26 @@
       <div class="toolbar">
         <app-period-picker class="period" [start]="firstTransaction()" />
         <app-copy-link class="copy" />
+        <button
+          appButton
+          class="page-action"
+          type="button"
+          icon="refresh"
+          [iconOnly]="true"
+          [small]="true"
+          [busy]="prices.downloading()"
+          aria-label="Stáhnout ceny"
+          appTooltip="Stáhnout ceny"
+          (click)="prices.download()"
+        ></button>
       </div>
     </div>
+
+    <app-price-download-alerts
+      [download]="prices"
+      refreshes="Detail se pak sám obnoví."
+      later="Detail obnovte za chvíli."
+    />
 
     @if (history.error()) {
       <app-alert tone="error">
@@ -55,8 +76,17 @@
       @if (tagId() !== undefined) {
         <app-card heading="Portfolia štítku" icon="folders" [flush]="true">
           @if (tagId() !== 'untagged') {
-            <a cardActions appButton variant="ghost" icon="pencil" [small]="true" routerLink="/settings/tags">
-              Upravit štítek
+            <a
+              cardActions
+              appButton
+              variant="ghost"
+              icon="pencil"
+              [small]="true"
+              [collapseOnMobile]="true"
+              aria-label="Upravit štítek"
+              routerLink="/settings/tags"
+            >
+              <span class="collapsible">Upravit štítek</span>
             </a>
           }
           <app-busy-overlay [busy]="history.isLoading()" [flush]="true">
@@ -95,7 +125,7 @@
       <app-card><app-spinner text="Počítám…" [block]="true" /></app-card>
     }
   } @else {
-    <app-page-header heading="Detail" />
+    <app-page-header heading="Detail" [icon]="portfolioId() !== undefined ? 'folder' : 'tag'" />
     <app-card><app-spinner text="Načítám…" [block]="true" /></app-card>
   }
 </div>

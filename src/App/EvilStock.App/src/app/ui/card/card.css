@@ -3,7 +3,7 @@
   border: var(--border-width) solid var(--color-border);
   border-radius: var(--radius-card);
   background: var(--color-surface);
-  overflow: hidden;
+  overflow: clip;
 }
 
 .header {
@@ -12,7 +12,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  padding: var(--space-4) var(--space-5);
+  padding: var(--space-4) var(--card-padding);
   border-bottom: var(--border-width) solid var(--color-border);
 }
 
@@ -55,8 +55,57 @@
 }
 
 @media (max-width: 40rem) {
+  .header {
+    gap: var(--space-2);
+    padding: var(--row-padding-compact) var(--card-padding);
+  }
+
+  /* Actions stay on the heading's line while they fit, a segmented switch takes a line of its own. */
+  .title {
+    flex: 1 1 auto;
+    gap: var(--space-2);
+  }
+
+  .actions {
+    flex: 1 1 auto;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .actions:has(> :only-child) {
+    justify-content: flex-end;
+  }
+
+  /* Icon buttons always stay beside the heading, whose subtitle gives way. */
+  .header:has(> .actions > [appButton]):not(:has(> .actions > :not(.icon-only, .collapse-on-mobile, app-segmented)))
+    .title {
+    flex-basis: 0;
+  }
+
+  .mark {
+    width: auto;
+    height: auto;
+    background: none;
+    --icon-size: var(--icon-size-card);
+  }
+
+  h2 {
+    font-size: var(--font-size-control);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .titles {
+    gap: 0;
+  }
+
+  .subtitle {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
   .actions:has(app-segmented) {
-    flex: 1 1 100%;
+    display: contents;
   }
 }
 
@@ -65,7 +114,7 @@
 }
 
 .body {
-  padding: var(--space-5);
+  padding: var(--card-padding);
 }
 
 .body.flush {

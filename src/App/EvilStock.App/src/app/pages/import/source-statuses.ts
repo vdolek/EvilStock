@@ -6,11 +6,28 @@ import { listSourceStatusesResource } from '../../api/generated/source-statuses/
 import { listUnpairedTransfersResource } from '../../api/generated/transfers/transfers.resource';
 import type { ImportPage } from '../../api/generated/model';
 import { pragueDay } from '../../ui/calendar/day';
-import { SourceState, sourceState } from './source-state';
+import { ApiCache } from '../../cache/api-cache';
+import { formatCount, plural } from '../../ui/format';
+import { SourceState, sourceState, stateLabels } from './source-state';
+
+/** What a state mark of the import says. */
+export interface ImportMark {
+  readonly tone: SourceState;
+  readonly label: string;
+}
+
+/** `3 nespárované přesuny`. */
+export function unpairedLabel(count: number): string {
+  return `${formatCount(count)} ${plural(count, 'nespárovaný přesun', 'nespárované přesuny', 'nespárovaných přesunů')}`;
+}
+
+/** How long the state of the sources holds outside the pages of the import. */
+const statusesFresh = 60_000;
 
 /**
- * The state of every source, read again when the page changes, and the count of unpaired transfers, read again on
- * the pages of the import; the panel and the status page share them.
+ * The state of every source, read again on the pages of the import and elsewhere after a write or when it is older than
+ * a minute, and the count of unpaired transfers, read again on the pages of the import; the panel and the status page
+ * share them.
  */
 @Injectable({ providedIn: 'root' })
 export class SourceStatuses {
@@ -24,6 +41,19 @@ export class SourceStatuses {
     return new Map<ImportPage, SourceState>(this.statuses().map((status) => [status.page, sourceState(status, today)]));
   });
 
+  /** The worst state of a source, else the transfers left to pair. */
+  readonly importMark = computed<ImportMark | undefined>(() => {
+    const states = [...this.states().values()];
+    const worst = (['failed', 'warning', 'stale'] as const).find((state) => states.includes(state));
+    if (worst) return { tone: worst, label: stateLabels[worst].text };
+    const unpaired = this.unpairedTransfers();
+    return unpaired ? { tone: 'warning', label: unpairedLabel(unpaired) } : undefined;
+  });
+
+  private readonly cache = inject(ApiCache);
+  private readAt = Date.now();
+  private readGeneration = this.cache.generation;
+
   constructor() {
     inject(Router)
       .events.pipe(
@@ -33,13 +63,21 @@ export class SourceStatuses {
         takeUntilDestroyed(),
       )
       .subscribe((path) => {
-        this.resource.reload();
-        if (path.startsWith('/import')) this.unpaired.reload();
+        const onImport = path.startsWith('/import');
+        if (onImport || this.cache.generation !== this.readGeneration || Date.now() - this.readAt >= statusesFresh)
+          this.readStatuses();
+        if (onImport) this.unpaired.reload();
       });
   }
 
   reload(): void {
-    this.resource.reload();
+    this.readStatuses();
     this.unpaired.reload();
+  }
+
+  private readStatuses(): void {
+    this.readAt = Date.now();
+    this.readGeneration = this.cache.generation;
+    this.resource.reload();
   }
 }

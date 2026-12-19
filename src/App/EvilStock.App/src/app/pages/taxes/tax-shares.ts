@@ -2,10 +2,9 @@ import { Component, input } from '@angular/core';
 import type { TaxOutlookSharesItem } from '../../api/generated/model';
 import { Alert } from '../../ui/alert/alert';
 import { Card } from '../../ui/card/card';
-import { formatMoney } from '../../ui/format';
+import { formatMoney, formatTaxRate } from '../../ui/format';
 import { Private } from '../../ui/private/private';
 import { Quantity } from '../../ui/quantity/quantity';
-import { formatRatePercent } from '../import/share-tax';
 
 /** An employee shares account after tax: granted this year with its tax, held today and what a sale today leaves. */
 @Component({
@@ -20,7 +19,7 @@ export class TaxShares {
   readonly taxRate = input.required<number>();
 
   protected readonly formatMoney = formatMoney;
-  protected readonly formatRatePercent = formatRatePercent;
+  protected readonly formatTaxRate = formatTaxRate;
 
   /** A tax as a deduction, with no sign on zero. */
   protected deduction(tax: number): number {

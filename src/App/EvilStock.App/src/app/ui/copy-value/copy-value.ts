@@ -17,22 +17,13 @@ import { Tooltip } from '../tooltip/tooltip';
       [appTooltip]="label()"
       (click)="copy()"
     ></button>
-    <span class="status" role="status">{{
+    <span class="visually-hidden" role="status">{{
       copied() === 'copied' ? 'Zkopírováno' : copied() === 'failed' ? 'Nepodařilo se zkopírovat' : ''
     }}</span>`,
   styles: `
     :host {
       display: inline-flex;
       flex: none;
-    }
-
-    .status {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-      white-space: nowrap;
     }
   `,
 })

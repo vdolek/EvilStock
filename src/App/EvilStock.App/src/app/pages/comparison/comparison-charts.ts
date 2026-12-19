@@ -14,7 +14,7 @@ import { infoOf } from './benchmarks';
 type ComparisonChart = 'return' | 'shadow';
 
 const chartOptions: readonly SegmentedOption<ComparisonChart>[] = [
-  { value: 'return', label: 'Výnos', icon: 'chart-line' },
+  { value: 'return', label: 'Výnos', icon: 'percentage' },
   { value: 'shadow', label: 'Stínové portfolio', icon: 'ghost-2' },
 ];
 

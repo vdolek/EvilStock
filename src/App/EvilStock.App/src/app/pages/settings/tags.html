@@ -64,11 +64,11 @@
                 variant="ghost"
                 icon="pencil"
                 [small]="true"
+                [iconOnly]="true"
+                appTooltip="Upravit"
                 [attr.aria-label]="'Upravit štítek ' + tag.name"
                 (click)="open(tag)"
-              >
-                Upravit
-              </button>
+              ></button>
               <button
                 appButton
                 type="button"
@@ -76,6 +76,7 @@
                 icon="trash"
                 [small]="true"
                 [iconOnly]="true"
+                appTooltip="Smazat"
                 [attr.aria-label]="'Smazat štítek ' + tag.name"
                 (click)="confirm(tag)"
               ></button>

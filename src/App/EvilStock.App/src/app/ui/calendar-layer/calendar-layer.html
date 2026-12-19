@@ -1,7 +1,7 @@
 <div #layer class="layer" popover="manual">
   @if (open()) {
     <div #panel class="panel" role="dialog" tabindex="-1" [id]="panelId()" [attr.aria-label]="label()">
-      <span class="grip" aria-hidden="true"></span>
+      <span class="sheet-grip" aria-hidden="true"></span>
       <header>
         <h2><app-icon name="calendar" />{{ label() }}</h2>
         <button
