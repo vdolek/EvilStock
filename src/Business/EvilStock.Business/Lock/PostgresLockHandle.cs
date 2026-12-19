@@ -49,10 +49,20 @@ internal sealed class PostgresLockHandle : IHeldLock
         }
     }
 
-    // A session lock ends with its connection; a reopened connection does not hold it.
+    // A session lock ends with its connection; a reopened connection does not hold it. The callbacks run off the
+    // driver's call stack.
     private void OnStateChange(object? sender, StateChangeEventArgs change)
     {
-        if (change.CurrentState is ConnectionState.Closed or ConnectionState.Broken)
-            this.lost.Cancel();
+        if (this.disposed || change.CurrentState is not (ConnectionState.Closed or ConnectionState.Broken))
+            return;
+
+        try
+        {
+            _ = this.lost.CancelAsync();
+        }
+        catch (ObjectDisposedException)
+        {
+            // Disposed by the holder meanwhile.
+        }
     }
 }

@@ -6,7 +6,7 @@ namespace EvilBrains.EvilStock.Business.Lock;
 internal interface IHeldLock : IAsyncDisposable
 {
     /// <summary>
-    /// Cancelled once the lock is lost with its connection; work under the lock stops on it.
+    /// Cancelled once the connection that holds the lock is found broken.
     /// </summary>
     public CancellationToken Lost { get; }
 }
