@@ -50,7 +50,7 @@
       'mark day where amount link'
       'mark quantity quantity quantity link';
     gap: var(--space-1) var(--space-2);
-    padding: 0.625rem var(--space-3);
+    padding: var(--row-padding-compact) var(--space-3);
     border-bottom: var(--border-width) solid var(--color-divider);
   }
 

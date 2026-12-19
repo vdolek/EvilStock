@@ -123,7 +123,7 @@ app-line-chart .chart-marker {
   border-radius: var(--radius-pill);
   background: var(--color-chart-marker);
   font-family: var(--font-family-numeric);
-  font-size: 0.625rem;
+  font-size: var(--row-padding-compact);
   font-weight: 600;
   line-height: 1;
   color: var(--color-background);
