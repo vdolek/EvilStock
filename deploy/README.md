@@ -112,7 +112,7 @@ docker compose up -d
 docker compose -f deploy/docker-compose.local.yml up --build
 ```
 
-The application answers on `http://localhost:8080` (`EVILSTOCK_PORT` picks another host port). It runs as `Development`, which maps Scalar at `/scalar`, over plain HTTP with `HttpsRedirection` off. The database publishes no port and keeps its data directory in a `tmpfs`: constant credentials, and the data dies with the container.
+The application answers on `http://localhost:8080` (`EVILSTOCK_PORT` picks another host port). It runs as `Development`, which maps Scalar at `/scalar`, over plain HTTP with `HttpsRedirection` off. The image holds no `appsettings.Development.json`; the stack mounts it from `src/EvilStock.Host/`. The database publishes no port and keeps its data directory in a `tmpfs`: constant credentials, and the data dies with the container.
 
 ## Local development database
 

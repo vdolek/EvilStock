@@ -14,6 +14,9 @@ services:
       # Kestrel serves plain HTTP here and nothing terminates TLS in front, so the middleware could
       # not resolve a target port anyway and would only log a warning per request.
       EvilBrains__EvilStock__Hosting__HttpsRedirection: "false"
+    # The image leaves the development settings out; the constant credentials come from the repository.
+    volumes:
+      - ../src/EvilStock.Host/appsettings.Development.json:/app/appsettings.Development.json:ro
     # The host migrates on startup and does not retry.
     depends_on:
       postgres:
