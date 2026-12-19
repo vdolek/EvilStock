@@ -348,7 +348,7 @@ public class WalletDownloadServiceTests
             Id = id,
             AccountId = accountId,
             Network = WalletNetwork.Bitcoin,
-            Address = BitcoinKeys.Fingerprint(key),
+            Address = Deployment.Fingerprint(key),
             EncryptedKey = Deployment.EncryptText(key, BitcoinKeys.Associated(id)),
         });
         await context.SaveChangesAsync();

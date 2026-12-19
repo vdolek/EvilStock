@@ -11,5 +11,8 @@ public sealed record WalletAddressItem
 
     public required WalletNetwork Network { get; init; }
 
-    public required string Address { get; init; }
+    /// <summary>
+    /// None when the deployment cannot decrypt the stored Bitcoin key.
+    /// </summary>
+    public required string? Address { get; init; }
 }

@@ -114,7 +114,7 @@ public class WalletAddressServiceTests
             Assert.That(added.Address, Is.EqualTo(Zpub));
             Assert.That(again.Value, Is.EqualTo(WalletAddressFailure.DuplicateAddress), "an encrypted key is entered once");
             Assert.That(listed.Value, Is.EqualTo([added]).AsCollection);
-            Assert.That(((IReadOnlyList<WalletAddressItem>)foreign.Value!)[0].Address, Is.EqualTo(BitcoinKeys.Unreadable), "another deployment key reads no key");
+            Assert.That(((IReadOnlyList<WalletAddressItem>)foreign.Value!)[0].Address, Is.Null, "another deployment key reads no key");
             Assert.That(stored.Single().Address, Does.Not.Contain(Zpub[4..20]), "the database holds no part of the key in plain text");
             Assert.That(stored.Single().EncryptedKey, Is.Not.Null);
         }
@@ -142,6 +142,21 @@ public class WalletAddressServiceTests
             Assert.That(afterKey.Single(static address => address.Network == WalletNetwork.Ethereum).Address, Is.EqualTo(Checksummed), "only a Bitcoin key is encrypted");
             Assert.That(((IReadOnlyList<WalletAddressItem>)listed.Value).Select(static address => address.Address), Is.EqualTo([Zpub, Checksummed]).AsCollection);
         }
+    }
+
+    [Test]
+    public async Task AKeyEnteredAgainWithoutTheDeploymentKeyStaysUnencryptedBesideTheEncryptedOne()
+    {
+        var first = await this.CreateAccount(Platform.Trezor, "První");
+        var second = await this.CreateAccount(Platform.Trezor, "Druhý");
+
+        await this.Add(first, WalletNetwork.Bitcoin, Zpub, Deployment);
+        await this.Add(second, WalletNetwork.Bitcoin, Zpub, Unconfigured);
+        await this.EncryptBitcoinKeys(Deployment);
+
+        var stored = await this.StoredAddresses();
+
+        Assert.That(stored.Count(static address => address.EncryptedKey is null), Is.EqualTo(1), "the start does not fail on the second copy of a key");
     }
 
     private static SourceKeyCipher Cipher(string? encryptionKey)

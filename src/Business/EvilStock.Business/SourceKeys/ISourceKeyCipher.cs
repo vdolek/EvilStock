@@ -25,4 +25,9 @@ internal interface ISourceKeyCipher
     /// The text, or none when the deployment has no key, another key encrypted it or the associated data differs.
     /// </summary>
     public string? DecryptText(byte[] encrypted, string associated);
+
+    /// <summary>
+    /// A keyed hash of the text, hex, which finds an encrypted duplicate; it needs the deployment's key.
+    /// </summary>
+    public string Fingerprint(string text);
 }

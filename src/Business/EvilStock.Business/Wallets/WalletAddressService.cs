@@ -30,9 +30,7 @@ internal sealed class WalletAddressService(ApplicationDbContext dbContext, ISour
             {
                 Id = address.Id,
                 Network = address.Network,
-                Address = address.EncryptedKey is { } encrypted
-                    ? cipher.DecryptText(encrypted, BitcoinKeys.Associated(address.Id)) ?? BitcoinKeys.Unreadable
-                    : address.Address,
+                Address = address.EncryptedKey is { } encrypted ? cipher.DecryptText(encrypted, BitcoinKeys.Associated(address.Id)) : address.Address,
             })
             .OrderBy(static address => address.Network)
             .ThenBy(static address => address.Address, StringComparer.Ordinal)
@@ -49,10 +47,10 @@ internal sealed class WalletAddressService(ApplicationDbContext dbContext, ISour
             return WalletAddressFailure.InvalidAddress;
 
         var encrypts = request.Network == WalletNetwork.Bitcoin && cipher.Configured;
-        var fingerprint = BitcoinKeys.Fingerprint(canonical);
+        var stored = encrypts ? cipher.Fingerprint(canonical) : canonical;
 
         // Checked first, so a duplicate does not fail an insert whose logged parameters hold the address.
-        if (await dbContext.WalletAddresses.AnyAsync(address => address.Network == request.Network && (address.Address == canonical || address.Address == fingerprint), token))
+        if (await dbContext.WalletAddresses.AnyAsync(address => address.Network == request.Network && (address.Address == canonical || address.Address == stored), token))
             return WalletAddressFailure.DuplicateAddress;
 
         var id = Guid.CreateVersion7();
@@ -61,7 +59,7 @@ internal sealed class WalletAddressService(ApplicationDbContext dbContext, ISour
             Id = id,
             AccountId = accountId,
             Network = request.Network,
-            Address = encrypts ? fingerprint : canonical,
+            Address = stored,
             EncryptedKey = encrypts ? cipher.EncryptText(canonical, BitcoinKeys.Associated(id)) : null,
         };
 
@@ -89,18 +87,29 @@ internal sealed class WalletAddressService(ApplicationDbContext dbContext, ISour
             .Select(static address => new { address.Id, address.Address })
             .ToListAsync(token);
 
+        var encryptedCount = 0;
+
         foreach (var address in plain)
         {
-            var encrypted = cipher.EncryptText(address.Address, BitcoinKeys.Associated(address.Id));
-            var fingerprint = BitcoinKeys.Fingerprint(address.Address);
+            var fingerprint = cipher.Fingerprint(address.Address);
 
-            await dbContext.WalletAddresses
+            // A key entered again while the deployment had no key stays as it is; the encrypted one is read.
+            if (await dbContext.WalletAddresses.AnyAsync(stored => stored.Network == WalletNetwork.Bitcoin && stored.Address == fingerprint, token))
+            {
+                logger.LogWarning("Bitcoin account key {AddressId} duplicates an encrypted one and stays unencrypted", address.Id);
+
+                continue;
+            }
+
+            var encrypted = cipher.EncryptText(address.Address, BitcoinKeys.Associated(address.Id));
+
+            encryptedCount += await dbContext.WalletAddresses
                 .Where(stored => stored.Id == address.Id && stored.EncryptedKey == null)
                 .ExecuteUpdateAsync(setters => setters.SetProperty(static stored => stored.EncryptedKey, encrypted).SetProperty(static stored => stored.Address, fingerprint), token);
         }
 
-        if (plain.Count > 0)
-            logger.LogInformation("Encrypted {Count} Bitcoin account keys", plain.Count);
+        if (encryptedCount > 0)
+            logger.LogInformation("Encrypted {Count} Bitcoin account keys", encryptedCount);
     }
 
     public async Task<WalletAddressFailure?> DeleteWalletAddress(Guid accountId, Guid addressId, CancellationToken token)

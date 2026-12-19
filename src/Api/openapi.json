@@ -8416,7 +8416,11 @@
             "$ref": "#/components/schemas/WalletNetwork"
           },
           "address": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "None when the deployment cannot decrypt the stored Bitcoin key."
           }
         },
         "description": "A public address of a Trezor account in its network's canonical form; on Bitcoin the zpub of the account."
