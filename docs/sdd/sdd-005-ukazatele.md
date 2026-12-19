@@ -48,8 +48,8 @@ ji nahradí závěrečná. Historie drží jednu cenu aktiva na den.
 
 Zisk odpovídá prodeji všeho ke dni, bez daní a prodejních poplatků. Obsahuje dividendy, úroky,
 odměny, poplatky i vliv kurzů. Zisk za období je změna hodnoty minus vklady, výběry a přesuny
-přes hranici výběru v hodnotě dne. Období, které začíná nejpozději prvním dnem výběru, má zisk
-za období rovný zisku.
+přes hranici výběru v hodnotě dne; přesun aktiva bez ceny v pořizovací ceně. Období, které začíná
+nejpozději prvním dnem výběru, má zisk za období rovný zisku.
 
 Denní výnos je součet hodnoty na konci dne a odchozích toků dne dělený součtem hodnoty
 předchozího dne a příchozích toků dne, minus jedna. Příchozí tok je vklad a přesun do výběru,
@@ -109,8 +109,8 @@ Zisk za období se dělí na díly podle měny a každý díl na cenu, výnosy a
   odevzdané.
 - Cena je zbytek zisku dílu: pohyb cen v měně kotace a rozdíl ceny obchodu proti závěrečné ceně
   dne.
-- Vklad, výběr a přesun díly nemění; jen v období od prvního dne výběru přičte přesun přes
-  hranici výběru dílu aktiva hodnotu dne minus pořizovací cenu jako cenu.
+- Vklad, výběr a přesun díly nemění. Přesun přes hranici výběru v období od prvního dne výběru
+  nebo bez ceny přičte dílu aktiva hodnotu dne minus pořizovací cenu jako cenu.
 
 ### Přesun
 

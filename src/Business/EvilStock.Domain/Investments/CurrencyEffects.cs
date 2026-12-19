@@ -216,10 +216,10 @@ internal sealed class CurrencyEffects
 
         var invested = SelectionTotals.InvestedChange(booked, this.portfolioIds);
 
-        // A range after the selection's first transaction counts a transfer across it at its value of the day.
+        // A range after the selection's first transaction counts a priced transfer across it at its value of the day.
         if (transaction.Kind is TransactionKind.TransferIn or TransactionKind.TransferOut)
         {
-            if (this.fromStart || (booked.OtherPortfolioId is { } other && this.portfolioIds.Contains(other)))
+            if (this.fromStart || !booked.Priced || (booked.OtherPortfolioId is { } other && this.portfolioIds.Contains(other)))
                 this.CountTransfer(booked, invested);
 
             return;
