@@ -32,12 +32,17 @@
 }
 
 .square,
+.dot,
 .hatched {
   width: 0.625rem;
   height: 0.625rem;
   border: 0;
   border-radius: var(--radius-mark);
   background: var(--tone-color, var(--color-chart-line));
+}
+
+.dot {
+  border-radius: 50%;
 }
 
 .hatched {
