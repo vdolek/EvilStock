@@ -11,7 +11,7 @@ internal sealed class PostgresDistributedLock(ApplicationDbContext dbContext) : 
     // "EvSt"
     private const int ApplicationKey = 0x45765374;
 
-    public async Task<IAsyncDisposable?> TryAcquire(LockName name, CancellationToken token)
+    public async Task<IHeldLock?> TryAcquire(LockName name, CancellationToken token)
     {
         // A session lock belongs to its connection, which stays open until the handle is disposed.
         await dbContext.Database.OpenConnectionAsync(token);
@@ -20,9 +20,10 @@ internal sealed class PostgresDistributedLock(ApplicationDbContext dbContext) : 
 
         try
         {
+            // Not cancelled between taking the lock and reading the answer, so a taken lock always gets its handle.
             locked = await dbContext.Database
                 .SqlQuery<bool>($"SELECT pg_try_advisory_lock({ApplicationKey}, {(int)name}) AS \"Value\"")
-                .SingleAsync(token);
+                .SingleAsync(CancellationToken.None);
 
             return locked ? new PostgresLockHandle(dbContext, ApplicationKey, (int)name) : null;
         }

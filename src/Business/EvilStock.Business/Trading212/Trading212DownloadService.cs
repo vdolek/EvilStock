@@ -56,6 +56,9 @@ internal sealed class Trading212DownloadService(
             return;
         }
 
+        using var whileHeld = CancellationTokenSource.CreateLinkedTokenSource(token, held.Lost);
+        token = whileHeld.Token;
+
         if (trigger == Trading212DownloadTrigger.Scheduled && !await this.IsDue(token))
             return;
 

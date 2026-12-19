@@ -302,7 +302,7 @@ public class PriceDownloadServiceTests
         {
             Assert.That(item.Skipped, Is.True);
             Assert.That(this.yahoo.Requests, Is.Empty);
-            Assert.That(await context.ImportRuns.AnyAsync(), Is.False, "a skipped run leaves no record");
+            Assert.That(await context.ImportRuns.AnyAsync(CancellationToken.None), Is.False, "a skipped run leaves no record");
         }
     }
 
