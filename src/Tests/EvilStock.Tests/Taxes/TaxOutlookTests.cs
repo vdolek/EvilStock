@@ -148,7 +148,7 @@ public class TaxOutlookTests
 
     private static TaxOutlookSet Calculate(TaxLot[] open, Platform platform, TaxGrant[] grants, params TaxDisposal[] disposals)
     {
-        var lots = new TaxLotSet([.. disposals], [.. open], [.. grants], [], Prices);
+        var lots = new TaxLotSet([.. disposals], [.. open], [.. grants], [], [], Prices);
         var rates = new TaxRates(Assets, FlatRates, Today);
         var input = new TaxReportInput(
             Today.Year,

@@ -107,6 +107,7 @@ public class TaxExportTests
             Crypto = Section(TaxCategory.Crypto, []),
             Foreign = new TaxForeignItem { Gross = 0, Withheld = 0, Credit = 0, Tax = 0, ToPay = 0, Countries = [] },
             Shares = new TaxSharesItem { Income = 0, Tax = 0, Grants = [] },
+            Rewards = [],
             Filing = [],
             Warnings = [],
             Estimate = 0,

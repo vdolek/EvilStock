@@ -13,6 +13,11 @@ internal static class TaxExportTexts
         return category == TaxCategory.Crypto ? "Kryptoaktiva" : "Cenné papíry";
     }
 
+    public static string Reward(TaxRewardKind kind)
+    {
+        return kind == TaxRewardKind.Staking ? "Odměny ze stakingu kryptoaktiv" : "Bezúplatné odměny kryptoaktiv";
+    }
+
     public static string Rate(TaxRateKind rate)
     {
         return rate == TaxRateKind.Uniform ? "Jednotný kurz" : "Denní kurz ČNB";
@@ -60,6 +65,12 @@ internal static class TaxExportTexts
             TaxFilingLine.CryptoIncome => "Úplatný převod kryptoaktiv: příjmy",
             TaxFilingLine.CryptoExpenses => "Úplatný převod kryptoaktiv: výdaje",
             TaxFilingLine.CryptoDifference => "Úplatný převod kryptoaktiv: rozdíl",
+            TaxFilingLine.StakingIncome => "Odměny ze stakingu kryptoaktiv: příjmy",
+            TaxFilingLine.StakingExpenses => "Odměny ze stakingu kryptoaktiv: výdaje",
+            TaxFilingLine.StakingDifference => "Odměny ze stakingu kryptoaktiv: rozdíl",
+            TaxFilingLine.GiftIncome => "Bezúplatné odměny kryptoaktiv: příjmy",
+            TaxFilingLine.GiftExpenses => "Bezúplatné odměny kryptoaktiv: výdaje",
+            TaxFilingLine.GiftDifference => "Bezúplatné odměny kryptoaktiv: rozdíl",
             TaxFilingLine.OtherIncome => "Příjmy podle § 10 celkem",
             TaxFilingLine.OtherExpenses => "Výdaje podle § 10 celkem",
             TaxFilingLine.OtherBase => "Dílčí základ daně podle § 10 (přenést na ř. 40)",

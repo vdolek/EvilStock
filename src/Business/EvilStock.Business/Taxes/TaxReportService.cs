@@ -69,6 +69,7 @@ internal sealed class TaxReportService(ApplicationDbContext dbContext, TimeProvi
             Crypto = Section(chosen.Crypto, assets, accounts),
             Foreign = Foreign(chosen.Foreign),
             Shares = Shares(chosen.Shares, assets, accounts),
+            Rewards = Rewards(chosen.Rewards),
             Filing = chosen.Filing.Select(static row => new TaxFilingItem { Line = row.Line, Attachment = row.Attachment, Row = row.Row, Value = row.Value, Code = row.Code }).ToArray(),
             Warnings = chosen.Warnings.Select(warning => Warning(warning, assets, accounts)).ToArray(),
             Estimate = chosen.Estimate,
@@ -191,6 +192,23 @@ internal sealed class TaxReportService(ApplicationDbContext dbContext, TimeProvi
                 })
                 .ToArray(),
         };
+    }
+
+    private static TaxRewardItem[] Rewards(TaxRewards rewards)
+    {
+        return rewards.Rows
+            .Select(static row => new TaxRewardItem
+            {
+                Kind = row.Kind,
+                Platforms = row.Platforms,
+                Count = row.Count,
+                Income = row.Income,
+                Limit = row.Limit,
+                Exempt = row.Exempt,
+                TaxableIncome = row.TaxableIncome,
+                Tax = row.Tax,
+            })
+            .ToArray();
     }
 
     private static TaxOutlookItem Outlook(TaxOutlookSet outlook, Dictionary<Guid, HistoryAsset> assets, Dictionary<Guid, AccountRow> accounts)

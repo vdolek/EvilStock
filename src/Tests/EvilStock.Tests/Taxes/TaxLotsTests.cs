@@ -126,13 +126,23 @@ public class TaxLotsTests
     }
 
     [Test]
-    public void ARewardIsALotAtTheValueOfTheDay()
+    public void ARewardIsALotAndIncomeOfItsKindAtTheValueOfTheDay()
     {
-        var set = Calculate(
-            [Price(Usd, "2026-01-05", 20), Price(Coin, "2026-01-05", 50)],
-            [Transaction(WalletCoin, "2026-01-05", TransactionKind.StakingReward, (Coin, 2))]);
+        var staking = Transaction(WalletCoin, "2026-01-05", TransactionKind.StakingReward, (Coin, 2));
+        var gift = Transaction(WalletCoin, "2026-01-05", TransactionKind.Reward, (Coin, 1));
 
-        Assert.That(set.Open.Single(), Is.EqualTo(new TaxLot(Wallet, Coin, Day("2026-01-05"), 2, new TaxAmount(Usd, 100))));
+        var set = Calculate([Price(Usd, "2026-01-05", 20), Price(Coin, "2026-01-05", 50)], [staking, gift]);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(set.Open[0], Is.EqualTo(new TaxLot(Wallet, Coin, Day("2026-01-05"), 2, new TaxAmount(Usd, 100))));
+            Assert.That(
+                set.Rewards,
+                Is.EquivalentTo([
+                    new TaxReward(staking.Id, WalletCoin, Day("2026-01-05"), TaxRewardKind.Staking, new TaxAmount(Usd, 100)),
+                    new TaxReward(gift.Id, WalletCoin, Day("2026-01-05"), TaxRewardKind.Gift, new TaxAmount(Usd, 50)),
+                ]));
+        }
     }
 
     [Test]

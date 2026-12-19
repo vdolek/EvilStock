@@ -28,6 +28,8 @@ public static class FilingRows
             TaxFilingLine.SharesIncome => (1, "101"),
             TaxFilingLine.SecuritiesIncome or TaxFilingLine.SecuritiesExpenses or TaxFilingLine.SecuritiesDifference => (2, "D"),
             TaxFilingLine.CryptoIncome or TaxFilingLine.CryptoExpenses or TaxFilingLine.CryptoDifference => (2, "C"),
+            TaxFilingLine.StakingIncome or TaxFilingLine.StakingExpenses or TaxFilingLine.StakingDifference => (2, "F"),
+            TaxFilingLine.GiftIncome or TaxFilingLine.GiftExpenses or TaxFilingLine.GiftDifference => (2, "G"),
             TaxFilingLine.OtherIncome => (2, "207"),
             TaxFilingLine.OtherExpenses => (2, "208"),
             TaxFilingLine.OtherBase => (2, "209"),

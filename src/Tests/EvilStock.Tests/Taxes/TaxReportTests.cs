@@ -421,6 +421,53 @@ public class TaxReportTests
     }
 
     [Test]
+    public void EachKindOfRewardOfTheYearIsExemptUpToItsOwnLimit()
+    {
+        TaxReward[] rewards =
+        [
+            Reward(TaxRewardKind.Staking, "2026-03-01", 1200),
+            Reward(TaxRewardKind.Staking, "2026-09-01", 1300),
+            Reward(TaxRewardKind.Staking, "2025-12-31", 1000),
+            Reward(TaxRewardKind.Gift, "2026-05-01", 100),
+        ];
+
+        (TaxRewardKind, int, decimal, bool)[] expected = [(TaxRewardKind.Staking, 2, 50_000m, true), (TaxRewardKind.Gift, 1, 2_000m, true)];
+
+        var report = Calculate([], rewards: rewards);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(report.Rewards.Rows.Select(static row => (row.Kind, row.Count, row.Income, row.Exempt)), Is.EqualTo(expected));
+            Assert.That(report.Filing, Is.Empty);
+            Assert.That(report.Estimate, Is.Zero);
+        }
+    }
+
+    [Test]
+    public void ARewardKindAboveItsLimitIsTaxedInFullInItsOwnRowOfTheReturn()
+    {
+        TaxReward[] rewards =
+        [
+            Reward(TaxRewardKind.Staking, "2026-03-01", 1500),
+            Reward(TaxRewardKind.Staking, "2026-09-01", 1100),
+            Reward(TaxRewardKind.Gift, "2026-05-01", 100),
+        ];
+
+        (string, decimal, string?)[] filing = [("F", 52_000m, "z"), ("F", 0m, "z"), ("F", 52_000m, "z"), ("207", 52_000m, null), ("208", 0m, null), ("209", 52_000m, null)];
+
+        var report = Calculate([], rewards: rewards);
+        var staking = report.Rewards.Rows[0];
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That((staking.Exempt, staking.TaxableIncome, staking.Tax), Is.EqualTo((false, 52_000m, 52_000m * 0.23m)));
+            Assert.That(report.Rewards.Rows[1].TaxableIncome, Is.Zero);
+            Assert.That(report.Filing.Select(static row => (row.Row, row.Value, row.Code)), Is.EqualTo(filing));
+            Assert.That(report.Estimate, Is.EqualTo(52_000m * 0.23m));
+        }
+    }
+
+    [Test]
     public void ACoinThatLooksLikeAStablecoinWarns()
     {
         var report = Calculate([Sale(LookAlike, "2026-05-01", 100, Lot("2026-01-05", 100, 100))]);
@@ -432,6 +479,7 @@ public class TaxReportTests
         TaxDisposal[] disposals,
         HistoryTransaction[]? transactions = null,
         TaxGrant[]? grants = null,
+        TaxReward[]? rewards = null,
         decimal? shareRate = null,
         HistoryPrice[]? prices = null,
         TaxRateKind rate = TaxRateKind.Daily,
@@ -439,12 +487,17 @@ public class TaxReportTests
         Platform platform = Platform.Trading212)
     {
         IReadOnlyList<HistoryTransaction> history = transactions ?? [];
-        var lots = new TaxLotSet([.. disposals], [], grants is null ? [] : [.. grants], [], []);
+        var lots = new TaxLotSet([.. disposals], [], grants is null ? [] : [.. grants], rewards is null ? [] : [.. rewards], [], []);
         var rates = new TaxRates(Assets, prices ?? FlatRates, Day("2026-12-31"));
         var shareRates = shareRate is { } known ? new Dictionary<Guid, decimal> { [Account] = known } : [];
         var input = new TaxReportInput(year, lots, rates, Assets, history, [new TaxPortfolio(Portfolio, Account, platform, Automatic: false)], shareRates);
 
         return TaxReport.Calculate(input, rate, 0.23m);
+    }
+
+    private static TaxReward Reward(TaxRewardKind kind, string day, decimal dollars)
+    {
+        return new TaxReward(Guid.CreateVersion7(), Portfolio, Day(day), kind, new TaxAmount(Usd, dollars));
     }
 
     private static DateOnly Day(string day)
