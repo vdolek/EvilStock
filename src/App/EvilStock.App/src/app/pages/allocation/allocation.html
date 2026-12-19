@@ -12,11 +12,7 @@
     <app-card><app-spinner text="Načítám alokaci…" [block]="true" /></app-card>
   } @else if (selection.tree().length === 0) {
     <app-page-header heading="Alokace" icon="chart-donut" [crumbs]="crumbs" />
-    <app-card>
-      <app-empty-state icon="chart-donut" [text]="noTransactions">
-        <a appButton variant="primary" icon="database-import" routerLink="/import">Otevřít Import</a>
-      </app-empty-state>
-    </app-card>
+    <app-no-transactions icon="chart-donut" />
   } @else {
     <div class="top">
       <app-page-header heading="Alokace" icon="chart-donut" [crumbs]="crumbs" [subtitle]="selection.description()" />

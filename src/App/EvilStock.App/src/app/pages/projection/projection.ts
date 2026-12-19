@@ -1,5 +1,4 @@
 import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { getProjectionResource } from '../../api/generated';
 import type { ProjectionItem } from '../../api/generated/model';
 import { CopyLink } from '../../investments/copy-link';
@@ -38,7 +37,7 @@ import { Trend } from '../../ui/trend/trend';
 import { Horizon } from './horizon';
 import { Deposits, ProjectionState } from './projection-state';
 import { yearRows } from './year-rows';
-import { noTransactions } from '../../investments/no-transactions';
+import { NoTransactions } from '../../investments/no-transactions/no-transactions';
 
 export type Scenario = 'pessimistic' | 'realistic' | 'optimistic';
 
@@ -82,6 +81,7 @@ export function formatMonths(months: number): string {
 @Component({
   selector: 'app-projection',
   imports: [
+    NoTransactions,
     Alert,
     BusyOverlay,
     Button,
@@ -95,7 +95,6 @@ export function formatMonths(months: number): string {
     LineChart,
     PageHeader,
     Private,
-    RouterLink,
     Segmented,
     SelectionPicker,
     Spinner,
@@ -108,7 +107,6 @@ export function formatMonths(months: number): string {
   host: { '(document:visibilitychange)': 'selection.refreshToday()' },
 })
 export class Projection {
-  protected readonly noTransactions = noTransactions;
   protected readonly selection = inject(Selection);
   protected readonly state = inject(ProjectionState);
   protected readonly accounts = this.selection.accounts;
@@ -235,7 +233,7 @@ export class Projection {
   protected readonly formatCompact = formatCompact;
   protected readonly chartLabel = computed(
     () =>
-      `Graf projekce: skutečná hodnota do dneška, tři scénáře a investovanou částku do ${formatDay(this.state.range().to)}`,
+      `Graf projekce: skutečná hodnota do dneška, tři scénáře a investovaná částka do ${formatDay(this.state.range().to)}`,
   );
 
   protected readonly scenario = signal<Scenario>('realistic');

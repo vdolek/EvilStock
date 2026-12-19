@@ -26,7 +26,7 @@ import { Segmented, SegmentedOption } from '../../ui/segmented/segmented';
 import { Spinner } from '../../ui/spinner/spinner';
 import { Switch } from '../../ui/switch/switch';
 import { Tooltip } from '../../ui/tooltip/tooltip';
-import { noTransactions } from '../../investments/no-transactions';
+import { NoTransactions } from '../../investments/no-transactions/no-transactions';
 
 /** A portfolio worth nothing in whole crowns. */
 const isEmpty = (holding: Holding) => Math.round(holding.value) === 0;
@@ -36,6 +36,7 @@ const defaultSort: Sort = { column: 'value', direction: 'descending' };
 @Component({
   selector: 'app-overview',
   imports: [
+    NoTransactions,
     Alert,
     AssetsCard,
     BusyOverlay,
@@ -60,7 +61,6 @@ const defaultSort: Sort = { column: 'value', direction: 'descending' };
   host: { '(document:visibilitychange)': 'selection.refreshToday()' },
 })
 export class Overview {
-  protected readonly noTransactions = noTransactions;
   protected readonly selection = inject(Selection);
   protected readonly accounts = this.selection.accounts;
   protected readonly tree = this.selection.tree;

@@ -1,6 +1,5 @@
 import { Component, computed, inject, linkedSignal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
 import { interval } from 'rxjs';
 import { getAllocationResource } from '../../api/generated';
 import type { AllocationItem } from '../../api/generated/model';
@@ -26,7 +25,7 @@ import { BreakdownCard } from './breakdown-card';
 import { CurrencyEffectCard } from './currency-effect-card';
 import { HistoryCard } from './history-card';
 import { breakdown } from './parts';
-import { noTransactions } from '../../investments/no-transactions';
+import { NoTransactions } from '../../investments/no-transactions/no-transactions';
 
 const splitOptions: readonly (SegmentedOption<SplitBy> & { icon: IconName })[] = [
   { value: 'kind', label: 'Druh aktiva', icon: 'category' },
@@ -42,6 +41,7 @@ const splitOptions: readonly (SegmentedOption<SplitBy> & { icon: IconName })[] =
 @Component({
   selector: 'app-allocation',
   imports: [
+    NoTransactions,
     Alert,
     BreakdownCard,
     BusyOverlay,
@@ -53,7 +53,6 @@ const splitOptions: readonly (SegmentedOption<SplitBy> & { icon: IconName })[] =
     HistoryCard,
     PageHeader,
     PeriodPicker,
-    RouterLink,
     Segmented,
     Select,
     SelectionPicker,
@@ -66,7 +65,6 @@ const splitOptions: readonly (SegmentedOption<SplitBy> & { icon: IconName })[] =
   host: { '(document:visibilitychange)': 'selection.refreshToday()' },
 })
 export class Allocation {
-  protected readonly noTransactions = noTransactions;
   protected readonly selection = inject(Selection);
   protected readonly state = inject(AllocationState);
   protected readonly accounts = this.selection.accounts;
