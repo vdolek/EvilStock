@@ -25,10 +25,6 @@ header {
   padding: var(--space-4) var(--space-5);
 }
 
-.grip {
-  display: none;
-}
-
 .mark {
   display: flex;
   flex: none;
@@ -95,28 +91,20 @@ footer {
     border-radius: var(--radius-card) var(--radius-card) 0 0;
   }
 
-  .grip {
-    display: block;
-    flex: none;
-    align-self: center;
-    width: var(--space-8);
-    height: var(--space-1);
+  .sheet-grip {
     margin-top: var(--space-2);
-    border-radius: var(--radius-pill);
-    background: var(--color-border-strong);
   }
 
   header,
   .body {
-    padding-right: max(var(--space-4), env(safe-area-inset-right));
-    padding-left: max(var(--space-4), env(safe-area-inset-left));
+    padding-right: var(--sheet-edge-right);
+    padding-left: var(--sheet-edge-left);
   }
 
   footer {
     display: grid;
     grid-auto-columns: minmax(0, 1fr);
     grid-auto-flow: column;
-    padding: var(--space-3) max(var(--space-4), env(safe-area-inset-right))
-      max(var(--space-4), env(safe-area-inset-bottom)) max(var(--space-4), env(safe-area-inset-left));
+    padding: var(--space-3) var(--sheet-edge-right) var(--sheet-edge-bottom) var(--sheet-edge-left);
   }
 }

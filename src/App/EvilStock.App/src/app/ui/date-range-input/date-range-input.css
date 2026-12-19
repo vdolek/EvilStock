@@ -182,12 +182,12 @@ input[aria-invalid='true'] {
 
   .actions {
     position: sticky;
-    bottom: calc(-1 * max(var(--space-4), env(safe-area-inset-bottom)));
+    bottom: calc(-1 * var(--sheet-edge-bottom));
     display: flex;
     gap: var(--space-3);
     align-self: stretch;
-    margin-bottom: calc(-1 * max(var(--space-4), env(safe-area-inset-bottom)));
-    padding: var(--space-3) 0 max(var(--space-4), env(safe-area-inset-bottom));
+    margin-bottom: calc(-1 * var(--sheet-edge-bottom));
+    padding: var(--space-3) 0 var(--sheet-edge-bottom);
     border-top: var(--border-width) solid var(--color-border);
     background: var(--color-surface);
   }

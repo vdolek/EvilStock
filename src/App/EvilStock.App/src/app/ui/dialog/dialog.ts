@@ -20,7 +20,7 @@ let nextDialogId = 0;
       (cancel)="cancelled($event)"
       (close)="closed()"
     >
-      <span class="grip" aria-hidden="true"></span>
+      <span class="sheet-grip" aria-hidden="true"></span>
       <header>
         <span class="mark" [class.danger]="danger()"><app-icon [name]="icon()" /></span>
         <div class="titles">

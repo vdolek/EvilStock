@@ -135,3 +135,20 @@ app-select > select {
   padding-left: calc(var(--space-3) * 2 + var(--icon-size-large));
   cursor: pointer;
 }
+
+/* The grip on top of a panel that a phone shows from the bottom edge. */
+.sheet-grip {
+  display: none;
+}
+
+@media (max-width: 40rem) {
+  .sheet-grip {
+    display: block;
+    flex: none;
+    align-self: center;
+    width: var(--space-8);
+    height: var(--space-1);
+    border-radius: var(--radius-pill);
+    background: var(--color-border-strong);
+  }
+}
