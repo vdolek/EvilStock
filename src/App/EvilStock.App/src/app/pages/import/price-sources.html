@@ -64,6 +64,9 @@
         @case ('skipped') {
           <app-alert tone="info">Právě běží jiné stažení. Výsledek uvidíte za chvíli v posledních bězích.</app-alert>
         }
+        @case ('limited') {
+          <app-alert tone="warning">{{ limitNote }}</app-alert>
+        }
         @case ('failed') {
           <app-alert tone="error">Stažení se nepodařilo spustit. Zkuste to znovu.</app-alert>
         }

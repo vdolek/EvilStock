@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { type Signal, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { PriceDownloadsService, getPriceDownloadStateResource } from '../api/generated';
@@ -5,7 +6,17 @@ import { freshRead } from '../cache/api-cache';
 import { followPendingDownload } from '../pages/import/pending-download';
 
 /** How a download asked for on an investment page ended, when not by downloading. */
-export type PriceDownloadOutcome = 'skipped' | 'failed';
+export type PriceDownloadOutcome = 'skipped' | 'limited' | 'failed';
+
+/** Shown when the server refuses a price download for too many requests. */
+export const priceDownloadLimitNote = 'Ceny lze stáhnout nejvýš pětkrát za 10 minut. Zkuste to později.';
+
+/** Whether the price download itself was refused for too many requests, rather than the session refresh before it. */
+export function isPriceDownloadLimit(error: unknown): boolean {
+  return (
+    error instanceof HttpErrorResponse && error.status === 429 && (error.url?.endsWith('/api/price-downloads') ?? false)
+  );
+}
 
 /** The page's Stáhnout ceny and the download of newly imported data it waits for. */
 export interface PriceDownload {
@@ -38,8 +49,8 @@ export function priceDownload(reload: () => void): PriceDownload {
         const item = await firstValueFrom(downloads.createPriceDownload());
         if (item.skipped) outcome.set('skipped');
         reload();
-      } catch {
-        outcome.set('failed');
+      } catch (error) {
+        outcome.set(isPriceDownloadLimit(error) ? 'limited' : 'failed');
       } finally {
         downloading.set(false);
       }

@@ -10,12 +10,15 @@ import { Card } from '../../ui/card/card';
 import { Icon } from '../../ui/icon/icon';
 import { formatCount, formatDateTime, formatTime, plural } from '../../ui/format';
 import { Spinner } from '../../ui/spinner/spinner';
+import {
+  type PriceDownloadOutcome,
+  isPriceDownloadLimit,
+  priceDownloadLimitNote,
+} from '../../investments/price-download';
 import { followPendingDownload } from './pending-download';
 import { outcomeLabel, runNote } from './run-labels';
 import { freshRead } from '../../cache/api-cache';
 import { RunNote } from './run-note';
-
-type DownloadOutcome = 'skipped' | 'failed';
 
 @Component({
   selector: 'app-price-sources',
@@ -31,7 +34,8 @@ export class PriceSources {
 
   protected readonly state = getPriceDownloadStateResource({ context: freshRead() });
   protected readonly downloading = signal(false);
-  protected readonly outcome = signal<DownloadOutcome | undefined>(undefined);
+  protected readonly limitNote = priceDownloadLimitNote;
+  protected readonly outcome = signal<PriceDownloadOutcome | undefined>(undefined);
   private readonly follow = followPendingDownload(
     this.state,
     (value) => value.pending,
@@ -72,8 +76,8 @@ export class PriceSources {
       if (item.skipped) this.outcome.set('skipped');
       this.state.reload();
       this.downloaded.emit();
-    } catch {
-      this.outcome.set('failed');
+    } catch (error) {
+      this.outcome.set(isPriceDownloadLimit(error) ? 'limited' : 'failed');
     } finally {
       this.downloading.set(false);
     }

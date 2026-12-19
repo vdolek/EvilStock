@@ -45,4 +45,16 @@ describe('PriceSources', () => {
 
     expect(await screen.findByText(/Právě běží jiné stažení/)).toBeTruthy();
   });
+
+  it('names the limit when the server refuses for too many downloads', async () => {
+    await setup();
+
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Stáhnout teď' }));
+    const request = await waitFor(() =>
+      TestBed.inject(HttpTestingController).expectOne({ method: 'POST', url: '/api/price-downloads' }),
+    );
+    request.flush(null, { status: 429, statusText: 'Too Many Requests' });
+
+    expect(await screen.findByText(/nejvýš pětkrát za 10 minut/)).toBeTruthy();
+  });
 });
