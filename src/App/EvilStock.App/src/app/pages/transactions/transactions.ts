@@ -1,7 +1,5 @@
 import { Component, DestroyRef, computed, inject, linkedSignal, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { map } from 'rxjs';
 import type { GetTransactionsParams, JournalGroup, TransactionListItem } from '../../api/generated/model';
 import { CopyLink } from '../../investments/copy-link';
 import { groupChips, groupLooks } from '../../investments/journal';
@@ -26,6 +24,7 @@ import { StatTile } from '../../ui/stat-tile/stat-tile';
 import { Switch } from '../../ui/switch/switch';
 import { ListFilter, listFilterParams, readListFilter } from './filter';
 import { NoTransactions } from '../../investments/no-transactions/no-transactions';
+import { queryParam, sameJson, updateQuery } from '../../investments/query-params';
 
 const searchDelay = 300;
 
@@ -63,7 +62,7 @@ export class Transactions {
   protected readonly selection = inject(Selection);
   protected readonly accounts = this.selection.accounts;
 
-  protected readonly filter = toSignal(this.route.queryParamMap.pipe(map(readListFilter)), { requireSync: true });
+  protected readonly filter = queryParam(this.route, readListFilter);
   private pendingFilter?: ListFilter;
 
   /** The query without its page; a change starts from the first page. */
@@ -80,7 +79,7 @@ export class Transactions {
         ...(filter.byDay ? { groupByDay: true } : {}),
       };
     },
-    { equal: (a, b) => JSON.stringify(a) === JSON.stringify(b) },
+    { equal: sameJson },
   );
   private readonly pages = transactionPages(this.query);
   protected readonly list = this.pages.list;
@@ -161,15 +160,8 @@ export class Transactions {
   private update(changes: Partial<ListFilter>): void {
     const next = { ...(this.pendingFilter ?? this.filter()), ...changes };
     this.pendingFilter = next;
-    void this.router
-      .navigate([], {
-        relativeTo: this.route,
-        queryParams: listFilterParams(next),
-        queryParamsHandling: 'merge',
-        replaceUrl: true,
-      })
-      .finally(() => {
-        if (this.pendingFilter === next) this.pendingFilter = undefined;
-      });
+    void updateQuery(this.router, this.route, listFilterParams(next)).finally(() => {
+      if (this.pendingFilter === next) this.pendingFilter = undefined;
+    });
   }
 }

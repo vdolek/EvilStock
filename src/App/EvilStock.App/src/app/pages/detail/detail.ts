@@ -25,6 +25,7 @@ import type { IconName } from '../../ui/icon/icons';
 import { Crumb, PageHeader } from '../../ui/page-header/page-header';
 import { Spinner } from '../../ui/spinner/spinner';
 import { Tooltip } from '../../ui/tooltip/tooltip';
+import { sameJson } from '../../investments/query-params';
 
 /** What a detail shows: one portfolio, or the portfolios of a tag. */
 interface Subject {
@@ -139,7 +140,7 @@ export class Detail {
       const scope = this.subject()?.scope;
       return range && scope && { ...range, ...scope };
     },
-    { equal: (a, b) => JSON.stringify(a) === JSON.stringify(b) },
+    { equal: sameJson },
   );
   protected readonly history = getInvestmentHistoryResource(this.params);
   private readonly assetsCard = viewChild(AssetsCard);

@@ -1,13 +1,12 @@
 import { Injectable, computed, inject } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, ParamMap, Params, Router } from '@angular/router';
-import { map } from 'rxjs';
 import type { GetProjectionParams } from '../../api/generated/model';
 import { DepositMode } from '../../api/generated/model';
 import { firstDay, isDay } from '../../investments/period';
 import { Selection } from '../../investments/selection';
 import type { DayRange } from '../../ui/calendar/day';
 import { Horizon, horizonRange, horizons, latestEnd } from './horizon';
+import { queryParam, sameJson, updateQuery } from '../../investments/query-params';
 
 /** What the projection deposits each month after today. */
 export type Deposits = 'none' | 'average' | 'trend';
@@ -57,7 +56,7 @@ export class ProjectionState {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly selection = inject(Selection);
-  private readonly filter = toSignal(this.route.queryParamMap.pipe(map(readProjectionFilter)), { requireSync: true });
+  private readonly filter = queryParam(this.route, readProjectionFilter);
   private pending?: ProjectionFilter;
 
   readonly horizon = computed(() => this.filter().horizon);
@@ -71,7 +70,7 @@ export class ProjectionState {
       const filter = this.filter();
       return horizonRange(filter.horizon, this.selection.today(), filter.since, filter.until);
     },
-    { equal: (a, b) => JSON.stringify(a) === JSON.stringify(b) },
+    { equal: sameJson },
   );
 
   /** Why the custom range cannot be projected; every preset is valid. */
@@ -92,7 +91,7 @@ export class ProjectionState {
       if (!portfolios || this.rangeError()) return undefined;
       return { ...portfolios, ...this.range(), deposits: depositModes[this.deposits()] };
     },
-    { equal: (a, b) => JSON.stringify(a) === JSON.stringify(b) },
+    { equal: sameJson },
   );
 
   /** A custom range starts as the range shown, from the first transaction to the end of the preset before it. */
@@ -117,15 +116,8 @@ export class ProjectionState {
   private update(changes: Partial<ProjectionFilter>): void {
     const next = { ...(this.pending ?? this.filter()), ...changes };
     this.pending = next;
-    void this.router
-      .navigate([], {
-        relativeTo: this.route,
-        queryParams: projectionFilterParams(next),
-        queryParamsHandling: 'merge',
-        replaceUrl: true,
-      })
-      .finally(() => {
-        if (this.pending === next) this.pending = undefined;
-      });
+    void updateQuery(this.router, this.route, projectionFilterParams(next)).finally(() => {
+      if (this.pending === next) this.pending = undefined;
+    });
   }
 }

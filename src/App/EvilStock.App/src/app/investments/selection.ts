@@ -1,7 +1,5 @@
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Params, Router } from '@angular/router';
-import { map } from 'rxjs';
 import { listAccountsResource, listTagsResource } from '../api/generated';
 import type { GetInvestmentHistoryParams } from '../api/generated/model';
 import { Platform } from '../api/generated/model';
@@ -13,6 +11,7 @@ import { Period, firstDay, isDay, periodRange } from './period';
 import { InvestmentLinks } from './investment-links';
 import { PortfolioNames, platformNames } from './names';
 import { selectionTree } from './selection-tree';
+import { queryParam, sameJson, updateQuery } from './query-params';
 
 /** The selected portfolios as a query names them. */
 export type SelectionParams = Pick<GetInvestmentHistoryParams, 'portfolioIds' | 'tagIds' | 'untagged' | 'allTags'>;
@@ -32,7 +31,7 @@ export const untaggedName = 'Bez štítku';
 export class Selection {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
-  private readonly filter = toSignal(this.route.queryParamMap.pipe(map(readFilter)), { requireSync: true });
+  private readonly filter = queryParam(this.route, readFilter);
 
   private pending?: Filter;
   /** The period and days before the last zoom into the chart, with the zoomed range. */
@@ -106,7 +105,7 @@ export class Selection {
   /** The days of the period, while they are valid. */
   readonly range = computed(
     () => (this.rangeError() ? undefined : periodRange(this.period(), this.to(), this.customFrom())),
-    { equal: (a, b) => JSON.stringify(a) === JSON.stringify(b) },
+    { equal: sameJson },
   );
 
   /**
@@ -129,7 +128,7 @@ export class Selection {
       const chosen = checked.size > 0 ? checked : new Set(this.allTagIds());
       return { tagIds: [...chosen].filter((id) => id !== untaggedId), untagged: chosen.has(untaggedId) };
     },
-    { equal: (a, b) => JSON.stringify(a) === JSON.stringify(b) },
+    { equal: sameJson },
   );
 
   /** The history query: the portfolios and the period, while the period is valid. */
@@ -140,7 +139,7 @@ export class Selection {
       return range && portfolios && { ...range, ...portfolios };
     },
     // A change of the address that leaves the query as it was, such as the chart's view, loads nothing.
-    { equal: (a, b) => JSON.stringify(a) === JSON.stringify(b) },
+    { equal: sameJson },
   );
 
   /** The query of a link to another investment page: the selection and the period, without the chart. */
@@ -307,16 +306,9 @@ export class Selection {
   private update(changes: Partial<Filter>): void {
     const next = { ...(this.pending ?? this.filter()), ...changes };
     this.pending = next;
-    void this.router
-      .navigate([], {
-        relativeTo: this.route,
-        queryParams: filterParams(next),
-        queryParamsHandling: 'merge',
-        replaceUrl: true,
-      })
-      .finally(() => {
-        if (this.pending === next) this.pending = undefined;
-      });
+    void updateQuery(this.router, this.route, filterParams(next)).finally(() => {
+      if (this.pending === next) this.pending = undefined;
+    });
   }
 }
 

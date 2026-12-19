@@ -1,8 +1,7 @@
 import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
-import { firstValueFrom, map } from 'rxjs';
+import { firstValueFrom } from 'rxjs';
 import { TaxReportService, getTaxReportResource } from '../../api/generated';
 import type { GetTaxReportParams, TaxFilingItem, TaxReportItem, TaxSectionItem } from '../../api/generated/model';
 import { TaxExportFormat, TaxRateKind } from '../../api/generated/model';
@@ -31,6 +30,7 @@ import { TaxOutlook } from './tax-outlook';
 import { TaxSales } from './tax-sales';
 import { TaxShares } from './tax-shares';
 import { filingPlace, filingTexts, warningGroups } from './tax-texts';
+import { queryParam, updateQuery } from '../../investments/query-params';
 
 /** The rate kinds as the address names them. */
 const rateParams: Record<TaxRateKind, string> = { Daily: 'daily', Uniform: 'uniform' };
@@ -100,7 +100,7 @@ export class Taxes {
   protected readonly help = taxesHelp;
   protected readonly taxRates = taxRates;
 
-  protected readonly params = toSignal(this.route.queryParamMap.pipe(map(readParams)), { requireSync: true });
+  protected readonly params = queryParam(this.route, readParams);
   protected readonly report = getTaxReportResource(this.params);
   /** The report shown; the last one stays while the next one loads. */
   protected readonly data = linkedSignal<
@@ -239,10 +239,6 @@ export class Taxes {
   }
 
   private update(queryParams: Record<string, string | null>): void {
-    void this.router.navigate([], {
-      queryParams,
-      queryParamsHandling: 'merge',
-      replaceUrl: true,
-    });
+    void updateQuery(this.router, this.route, queryParams);
   }
 }
