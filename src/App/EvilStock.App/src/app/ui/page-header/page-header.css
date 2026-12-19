@@ -81,7 +81,9 @@ p {
   }
 
   .actions {
-    flex: none;
+    flex: 0 1 auto;
+    flex-wrap: nowrap;
+    min-width: 0;
   }
 
   h1 {

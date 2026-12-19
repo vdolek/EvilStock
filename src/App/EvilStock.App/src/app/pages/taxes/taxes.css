@@ -167,6 +167,12 @@
     flex: 1 1 auto;
   }
 
+  .year,
+  .calc-button {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+
   .rate {
     display: flex;
   }
