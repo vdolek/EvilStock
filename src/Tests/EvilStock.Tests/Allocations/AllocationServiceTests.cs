@@ -104,6 +104,15 @@ public class AllocationServiceTests
     }
 
     [Test]
+    public async Task ByTagsAllTagsAreEveryTagListed()
+    {
+        var all = await this.Allocation(AllocationDimension.Tag, allTags: true);
+        var listed = await this.Allocation(AllocationDimension.Tag, tagIds: [this.bothTagId, this.cashTagId], untagged: true);
+
+        Assert.That(all.Parts.Select(static part => (part.Key, part.Value)), Is.EqualTo(listed.Parts.Select(static part => (part.Key, part.Value))));
+    }
+
+    [Test]
     public async Task ByPortfoliosEachTagWithASelectedPortfolioCountsOnlyThoseAndAPortfolioCountsInEachOfItsTags()
     {
         var item = await this.Allocation(AllocationDimension.Tag, portfolioIds: [this.cashId, this.fundsId]);
@@ -184,12 +193,12 @@ public class AllocationServiceTests
         };
     }
 
-    private async Task<AllocationItem> Allocation(AllocationDimension by, Guid[]? portfolioIds = null, Guid[]? tagIds = null, bool untagged = false)
+    private async Task<AllocationItem> Allocation(AllocationDimension by, Guid[]? portfolioIds = null, Guid[]? tagIds = null, bool untagged = false, bool allTags = false)
     {
         await using var context = TestDatabase.CreateContext(this.connectionString);
         var service = new AllocationService(context, TimeProvider.System);
 
-        var result = await service.GetAllocation(portfolioIds, tagIds, untagged, allTags: false, from: null, Tuesday, by, CancellationToken.None);
+        var result = await service.GetAllocation(portfolioIds, tagIds, untagged, allTags, from: null, Tuesday, by, CancellationToken.None);
 
         return (AllocationItem)result.Value;
     }

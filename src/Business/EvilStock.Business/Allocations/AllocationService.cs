@@ -51,7 +51,7 @@ internal sealed class AllocationService(ApplicationDbContext dbContext, TimeProv
         }
 
         var groups = by == AllocationDimension.Tag
-            ? await this.TagGroups(selection, tagGroups, tagIds is { Count: > 0 } || untagged, token)
+            ? await this.TagGroups(selection, tagGroups, tagIds is { Count: > 0 } || untagged || tagGroups.Count > 0, token)
             : PortfolioGroups(by, portfolios);
         var byKey = groups.ToDictionary(static group => group.Group.Key, StringComparer.Ordinal);
         var allocationGroups = groups.ConvertAll(static group => group.Group);

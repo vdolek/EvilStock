@@ -52,7 +52,8 @@ internal static class InvestmentSelection
             if (allTags)
                 groups.RemoveAll(static group => group.TagId is null && group.PortfolioIds.Count == 0);
 
-            if (groups.Count > 0 || !allTags)
+            // Without any tag, every tag is every portfolio, as without a selection.
+            if (!allTags || groups.Exists(static group => group.TagId is not null))
                 return new SelectedGroups(groups.SelectMany(static group => group.PortfolioIds).ToHashSet(), groups);
         }
 
