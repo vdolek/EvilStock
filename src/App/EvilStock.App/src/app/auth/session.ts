@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { Observable, catchError, finalize, firstValueFrom, map, of, shareReplay, throwError } from 'rxjs';
-import { AuthService } from '../api/generated';
+import { AuthService } from '../api/generated/auth/auth.service';
 import type { LoginRequest, SignedInUser } from '../api/generated/model';
 import { returnQuery } from './return-url';
 
