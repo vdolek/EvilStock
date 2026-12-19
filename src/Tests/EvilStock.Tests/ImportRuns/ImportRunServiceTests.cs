@@ -180,6 +180,10 @@ public class ImportRunServiceTests
             Assert.That(await context.Prices.CountAsync(), Is.EqualTo(1), "assets and their prices stay");
             Assert.That(runs[0].Deleted, Is.Not.Null, "the deleted run stays in the list");
             Assert.That(runs.Select(static run => run.Deletable), Is.EqualTo([false, true]), "the upload before it can be taken back next");
+            Assert.That(
+                await context.RawRecords.Select(record => record.ImportRunId == latest.ImportRunId).Distinct().ToListAsync(),
+                Is.EqualTo([false]),
+                "the rows of the deleted upload go, those of the upload before it stay");
         }
     }
 

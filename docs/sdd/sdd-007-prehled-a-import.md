@@ -206,8 +206,9 @@ Poslední úspěšný nesmazaný běh účtu, který přidal transakce, jde smaz
 i stažení z Trading 212 a z veřejných adres. Smazání se potvrzuje v modalu, který říká, co se
 odebere. Odebere transakce, které běh přidal, a portfolia, která tím zůstanou prázdná; účet,
 aktiva a ceny zůstanou. Přesun spárovaný s odebranou transakcí čeká na druhou stranu znovu.
-Smazání nahrání AnyCoinu vrátí jeho spárované příchody mezi nespárované. Běh zůstane v historii
-jako Smazáno a smazat jde pak předchozí běh účtu. Smazané stažení přinese další stažení znovu.
+Smazání nahrání AnyCoinu vrátí jeho spárované příchody mezi nespárované. Smaže i řádky běhu, jak
+přišly ze souboru nebo ze zdroje. Běh zůstane v historii jako Smazáno a smazat jde pak předchozí
+běh účtu. Smazané stažení přinese další stažení znovu.
 Stažení cen a kurzů smazat nejde.
 
 ### Import: účty
