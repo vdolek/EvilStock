@@ -6,7 +6,7 @@
 .content {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: var(--gap-cards);
   transition: opacity 0.15s;
 }
 

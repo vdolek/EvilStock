@@ -78,6 +78,7 @@
       [amount]="true"
       [value]="last ? formatMoney(last.invested) : '–'"
       detail="Vklady minus výběry, s&nbsp;přesuny"
+      [detailExplains]="true"
     />
     <app-stat-tile
       label="Zisk"
@@ -88,6 +89,7 @@
       [detail]="period() === 'start' ? 'Hodnota minus investováno' : 'Od začátku'"
       [detailValue]="period() === 'start' ? undefined : formatSignedMoney(data.total.profit)"
       [detailTrend]="data.total.profit"
+      [detailExplains]="period() === 'start'"
     />
     <app-stat-tile
       label="Vklady"
@@ -95,6 +97,7 @@
       [amount]="true"
       [value]="formatMoney(data.total.deposits)"
       detail="Celkem do dne, bez přesunů"
+      [detailExplains]="true"
     />
     <app-stat-tile
       label="Výběry"
@@ -102,6 +105,7 @@
       [amount]="true"
       [value]="formatMoney(data.total.withdrawals)"
       detail="Celkem do dne, bez přesunů"
+      [detailExplains]="true"
     />
     <app-stat-tile
       label="Peněžně vážený výnos"

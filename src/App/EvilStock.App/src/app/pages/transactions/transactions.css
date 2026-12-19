@@ -2,7 +2,7 @@
 .tiles {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-3);
+  gap: var(--gap-tiles);
   --stat-tile-value-size: var(--font-size-card-title);
 }
 

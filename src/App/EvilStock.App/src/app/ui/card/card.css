@@ -12,7 +12,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  padding: var(--space-4) var(--space-5);
+  padding: var(--space-4) var(--card-padding);
   border-bottom: var(--border-width) solid var(--color-border);
 }
 
@@ -65,7 +65,7 @@
 }
 
 .body {
-  padding: var(--space-5);
+  padding: var(--card-padding);
 }
 
 .body.flush {

@@ -164,8 +164,8 @@
   }
 
   .main {
-    padding: var(--space-4) max(var(--space-4), env(safe-area-inset-right))
+    padding: var(--space-2) max(var(--space-2), env(safe-area-inset-right))
       calc(var(--tab-height) + var(--space-8) + env(safe-area-inset-bottom))
-      max(var(--space-4), env(safe-area-inset-left));
+      max(var(--space-2), env(safe-area-inset-left));
   }
 }
