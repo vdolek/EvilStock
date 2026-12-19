@@ -138,6 +138,43 @@ public class AuthServiceTests
     }
 
     [Test]
+    public async Task AKnownDeviceIsLockedOutFromEveryAddressAfterFiveFailures()
+    {
+        var device = ((AuthSession)(await this.Login(Password)).Value!).KnownDevice;
+
+        for (var attempt = 0; attempt < 5; attempt++)
+            await this.Login("wrong-password-123", Numbered(attempt) with { KnownDevice = device });
+
+        var fresh = await this.Login(Password, Numbered(100) with { KnownDevice = device });
+        var without = await this.Login(Password, Numbered(101));
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(fresh.Value, Is.EqualTo(LoginFailure.LockedOut), "a leaked device cookie guesses no faster from many addresses");
+            Assert.That(without.Value, Is.TypeOf<AuthSession>(), "the device's lockout leaves other browsers alone");
+        }
+    }
+
+    [Test]
+    public async Task OnlyTheNewestTenDevicesStayKnown()
+    {
+        var first = ((AuthSession)(await this.Login(Password)).Value!).KnownDevice;
+
+        for (var signIn = 0; signIn < 10; signIn++)
+        {
+            this.clock.Offset = TimeSpan.FromSeconds(signIn + 1);
+            await this.Login(Password);
+        }
+
+        for (var attempt = 0; attempt < 8; attempt++)
+            await this.Login("wrong-password-123", Numbered(attempt));
+
+        var oldest = await this.Login(Password, Numbered(100) with { KnownDevice = first });
+
+        Assert.That(oldest.Value, Is.EqualTo(LoginFailure.LockedOut), "the eleventh sign-in forgets the oldest device");
+    }
+
+    [Test]
     public async Task APasswordChangeForgetsEveryOtherKnownDevice()
     {
         var current = (AuthSession)(await this.Login(Password)).Value!;

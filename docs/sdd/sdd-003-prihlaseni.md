@@ -29,7 +29,9 @@ chybných heslech k jednomu e-mailu z jedné adresy je přihlášení k tomu e-m
 minut zamčené, i pro správné heslo, a stránka to řekne. Z jiné adresy se lze přihlásit dál.
 Po 100 chybných heslech k jednomu e-mailu za hodinu ze všech adres dohromady se k tomu e-mailu
 hodinu nikdo nově nepřihlásí; už přihlášená zařízení běží dál a prohlížeč, ze kterého se uživatel
-v posledním roce přihlásil, se přihlásí i tak. Zámek adresy platí i pro něj. Neznámý e-mail se zamyká stejně
+v posledním roce přihlásil, se přihlásí i tak. Zámek adresy platí i pro něj a po pěti chybných
+heslech z něj je na 15 minut zamčený z každé adresy. Známých prohlížečů je nejvýš deset
+posledních. Neznámý e-mail se zamyká stejně
 jako e-mail uživatele. Správné heslo počítadlo adresy vynuluje;
 chyby starší než doba zamčení se zapomenou. Adresa je adresa IPv4, u IPv6 celá síť /64. Z jedné
 adresy jde nejvýš pět pokusů o přihlášení za minutu.
