@@ -25,10 +25,32 @@ public static class TaxOutlook
             .Where(lot => !Emoney(assets[lot.AssetId]))
             .Select(lot => Lot(lot, input.Lots.Prices, converter, assets[lot.AssetId].Kind == AssetKind.Crypto ? TaxCategory.Crypto : TaxCategory.Securities))
             .Where(lot => lot.ExemptFrom > today && lot.ExemptFrom <= ahead)
+            .GroupBy(static lot => new LotKey(lot.AccountId, lot.AssetId, lot.Acquired))
+            .Select(static group => Merge([.. group]))
             .OrderBy(static lot => lot.ExemptFrom)
             .ToList();
 
         return new TaxOutlookSet(Left(report.Securities), Left(report.Crypto), lots, Shares(input, report, converter, today));
+    }
+
+    /// <summary>
+    /// The lots of one asset bought on one day in one account as one: the pieces, the value, the cost and the gain
+    /// summed, each unknown when one lot lacks it.
+    /// </summary>
+    private static TaxOutlookLot Merge(List<TaxOutlookLot> lots)
+    {
+        return lots[0] with
+        {
+            Quantity = lots.Sum(static lot => lot.Quantity),
+            Value = Sum(lots, static lot => lot.Value),
+            Cost = Sum(lots, static lot => lot.Cost),
+            Gain = Sum(lots, static lot => lot.Gain),
+        };
+    }
+
+    private static decimal? Sum(List<TaxOutlookLot> lots, Func<TaxOutlookLot, decimal?> part)
+    {
+        return lots.TrueForAll(lot => part(lot) is not null) ? lots.Sum(lot => part(lot)!.Value) : null;
     }
 
     private static bool Emoney(HistoryAsset asset)
@@ -111,4 +133,6 @@ public static class TaxOutlook
 
         return Math.Max(0, after.Securities.Tax - report.Securities.Tax);
     }
+
+    private sealed record LotKey(Guid AccountId, Guid AssetId, DateOnly Acquired);
 }
