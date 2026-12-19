@@ -188,8 +188,8 @@
     align-self: start;
   }
 
-  .row > .link:empty {
-    display: none;
+  .row > .link {
+    min-width: var(--icon-size);
   }
 
   /* A row with an asset is one target: the asset link covers it, the portfolio reads as text. */
@@ -227,5 +227,16 @@
 
   .row > .link {
     position: relative;
+  }
+
+  .row > .link:has(> .go) {
+    display: flex;
+    align-items: center;
+    align-self: center;
+  }
+
+  .go {
+    display: block;
+    color: var(--color-icon);
   }
 }
