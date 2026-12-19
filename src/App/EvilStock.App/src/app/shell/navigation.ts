@@ -19,7 +19,7 @@ export const importPages: readonly ImportPageLink[] = [
   {
     page: ImportPage.Trading212,
     link: '/import/trading-212',
-    icon: 'chart-candle',
+    icon: 'chart-infographic',
     label: 'Trading 212',
     description: 'Automaticky · stažení účtu',
   },

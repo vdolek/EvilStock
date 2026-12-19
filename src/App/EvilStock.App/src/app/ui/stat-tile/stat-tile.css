@@ -25,6 +25,10 @@
   flex: 1;
 }
 
+.label > app-help {
+  flex: none;
+}
+
 .note {
   margin-left: var(--space-1);
   font-size: var(--font-size-tiny);

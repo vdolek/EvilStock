@@ -9,6 +9,7 @@ import { Holding, HoldingsTable } from '../../investments/holdings-table/holding
 import { periodNames } from '../../investments/period';
 import { PeriodPicker } from '../../investments/period-picker';
 import { BackTrail } from '../../investments/back-trail';
+import { priceDownload } from '../../investments/price-download';
 import { Selection, untaggedId, untaggedName } from '../../investments/selection';
 import { platformNames } from '../../investments/names';
 import { TransactionCard } from '../../investments/transaction-card/transaction-card';
@@ -22,6 +23,7 @@ import { formatCount, formatDay, plural } from '../../ui/format';
 import type { IconName } from '../../ui/icon/icons';
 import { Crumb, PageHeader } from '../../ui/page-header/page-header';
 import { Spinner } from '../../ui/spinner/spinner';
+import { Tooltip } from '../../ui/tooltip/tooltip';
 
 /** What a detail shows: one portfolio, or the portfolios of a tag. */
 interface Subject {
@@ -52,6 +54,7 @@ interface Subject {
     PeriodPicker,
     RouterLink,
     Spinner,
+    Tooltip,
     TransactionCard,
   ],
   templateUrl: './detail.html',
@@ -137,6 +140,9 @@ export class Detail {
     { equal: (a, b) => JSON.stringify(a) === JSON.stringify(b) },
   );
   protected readonly history = getInvestmentHistoryResource(this.params);
+  protected readonly prices = priceDownload(() => {
+    this.history.reload();
+  });
   /** The last history of this detail, kept while the next one loads. */
   protected readonly data = linkedSignal<InvestmentHistoryItem | undefined, InvestmentHistoryItem | undefined>({
     source: () => (this.history.hasValue() ? this.history.value() : undefined),

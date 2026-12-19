@@ -196,6 +196,25 @@
   }
 }
 
+/* Tiles in pairs where three would not fit their amounts and labels. */
+@container (min-width: 40.0625rem) and (max-width: 64rem) {
+  .tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .tile-realistic {
+    order: -2;
+  }
+
+  .tile-invested {
+    order: -1;
+  }
+
+  .tile-loss {
+    grid-column: 1 / -1;
+  }
+}
+
 @media (max-width: 40rem) {
   .horizon {
     flex-direction: column-reverse;

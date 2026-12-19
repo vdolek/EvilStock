@@ -10,6 +10,7 @@ import { kindLooks } from '../../investments/journal';
 import { PeriodPicker } from '../../investments/period-picker';
 import { zoomBackLabels } from '../../investments/period';
 import { BackTrail } from '../../investments/back-trail';
+import { priceDownload } from '../../investments/price-download';
 import { Selection } from '../../investments/selection';
 import { TransactionCard } from '../../investments/transaction-card/transaction-card';
 import { Alert } from '../../ui/alert/alert';
@@ -60,7 +61,7 @@ const kindIcons: Record<AssetKind, IconName> = {
   [AssetKind.Stock]: 'chart-candle',
   [AssetKind.Fund]: 'chart-candle',
   [AssetKind.Crypto]: 'coin',
-  [AssetKind.Currency]: 'wallet',
+  [AssetKind.Currency]: 'cash-banknote',
 };
 
 /** A piece count with the asset's symbol: `0,084 BTC`. */
@@ -120,6 +121,9 @@ export class Asset {
   readonly key = input.required<string>();
 
   protected readonly detail = getAssetDetailResource(this.key, this.selection.params);
+  protected readonly prices = priceDownload(() => {
+    this.detail.reload();
+  });
   /** The last detail of this asset, kept while the next one loads. */
   protected readonly data = linkedSignal<AssetDetailItem | undefined, AssetDetailItem | undefined>({
     source: () => (this.detail.hasValue() ? this.detail.value() : undefined),

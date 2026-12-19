@@ -4,6 +4,10 @@
   gap: var(--gap-cards);
 }
 
+.side {
+  container: side / inline-size;
+}
+
 .split {
   display: flex;
   flex-wrap: wrap;
@@ -19,6 +23,30 @@
 
 .split-select {
   display: none;
+}
+
+/* The split takes a select where its buttons would wrap. */
+@container side (max-width: 50rem) {
+  .split-label {
+    display: none;
+  }
+}
+
+@container side (max-width: 44rem) {
+  .split-buttons {
+    --segment-padding: var(--space-2);
+  }
+}
+
+@container side (max-width: 40rem) {
+  .split-buttons {
+    display: none;
+  }
+
+  .split-select {
+    display: flex;
+    flex: 1;
+  }
 }
 
 @media (max-width: 40rem) {
