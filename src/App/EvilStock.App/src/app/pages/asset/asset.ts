@@ -1,4 +1,3 @@
-import { priceDownload } from '../../investments/price-download';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -11,6 +10,7 @@ import { kindLooks } from '../../investments/journal';
 import { PeriodPicker } from '../../investments/period-picker';
 import { zoomBackLabels } from '../../investments/period';
 import { BackTrail } from '../../investments/back-trail';
+import { priceDownload } from '../../investments/price-download';
 import { Selection } from '../../investments/selection';
 import { TransactionCard } from '../../investments/transaction-card/transaction-card';
 import { Alert } from '../../ui/alert/alert';
