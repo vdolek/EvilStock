@@ -310,7 +310,10 @@ describe('Taxes', () => {
     await setup();
     await respond(report({ rate: 'Daily', taxRate: 15 }));
 
-    await user.click(await screen.findByRole('button', { name: 'Stáhnout Excel' }));
+    // The menu of a desktop comes before the button of a phone.
+    await user.click((await screen.findAllByRole('button', { name: 'Exportovat' }))[0]);
+    const menu = await screen.findByRole('dialog', { name: 'Exportovat' });
+    await user.click(within(menu).getByRole('button', { name: 'Stáhnout Excel' }));
     const request = http.expectOne((candidate) => candidate.url === '/api/tax-report/export').request;
 
     expect(request.params.get('year')).toBe('2026');

@@ -2,6 +2,7 @@ import { Component, computed, inject, linkedSignal, signal } from '@angular/core
 import { getProjectionResource } from '../../api/generated';
 import type { ProjectionItem } from '../../api/generated/model';
 import { CopyLink } from '../../investments/copy-link';
+import { NoTransactions } from '../../investments/no-transactions/no-transactions';
 import { daysBetween, firstDay } from '../../investments/period';
 import { Selection } from '../../investments/selection';
 import { SelectionPicker } from '../../investments/selection-picker';
@@ -11,7 +12,6 @@ import { Button } from '../../ui/button/button';
 import { monthOf } from '../../ui/calendar/day';
 import { Card } from '../../ui/card/card';
 import { DataList } from '../../ui/data-list/data-list';
-import { DateRangeInput } from '../../ui/date-range-input/date-range-input';
 import { EmptyState } from '../../ui/empty-state/empty-state';
 import {
   formatCompact,
@@ -34,19 +34,11 @@ import { Segmented, SegmentedOption } from '../../ui/segmented/segmented';
 import { Spinner } from '../../ui/spinner/spinner';
 import { StatTile } from '../../ui/stat-tile/stat-tile';
 import { Trend } from '../../ui/trend/trend';
-import { Horizon } from './horizon';
+import { HorizonPicker } from './horizon-picker';
 import { Deposits, ProjectionState } from './projection-state';
 import { yearRows } from './year-rows';
-import { NoTransactions } from '../../investments/no-transactions/no-transactions';
 
 export type Scenario = 'pessimistic' | 'realistic' | 'optimistic';
-
-const horizonOptions: readonly SegmentedOption<Horizon>[] = [
-  { value: '5', label: '+5 let' },
-  { value: '10', label: '+10 let' },
-  { value: '20', label: '+20 let' },
-  { value: 'custom', label: 'Vlastní' },
-];
 
 const depositOptions: readonly SegmentedOption<Deposits>[] = [
   { value: 'none', label: 'Bez vkladů', shortLabel: 'Bez', icon: 'ban' },
@@ -81,18 +73,18 @@ export function formatMonths(months: number): string {
 @Component({
   selector: 'app-projection',
   imports: [
-    NoTransactions,
     Alert,
     BusyOverlay,
     Button,
     Card,
     CopyLink,
     DataList,
-    DateRangeInput,
     EmptyState,
     Help,
+    HorizonPicker,
     Icon,
     LineChart,
+    NoTransactions,
     PageHeader,
     Private,
     Segmented,
@@ -238,7 +230,6 @@ export class Projection {
 
   protected readonly scenario = signal<Scenario>('realistic');
 
-  protected readonly horizonOptions = horizonOptions;
   protected readonly depositOptions = depositOptions;
   protected readonly scenarioOptions = scenarioOptions;
   protected readonly firstDay = firstDay;

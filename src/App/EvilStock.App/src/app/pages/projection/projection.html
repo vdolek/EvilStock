@@ -16,28 +16,8 @@
   } @else {
     <div class="top">
       <app-page-header heading="Projekce" icon="trending-up" [crumbs]="crumbs" [subtitle]="subtitle()" />
-      <div class="horizon" role="group" aria-label="Období projekce">
-        <app-date-range-input
-          class="range"
-          label="Období projekce"
-          [from]="start() ?? ''"
-          [to]="state.range().to"
-          [min]="firstMonth() ?? firstDay"
-          [max]="state.latest()"
-          [error]="state.rangeError()"
-          (rangeChange)="state.chooseRange($event)"
-        />
-        <div class="presets">
-          <span class="from-start">Od začátku</span>
-          <app-segmented
-            label="Předvolba období"
-            [options]="horizonOptions"
-            [value]="state.horizon()"
-            (valueChange)="state.chooseHorizon($event)"
-          />
-        </div>
-      </div>
       <div class="toolbar">
+        <app-horizon-picker class="period" [start]="start()" [first]="firstMonth()" />
         <app-copy-link class="copy" />
       </div>
     </div>

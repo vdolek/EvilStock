@@ -1,4 +1,81 @@
-<app-page-header heading="Daně" icon="receipt-tax" [crumbs]="crumbs" [subtitle]="subtitle()" />
+<app-page-header heading="Daně" icon="receipt-tax" [crumbs]="crumbs" [subtitle]="subtitle()">
+  @if (data(); as data) {
+    <app-select class="year" icon="calendar">
+      <select aria-label="Rok" [value]="data.year" (change)="chooseYear($any($event.target).value)">
+        @for (year of data.years; track year) {
+          <option [value]="year" [selected]="year === data.year">{{ year }}</option>
+        }
+      </select>
+    </app-select>
+    <button
+      appButton
+      class="calc-button"
+      type="button"
+      icon="math-function"
+      aria-haspopup="dialog"
+      [attr.aria-label]="'Výpočet: ' + calcLabel()"
+      (click)="calcOpen.set(true)"
+    >
+      {{ calcLabel() }}
+    </button>
+    <app-sheet class="calc" heading="Výpočet" icon="math-function" [(open)]="calcOpen">
+      <span class="rate">
+        <app-segmented
+          label="Kurz"
+          [options]="rateOptions()"
+          [shortInNarrowPage]="true"
+          [value]="data.rate"
+          (valueChange)="chooseRate($event)"
+        />
+        <app-help heading="Který kurz je výhodnější" [text]="help.rate" />
+      </span>
+      <app-select class="tax-rate" icon="percentage">
+        <select aria-label="Sazba daně" (change)="chooseTaxRate($any($event.target).value)">
+          @for (rate of taxRates; track rate) {
+            <option [value]="rate" [selected]="rate === data.taxRate">Sazba daně {{ rate }} %</option>
+          }
+        </select>
+      </app-select>
+      <p class="calc-comparison">
+        Odhad daně a pojistného: <span appPrivate>{{ rateComparison() }}</span>
+      </p>
+    </app-sheet>
+    <app-popover class="export-menu" label="Exportovat" icon="download" heading="Exportovat" [(open)]="exportMenuOpen">
+      <ng-container [ngTemplateOutlet]="exportList" />
+    </app-popover>
+    <button
+      appButton
+      class="export-button"
+      type="button"
+      icon="download"
+      [iconOnly]="true"
+      aria-haspopup="dialog"
+      aria-label="Exportovat"
+      (click)="exportSheetOpen.set(true)"
+    ></button>
+    <app-sheet class="export-sheet" heading="Exportovat" icon="download" [(open)]="exportSheetOpen">
+      <ng-container [ngTemplateOutlet]="exportList" />
+    </app-sheet>
+  }
+</app-page-header>
+
+<ng-template #exportList>
+  <span class="exports">
+    @for (item of exportFormats; track item.format) {
+      <button
+        appButton
+        type="button"
+        variant="ghost"
+        [icon]="item.icon"
+        [busy]="exporting() === item.format"
+        [attr.aria-label]="'Stáhnout ' + item.label"
+        (click)="export(item)"
+      >
+        {{ item.label }}
+      </button>
+    }
+  </span>
+</ng-template>
 
 @if (report.error() && !data()) {
   <app-alert tone="error">
@@ -13,41 +90,6 @@
     }
   </app-alert>
 } @else if (data(); as data) {
-  <div class="toolbar">
-    <app-select class="year" icon="calendar">
-      <select aria-label="Rok" [value]="data.year" (change)="chooseYear($any($event.target).value)">
-        @for (year of data.years; track year) {
-          <option [value]="year" [selected]="year === data.year">{{ year }}</option>
-        }
-      </select>
-    </app-select>
-    <span class="rate">
-      <app-segmented label="Kurz" [options]="rateOptions()" [value]="data.rate" (valueChange)="chooseRate($event)" />
-      <app-help heading="Který kurz je výhodnější" [text]="help.rate" />
-    </span>
-    <app-select class="tax-rate" icon="percentage">
-      <select aria-label="Sazba daně" (change)="chooseTaxRate($any($event.target).value)">
-        @for (rate of taxRates; track rate) {
-          <option [value]="rate" [selected]="rate === data.taxRate">Sazba daně {{ rate }} %</option>
-        }
-      </select>
-    </app-select>
-    <span class="exports">
-      @for (item of exportFormats; track item.format) {
-        <button
-          appButton
-          type="button"
-          variant="ghost"
-          [icon]="item.icon"
-          [busy]="exporting() === item.format"
-          [attr.aria-label]="'Stáhnout ' + item.label"
-          (click)="export(item)"
-        >
-          {{ item.label }}
-        </button>
-      }
-    </span>
-  </div>
   @if (exportFailed()) {
     <app-alert tone="error">Soubor se nepodařilo připravit. Zkuste to znovu.</app-alert>
   }
