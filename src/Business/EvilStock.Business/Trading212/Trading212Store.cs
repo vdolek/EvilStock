@@ -109,7 +109,7 @@ internal sealed class Trading212Store(
 
         var newRows = NewRows(booking);
 
-        await runs.Finish(run, account?.Id, newRows, warnings, token);
+        await runs.FinishForAccount(run, account?.Id, newRows, warnings, token);
 
         return new Trading212Saved(run.Id, newRows, warnings.Count);
     }

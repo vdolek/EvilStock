@@ -268,7 +268,7 @@ internal sealed class WalletDownloadService(
             _ => ImportOutcome.SucceededWithWarnings,
         };
 
-        await runs.Finish(run, outcome, added.Count, warnings, outcome == ImportOutcome.Failed ? "Žádnou síť se nepodařilo přečíst." : null, token);
+        await runs.FinishWith(run, outcome, added.Count, warnings, outcome == ImportOutcome.Failed ? "Žádnou síť se nepodařilo přečíst." : null, token);
 
         return new SavedRun(run.Id, added.Count, warnings.Count);
     }

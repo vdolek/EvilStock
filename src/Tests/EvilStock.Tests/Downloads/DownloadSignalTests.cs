@@ -1,41 +1,41 @@
 using EvilBrains.EvilStock.Business.Prices;
 
-namespace EvilBrains.EvilStock.Tests.Prices;
+namespace EvilBrains.EvilStock.Tests.Downloads;
 
-public class PriceDownloadSignalTests
+public class DownloadSignalTests
 {
     private static readonly TimeSpan Long = TimeSpan.FromSeconds(10);
 
     private static readonly TimeSpan Short = TimeSpan.FromMilliseconds(100);
 
     [Test]
-    public async Task ANotificationBeforeTheWaitEndsIt()
+    public async Task ARequestBeforeTheWaitEndsIt()
     {
         var signal = new PriceDownloadSignal();
 
-        signal.Notify();
+        signal.Request();
 
         Assert.That(await signal.Wait(Long, TimeProvider.System, CancellationToken.None), Is.True);
     }
 
     [Test]
-    public async Task ANotificationDuringTheWaitEndsIt()
+    public async Task ARequestDuringTheWaitEndsIt()
     {
         var signal = new PriceDownloadSignal();
         var waiting = signal.Wait(Long, TimeProvider.System, CancellationToken.None);
 
-        signal.Notify();
+        signal.Request();
 
         Assert.That(await waiting, Is.True);
     }
 
     [Test]
-    public async Task NotificationsBeforeAWaitEndOnlyThatWait()
+    public async Task RequestsBeforeAWaitEndOnlyThatWait()
     {
         var signal = new PriceDownloadSignal();
 
-        signal.Notify();
-        signal.Notify();
+        signal.Request();
+        signal.Request();
 
         var first = await signal.Wait(Long, TimeProvider.System, CancellationToken.None);
         var second = await signal.Wait(Short, TimeProvider.System, CancellationToken.None);
@@ -48,7 +48,7 @@ public class PriceDownloadSignalTests
     }
 
     [Test]
-    public async Task WithoutANotificationTheWaitEndsAtTheTimeout()
+    public async Task WithoutARequestTheWaitEndsAtTheTimeout()
     {
         var signal = new PriceDownloadSignal();
 
