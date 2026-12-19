@@ -111,6 +111,30 @@ public class SourceStatusServiceTests
         Assert.That(trading212.Failed, Is.False, "a newer download of the source supersedes a failure without an account");
     }
 
+    [Test]
+    public async Task OfRunsStartedAtOnceTheLastIsTheOneWithTheGreatestId()
+    {
+        ImportRun[] runs;
+        await using (var context = TestDatabase.CreateContext(this.connectionString))
+        {
+            var first = new Account { Platform = Platform.Trading212, Name = "First" };
+            var second = new Account { Platform = Platform.Trading212, Name = "Second" };
+            runs =
+            [
+                new ImportRun { Source = DataSource.Trading212, Account = first, Started = Now, Finished = Now, Outcome = ImportOutcome.Succeeded },
+                new ImportRun { Source = DataSource.Trading212, Account = second, Started = Now, Finished = Now, Outcome = ImportOutcome.Succeeded },
+            ];
+            context.Accounts.AddRange(first, second);
+            context.ImportRuns.AddRange(runs);
+            await context.SaveChangesAsync();
+        }
+
+        var statuses = await this.Service().ListSourceStatuses(CancellationToken.None);
+        var trading212 = statuses.Single(static status => status.Page == ImportPage.Trading212);
+
+        Assert.That(trading212.LastRun?.Id, Is.EqualTo(runs.Max(static run => run.Id)), "a tie on the start breaks on the id");
+    }
+
     private SourceStatusService Service()
     {
         return new SourceStatusService(
