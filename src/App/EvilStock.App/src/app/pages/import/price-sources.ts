@@ -12,6 +12,7 @@ import { formatCount, formatDateTime, formatTime, plural } from '../../ui/format
 import { Spinner } from '../../ui/spinner/spinner';
 import { followPendingDownload } from './pending-download';
 import { outcomeLabel, runNote } from './run-labels';
+import { freshRead } from '../../cache/api-cache';
 import { RunNote } from './run-note';
 
 type DownloadOutcome = 'skipped' | 'failed';
@@ -28,7 +29,7 @@ export class PriceSources {
   /** After every download that reached the server. */
   readonly downloaded = output();
 
-  protected readonly state = getPriceDownloadStateResource();
+  protected readonly state = getPriceDownloadStateResource({ context: freshRead() });
   protected readonly downloading = signal(false);
   protected readonly outcome = signal<DownloadOutcome | undefined>(undefined);
   private readonly follow = followPendingDownload(

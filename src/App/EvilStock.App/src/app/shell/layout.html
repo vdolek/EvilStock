@@ -4,7 +4,12 @@
   @if (page().back; as back) {
     @if (page().investment) {
       @let target = trail.target();
-      <a class="back" [routerLink]="target.path" [queryParams]="target.queryParams" [attr.aria-label]="target.label"
+      <a
+        class="back"
+        [routerLink]="target.path"
+        [queryParams]="target.queryParams"
+        [state]="target.state"
+        [attr.aria-label]="target.label"
         ><app-icon name="arrow-left"
       /></a>
     } @else {

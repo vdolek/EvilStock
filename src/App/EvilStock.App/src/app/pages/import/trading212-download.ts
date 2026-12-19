@@ -14,6 +14,7 @@ import { followPendingDownload } from './pending-download';
 import { outcomeLabel, runNote, sourceLabel } from './run-labels';
 import type { ImportRunItem } from '../../api/generated/model';
 import { ShownNames } from '../../investments/names';
+import { freshRead } from '../../cache/api-cache';
 import { RunNote } from './run-note';
 
 type RequestOutcome = 'not-configured' | 'failed';
@@ -39,7 +40,7 @@ export class Trading212Download {
   /** After every download that ended. */
   readonly downloaded = output();
 
-  protected readonly state = getTrading212DownloadStateResource();
+  protected readonly state = getTrading212DownloadStateResource({ context: freshRead() });
   private readonly names = inject(ShownNames);
   protected readonly requesting = signal(false);
   protected readonly outcome = signal<RequestOutcome | undefined>(undefined);
