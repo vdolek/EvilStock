@@ -46,7 +46,7 @@
         <app-alert tone="info">Právě běží jiné stažení. Příjmy obnovte za chvíli.</app-alert>
       }
       @case ('limited') {
-        <app-alert tone="error">Ceny lze stáhnout nejvýš pětkrát za 10 minut. Zkuste to později.</app-alert>
+        <app-alert tone="warning">{{ prices.limitNote }}</app-alert>
       }
       @case ('failed') {
         <app-alert tone="error">Stažení se nepodařilo spustit. Zkuste to znovu.</app-alert>

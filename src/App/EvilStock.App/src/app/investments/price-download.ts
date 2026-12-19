@@ -7,6 +7,9 @@ import { followPendingDownload } from '../pages/import/pending-download';
 /** How a download asked for on an investment page ended, when not by downloading. */
 export type PriceDownloadOutcome = 'skipped' | 'limited' | 'failed';
 
+/** Shown when the server refuses a price download for too many requests. */
+export const priceDownloadLimitNote = 'Ceny lze stáhnout nejvýš pětkrát za 10 minut. Zkuste to později.';
+
 /** Whether the price download itself was refused for too many requests, rather than the session refresh before it. */
 export function isPriceDownloadLimit(error: unknown): boolean {
   return (
@@ -18,6 +21,7 @@ export function isPriceDownloadLimit(error: unknown): boolean {
 export interface PriceDownload {
   readonly downloading: Signal<boolean>;
   readonly outcome: Signal<PriceDownloadOutcome | undefined>;
+  readonly limitNote: string;
   /** A download of newly imported data runs; the page reloads once it ends. */
   readonly pending: Signal<boolean>;
   download(): Promise<void>;
@@ -33,6 +37,7 @@ export function priceDownload(reload: () => void): PriceDownload {
   return {
     downloading: downloading.asReadonly(),
     outcome: outcome.asReadonly(),
+    limitNote: priceDownloadLimitNote,
     pending,
     download: async () => {
       downloading.set(true);
