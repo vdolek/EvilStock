@@ -54,6 +54,9 @@ internal sealed class WalletDownloadService(
             return;
         }
 
+        using var whileHeld = CancellationTokenSource.CreateLinkedTokenSource(token, held.Lost);
+        token = whileHeld.Token;
+
         if (trigger == WalletDownloadTrigger.Scheduled && !await this.IsDue(token))
             return;
 

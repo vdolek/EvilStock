@@ -54,6 +54,9 @@ internal sealed class PriceDownloadService(
             return new PriceDownloadItem { Skipped = true, Sources = [] };
         }
 
+        using var whileHeld = CancellationTokenSource.CreateLinkedTokenSource(token, held.Lost);
+        token = whileHeld.Token;
+
         // Another instance may have finished a download since the check.
         if (trigger == PriceDownloadTrigger.Scheduled && !await this.IsDue(token))
             return new PriceDownloadItem { Skipped = true, Sources = [] };

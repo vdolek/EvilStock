@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Net;
 using EvilBrains.EvilStock.Tests.Data;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -122,5 +123,42 @@ public class HostTests
             overrides: new Dictionary<string, string?>(StringComparer.Ordinal) { ["EvilBrains:EvilStock:Hosting:BehindReverseProxy"] = "true" });
 
         Assert.That(unguarded.CreateClient, Throws.InstanceOf<OptionsValidationException>(), "without a range any caller could name its own address");
+    }
+
+    [Test]
+    public async Task OnlyTheProxyNamesTheClientAndOnlyByTheLastForwardedEntry()
+    {
+        var connectionString = await TestDatabase.CreateMigratedDatabase("host_forwarded");
+        await using var proxied = new EvilStockHost(
+            connectionString,
+            overrides: new Dictionary<string, string?>(StringComparer.Ordinal)
+            {
+                ["EvilBrains:EvilStock:Hosting:BehindReverseProxy"] = "true",
+                ["EvilBrains:EvilStock:Hosting:KnownProxyNetworks:0"] = "10.1.0.0/16",
+            });
+
+        var viaProxy = await Send(proxied, IPAddress.Parse("10.1.2.3"));
+        var direct = await Send(proxied, IPAddress.Parse("192.0.2.9"));
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(viaProxy.Connection.RemoteIpAddress, Is.EqualTo(IPAddress.Parse("198.51.100.7")), "the proxy appends the address it saw; earlier entries come from the caller");
+            Assert.That(viaProxy.Request.Scheme, Is.EqualTo("https"));
+            Assert.That(direct.Connection.RemoteIpAddress, Is.EqualTo(IPAddress.Parse("192.0.2.9")), "a caller outside the proxy range names no address");
+            Assert.That(direct.Request.Scheme, Is.EqualTo("http"));
+        }
+    }
+
+    private static async Task<HttpContext> Send(EvilStockHost host, IPAddress from)
+    {
+        return await host.Server.SendAsync(
+            context =>
+            {
+                context.Connection.RemoteIpAddress = from;
+                context.Request.Method = HttpMethods.Get;
+                context.Request.Path = "/health/live";
+                context.Request.Headers["X-Forwarded-For"] = "203.0.113.5, 198.51.100.7";
+                context.Request.Headers["X-Forwarded-Proto"] = "https";
+            });
     }
 }

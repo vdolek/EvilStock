@@ -8,7 +8,7 @@ internal interface IDistributedLock
     /// <summary>
     /// The lock, held until the handle is disposed, or <see langword="null"/> without waiting while another holds it.
     /// </summary>
-    public Task<IAsyncDisposable?> TryAcquire(LockName name, CancellationToken token);
+    public Task<IHeldLock?> TryAcquire(LockName name, CancellationToken token);
 
     /// <summary>
     /// Waits for the lock and holds it until the current transaction ends.

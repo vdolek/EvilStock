@@ -1,5 +1,6 @@
 using EvilBrains.EvilStock.Business.Lock;
 using EvilBrains.EvilStock.Tests.Data;
+using Microsoft.EntityFrameworkCore;
 
 namespace EvilBrains.EvilStock.Tests.Lock;
 
@@ -37,6 +38,47 @@ public class DistributedLockTests
     }
 
     [Test]
+    public async Task ALockIsReleasedWhenItsWorkIsCancelled()
+    {
+        await using var first = TestDatabase.CreateContext(this.connectionString);
+        await using var second = TestDatabase.CreateContext(this.connectionString);
+        using var cancel = new CancellationTokenSource();
+
+        var held = await new PostgresDistributedLock(first).TryAcquire(LockName.WalletDownload, cancel.Token);
+
+        await cancel.CancelAsync();
+        await held!.DisposeAsync();
+
+        await using var again = await new PostgresDistributedLock(second).TryAcquire(LockName.WalletDownload, CancellationToken.None);
+
+        Assert.That(again, Is.Not.Null);
+    }
+
+    [Test]
+    public async Task ALockLostWithItsConnectionCancelsItsWork()
+    {
+        await using var first = TestDatabase.CreateContext(this.connectionString);
+        await using var second = TestDatabase.CreateContext(this.connectionString);
+
+        await using var held = await new PostgresDistributedLock(first).TryAcquire(LockName.Trading212Download, CancellationToken.None);
+        var lostWhileHeld = held!.Lost.IsCancellationRequested;
+
+        var backend = await first.Database.SqlQuery<int>($"SELECT pg_backend_pid() AS \"Value\"").SingleAsync(CancellationToken.None);
+        await second.Database.ExecuteSqlAsync($"SELECT pg_terminate_backend({backend})", CancellationToken.None);
+
+        Assert.That(async () => await first.Database.ExecuteSqlAsync($"SELECT 1", CancellationToken.None), Throws.Exception);
+
+        await using var taken = await new PostgresDistributedLock(second).TryAcquire(LockName.Trading212Download, CancellationToken.None);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(lostWhileHeld, Is.False);
+            Assert.That(held.Lost.IsCancellationRequested, Is.True, "a lock lost with its connection cancels the work under it");
+            Assert.That(taken, Is.Not.Null);
+        }
+    }
+
+    [Test]
     public async Task ATransactionLockIsHeldUntilTheTransactionEnds()
     {
         await using var first = TestDatabase.CreateContext(this.connectionString);
@@ -48,7 +90,7 @@ public class DistributedLockTests
 
         var during = await new PostgresDistributedLock(second).TryAcquire(LockName.UserSeed, CancellationToken.None);
 
-        await transaction.CommitAsync();
+        await transaction.CommitAsync(CancellationToken.None);
         await transaction.DisposeAsync();
 
         await using var after = await new PostgresDistributedLock(second).TryAcquire(LockName.UserSeed, CancellationToken.None);
