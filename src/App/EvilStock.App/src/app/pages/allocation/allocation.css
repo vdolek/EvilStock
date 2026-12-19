@@ -34,6 +34,12 @@
 
 @container side (max-width: 44rem) {
   .split-buttons {
+    --segment-padding: var(--space-2);
+  }
+}
+
+@container side (max-width: 40rem) {
+  .split-buttons {
     display: none;
   }
 
