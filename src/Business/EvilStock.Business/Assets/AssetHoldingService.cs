@@ -12,6 +12,7 @@ internal sealed class AssetHoldingService(ApplicationDbContext dbContext, TimePr
         IReadOnlyList<Guid>? portfolioIds,
         IReadOnlyList<Guid>? tagIds,
         bool untagged,
+        bool allTags,
         DateOnly? from,
         DateOnly? to,
         CancellationToken token)
@@ -22,10 +23,10 @@ internal sealed class AssetHoldingService(ApplicationDbContext dbContext, TimePr
         if (InvestmentSelection.RangeFailure(from, lastDay, today) is { } failure)
             return failure;
 
-        if (InvestmentSelection.IsMixed(portfolioIds, tagIds, untagged))
+        if (InvestmentSelection.IsMixed(portfolioIds, tagIds, untagged, allTags))
             return InvestmentHistoryFailure.MixedSelection;
 
-        var (selection, _) = await InvestmentSelection.Resolve(dbContext, portfolioIds, tagIds, untagged, token);
+        var (selection, _) = await InvestmentSelection.Resolve(dbContext, portfolioIds, tagIds, untagged, allTags, token);
         var inputs = await HistoryInputs.Load(dbContext, lastDay, token);
         var holdings = Calculate(inputs, selection, from, lastDay);
         var portfolios = await AssetHoldingItems.ListPortfolios(dbContext, selection, token);

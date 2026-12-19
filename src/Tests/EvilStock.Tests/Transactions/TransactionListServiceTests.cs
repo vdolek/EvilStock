@@ -16,6 +16,7 @@ public class TransactionListServiceTests
         PortfolioIds: null,
         TagIds: null,
         Untagged: false,
+        AllTags: false,
         From: null,
         To: null,
         Groups: null,

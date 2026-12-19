@@ -161,12 +161,22 @@ function history(changes: Partial<InvestmentHistoryItem> = {}): InvestmentHistor
 
 let http: HttpTestingController;
 
+/** The one history request still open; a request the page dropped for a newer one does not count. */
+function liveHistory(): TestRequest {
+  TestBed.tick();
+  const requests = http
+    .match((candidate) => candidate.url === '/api/investment-history')
+    .filter((request) => !request.cancelled);
+  expect(requests).toHaveLength(1);
+  return requests[0];
+}
+
 function historyRequest(): Promise<TestRequest['request']> {
-  return waitFor(() => http.expectOne((request) => request.url === '/api/investment-history').request);
+  return waitFor(() => liveHistory().request);
 }
 
 async function respondHistory(body: InvestmentHistoryItem = history()): Promise<TestRequest['request']> {
-  const request = await waitFor(() => http.expectOne((candidate) => candidate.url === '/api/investment-history'));
+  const request = await waitFor(() => liveHistory());
   request.flush(body);
   return request.request;
 }
@@ -282,7 +292,6 @@ describe('Overview', () => {
     await setup([]);
 
     expect(await screen.findByRole('link', { name: 'Nahrát soubor' })).toBeTruthy();
-    http.expectNone((request) => request.url === '/api/investment-history');
   });
 
   it('asks for every portfolio with nothing checked and for the checked one at once after checking it', async () => {
@@ -359,8 +368,8 @@ describe('Overview', () => {
     it('starts with nothing checked, asking for every tag and the portfolios without one, sorted by value', async () => {
       await setup([classic], [shares]);
       const request = await respondHistory(history({ tags: [tagRow(shares.id, 'Akcie', 10), tagRow(null, null, 20)] }));
-      expect(request.params.getAll('tagIds')).toEqual([shares.id]);
-      expect(request.params.get('untagged')).toBe('true');
+      expect(request.params.get('allTags')).toBe('true');
+      expect(request.params.has('tagIds')).toBe(false);
       expect(request.params.has('portfolioIds')).toBe(false);
 
       const table = await screen.findByRole('table', { name: 'Štítky' });
@@ -372,13 +381,13 @@ describe('Overview', () => {
       expect(screen.getAllByText('Vše · 2 portfolia')[0]).toBeTruthy();
     });
 
-    it('asks for the history once, with the untagged portfolios, when the tags come before the accounts', async () => {
+    it('asks for the history of every tag once, before the tags and the accounts come', async () => {
       await renderOverview();
       (await waitFor(() => http.expectOne('/api/tags'))).flush([shares]);
       await new Promise((resolve) => setTimeout(resolve));
       (await waitFor(() => http.expectOne('/api/accounts'))).flush([classic]);
 
-      expect((await historyRequest()).params.get('untagged')).toBe('true');
+      expect((await historyRequest()).params.get('allTags')).toBe('true');
     });
 
     it('offers no untagged check when every portfolio has a tag', async () => {

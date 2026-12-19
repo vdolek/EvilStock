@@ -49,7 +49,7 @@ public class AssetHoldingServiceTests
         await using var context = TestDatabase.CreateContext(this.connectionString);
         var service = new AssetHoldingService(context, TimeProvider.System);
 
-        var result = await service.GetAssetHoldings(portfolioIds: null, [this.tagId], untagged: false, from: null, Tuesday, CancellationToken.None);
+        var result = await service.GetAssetHoldings(portfolioIds: null, [this.tagId], untagged: false, allTags: false, from: null, Tuesday, CancellationToken.None);
         var item = (AssetHoldingsItem)result.Value;
 
         using (Assert.EnterMultipleScope())
@@ -68,7 +68,7 @@ public class AssetHoldingServiceTests
         await using var context = TestDatabase.CreateContext(this.connectionString);
         var service = new AssetHoldingService(context, TimeProvider.System);
 
-        var result = await service.GetAssetHoldings([Guid.CreateVersion7()], [this.tagId], untagged: false, from: null, Tuesday, CancellationToken.None);
+        var result = await service.GetAssetHoldings([Guid.CreateVersion7()], [this.tagId], untagged: false, allTags: false, from: null, Tuesday, CancellationToken.None);
 
         Assert.That(result.Value, Is.EqualTo(InvestmentHistoryFailure.MixedSelection));
     }

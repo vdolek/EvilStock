@@ -27,27 +27,33 @@ internal static class InvestmentSelection
     /// <summary>
     /// Whether a request selects portfolios together with tags.
     /// </summary>
-    public static bool IsMixed(IReadOnlyList<Guid>? portfolioIds, IReadOnlyList<Guid>? tagIds, bool untagged)
+    public static bool IsMixed(IReadOnlyList<Guid>? portfolioIds, IReadOnlyList<Guid>? tagIds, bool untagged, bool allTags)
     {
-        return (tagIds is { Count: > 0 } || untagged) && portfolioIds is { Count: > 0 };
+        return (tagIds is { Count: > 0 } || untagged || allTags) && portfolioIds is { Count: > 0 };
     }
 
     /// <summary>
     /// The portfolios of the <paramref name="tagIds"/> and, when <paramref name="untagged"/>, those without a tag, with
-    /// a group a tag; else the <paramref name="portfolioIds"/>, every portfolio without any.
+    /// a group a tag; with <paramref name="allTags"/> every tag and the portfolios without a tag when there are some;
+    /// else the <paramref name="portfolioIds"/>, every portfolio without any or without a tag.
     /// </summary>
     public static async Task<SelectedGroups> Resolve(
         ApplicationDbContext dbContext,
         IReadOnlyList<Guid>? portfolioIds,
         IReadOnlyList<Guid>? tagIds,
         bool untagged,
+        bool allTags,
         CancellationToken token)
     {
-        if (tagIds is { Count: > 0 } || untagged)
+        if (tagIds is { Count: > 0 } || untagged || allTags)
         {
-            var groups = await ListTagGroups(dbContext, tagIds ?? [], untagged, token);
+            var groups = await ListTagGroups(dbContext, tagIds ?? [], untagged || allTags, allTags, token);
 
-            return new SelectedGroups(groups.SelectMany(static group => group.PortfolioIds).ToHashSet(), groups);
+            if (allTags)
+                groups.RemoveAll(static group => group.TagId is null && group.PortfolioIds.Count == 0);
+
+            if (groups.Count > 0 || !allTags)
+                return new SelectedGroups(groups.SelectMany(static group => group.PortfolioIds).ToHashSet(), groups);
         }
 
         var selection = portfolioIds is { Count: > 0 }
@@ -60,12 +66,13 @@ internal static class InvestmentSelection
     }
 
     /// <summary>
-    /// The known requested tags by name with their portfolios, then the portfolios without a tag when requested.
+    /// The known requested tags, or all of them, by name with their portfolios, then the portfolios without a tag when
+    /// requested.
     /// </summary>
-    private static async Task<List<TagGroup>> ListTagGroups(ApplicationDbContext dbContext, IReadOnlyList<Guid> tagIds, bool untagged, CancellationToken token)
+    private static async Task<List<TagGroup>> ListTagGroups(ApplicationDbContext dbContext, IReadOnlyList<Guid> tagIds, bool untagged, bool allTags, CancellationToken token)
     {
         var groups = await dbContext.Tags
-            .Where(tag => tagIds.Contains(tag.Id))
+            .Where(tag => allTags || tagIds.Contains(tag.Id))
             .OrderBy(static tag => tag.Name)
             .Select(static tag => new TagGroup(
                 tag.Id,

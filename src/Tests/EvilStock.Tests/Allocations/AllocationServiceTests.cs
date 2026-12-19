@@ -125,7 +125,7 @@ public class AllocationServiceTests
 
         await using var context = TestDatabase.CreateContext(this.connectionString);
         var result = await new InvestmentHistoryService(context, TimeProvider.System)
-            .GetInvestmentHistory(portfolioIds: null, tagIds: null, untagged: false, from: null, Tuesday, CancellationToken.None);
+            .GetInvestmentHistory(portfolioIds: null, tagIds: null, untagged: false, allTags: false, from: null, Tuesday, CancellationToken.None);
         var history = (InvestmentHistoryItem)result.Value;
 
         using (Assert.EnterMultipleScope())
@@ -142,7 +142,7 @@ public class AllocationServiceTests
 
         await using var context = TestDatabase.CreateContext(this.connectionString);
         var result = await new InvestmentHistoryService(context, TimeProvider.System)
-            .GetInvestmentHistory(portfolioIds: null, tagIds: null, untagged: false, from: null, Tuesday, CancellationToken.None);
+            .GetInvestmentHistory(portfolioIds: null, tagIds: null, untagged: false, allTags: false, from: null, Tuesday, CancellationToken.None);
         var history = (InvestmentHistoryItem)result.Value;
         var koruna = item.CurrencyEffect!.Parts.Single();
 
@@ -168,7 +168,7 @@ public class AllocationServiceTests
         await using var context = TestDatabase.CreateContext(this.connectionString);
         var service = new AllocationService(context, TimeProvider.System);
 
-        var result = await service.GetAllocation([this.cashId], [this.cashTagId], untagged: false, from: null, Tuesday, AllocationDimension.Kind, CancellationToken.None);
+        var result = await service.GetAllocation([this.cashId], [this.cashTagId], untagged: false, allTags: false, from: null, Tuesday, AllocationDimension.Kind, CancellationToken.None);
 
         Assert.That(result.Value, Is.EqualTo(InvestmentHistoryFailure.MixedSelection));
     }
@@ -189,7 +189,7 @@ public class AllocationServiceTests
         await using var context = TestDatabase.CreateContext(this.connectionString);
         var service = new AllocationService(context, TimeProvider.System);
 
-        var result = await service.GetAllocation(portfolioIds, tagIds, untagged, from: null, Tuesday, by, CancellationToken.None);
+        var result = await service.GetAllocation(portfolioIds, tagIds, untagged, allTags: false, from: null, Tuesday, by, CancellationToken.None);
 
         return (AllocationItem)result.Value;
     }

@@ -15,6 +15,7 @@ internal sealed class ProjectionService(ApplicationDbContext dbContext, TimeProv
         IReadOnlyList<Guid>? portfolioIds,
         IReadOnlyList<Guid>? tagIds,
         bool untagged,
+        bool allTags,
         DateOnly? from,
         DateOnly to,
         DepositMode deposits,
@@ -31,10 +32,10 @@ internal sealed class ProjectionService(ApplicationDbContext dbContext, TimeProv
         if (to > today.AddYears(MaxYears))
             return ProjectionFailure.ToTooFar;
 
-        if (InvestmentSelection.IsMixed(portfolioIds, tagIds, untagged))
+        if (InvestmentSelection.IsMixed(portfolioIds, tagIds, untagged, allTags))
             return ProjectionFailure.MixedSelection;
 
-        var selection = await InvestmentSelection.Resolve(dbContext, portfolioIds, tagIds, untagged, token);
+        var selection = await InvestmentSelection.Resolve(dbContext, portfolioIds, tagIds, untagged, allTags, token);
         var inputs = await HistoryInputs.Load(dbContext, today, token);
         var history = Calculate(inputs, selection.PortfolioIds, from, today);
         var basis = ProjectionBasis.Calculate(history);

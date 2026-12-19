@@ -123,7 +123,7 @@ public class BenchmarkServiceTests
         var service = new BenchmarkService(context, TimeProvider.System);
         IReadOnlyList<Benchmark> chosen = benchmarks.Length > 0 ? benchmarks : [Benchmark.Sp500];
 
-        var result = await service.GetBenchmarkComparison(portfolioIds: null, tagIds, untagged: false, from, Tuesday, chosen, CancellationToken.None);
+        var result = await service.GetBenchmarkComparison(portfolioIds: null, tagIds, untagged: false, allTags: false, from, Tuesday, chosen, CancellationToken.None);
 
         return (BenchmarkComparisonItem)result.Value;
     }

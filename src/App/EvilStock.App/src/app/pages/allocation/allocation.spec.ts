@@ -59,9 +59,17 @@ const kinds = allocation([
 
 let http: HttpTestingController;
 
+/** The one request to `url` still open; a request the page dropped for a newer one does not count. */
+function live(url: string): TestRequest {
+  const requests = http.match((candidate) => candidate.url === url).filter((request) => !request.cancelled);
+  expect(requests).toHaveLength(1);
+  return requests[0];
+}
+
 function respond(body: AllocationItem = kinds): Promise<TestRequest['request']> {
   return waitFor(() => {
-    const request = http.expectOne((candidate) => candidate.url === '/api/allocation');
+    TestBed.tick();
+    const request = live('/api/allocation');
     request.flush(body);
     return request.request;
   });

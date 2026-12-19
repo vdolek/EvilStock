@@ -102,7 +102,7 @@ public class IncomeServiceTests
         await using var context = TestDatabase.CreateContext(this.connectionString);
         var service = new IncomeService(context, TimeProvider.System);
 
-        var result = await service.GetIncome(portfolioIds, tagIds, untagged: false, from: null, Tuesday, CancellationToken.None);
+        var result = await service.GetIncome(portfolioIds, tagIds, untagged: false, allTags: false, from: null, Tuesday, CancellationToken.None);
 
         return (IncomeItem)result.Value;
     }

@@ -25,12 +25,13 @@ public class ProjectionController : ControllerBase
         [FromQuery] Guid[]? portfolioIds,
         [FromQuery] Guid[]? tagIds,
         [FromQuery] bool untagged,
+        [FromQuery] bool allTags,
         [FromQuery] DateOnly? from,
         [FromQuery][BindRequired] DateOnly to,
         [FromQuery][BindRequired] DepositMode deposits,
         CancellationToken token)
     {
-        var result = await projection.GetProjection(portfolioIds, tagIds, untagged, from, to, deposits, token);
+        var result = await projection.GetProjection(portfolioIds, tagIds, untagged, allTags, from, to, deposits, token);
 
         if (result is ProjectionItem item)
             return this.Ok(item);

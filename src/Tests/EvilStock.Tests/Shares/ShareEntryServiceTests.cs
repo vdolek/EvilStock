@@ -157,7 +157,7 @@ public class ShareEntryServiceTests
         await this.Run(async service => await service.AddVesting(accountId, Vesting("2026-05-15", 10), CancellationToken.None));
 
         await using var context = TestDatabase.CreateContext(this.connectionString);
-        var result = await new InvestmentHistoryService(context, this.clock).GetInvestmentHistory(portfolioIds: null, tagIds: null, untagged: false, from: null, to: null, CancellationToken.None);
+        var result = await new InvestmentHistoryService(context, this.clock).GetInvestmentHistory(portfolioIds: null, tagIds: null, untagged: false, allTags: false, from: null, to: null, CancellationToken.None);
         var history = (Api.Contract.Investments.InvestmentHistoryItem)result.Value;
 
         Assert.That(history.Portfolios.Single().DataAsOf, Is.EqualTo(Today));

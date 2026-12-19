@@ -16,6 +16,7 @@ internal sealed class AllocationService(ApplicationDbContext dbContext, TimeProv
         IReadOnlyList<Guid>? portfolioIds,
         IReadOnlyList<Guid>? tagIds,
         bool untagged,
+        bool allTags,
         DateOnly? from,
         DateOnly? to,
         AllocationDimension by,
@@ -27,10 +28,10 @@ internal sealed class AllocationService(ApplicationDbContext dbContext, TimeProv
         if (InvestmentSelection.RangeFailure(from, lastDay, today) is { } failure)
             return failure;
 
-        if (InvestmentSelection.IsMixed(portfolioIds, tagIds, untagged))
+        if (InvestmentSelection.IsMixed(portfolioIds, tagIds, untagged, allTags))
             return InvestmentHistoryFailure.MixedSelection;
 
-        var (selection, tagGroups) = await InvestmentSelection.Resolve(dbContext, portfolioIds, tagIds, untagged, token);
+        var (selection, tagGroups) = await InvestmentSelection.Resolve(dbContext, portfolioIds, tagIds, untagged, allTags, token);
         var portfolios = await this.ListPortfolios(selection, token);
         var inputs = await HistoryInputs.Load(dbContext, lastDay, token);
 

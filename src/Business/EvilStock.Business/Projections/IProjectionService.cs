@@ -13,6 +13,7 @@ public interface IProjectionService
         IReadOnlyList<Guid>? portfolioIds,
         IReadOnlyList<Guid>? tagIds,
         bool untagged,
+        bool allTags,
         DateOnly? from,
         DateOnly to,
         DepositMode deposits,

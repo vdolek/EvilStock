@@ -77,9 +77,17 @@ function projection(changes: Partial<ProjectionItem> = {}): ProjectionItem {
 
 let http: HttpTestingController;
 
+/** The one request to `url` still open; a request the page dropped for a newer one does not count. */
+function live(url: string): TestRequest {
+  const requests = http.match((candidate) => candidate.url === url).filter((request) => !request.cancelled);
+  expect(requests).toHaveLength(1);
+  return requests[0];
+}
+
 function respond(body: ProjectionItem = projection()): Promise<TestRequest['request']> {
   return waitFor(() => {
-    const request = http.expectOne((candidate) => candidate.url === '/api/projection');
+    TestBed.tick();
+    const request = live('/api/projection');
     request.flush(body);
     return request.request;
   });
@@ -185,7 +193,10 @@ describe('Projection', () => {
     await setup(`/?horizon=custom&since=2024-01-01&until=${today}`);
 
     expect(await screen.findByText('Konec období musí být po dnešku.')).toBeTruthy();
-    http.expectNone((request) => request.url === '/api/projection');
+    TestBed.tick();
+    expect(http.match((request) => request.url === '/api/projection').filter((request) => !request.cancelled)).toEqual(
+      [],
+    );
   });
 });
 

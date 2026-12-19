@@ -12,6 +12,7 @@ public interface IBenchmarkService
         IReadOnlyList<Guid>? portfolioIds,
         IReadOnlyList<Guid>? tagIds,
         bool untagged,
+        bool allTags,
         DateOnly? from,
         DateOnly? to,
         IReadOnlyList<Benchmark> benchmarks,
