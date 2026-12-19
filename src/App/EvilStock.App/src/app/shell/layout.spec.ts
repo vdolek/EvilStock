@@ -14,6 +14,8 @@ import { Layout } from './layout';
 @Component({ template: '' })
 class Blank {}
 
+let pageLoads = 0;
+
 const user = { email: 'jmeno@example.com', accessTokenExpires: '2026-12-08T10:15:00Z' };
 
 async function setup() {
@@ -27,6 +29,13 @@ async function setup() {
         { path: 'transactions', component: Blank, data: { named: 'Transakce' } },
         { path: 'portfolios/:id', component: Blank, data: { back: '/', investment: true, named: 'portfolio' } },
         { path: 'assets/:key', component: Blank, data: { back: '/', investment: true, named: 'aktivum' } },
+        {
+          path: 'offline',
+          loadComponent: () =>
+            ++pageLoads === 1
+              ? Promise.reject(new TypeError('Failed to fetch dynamically imported module'))
+              : Promise.resolve(Blank),
+        },
         { path: '**', component: Blank, data: { notFound: true } },
       ]),
     ],
@@ -159,5 +168,21 @@ describe('Layout', () => {
 
     expect(privateMode.mode()).toBe('off');
     expect(screen.queryByText('Ukázkové částky.')).toBeNull();
+  });
+
+  it('says a page did not load and loads it again on request', async () => {
+    await setup();
+    const router = TestBed.inject(Router);
+    pageLoads = 0;
+
+    await router.navigateByUrl('/offline').catch(() => false);
+
+    expect((await screen.findByRole('alert')).textContent).toContain('Stránka se nenačetla');
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Zkusit znovu' }));
+
+    await waitFor(() => {
+      expect(router.url).toBe('/offline');
+    });
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 });
