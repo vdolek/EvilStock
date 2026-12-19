@@ -14,10 +14,7 @@ namespace EvilBrains.EvilStock.Business.Benchmarks;
 internal sealed class BenchmarkService(ApplicationDbContext dbContext, TimeProvider clock) : IBenchmarkService
 {
     public async Task<BenchmarkComparisonResult> GetBenchmarkComparison(
-        IReadOnlyList<Guid>? portfolioIds,
-        IReadOnlyList<Guid>? tagIds,
-        bool untagged,
-        bool allTags,
+        SelectionQuery selectionQuery,
         DateOnly? from,
         DateOnly? to,
         IReadOnlyList<Benchmark> benchmarks,
@@ -29,10 +26,10 @@ internal sealed class BenchmarkService(ApplicationDbContext dbContext, TimeProvi
         if (InvestmentSelection.RangeFailure(from, lastDay, today) is { } failure)
             return failure;
 
-        if (InvestmentSelection.IsMixed(portfolioIds, tagIds, untagged, allTags))
+        if (selectionQuery.IsMixed)
             return InvestmentHistoryFailure.MixedSelection;
 
-        var (selection, _) = await InvestmentSelection.Resolve(dbContext, portfolioIds, tagIds, untagged, allTags, token);
+        var (selection, _) = await InvestmentSelection.Resolve(dbContext, selectionQuery, token);
         var inputs = await HistoryInputs.Load(dbContext, lastDay, token);
         var (history, firstDay) = Calculate(inputs, selection, from, lastDay);
         var chosen = benchmarks.Distinct().ToList();

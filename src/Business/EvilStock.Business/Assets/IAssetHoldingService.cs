@@ -8,10 +8,7 @@ public interface IAssetHoldingService
     /// The assets of the selection, chosen as by <see cref="IInvestmentHistoryService.GetInvestmentHistory"/>.
     /// </summary>
     public Task<AssetHoldingsResult> GetAssetHoldings(
-        IReadOnlyList<Guid>? portfolioIds,
-        IReadOnlyList<Guid>? tagIds,
-        bool untagged,
-        bool allTags,
+        SelectionQuery selectionQuery,
         DateOnly? from,
         DateOnly? to,
         CancellationToken token);

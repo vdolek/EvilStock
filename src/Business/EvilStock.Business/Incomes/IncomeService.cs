@@ -10,10 +10,7 @@ namespace EvilBrains.EvilStock.Business.Incomes;
 internal sealed class IncomeService(ApplicationDbContext dbContext, TimeProvider clock) : IIncomeService
 {
     public async Task<IncomeResult> GetIncome(
-        IReadOnlyList<Guid>? portfolioIds,
-        IReadOnlyList<Guid>? tagIds,
-        bool untagged,
-        bool allTags,
+        SelectionQuery selectionQuery,
         DateOnly? from,
         DateOnly? to,
         CancellationToken token)
@@ -24,10 +21,10 @@ internal sealed class IncomeService(ApplicationDbContext dbContext, TimeProvider
         if (InvestmentSelection.RangeFailure(from, lastDay, today) is { } failure)
             return failure;
 
-        if (InvestmentSelection.IsMixed(portfolioIds, tagIds, untagged, allTags))
+        if (selectionQuery.IsMixed)
             return InvestmentHistoryFailure.MixedSelection;
 
-        var (selection, _) = await InvestmentSelection.Resolve(dbContext, portfolioIds, tagIds, untagged, allTags, token);
+        var (selection, _) = await InvestmentSelection.Resolve(dbContext, selectionQuery, token);
         var portfolios = await dbContext.Portfolios
             .Where(portfolio => selection.Contains(portfolio.Id))
             .OrderBy(static portfolio => portfolio.Account!.Platform)

@@ -1,3 +1,4 @@
+using EvilBrains.EvilStock.Business.Investments;
 using EvilBrains.EvilStock.Domain.Projections;
 
 namespace EvilBrains.EvilStock.Business.Projections;
@@ -10,10 +11,7 @@ public interface IProjectionService
     /// transaction without it or when that is later.
     /// </summary>
     public Task<ProjectionResult> GetProjection(
-        IReadOnlyList<Guid>? portfolioIds,
-        IReadOnlyList<Guid>? tagIds,
-        bool untagged,
-        bool allTags,
+        SelectionQuery selectionQuery,
         DateOnly? from,
         DateOnly to,
         DepositMode deposits,

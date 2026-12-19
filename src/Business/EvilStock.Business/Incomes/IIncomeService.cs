@@ -1,3 +1,5 @@
+using EvilBrains.EvilStock.Business.Investments;
+
 namespace EvilBrains.EvilStock.Business.Incomes;
 
 public interface IIncomeService
@@ -7,10 +9,7 @@ public interface IIncomeService
     /// <paramref name="from"/>, to today in Prague without <paramref name="to"/>.
     /// </summary>
     public Task<IncomeResult> GetIncome(
-        IReadOnlyList<Guid>? portfolioIds,
-        IReadOnlyList<Guid>? tagIds,
-        bool untagged,
-        bool allTags,
+        SelectionQuery selectionQuery,
         DateOnly? from,
         DateOnly? to,
         CancellationToken token);

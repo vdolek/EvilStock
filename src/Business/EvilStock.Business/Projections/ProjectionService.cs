@@ -12,10 +12,7 @@ internal sealed class ProjectionService(ApplicationDbContext dbContext, TimeProv
     public const int MaxYears = 30;
 
     public async Task<ProjectionResult> GetProjection(
-        IReadOnlyList<Guid>? portfolioIds,
-        IReadOnlyList<Guid>? tagIds,
-        bool untagged,
-        bool allTags,
+        SelectionQuery selectionQuery,
         DateOnly? from,
         DateOnly to,
         DepositMode deposits,
@@ -32,10 +29,10 @@ internal sealed class ProjectionService(ApplicationDbContext dbContext, TimeProv
         if (to > today.AddYears(MaxYears))
             return ProjectionFailure.ToTooFar;
 
-        if (InvestmentSelection.IsMixed(portfolioIds, tagIds, untagged, allTags))
+        if (selectionQuery.IsMixed)
             return ProjectionFailure.MixedSelection;
 
-        var selection = await InvestmentSelection.Resolve(dbContext, portfolioIds, tagIds, untagged, allTags, token);
+        var selection = await InvestmentSelection.Resolve(dbContext, selectionQuery, token);
         var inputs = await HistoryInputs.Load(dbContext, today, token);
         var history = Calculate(inputs, selection.PortfolioIds, from, today);
         var basis = ProjectionBasis.Calculate(history);

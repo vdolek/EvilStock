@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using EvilBrains.EvilStock.Api.Contract.Projections;
+using EvilBrains.EvilStock.Business.Investments;
 using EvilBrains.EvilStock.Business.Projections;
 using EvilBrains.EvilStock.Domain.Projections;
 using Microsoft.AspNetCore.Http;
@@ -31,7 +32,7 @@ public class ProjectionController : ControllerBase
         [FromQuery][BindRequired] DepositMode deposits,
         CancellationToken token)
     {
-        var result = await projection.GetProjection(portfolioIds, tagIds, untagged, allTags, from, to, deposits, token);
+        var result = await projection.GetProjection(new SelectionQuery(portfolioIds, tagIds, untagged, allTags), from, to, deposits, token);
 
         if (result is ProjectionItem item)
             return this.Ok(item);

@@ -137,7 +137,7 @@ public class AnyCoinImportServiceTests
     private async Task<Api.Contract.Investments.InvestmentHistoryItem> History()
     {
         await using var context = TestDatabase.CreateContext(this.connectionString);
-        var result = await new InvestmentHistoryService(context, TimeProvider.System).GetInvestmentHistory(portfolioIds: null, tagIds: null, untagged: false, allTags: false, from: null, to: null, CancellationToken.None);
+        var result = await new InvestmentHistoryService(context, TimeProvider.System).GetInvestmentHistory(new SelectionQuery(PortfolioIds: null, TagIds: null, Untagged: false, AllTags: false), from: null, to: null, CancellationToken.None);
 
         return (Api.Contract.Investments.InvestmentHistoryItem)result.Value;
     }

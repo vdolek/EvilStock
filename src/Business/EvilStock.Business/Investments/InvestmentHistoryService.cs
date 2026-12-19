@@ -10,10 +10,7 @@ namespace EvilBrains.EvilStock.Business.Investments;
 internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, TimeProvider clock) : IInvestmentHistoryService
 {
     public async Task<InvestmentHistoryResult> GetInvestmentHistory(
-        IReadOnlyList<Guid>? portfolioIds,
-        IReadOnlyList<Guid>? tagIds,
-        bool untagged,
-        bool allTags,
+        SelectionQuery selectionQuery,
         DateOnly? from,
         DateOnly? to,
         CancellationToken token)
@@ -24,10 +21,10 @@ internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, T
         if (InvestmentSelection.RangeFailure(from, lastDay, today) is { } failure)
             return failure;
 
-        if (InvestmentSelection.IsMixed(portfolioIds, tagIds, untagged, allTags))
+        if (selectionQuery.IsMixed)
             return InvestmentHistoryFailure.MixedSelection;
 
-        var (selection, groups) = await InvestmentSelection.Resolve(dbContext, portfolioIds, tagIds, untagged, allTags, token);
+        var (selection, groups) = await InvestmentSelection.Resolve(dbContext, selectionQuery, token);
 
         var portfolios = await this.ListSelectedPortfolios(selection, token);
 

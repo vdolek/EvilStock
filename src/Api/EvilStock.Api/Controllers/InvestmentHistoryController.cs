@@ -28,7 +28,7 @@ public class InvestmentHistoryController : ControllerBase
         [FromQuery] DateOnly? to,
         CancellationToken token)
     {
-        var result = await history.GetInvestmentHistory(portfolioIds, tagIds, untagged, allTags, from, to, token);
+        var result = await history.GetInvestmentHistory(new SelectionQuery(portfolioIds, tagIds, untagged, allTags), from, to, token);
 
         if (result is InvestmentHistoryItem item)
             return this.Ok(item);

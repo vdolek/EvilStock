@@ -1,3 +1,4 @@
+using EvilBrains.EvilStock.Business.Investments;
 using EvilBrains.EvilStock.Domain.Benchmarks;
 
 namespace EvilBrains.EvilStock.Business.Benchmarks;
@@ -9,10 +10,7 @@ public interface IBenchmarkService
     /// selection's first transaction without <paramref name="from"/>, to today in Prague without <paramref name="to"/>.
     /// </summary>
     public Task<BenchmarkComparisonResult> GetBenchmarkComparison(
-        IReadOnlyList<Guid>? portfolioIds,
-        IReadOnlyList<Guid>? tagIds,
-        bool untagged,
-        bool allTags,
+        SelectionQuery selectionQuery,
         DateOnly? from,
         DateOnly? to,
         IReadOnlyList<Benchmark> benchmarks,
