@@ -61,7 +61,7 @@ Three keys under `EvilBrains:EvilStock:Hosting` adapt the pipeline to what sits 
 - `KnownProxyNetworks` (default empty) lists CIDR ranges, such as `10.244.0.0/16`. With `BehindReverseProxy` on, forwarded headers are honoured only from an address in them. As environment variables its entries are `EvilBrains__EvilStock__Hosting__KnownProxyNetworks__0`, `__1` and so on; a single value without an index stops the host at startup, as does a malformed range.
 - `HttpsRedirection` (default `true`) turns `UseHttpsRedirection` off where something in front already redirects. `/health/*` is excluded from redirection either way.
 
-The proxy forwards the original `Host` header; `AllowedHosts` lists it.
+The proxy forwards the original `Host` header; `AllowedHosts` lists it. It sets `X-Forwarded-For` to the address of the connection it received, or appends that address as the last entry, and overwrites `X-Forwarded-Proto`; the host takes only the last entry, so a value the caller sent never names the client.
 
 ## Health endpoints
 
