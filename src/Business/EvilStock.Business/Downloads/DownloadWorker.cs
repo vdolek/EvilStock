@@ -37,8 +37,9 @@ internal abstract class DownloadWorker<TDownloads>(IServiceScopeFactory scopes, 
             try
             {
                 await using var scope = scopes.CreateAsyncScope();
+                var downloads = scope.ServiceProvider.GetRequiredService<TDownloads>();
 
-                await this.Download(scope.ServiceProvider.GetRequiredService<TDownloads>(), requested, stoppingToken);
+                await this.Download(downloads, requested, stoppingToken);
             }
             catch (Exception exception) when (!stoppingToken.IsCancellationRequested)
             {
