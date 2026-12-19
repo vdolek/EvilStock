@@ -20,7 +20,13 @@
     </button>
     <app-sheet class="calc" heading="Výpočet" icon="math-function" [(open)]="calcOpen">
       <span class="rate">
-        <app-segmented label="Kurz" [options]="rateOptions()" [value]="data.rate" (valueChange)="chooseRate($event)" />
+        <app-segmented
+          label="Kurz"
+          [options]="rateOptions()"
+          [shortInNarrowPage]="true"
+          [value]="data.rate"
+          (valueChange)="chooseRate($event)"
+        />
         <app-help heading="Který kurz je výhodnější" [text]="help.rate" />
       </span>
       <app-select class="tax-rate" icon="percentage">
