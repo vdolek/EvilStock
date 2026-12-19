@@ -157,7 +157,7 @@
           />
           <app-stat-tile
             label="Hodnota"
-            icon="wallet"
+            icon="cash"
             [amount]="true"
             [value]="money(holding.value)"
             [detail]="share(data)"
@@ -171,7 +171,7 @@
           />
           <app-stat-tile
             label="Nerealizovaný zisk"
-            icon="trending-up"
+            icon="chart-line"
             [amount]="true"
             [value]="signed(holding.unrealized)"
             [trend]="holding.unrealized ?? undefined"
@@ -187,7 +187,7 @@
           />
           <app-stat-tile
             label="Zisk celkem"
-            icon="coins"
+            icon="chart-line"
             help="Změna nerealizovaného zisku za období, realizovaný zisk a výnosy"
             [amount]="true"
             [value]="signed(holding.profit)"

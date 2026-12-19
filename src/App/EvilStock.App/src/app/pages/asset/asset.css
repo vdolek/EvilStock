@@ -15,6 +15,10 @@
   gap: var(--space-4);
 }
 
+.chart-card > header {
+  display: flex;
+}
+
 .chart-card {
   flex: 999 1 var(--chart-min-width);
   display: flex;
@@ -118,13 +122,12 @@
   border-top: var(--focus-width) dashed var(--color-text-muted);
 }
 
-.legend .legend-value::before,
-.legend .legend-profit::before {
-  border-top-color: var(--color-chart-profit);
+.legend .legend-value::before {
+  border-top-color: var(--color-chart-line);
 }
 
 .legend .legend-profit::before {
-  border-top-color: var(--color-chart-return);
+  border-top-color: var(--color-chart-profit);
 }
 
 .legend .legend-buy::before,
