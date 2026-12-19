@@ -124,6 +124,25 @@ describe('Taxes', () => {
     expect(screen.getByText(/VWCE · Invest · 14\. 2\. 2026/)).toBeTruthy();
   });
 
+  it('shows a taxable sale outside the limit even when the rest is within it', async () => {
+    await setup();
+    await respond(
+      report({
+        crypto: section('Crypto', {
+          income: 130_000,
+          limitIncome: 80_000,
+          taxableIncome: 50_000,
+          expenses: 2_000,
+          base: 48_000,
+          tax: 7_200,
+        }),
+      }),
+    );
+
+    expect(await screen.findAllByText('dílčí základ daně')).toHaveLength(2);
+    expect(screen.queryByText('vše osvobozeno limitem, do přiznání nic')).toBeNull();
+  });
+
   it('opens a sale onto the lots it took', async () => {
     const user = userEvent.setup();
     await setup();

@@ -75,7 +75,8 @@ sazba daně stránky.
 ### Kryptoaktiva
 
 Platí totéž co pro cenné papíry s vlastním limitem 100 000 Kč a vlastním testem tří let, pro
-prodeje od 15. 2. 2025. Osvobozené příjmy nad 40 000 000 Kč za rok se poměrně zdaní. Ztráty se
+prodeje od 15. 2. 2025. V roce 2025 se do limitu počítají jen převody od 15. 2. 2025; dřívější jsou
+zdanitelné. Osvobozené příjmy nad 40 000 000 Kč za rok se poměrně zdaní. Ztráty se
 započítávají jen mezi kryptoaktivy. Elektronické peněžní tokeny (stablecoiny USDC, EURC
 a podobné z pevného seznamu) se do limitu nepočítají a osvobozené nejsou; kryptoaktivum, jehož
 symbol vypadá jako stablecoin a v seznamu není, stránka označí upozorněním.
