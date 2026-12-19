@@ -186,8 +186,6 @@ export class Taxes {
     const format = item.format;
     const data = this.data();
     if (!data || this.exporting()) return;
-    this.exportMenuOpen.set(false);
-    this.exportSheetOpen.set(false);
     this.exporting.set(format);
     this.exportFailed.set(false);
     try {
@@ -208,6 +206,8 @@ export class Taxes {
       this.exportFailed.set(true);
     } finally {
       this.exporting.set(null);
+      this.exportMenuOpen.set(false);
+      this.exportSheetOpen.set(false);
     }
   }
 
