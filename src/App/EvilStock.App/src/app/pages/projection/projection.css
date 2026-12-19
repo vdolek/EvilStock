@@ -1,3 +1,8 @@
+/* The controls stand under the title, so that a subtitle growing with the data moves nothing. */
+.top > app-page-header {
+  flex-basis: 100%;
+}
+
 /* The selection panel keeps its own height beside the long result. */
 .board {
   align-items: flex-start;
