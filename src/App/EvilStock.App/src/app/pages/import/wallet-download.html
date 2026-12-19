@@ -13,7 +13,7 @@
   @if (source.state.hasValue() && source.state.value(); as state) {
     <p details class="addresses">
       <span><app-icon name="wallet" />{{ addressesIn(state.addresses, state.networks) }}</span>
-      <a routerLink="/settings/wallet-addresses">Adresy<app-icon name="chevron-right" /></a>
+      <a appButton variant="ghost" icon="arrow-right" [small]="true" routerLink="/settings/wallet-addresses">Adresy</a>
     </p>
   }
   <app-alert refused tone="info">Adresy peněženky nejsou zadané.</app-alert>
