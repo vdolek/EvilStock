@@ -51,6 +51,9 @@ export interface SegmentedOption<T extends string> {
           } @else {
             {{ option.label }}
           }
+          @if (listOnPhone() && option.value === value()) {
+            <app-icon class="check" name="check" />
+          }
         </button>
       }
     }

@@ -27,7 +27,7 @@
   position: absolute;
   top: var(--popover-y, 0);
   left: var(--popover-x, 0);
-  z-index: 2;
+  z-index: var(--layer-popover);
   display: none;
   flex-direction: column;
   gap: var(--space-3);

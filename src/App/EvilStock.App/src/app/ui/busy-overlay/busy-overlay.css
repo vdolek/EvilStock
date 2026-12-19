@@ -30,7 +30,7 @@
   top: calc(-1 * var(--space-2));
   right: 0;
   left: 0;
-  z-index: 1;
+  z-index: var(--layer-raised);
   height: var(--busy-line-height);
   border-radius: var(--radius-pill);
   background: var(--color-surface-muted);
@@ -58,7 +58,7 @@
   gap: var(--space-2);
   top: var(--space-4);
   left: 50%;
-  z-index: 1;
+  z-index: var(--layer-raised);
   min-height: var(--control-height);
   padding: 0 var(--space-4) 0 var(--space-3);
   border: var(--border-width) solid var(--color-border-strong);

@@ -81,7 +81,8 @@ button.colored[aria-pressed='true'] .dot {
   opacity: 1;
 }
 
-.short {
+.short,
+.check {
   display: none;
 }
 
@@ -126,6 +127,12 @@ button.colored[aria-pressed='true'] .dot {
   :host(.list-on-phone) {
     flex-direction: column;
     align-items: stretch;
+  }
+
+  :host(.list-on-phone) .check {
+    display: inline-flex;
+    margin-left: auto;
+    color: var(--color-accent-text);
   }
 
   :host(.list-on-phone) button {

@@ -85,7 +85,7 @@
   .top {
     position: sticky;
     top: 0;
-    z-index: 3;
+    z-index: var(--layer-bar);
     display: flex;
     align-items: center;
     gap: var(--space-3);
@@ -135,7 +135,7 @@
     right: 0;
     bottom: 0;
     left: 0;
-    z-index: 3;
+    z-index: var(--layer-bar);
     display: grid;
     grid-auto-columns: minmax(0, 1fr);
     grid-auto-flow: column;

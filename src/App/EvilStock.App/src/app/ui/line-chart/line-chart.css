@@ -12,7 +12,7 @@ app-line-chart.stripped {
 /* Above the texts over the columns, so that the day's popup covers them. */
 app-line-chart .chart-plot {
   position: relative;
-  z-index: 1;
+  z-index: var(--layer-raised);
   flex: 1;
   min-height: 0;
 }

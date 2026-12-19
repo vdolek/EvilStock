@@ -24,7 +24,7 @@
   .selection-button {
     position: sticky;
     top: var(--toolbar-top);
-    z-index: 2;
+    z-index: var(--layer-sticky);
     grid-row: 1;
     grid-column: 1;
     display: flex;
