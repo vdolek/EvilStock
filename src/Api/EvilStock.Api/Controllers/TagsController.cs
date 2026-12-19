@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using EvilBrains.EvilStock.Api.Contract.Tags;
 using EvilBrains.EvilStock.Business.Tags;
+using EvilBrains.EvilStock.Domain.Tags;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
@@ -93,7 +94,7 @@ public class TagsController : ControllerBase
 
         var (key, error) = failure switch
         {
-            TagFailure.InvalidName => (nameof(TagCreate.Name), "The name must not be empty."),
+            TagFailure.InvalidName => (nameof(TagCreate.Name), $"The name must hold 1 to {TagName.MaxLength} characters and no control character."),
             TagFailure.PortfolioNotFound => (nameof(TagPortfolios.PortfolioIds), "A portfolio does not exist."),
             TagFailure.TagNotFound or TagFailure.DuplicateName => throw new UnreachableException(),
             _ => throw new UnreachableException(),
