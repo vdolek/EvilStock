@@ -77,7 +77,7 @@ internal sealed class AllocationService(ApplicationDbContext dbContext, TimeProv
 
     private static AllocationItem Item(AllocationSet set, HistoryInputs inputs, Func<AllocationPart, AllocationPartItem> part)
     {
-        var symbols = inputs.Assets.ToDictionary(static asset => asset.Id, static asset => asset.Symbol);
+        var symbols = inputs.Assets.ToDictionary(static asset => asset.Id, static asset => asset.ShownSymbol);
 
         return new AllocationItem
         {

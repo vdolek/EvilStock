@@ -118,12 +118,19 @@ public class Trading212DownloadServiceTests
     }
 
     [Test]
-    public async Task AnAssetShowsTheTickerOfItsExchangeOnceTheSourceNamesIt()
+    public async Task AnAssetStoredWithoutAShownSymbolTakesTheTickerOfItsExchange()
     {
         await this.Download();
 
         await using (var context = TestDatabase.CreateContext(this.connectionString))
-            Assert.That(await context.Assets.Where(static asset => asset.Symbol == "AAA_US_EQ").Select(static asset => asset.Ticker).SingleAsync(), Is.Null);
+        {
+            Assert.That(
+                await context.Assets.Where(static asset => asset.Symbol == "AAA_US_EQ").Select(static asset => asset.Ticker).SingleAsync(),
+                Is.EqualTo("AAA_US_EQ"),
+                "an instrument without an exchange symbol shows its own code");
+
+            await context.Assets.Where(static asset => asset.Symbol == "AAA_US_EQ").ExecuteUpdateAsync(static setters => setters.SetProperty(static asset => asset.Ticker, (string?)null));
+        }
 
         this.client.Instruments.Clear();
         this.client.Instruments.Add(new Trading212TradableInstrument(Stock.Ticker, "STOCK", Stock.Isin, Stock.Currency, "Alpha Corp", " AAA "));
@@ -136,7 +143,7 @@ public class Trading212DownloadServiceTests
 
             using (Assert.EnterMultipleScope())
             {
-                Assert.That(asset.Symbol, Is.EqualTo("AAA_US_EQ"), "the source's ticker stays the key");
+                Assert.That(asset.Symbol, Is.EqualTo("AAA_US_EQ"), "the source's code stays the key");
                 Assert.That(asset.Ticker, Is.EqualTo("AAA"));
             }
         }

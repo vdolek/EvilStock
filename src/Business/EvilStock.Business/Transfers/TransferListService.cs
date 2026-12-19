@@ -84,7 +84,7 @@ internal sealed class TransferListService(ApplicationDbContext dbContext, TimePr
                     ExchangedFor = dbContext.Transactions
                         .Where(other => other.TransferOutTransactionId == transaction.Id)
                         .SelectMany(static other => other.Entries)
-                        .Min(static entry => entry.Asset!.Symbol),
+                        .Min(static entry => entry.Asset!.Ticker ?? entry.Asset.Symbol),
                 },
                 transaction.RawRecord!.ImportRun!.Source == DataSource.Trezor || transaction.RawRecord.ImportRun.Source == DataSource.Blockchain ? transaction.RawRecord.Content : null))
             .ToListAsync(token);
