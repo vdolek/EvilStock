@@ -26,10 +26,14 @@
   min-height: var(--control-height-small);
 }
 
-/* A page too narrow for the field beside the periods puts it on a line of its own, only in the custom period. */
+/* A page too narrow for the field beside the periods puts it on a line under them, only in the custom period. */
 @container (max-width: 46rem) {
   .controls {
     flex-wrap: wrap;
+  }
+
+  .range {
+    order: 1;
   }
 
   .range.unused {
