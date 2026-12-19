@@ -34,3 +34,10 @@ app-download-card {
 .empty a {
   align-self: flex-start;
 }
+
+@container (min-width: 36rem) {
+  .addresses {
+    justify-content: flex-start;
+    gap: var(--space-4);
+  }
+}
