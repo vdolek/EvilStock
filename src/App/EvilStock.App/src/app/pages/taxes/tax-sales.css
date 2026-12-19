@@ -149,7 +149,7 @@ thead th {
   }
 }
 
-/* A card as narrow as a phone lists the sales as rows of cards instead of columns. */
+/* A narrow card lists the sales as rows of cards instead of columns. */
 @container (max-width: 60rem) {
   table,
   tbody {
