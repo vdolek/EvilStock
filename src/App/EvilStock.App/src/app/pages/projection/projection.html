@@ -19,26 +19,8 @@
       <div class="toolbar">
         <app-horizon-picker class="period" [start]="start()" [first]="firstMonth()" />
         <app-copy-link class="copy" />
-        <button
-          appButton
-          class="page-action"
-          type="button"
-          icon="refresh"
-          [iconOnly]="true"
-          [small]="true"
-          [busy]="prices.downloading()"
-          aria-label="Stáhnout ceny"
-          appTooltip="Stáhnout ceny"
-          (click)="prices.download()"
-        ></button>
       </div>
     </div>
-
-    <app-price-download-alerts
-      [download]="prices"
-      refreshes="Projekce se pak sama obnoví."
-      later="Projekci obnovte za chvíli."
-    />
 
     <div class="board">
       <app-selection-picker />
