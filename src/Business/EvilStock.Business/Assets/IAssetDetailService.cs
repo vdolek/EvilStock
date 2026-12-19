@@ -1,3 +1,5 @@
+using EvilBrains.EvilStock.Business.Investments;
+
 namespace EvilBrains.EvilStock.Business.Assets;
 
 public interface IAssetDetailService
@@ -7,9 +9,7 @@ public interface IAssetDetailService
     /// </summary>
     public Task<AssetDetailResult> GetAssetDetail(
         string key,
-        IReadOnlyList<Guid>? portfolioIds,
-        IReadOnlyList<Guid>? tagIds,
-        bool untagged,
+        SelectionQuery selectionQuery,
         DateOnly? from,
         DateOnly? to,
         CancellationToken token);

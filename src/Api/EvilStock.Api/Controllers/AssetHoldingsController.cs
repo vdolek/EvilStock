@@ -21,11 +21,12 @@ public class AssetHoldingsController : ControllerBase
         [FromQuery] Guid[]? portfolioIds,
         [FromQuery] Guid[]? tagIds,
         [FromQuery] bool untagged,
+        [FromQuery] bool allTags,
         [FromQuery] DateOnly? from,
         [FromQuery] DateOnly? to,
         CancellationToken token)
     {
-        var result = await holdings.GetAssetHoldings(portfolioIds, tagIds, untagged, from, to, token);
+        var result = await holdings.GetAssetHoldings(new SelectionQuery(portfolioIds, tagIds, untagged, allTags), from, to, token);
 
         if (result is AssetHoldingsItem item)
             return this.Ok(item);

@@ -80,7 +80,7 @@
               }
             </app-input-frame>
             @if (current.step === 'refused') {
-              <p class="error" id="share-stock-message"><app-icon name="alert-circle" />{{ current.message }}</p>
+              <p class="field-error" id="share-stock-message"><app-icon name="alert-circle" />{{ current.message }}</p>
             }
             @if (answer(); as answer) {
               @if ('unavailable' in answer) {

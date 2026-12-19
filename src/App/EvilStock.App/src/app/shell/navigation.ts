@@ -19,7 +19,7 @@ export const importPages: readonly ImportPageLink[] = [
   {
     page: ImportPage.Trading212,
     link: '/import/trading-212',
-    icon: 'chart-candle',
+    icon: 'chart-infographic',
     label: 'Trading 212',
     description: 'Automaticky · stažení účtu',
   },
@@ -47,7 +47,7 @@ export const importPages: readonly ImportPageLink[] = [
   {
     page: ImportPage.Prices,
     link: '/import/prices',
-    icon: 'coins',
+    icon: 'report-money',
     label: 'Ceny a kurzy',
     description: 'Automaticky · ČNB, ČSÚ a Yahoo Finance',
   },
@@ -67,7 +67,7 @@ export const analysisPages: readonly LinkListItem[] = [
     link: '/allocation',
     icon: 'chart-donut',
     label: 'Alokace',
-    description: 'Jak se hodnota dělí podle druhu, platformy, štítku nebo aktiva',
+    description: 'Jak se hodnota dělí podle druhu, měny, platformy, účtu, štítku, portfolia nebo aktiva',
   },
   {
     link: '/projection',
@@ -100,7 +100,7 @@ export const analysisCrumbs: readonly Crumb[] = [{ label: 'Analýzy', link: '/an
 
 /** The pages of the settings, in the order of the panel. */
 export const settingsPages: readonly LinkListItem[] = [
-  { link: '/settings/tags', icon: 'tags', label: 'Štítky', description: 'Skupiny portfolií pro Přehled' },
+  { link: '/settings/tags', icon: 'tags', label: 'Štítky', description: 'Skupiny portfolií pro výběr' },
   {
     link: '/settings/connections',
     icon: 'plug-connected',
@@ -128,4 +128,6 @@ export interface PageData {
   investment?: boolean;
   /** The page's name after „Zpět na“ on the back arrow of a detail opened from it. */
   named?: string;
+  /** The page of an unknown address. */
+  notFound?: boolean;
 }

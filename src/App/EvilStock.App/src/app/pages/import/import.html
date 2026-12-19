@@ -30,16 +30,18 @@
   <section class="tiles" aria-label="Souhrn">
     <app-stat-tile label="Zdroje v pořádku" icon="circle-check" [value]="health().value" [detail]="health().detail" />
     <app-stat-tile
+      class="time-tile"
       label="Poslední stažení"
       icon="cloud-download"
       [value]="lastDownload()?.time ?? '–'"
-      [detail]="lastDownload()?.source"
+      [detail]="lastDownload()?.source ?? 'Zatím nic'"
     />
     <app-stat-tile
+      class="time-tile"
       label="Další stažení"
       icon="clock"
       [value]="nextDownload()?.time ?? '–'"
-      [detail]="nextDownload()?.source"
+      [detail]="nextDownload()?.source ?? 'Nic naplánováno'"
     />
     <app-stat-tile
       label="Nespárované přesuny"
@@ -47,13 +49,13 @@
       [value]="unpairedTransfers()"
       [detail]="unpairedDetail()"
     >
-      <a class="tile-link" appButton variant="ghost" icon="chevron-right" [small]="true" routerLink="/import/transfers">
+      <a class="tile-link" appButton variant="ghost" icon="arrow-right" [small]="true" routerLink="/import/transfers">
         Otevřít Přesuny
       </a>
     </app-stat-tile>
   </section>
 
-  <app-card [flush]="true">
+  <app-card class="sources-card" [flush]="true">
     <table appDataList class="sources" aria-label="Zdroje">
       <thead>
         <tr>
@@ -80,7 +82,9 @@
             </th>
             <td class="accounts">{{ accountsText(row) }}</td>
             <td class="last-run">
-              <span [class.numeric]="row.status.lastRun">{{ lastRunText(row) }}</span>
+              <span [class.numeric]="row.status.lastRun" [class.plain-state]="!row.status.lastRun">{{
+                lastRunText(row)
+              }}</span>
               <span class="detail">{{ lastRunDetail(row) }}</span>
             </td>
             <td class="as-of numeric" data-label="Data k">
@@ -103,9 +107,11 @@
                   [busy]="downloading() === page"
                   [waiting]="downloading() !== undefined"
                   [attr.aria-label]="row.action.text + ' ' + row.link.label"
+                  [appTooltip]="row.action.text"
+                  [tooltipUnlessShown]="true"
                   (click)="download(page)"
                 >
-                  {{ row.action.text }}
+                  <span class="action-text">{{ row.action.text }}</span>
                 </button>
               } @else {
                 <a
@@ -114,7 +120,9 @@
                   [small]="true"
                   [routerLink]="row.link.link"
                   [attr.aria-label]="row.action.text + ' ' + row.link.label"
-                  >{{ row.action.text }}</a
+                  [appTooltip]="row.action.text"
+                  [tooltipUnlessShown]="true"
+                  ><span class="action-text">{{ row.action.text }}</span></a
                 >
               }
             </td>

@@ -1,18 +1,18 @@
 import { Component, computed, inject, input } from '@angular/core';
+import { formatShownCrowns } from '../format';
 import { amountScale } from '../private/amount-scale';
 import { PrivateMode } from '../private/private-mode';
 
-const crowns = new Intl.NumberFormat('cs-CZ', { maximumFractionDigits: 0 });
-
 /**
  * How much of a limit in crowns an amount takes: a bar and the amount left, or that the limit is exceeded. The limit
- * is a rule, so it never scales with the sample amounts; the amount does.
+ * is a rule, so it never scales with the sample amounts; the amount does. Blurred, the bar stays empty and the
+ * state has no colour.
  */
 @Component({
   selector: 'app-limit-meter',
   template: `
     <div
-      class="track private-value"
+      class="track"
       role="meter"
       [attr.aria-label]="label()"
       aria-valuemin="0"
@@ -27,16 +27,16 @@ const crowns = new Intl.NumberFormat('cs-CZ', { maximumFractionDigits: 0 });
         <span class="numeric">{{ money(limit()) }}</span></span
       >
       @if (over()) {
-        <span class="state">limit překročen</span>
+        <span class="state private-value">limit překročen</span>
       } @else {
-        <span class="state"
-          >zbývá <span class="numeric private-value">{{ money(limit() - shown()) }}</span></span
+        <span class="state private-value"
+          >zbývá <span class="numeric">{{ money(limit() - shown()) }}</span></span
         >
       }
     </div>
   `,
   styleUrl: './limit-meter.css',
-  host: { '[class.over]': 'over()', '[style.--fill]': 'fill()' },
+  host: { '[class.over]': 'over()', '[class.blurred]': 'blurred()', '[style.--fill]': 'fill()' },
 })
 export class LimitMeter {
   protected readonly privateMode = inject(PrivateMode);
@@ -49,9 +49,8 @@ export class LimitMeter {
   protected readonly shown = computed(() => this.value() * amountScale());
   protected readonly over = computed(() => this.shown() > this.limit());
   protected readonly clamped = computed(() => Math.min(Math.max(this.shown(), 0), this.limit()));
-  protected readonly fill = computed(() => String(this.clamped() / this.limit()));
+  protected readonly blurred = computed(() => this.privateMode.mode() === 'blur');
+  protected readonly fill = computed(() => (this.blurred() ? '0' : String(this.clamped() / this.limit())));
 
-  protected money(value: number): string {
-    return `${crowns.format(value)} Kč`;
-  }
+  protected readonly money = formatShownCrowns;
 }

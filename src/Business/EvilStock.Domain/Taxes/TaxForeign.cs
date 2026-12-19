@@ -14,6 +14,14 @@ internal static class TaxForeign
 
     private const int CountryLength = 2;
 
+    private const decimal Hundred = 100;
+
+    // ISIN prefixes of international issues, which name no state.
+    private static readonly HashSet<string> InternationalPrefixes = new(["XS", "EU", "QS"], StringComparer.Ordinal);
+
+    // A withholding this far above the treaty rate is not a rounding of the gross currency.
+    private const decimal WithholdingTolerance = 1;
+
     public static TaxForeignIncome Calculate(TaxReportInput input, TaxConverter converter, List<TaxReportWarning> warnings)
     {
         var isins = input.Assets.ToDictionary(static asset => asset.Id, static asset => asset.Isin);
@@ -56,16 +64,55 @@ internal static class TaxForeign
                 var gross = group.Sum(static payout => payout.Gross);
                 var withheld = group.Sum(static payout => payout.Withheld);
 
-                return new TaxCountry(group.Key, gross, withheld, Math.Min(withheld, gross * TaxRate));
+                return new TaxCountry(group.Key, gross, withheld, Credit(group));
             })
             .OrderByDescending(static country => country.Gross)
             .ToList();
 
-        var totalGross = countries.Sum(static country => country.Gross);
-        var credit = countries.Sum(static country => country.Credit);
-        var tax = totalGross * TaxRate;
+        warnings.AddRange(payouts
+            .Where(static payout => payout.InGrossCurrency && payout.Withheld - (payout.Gross * TaxRate) > WithholdingTolerance)
+            .Select(static payout => new TaxReportWarning(TaxReportWarningKind.ExcessWithholding, payout.TransactionId, payout.Day, AssetId: payout.AssetId)));
 
-        return new TaxForeignIncome(totalGross, countries.Sum(static country => country.Withheld), credit, tax, Math.Max(0, tax - credit), countries);
+        return Income(countries);
+    }
+
+    /// <summary>
+    /// The rows of attachment 4: the base rounded down to whole hundreds and taxed at 15 %, the tax withheld up to the
+    /// treaty rate credited from the countries that withheld it, and the tax after the credit rounded up.
+    /// </summary>
+    private static TaxForeignIncome Income(List<TaxCountry> countries)
+    {
+        var gross = countries.Sum(static country => country.Gross);
+        var separateBase = Math.Floor(Whole(gross) / Hundred) * Hundred;
+        var tax = separateBase * TaxRate;
+        var creditIncome = Whole(countries.Where(static country => country.Withheld > 0).Sum(static country => country.Gross));
+        var paidAbroad = Whole(countries.Sum(static country => country.Credit));
+        var credit = Math.Min(Math.Min(paidAbroad, Whole(creditIncome * TaxRate)), tax);
+        var toPay = Math.Ceiling(Math.Max(0, tax - credit));
+
+        return new TaxForeignIncome(gross, separateBase, tax, creditIncome, paidAbroad, credit, toPay, countries.Sum(static country => country.Withheld), countries);
+    }
+
+    /// <summary>
+    /// The tax withheld up to the treaty rate; without a known country, capped for each asset on its own.
+    /// </summary>
+    private static decimal Credit(IGrouping<string, CountryPayout> country)
+    {
+        return country.Key.Length > 0
+            ? Cap([.. country])
+            : country.GroupBy(static payout => payout.AssetId).Sum(static asset => Cap([.. asset]));
+    }
+
+    private static decimal Cap(List<CountryPayout> payouts)
+    {
+        var gross = payouts.Sum(static payout => payout.Gross);
+
+        return Math.Min(payouts.Sum(static payout => payout.Withheld), gross * TaxRate);
+    }
+
+    private static decimal Whole(decimal value)
+    {
+        return Math.Round(value, 0, MidpointRounding.AwayFromZero);
     }
 
     /// <summary>
@@ -75,26 +122,48 @@ internal static class TaxForeign
     private static CountryPayout Payout(HistoryTransaction transaction, string country, HistoryEntry cash, decimal net, TaxConverter converter, List<TaxReportWarning> warnings)
     {
         if (transaction.Kind == TransactionKind.Interest)
-            return new CountryPayout(country, net, 0);
+            return new CountryPayout(country, net, 0, transaction.Id, transaction.Day, transaction.SubjectAssetId, InGrossCurrency: false);
 
         if (transaction is not { GrossAmount: { } gross, GrossAssetId: { } grossAssetId })
         {
             warnings.Add(new TaxReportWarning(TaxReportWarningKind.MissingGross, transaction.Id, transaction.Day, AssetId: transaction.SubjectAssetId));
 
-            return new CountryPayout(country, net, 0);
+            return new CountryPayout(country, net, 0, transaction.Id, transaction.Day, transaction.SubjectAssetId, InGrossCurrency: false);
         }
 
         var rate = converter.Czk(new TaxAmount(grossAssetId, 1), transaction.Day);
 
-        return new CountryPayout(country, gross * rate, Withholding.Tax(gross, grossAssetId, rate, cash, net));
+        return new CountryPayout(
+            country,
+            gross * rate,
+            Withholding.Tax(gross, grossAssetId, rate, cash, net),
+            transaction.Id,
+            transaction.Day,
+            transaction.SubjectAssetId,
+            cash.AssetId == grossAssetId);
     }
 
     /// <summary>
-    /// The country of the ISIN; empty where there is none.
+    /// Whether a sale is income from a source abroad: the platform is seated abroad, or an employee share has no Czech ISIN.
+    /// </summary>
+    public static bool SaleAbroad(Platform platform, string? isin)
+    {
+        var country = platform == Platform.EmployeeShares ? SourceCountry(isin) : PlatformCountry(platform);
+
+        return !string.Equals(country, Czechia, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// The country of the ISIN; empty where there is none or the ISIN is international.
     /// </summary>
     private static string SourceCountry(string? isin)
     {
-        return isin is { Length: > CountryLength } ? isin[..CountryLength].ToUpperInvariant() : "";
+        if (isin is not { Length: > CountryLength })
+            return "";
+
+        var prefix = isin[..CountryLength].ToUpperInvariant();
+
+        return InternationalPrefixes.Contains(prefix) ? "" : prefix;
     }
 
     /// <summary>
@@ -111,5 +180,9 @@ internal static class TaxForeign
         };
     }
 
-    private sealed record CountryPayout(string Country, decimal Gross, decimal Withheld);
+    /// <summary>
+    /// A payout of a country; `InGrossCurrency` where its cash is in the currency of its gross amount, so that what is
+    /// withheld holds no conversion.
+    /// </summary>
+    private sealed record CountryPayout(string Country, decimal Gross, decimal Withheld, Guid TransactionId, DateOnly Day, Guid? AssetId, bool InGrossCurrency);
 }

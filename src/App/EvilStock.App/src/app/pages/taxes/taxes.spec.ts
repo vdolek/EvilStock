@@ -17,6 +17,8 @@ function section(category: 'Securities' | 'Crypto', changes: Partial<TaxSectionI
     exempt: 0,
     taxableIncome: 0,
     expenses: 0,
+    claimableExpenses: 0,
+    unclaimedLoss: 0,
     base: 0,
     tax: 0,
     sales: [],
@@ -124,6 +126,73 @@ describe('Taxes', () => {
     expect(screen.getByText(/VWCE · Invest · 14\. 2\. 2026/)).toBeTruthy();
   });
 
+  it('shows a taxable sale outside the limit even when the rest is within it', async () => {
+    await setup();
+    await respond(
+      report({
+        crypto: section('Crypto', {
+          income: 130_000,
+          limitIncome: 80_000,
+          taxableIncome: 50_000,
+          expenses: 2_000,
+          base: 48_000,
+          tax: 7_200,
+        }),
+      }),
+    );
+
+    expect(await screen.findAllByText('dílčí základ daně')).toHaveLength(2);
+    expect(screen.queryByText('vše osvobozeno limitem, do přiznání nic')).toBeNull();
+  });
+
+  it('judges the limit from the sample amount as it shows', async () => {
+    localStorage.setItem('evilstock.private-mode', 'sample');
+    localStorage.setItem('evilstock.private-scale', '2');
+    try {
+      await setup();
+      await respond(report({ crypto: section('Crypto', { income: 80_000, limitIncome: 80_000, exempt: 80_000 }) }));
+
+      expect(await screen.findAllByText('limit překročen')).toHaveLength(2);
+      expect(screen.queryByText('vše osvobozeno limitem, do přiznání nic')).toBeNull();
+    } finally {
+      localStorage.clear();
+    }
+  });
+
+  it('tells nothing of the limit while the amounts are blurred', async () => {
+    localStorage.setItem('evilstock.private-mode', 'blur');
+    try {
+      await setup();
+      await respond(report({ crypto: section('Crypto', { income: 80_000, limitIncome: 80_000, exempt: 80_000 }) }));
+
+      expect(await screen.findAllByText('dílčí základ daně')).toHaveLength(2);
+      expect(screen.getAllByRole('meter').map((meter) => meter.getAttribute('aria-valuenow'))).toEqual([null, null]);
+    } finally {
+      localStorage.clear();
+    }
+  });
+
+  it('shows the expenses that can be claimed and the loss that cannot', async () => {
+    await setup();
+    await respond(
+      report({
+        securities: section('Securities', {
+          income: 8_339,
+          taxableIncome: 8_339,
+          expenses: 8_714,
+          claimableExpenses: 8_339,
+          unclaimedLoss: 375,
+        }),
+      }),
+    );
+
+    const tile = (await screen.findByText('Uplatnit lze do výše příjmů')).closest('dl');
+    if (!tile) throw new Error('The claimable expenses are not in the tile.');
+    expect(within(tile).getByText('Ztráta se neuplatní (§ 10 odst. 4)').nextElementSibling?.textContent).toContain(
+      '375',
+    );
+  });
+
   it('opens a sale onto the lots it took', async () => {
     const user = userEvent.setup();
     await setup();
@@ -171,6 +240,56 @@ describe('Taxes', () => {
     expect(within(lots).getByText('11. 1. 2027')).toBeTruthy();
   });
 
+  it('lists the first ten lots that pass the test soon and all of them on request', async () => {
+    const user = userEvent.setup();
+    await setup();
+    const lots = Array.from({ length: 12 }, (_, index) => ({
+      category: 'Securities' as const,
+      assetKey: 'isin-IE0000000001',
+      symbol: 'VWCE',
+      accountId: '0193a000-0000-7000-8000-000000000001',
+      accountName: 'Invest',
+      platform: 'Trading212' as const,
+      acquired: `2024-01-${String(index + 10)}`,
+      exemptFrom: `2027-01-${String(index + 11)}`,
+      quantity: 1,
+      value: 600,
+      cost: 200,
+      gain: 400,
+    }));
+    await respond(report({ outlook: { securitiesLeft: 0, cryptoLeft: 0, lots, shares: [] } }));
+
+    const table = await screen.findByRole('table', { name: 'Dávky, které brzy splní časový test' });
+    expect(within(table).getAllByRole('rowheader')).toHaveLength(10);
+    expect(screen.getByText('Zobrazeno 10 z 12')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Zobrazit všechny' }));
+    expect(within(table).getAllByRole('rowheader')).toHaveLength(12);
+    expect(screen.queryByRole('button', { name: /Zobrazit všechny/ })).toBeNull();
+  });
+
+  it('shows only the grant of employee shares when none are held', async () => {
+    await setup();
+    const shares = {
+      accountId: '0193a000-0000-7000-8000-000000000002',
+      accountName: 'Acme',
+      symbol: 'ACME',
+      granted: 10_000,
+      grantedQuantity: 10,
+      grantRate: 0.45,
+      grantTax: 4_500,
+      held: 0,
+      value: 0,
+      saleTax: 0,
+      net: 0,
+      incomplete: false,
+    };
+    await respond(report({ outlook: { securitiesLeft: 0, cryptoLeft: 0, lots: [], shares: [shares] } }));
+
+    expect(await screen.findByText(/Daň a pojistné z přidělení/)).toBeTruthy();
+    expect(screen.queryByText('Dnes držíš')).toBeNull();
+    expect(screen.queryByText('Čistá hodnota po dani')).toBeNull();
+  });
+
   it('asks for the rate, the year and the tax rate chosen and keeps them in the address', async () => {
     const user = userEvent.setup();
     await setup('/?year=2026');
@@ -192,7 +311,10 @@ describe('Taxes', () => {
     await setup();
     await respond(report({ rate: 'Daily', taxRate: 15 }));
 
-    await user.click(await screen.findByRole('button', { name: 'Stáhnout Excel' }));
+    // The menu of a desktop comes before the button of a phone.
+    await user.click((await screen.findAllByRole('button', { name: 'Exportovat' }))[0]);
+    const menu = await screen.findByRole('dialog', { name: 'Exportovat' });
+    await user.click(within(menu).getByRole('button', { name: 'Stáhnout Excel' }));
     const request = http.expectOne((candidate) => candidate.url === '/api/tax-report/export').request;
 
     expect(request.params.get('year')).toBe('2026');
