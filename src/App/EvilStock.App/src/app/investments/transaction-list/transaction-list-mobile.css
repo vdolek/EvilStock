@@ -1,4 +1,7 @@
-/* On a phone a row is a card: the kind's mark, the title, the portfolio and the details, the amount on the right. */
+/*
+ * On a phone a row is two lines: the kind and the asset beside the amount, the day and the portfolio beside the fee.
+ * A trade adds a third line with its pieces and price.
+ */
 @media (max-width: 40rem) {
   .list,
   tbody {
@@ -10,11 +13,29 @@
   }
 
   .month {
+    position: sticky;
+    top: var(--content-top);
+    z-index: var(--layer-raised);
     display: block;
   }
 
   .month th {
-    display: block;
+    display: flex;
+    align-items: center;
+    min-height: 2rem;
+    padding: 0 var(--space-3);
+  }
+
+  .month-head {
+    flex: 1;
+  }
+
+  .month-title {
+    flex: 1;
+  }
+
+  .month-count {
+    margin-left: auto;
   }
 
   .month-totals {
@@ -23,13 +44,13 @@
 
   .row {
     display: grid;
-    grid-template-columns: auto auto 1fr auto auto;
+    grid-template-columns: var(--icon-size-large) auto minmax(0, 1fr) auto auto;
     grid-template-areas:
       'mark title title amount link'
-      'mark where where amount link'
-      'mark day quantity quantity link';
+      'mark day where amount link'
+      'mark quantity quantity quantity link';
     gap: var(--space-1) var(--space-2);
-    padding: var(--space-3) var(--space-4);
+    padding: 0.625rem var(--space-3);
     border-bottom: var(--border-width) solid var(--color-divider);
   }
 
@@ -39,6 +60,7 @@
 
   .row > td {
     display: block;
+    min-width: 0;
     padding: 0;
     border: 0;
     text-align: left;
@@ -46,12 +68,16 @@
 
   .kind {
     grid-area: mark;
+    align-self: start;
+    padding-top: 0.125rem;
   }
 
   .kind-mark {
-    width: var(--card-mark-size);
-    height: var(--card-mark-size);
+    width: auto;
+    height: auto;
     margin: 0;
+    border: 0;
+    background: none;
     --icon-size: var(--icon-size-large);
   }
 
@@ -66,7 +92,16 @@
   .mobile-only {
     display: block;
     grid-area: title;
+    overflow: hidden;
     font-weight: var(--font-weight-semibold);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .asset-cell,
+  .asset-names,
+  .asset-symbol {
+    display: inline;
   }
 
   .mobile-kind,
@@ -74,23 +109,8 @@
     display: inline;
   }
 
-  .portfolio {
-    grid-area: where;
-    font-size: var(--font-size-caption);
-    color: var(--color-text-muted);
-  }
-
-  .portfolio .where {
-    display: inline;
-    font-size: inherit;
-    white-space: normal;
-  }
-
-  .portfolio .account::before {
-    content: ' · ';
-  }
-
   .day,
+  .portfolio,
   .quantity {
     font-size: var(--font-size-caption);
     color: var(--color-text-muted);
@@ -100,11 +120,47 @@
     grid-area: day;
   }
 
+  .day::after {
+    margin-left: var(--space-2);
+    content: '·';
+  }
+
+  .portfolio {
+    grid-area: where;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .portfolio .where {
+    display: inline;
+    font-size: inherit;
+  }
+
+  .portfolio .sub {
+    color: inherit;
+  }
+
+  .portfolio .sub::before {
+    content: ' ';
+  }
+
+  .portfolio .account::before {
+    content: ' · ';
+  }
+
+  .portfolio .account:empty {
+    display: none;
+  }
+
   .quantity {
     grid-area: quantity;
   }
 
-  .quantity .none,
+  .row > .quantity:has(> .none) {
+    display: none;
+  }
+
   .quantity .sub:not(.inline-price) {
     display: none;
   }
@@ -123,16 +179,16 @@
     text-align: right;
   }
 
+  .amount > span:first-child {
+    font-weight: var(--font-weight-semibold);
+  }
+
   .link {
     grid-area: link;
     align-self: start;
   }
 
-  .link:empty {
+  .row > .link:empty {
     display: none;
-  }
-
-  .amount > span:first-child {
-    font-weight: var(--font-weight-semibold);
   }
 }
