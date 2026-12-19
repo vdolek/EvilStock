@@ -73,11 +73,11 @@
                       variant="ghost"
                       icon="trash"
                       [small]="true"
+                      [iconOnly]="true"
+                      appTooltip="Smazat"
                       [attr.aria-label]="'Smazat import ' + formatDateTime(run.started)"
                       (click)="confirm(run)"
-                    >
-                      Smazat
-                    </button>
+                    ></button>
                   }
                 </td>
               </tr>

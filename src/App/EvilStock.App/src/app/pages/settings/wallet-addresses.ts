@@ -6,6 +6,7 @@ import type { AccountItem, WalletAddressItem } from '../../api/generated/model';
 import { Platform, WalletNetwork } from '../../api/generated/model';
 import { Alert } from '../../ui/alert/alert';
 import { Button } from '../../ui/button/button';
+import { Tooltip } from '../../ui/tooltip/tooltip';
 import { Card } from '../../ui/card/card';
 import { DataList } from '../../ui/data-list/data-list';
 import { Dialog } from '../../ui/dialog/dialog';
@@ -33,6 +34,7 @@ import { networkTexts, shortAddress } from './wallet-networks';
     RouterLink,
     Select,
     Spinner,
+    Tooltip,
   ],
   templateUrl: './wallet-addresses.html',
   styleUrl: './wallet-addresses.css',

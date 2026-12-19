@@ -15,7 +15,6 @@ import { CopyValue } from '../../ui/copy-value/copy-value';
 import { DataList } from '../../ui/data-list/data-list';
 import { formatMoney, formatShare } from '../../ui/format';
 import { Help } from '../../ui/help/help';
-import { Icon } from '../../ui/icon/icon';
 import type { IconName } from '../../ui/icon/icons';
 import { LimitMeter } from '../../ui/limit-meter/limit-meter';
 import { PageHeader } from '../../ui/page-header/page-header';
@@ -72,7 +71,6 @@ export const taxesHelp = {
     CopyValue,
     DataList,
     Help,
-    Icon,
     LimitMeter,
     NgTemplateOutlet,
     PageHeader,

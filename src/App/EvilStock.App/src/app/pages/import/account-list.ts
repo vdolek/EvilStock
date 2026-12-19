@@ -5,6 +5,7 @@ import { AccountsService, listAccountsResource, previewAccountDeleteResource } f
 import type { AccountItem, Platform } from '../../api/generated/model';
 import { Alert } from '../../ui/alert/alert';
 import { Button } from '../../ui/button/button';
+import { Tooltip } from '../../ui/tooltip/tooltip';
 import { Card } from '../../ui/card/card';
 import { Dialog } from '../../ui/dialog/dialog';
 import { EmptyState } from '../../ui/empty-state/empty-state';
@@ -24,7 +25,7 @@ interface Removed {
 /** The accounts of a platform, each renamed or deleted with everything it holds. */
 @Component({
   selector: 'app-account-list',
-  imports: [Alert, Button, Card, Dialog, EmptyState, Icon, RenameAccountDialog, Spinner],
+  imports: [Alert, Button, Card, Dialog, EmptyState, Icon, RenameAccountDialog, Spinner, Tooltip],
   templateUrl: './account-list.html',
   styleUrl: './account-list.css',
 })

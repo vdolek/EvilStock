@@ -4,6 +4,7 @@ import type { ShareTaxYearItem } from '../../api/generated/model';
 import { Alert } from '../../ui/alert/alert';
 import { Badge } from '../../ui/badge/badge';
 import { Button } from '../../ui/button/button';
+import { Tooltip } from '../../ui/tooltip/tooltip';
 import { Card } from '../../ui/card/card';
 import { DataList } from '../../ui/data-list/data-list';
 import { EmptyState } from '../../ui/empty-state/empty-state';
@@ -16,7 +17,7 @@ import { ShareTaxDialog } from './share-tax-dialog';
 /** How the grants of an employee shares account are taxed, year by year. */
 @Component({
   selector: 'app-share-tax-card',
-  imports: [Alert, Badge, Button, Card, DataList, EmptyState, Private, ShareTaxDialog],
+  imports: [Alert, Badge, Button, Card, DataList, EmptyState, Private, ShareTaxDialog, Tooltip],
   templateUrl: './share-tax-card.html',
   styleUrl: './share-tax-card.css',
 })

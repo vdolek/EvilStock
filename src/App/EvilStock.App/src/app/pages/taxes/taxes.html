@@ -108,7 +108,7 @@
 
   @for (group of warnings(); track group.kind) {
     <app-alert [tone]="group.tone">
-      <span class="warning">
+      <span class="notice">
         {{ group.text }}
         @if (group.items.length) {
           <span class="items">{{ group.items.join(', ') }}</span>
@@ -200,7 +200,9 @@
               <dd class="numeric gain" appPrivate>{{ formatMoney(-data.foreign.credit) }}</dd>
             </div>
           </dl>
-          <a class="link" routerLink="/income"><app-icon name="coins" />Příjmy po měsících</a>
+          <a class="link" appButton variant="ghost" icon="arrow-right" [small]="true" routerLink="/income"
+            >Příjmy po měsících</a
+          >
         </app-stat-tile>
 
         <app-stat-tile
@@ -222,7 +224,15 @@
               <dd class="numeric">{{ data.shares.grants.length }}</dd>
             </div>
           </dl>
-          <a class="link" routerLink="/import/employee-shares"><app-icon name="settings" />Zdanění u účtu</a>
+          <a
+            class="link"
+            appButton
+            variant="ghost"
+            icon="arrow-right"
+            [small]="true"
+            routerLink="/import/employee-shares"
+            >Zdanění u účtu</a
+          >
         </app-stat-tile>
       </section>
 
