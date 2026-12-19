@@ -88,6 +88,18 @@ public class Trading212ClientTests
     }
 
     [Test]
+    public async Task APageOfMoreItemsThanAskedForIsRefused()
+    {
+        await using var provider = this.CreateProvider();
+        var client = provider.GetRequiredService<ITrading212Client>();
+        var items = string.Join(',', Enumerable.Repeat("{}", 51));
+
+        this.handler.Responses.Enqueue(FakeHandler.Json($$"""{"items":[{{items}}],"nextPagePath":null}"""));
+
+        Assert.That(async () => await client.GetHistoryPage("orders", nextPagePath: null, CancellationToken.None), Throws.InstanceOf<FormatException>(), "a page holds at most the 50 items asked for");
+    }
+
+    [Test]
     public async Task AnAnswer429IsTriedOnceMore()
     {
         await using var provider = this.CreateProvider();

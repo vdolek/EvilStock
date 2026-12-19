@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Reflection;
 using System.Threading.RateLimiting;
 using EvilBrains.EvilStock.Api;
@@ -85,8 +86,11 @@ var authWindow = new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = 
 var sourceKeyWindow = new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1) };
 // A stock search or check calls Yahoo, which blocks an address that asks too often.
 var stockWindow = new FixedWindowRateLimiterOptions { PermitLimit = 60, Window = TimeSpan.FromMinutes(1) };
+// A price download asked for by hand calls Yahoo for every asset and benchmark.
+var priceDownloadWindow = new FixedWindowRateLimiterOptions { PermitLimit = 5, Window = TimeSpan.FromMinutes(10) };
 
-// Only the /api/auth calls, the writes of source keys and the stock calls; nothing else, probes included.
+// Only the /api/auth calls, the writes of source keys, the stock calls and the price downloads asked for by hand;
+// nothing else, probes included.
 builder.Services.AddRateLimiter(
     options =>
     {
@@ -117,6 +121,9 @@ builder.Services.AddRateLimiter(
 
                 if (path.StartsWithSegments("/" + StocksController.Path, StringComparison.OrdinalIgnoreCase))
                     return RateLimitPartition.GetFixedWindowLimiter("stocks|" + address, _ => stockWindow);
+
+                if (HttpMethods.IsPost(context.Request.Method) && path.StartsWithSegments("/" + PriceDownloadsController.Path, StringComparison.OrdinalIgnoreCase))
+                    return RateLimitPartition.GetFixedWindowLimiter("price-downloads|" + address, _ => priceDownloadWindow);
 
                 return RateLimitPartition.GetNoLimiter("unlimited");
             });
@@ -169,6 +176,9 @@ builder.Services
             if (otlp)
                 tracing.AddOtlpExporter();
         });
+
+// An outgoing request carries no trace id, so the sources of one run cannot link its addresses.
+DistributedContextPropagator.Current = DistributedContextPropagator.CreateNoOutputPropagator();
 
 var app = builder.Build();
 

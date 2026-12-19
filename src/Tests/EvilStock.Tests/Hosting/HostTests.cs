@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Net;
 using EvilBrains.EvilStock.Tests.Data;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
@@ -46,6 +47,17 @@ public class HostTests
         var kestrel = this.host.Services.GetRequiredService<IOptions<KestrelServerOptions>>().Value;
 
         Assert.That(kestrel.Limits.MaxRequestBodySize, Is.EqualTo(64 * 1024));
+    }
+
+    [Test]
+    public void AnOutgoingRequestCarriesNoTraceContext()
+    {
+        using var activity = new Activity("outgoing").SetIdFormat(ActivityIdFormat.W3C).Start();
+        var headers = new List<string>();
+
+        DistributedContextPropagator.Current.Inject(activity, carrier: null, (_, name, _) => headers.Add(name));
+
+        Assert.That(headers, Is.Empty, "a source never learns the trace that links the requests of one run");
     }
 
     [Test]
