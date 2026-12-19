@@ -18,7 +18,8 @@ import { PrivacyChoice, privacyChoices } from '../ui/private/privacy-choice';
 import { Sheet } from '../ui/sheet/sheet';
 import { BackTrail } from '../investments/back-trail';
 import { InvestmentLinks, pageActive } from '../investments/investment-links';
-import { type PageData } from './navigation';
+import { SourceStatuses } from '../pages/import/source-statuses';
+import { analysisPages, type PageData } from './navigation';
 import { Panel } from './panel';
 
 @Component({
@@ -46,8 +47,23 @@ export class Layout {
     { initialValue: this.pageData() },
   );
 
+  /** The page a detail or an unknown address counts under in the mobile bar: where its back arrow leads. */
+  protected readonly under = computed(() => {
+    const page = this.page();
+    if (page.notFound) return '/';
+    return page.investment ? this.trail.origin() : undefined;
+  });
+
   /** An analysis is shown, so the mobile bar's Analýzy is current. */
-  protected readonly inAnalyses = computed(() => this.page().back === '/analyses');
+  protected readonly inAnalyses = computed(() => {
+    const under = this.under();
+    return this.page().back === '/analyses' || analysisPages.some((item) => item.link === under);
+  });
+
+  private readonly statuses = inject(SourceStatuses);
+
+  /** What the mobile bar marks on Import. */
+  protected readonly importMark = this.statuses.importMark;
 
   private pageData(): PageData {
     let route: ActivatedRouteSnapshot = this.router.routerState.snapshot.root;

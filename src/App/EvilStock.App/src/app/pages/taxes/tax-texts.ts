@@ -16,22 +16,22 @@ export const filingTexts: Record<TaxFilingLine, string> = {
   CryptoDifference: 'Úplatný převod kryptoaktiv: rozdíl',
   OtherIncome: 'Příjmy podle § 10 celkem',
   OtherExpenses: 'Výdaje podle § 10 celkem',
-  OtherBase: 'Dílčí základ daně podle § 10',
+  OtherBase: 'Dílčí základ daně podle § 10 (přenést na ř. 40)',
   ForeignIncome: 'Dividendy a úroky ze zahraničí',
   ForeignBase: 'Samostatný základ daně ze zahraničí',
-  SeparateBase: 'Samostatný základ daně celkem',
+  SeparateBase: 'Samostatný základ daně zaokrouhlený na celá sta Kč dolů',
   SeparateTax: 'Daň 15 % ze samostatného základu',
   CreditIncome: 'Příjmy ze zahraničí, u kterých se daň započítává',
   TaxPaidAbroad: 'Daň zaplacená v zahraničí',
   Credit: 'Započtená daň zaplacená v zahraničí',
-  TaxAfterCredit: 'Daň ze samostatného základu po zápočtu',
+  TaxAfterCredit: 'Daň ze samostatného základu po zápočtu (přenést na ř. 74a)',
 };
 
 /** Where the row goes: `Příloha 2 · ř. 207`, or a kind of the § 10 table: `Příloha 2 · tabulka, druh D`. */
 export function filingPlace(row: TaxFilingItem): string {
   return /^\d/.test(row.row)
     ? `Příloha ${String(row.attachment)} · ř. ${row.row}`
-    : `Příloha ${String(row.attachment)} · tabulka, druh ${row.row}`;
+    : `Příloha ${String(row.attachment)} · tabulka, druh ${row.row}${row.code ? `, kód ${row.code}` : ''}`;
 }
 
 /** The warnings of one kind: what they mean, the transactions they concern and where to fix them. */
@@ -63,7 +63,14 @@ const warningTexts: Record<TaxReportWarningKind, { tone: AlertTone; text: string
   },
   MissingRate: { tone: 'warning', text: 'Chybí kurz ČNB, částky v měně se počítají jako nula.' },
   MissingGross: { tone: 'warning', text: 'Dividenda nemá hrubou částku, sražená daň se počítá jako nula.' },
-  UnknownCountry: { tone: 'info', text: 'U dividendy nejde z ISIN určit zemi zdroje.' },
+  UnknownCountry: {
+    tone: 'info',
+    text: 'U dividendy nejde z ISIN určit zemi zdroje (chybí, nebo je mezinárodní XS, EU či QS). U ADR je zemí zdroje stát emitenta.',
+  },
+  ExcessWithholding: {
+    tone: 'info',
+    text: 'Sraženo víc než smluvní sazba 15 %. Do přiznání jde 15 %, rozdíl lze nárokovat jen v zahraničí.',
+  },
   IncomeWithoutCash: { tone: 'warning', text: 'Dividenda nemá připsanou hotovost a do přiznání nejde.' },
   ProvisionalRate: {
     tone: 'info',
@@ -71,7 +78,7 @@ const warningTexts: Record<TaxReportWarningKind, { tone: AlertTone; text: string
   },
   AutomaticSale: {
     tone: 'info',
-    text: 'Pie v Trading 212 a Portu prodávaly automaticky. Prodeje se počítají jako ostatní.',
+    text: 'Platforma prodala automaticky, ne na pokyn. Daňově je to běžný prodej.',
   },
   UnknownStablecoin: {
     tone: 'warning',
@@ -84,7 +91,7 @@ const warningTexts: Record<TaxReportWarningKind, { tone: AlertTone; text: string
   },
   ExemptNotice: {
     tone: 'warning',
-    text: 'Osvobozené příjmy přesáhly 5 000 000 Kč, je potřeba je oznámit správci daně (§ 38v).',
+    text: 'Osvobozený příjem nad 5 mil. Kč oznamte do lhůty pro přiznání (§ 38v).',
   },
   UnknownForm: {
     tone: 'info',

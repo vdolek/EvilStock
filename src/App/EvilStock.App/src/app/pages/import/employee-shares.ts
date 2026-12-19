@@ -7,6 +7,7 @@ import { PortfolioNames } from '../../investments/names';
 import { Alert } from '../../ui/alert/alert';
 import { Badge } from '../../ui/badge/badge';
 import { Button } from '../../ui/button/button';
+import { Tooltip } from '../../ui/tooltip/tooltip';
 import { Card } from '../../ui/card/card';
 import { DataList } from '../../ui/data-list/data-list';
 import { Dialog } from '../../ui/dialog/dialog';
@@ -19,6 +20,7 @@ import {
   formatMoney,
   formatQuantity,
   plural,
+  formatRate,
 } from '../../ui/format';
 import { Icon } from '../../ui/icon/icon';
 import { Private } from '../../ui/private/private';
@@ -29,8 +31,6 @@ import { ShareAccountDialog } from './share-account-dialog';
 import { detailOf, ShareEntryDialog } from './share-entry-dialog';
 import { ShareTaxCard } from './share-tax-card';
 import { StockStrip } from './stock-strip';
-
-const rates = new Intl.NumberFormat('cs-CZ', { minimumFractionDigits: 2, maximumFractionDigits: 3 });
 
 @Component({
   selector: 'app-employee-shares',
@@ -50,6 +50,7 @@ const rates = new Intl.NumberFormat('cs-CZ', { minimumFractionDigits: 2, maximum
     ShareTaxCard,
     StatTile,
     StockStrip,
+    Tooltip,
   ],
   templateUrl: './employee-shares.html',
   styleUrl: './employee-shares.css',
@@ -73,6 +74,10 @@ export class EmployeeShares {
   protected readonly account = computed(() => {
     const accounts = this.shareAccounts();
     return accounts.find((account) => account.id === this.chosen()) ?? accounts.at(0);
+  });
+  protected readonly heading = computed(() => {
+    const name = this.account()?.name;
+    return name ? `Zápisy účtu ${name}` : 'Zápisy';
   });
   protected readonly addingAccount = signal(false);
   protected readonly entering = signal(false);
@@ -147,7 +152,7 @@ export class EmployeeShares {
     const price = `Cena ${formatCurrencyUnitPrice(shares.price, currency)}`;
     return currency === 'CZK' || shares.rate === null || shares.rate === undefined
       ? price
-      : `${price} · kurz ČNB ${rates.format(shares.rate)}`;
+      : `${price} · kurz ČNB ${formatRate(shares.rate)}`;
   }
 
   protected value(shares: ShareEntriesItem): string {

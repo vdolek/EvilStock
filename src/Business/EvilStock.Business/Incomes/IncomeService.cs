@@ -10,9 +10,7 @@ namespace EvilBrains.EvilStock.Business.Incomes;
 internal sealed class IncomeService(ApplicationDbContext dbContext, TimeProvider clock) : IIncomeService
 {
     public async Task<IncomeResult> GetIncome(
-        IReadOnlyList<Guid>? portfolioIds,
-        IReadOnlyList<Guid>? tagIds,
-        bool untagged,
+        SelectionQuery selectionQuery,
         DateOnly? from,
         DateOnly? to,
         CancellationToken token)
@@ -23,10 +21,10 @@ internal sealed class IncomeService(ApplicationDbContext dbContext, TimeProvider
         if (InvestmentSelection.RangeFailure(from, lastDay, today) is { } failure)
             return failure;
 
-        if ((tagIds is { Count: > 0 } || untagged) && portfolioIds is { Count: > 0 })
+        if (selectionQuery.IsMixed)
             return InvestmentHistoryFailure.MixedSelection;
 
-        var (selection, _) = await InvestmentSelection.Resolve(dbContext, portfolioIds, tagIds, untagged, token);
+        var (selection, _) = await InvestmentSelection.Resolve(dbContext, selectionQuery, token);
         var portfolios = await dbContext.Portfolios
             .Where(portfolio => selection.Contains(portfolio.Id))
             .OrderBy(static portfolio => portfolio.Account!.Platform)
@@ -60,25 +58,25 @@ internal sealed class IncomeService(ApplicationDbContext dbContext, TimeProvider
             From = income.From,
             To = income.To,
             FirstDay = income.FirstDay,
-            Net = Koruna(income.Net),
-            WithheldTax = Koruna(income.WithheldTax),
+            Net = Koruna.Round(income.Net),
+            WithheldTax = Koruna.Round(income.WithheldTax),
             MonthCount = income.MonthCount,
-            MonthlyAverage = Koruna(income.MonthlyAverage),
-            LastYear = Koruna(income.LastYear),
+            MonthlyAverage = Koruna.Round(income.MonthlyAverage),
+            LastYear = Koruna.Round(income.LastYear),
             YearChange = income.YearChange,
             Yield = income.Yield,
-            Forecast = Koruna(income.Forecast),
+            Forecast = Koruna.Round(income.Forecast),
             Months = income.Months
                 .Select(static month => new IncomeMonthItem
                 {
                     From = month.From,
                     To = month.To,
                     Forecast = month.Forecast,
-                    Dividends = Koruna(month.Dividends),
-                    Interest = Koruna(month.Interest),
-                    Staking = Koruna(month.Staking),
-                    WithheldTax = Koruna(month.WithheldTax),
-                    Average = Koruna(month.Average),
+                    Dividends = Koruna.Round(month.Dividends),
+                    Interest = Koruna.Round(month.Interest),
+                    Staking = Koruna.Round(month.Staking),
+                    WithheldTax = Koruna.Round(month.WithheldTax),
+                    Average = Koruna.Round(month.Average),
                 })
                 .ToArray(),
             Rows = income.Rows
@@ -92,24 +90,14 @@ internal sealed class IncomeService(ApplicationDbContext dbContext, TimeProvider
                     Symbol = row.Asset?.ShownSymbol,
                     Portfolios = portfolios.FindAll(portfolio => row.PortfolioIds.Contains(portfolio.PortfolioId)),
                     Payouts = row.Payouts,
-                    WithheldTax = Koruna(row.WithheldTax),
-                    Net = Koruna(row.Net),
+                    WithheldTax = Koruna.Round(row.WithheldTax),
+                    Net = Koruna.Round(row.Net),
                     LastDay = row.LastDay,
                     YieldOnCost = row.YieldOnCost,
-                    Forecast = Koruna(row.Forecast),
+                    Forecast = Koruna.Round(row.Forecast),
                 })
                 .ToArray(),
             RewardsWithoutPrice = income.RewardsWithoutPrice,
         };
-    }
-
-    private static decimal Koruna(decimal amount)
-    {
-        return Math.Round(amount, 2, MidpointRounding.AwayFromZero);
-    }
-
-    private static decimal? Koruna(decimal? amount)
-    {
-        return amount is { } value ? Koruna(value) : null;
     }
 }
