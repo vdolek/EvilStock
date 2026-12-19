@@ -5,8 +5,7 @@ app-download-card {
 .addresses {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
+  gap: var(--space-4);
   margin: var(--space-3) 0 0;
   font-size: var(--font-size-caption);
   color: var(--color-text-muted);
@@ -35,9 +34,9 @@ app-download-card {
   align-self: flex-start;
 }
 
-@container (min-width: 36rem) {
+@container (width < 36rem) {
   .addresses {
-    justify-content: flex-start;
-    gap: var(--space-4);
+    justify-content: space-between;
+    gap: var(--space-2);
   }
 }

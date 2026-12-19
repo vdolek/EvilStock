@@ -1,8 +1,8 @@
 import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { getProjectionResource } from '../../api/generated';
 import type { ProjectionItem } from '../../api/generated/model';
 import { CopyLink } from '../../investments/copy-link';
+import { NoTransactions } from '../../investments/no-transactions/no-transactions';
 import { daysBetween, firstDay } from '../../investments/period';
 import { Selection } from '../../investments/selection';
 import { SelectionPicker } from '../../investments/selection-picker';
@@ -12,7 +12,6 @@ import { Button } from '../../ui/button/button';
 import { monthOf } from '../../ui/calendar/day';
 import { Card } from '../../ui/card/card';
 import { DataList } from '../../ui/data-list/data-list';
-import { DateRangeInput } from '../../ui/date-range-input/date-range-input';
 import { EmptyState } from '../../ui/empty-state/empty-state';
 import {
   formatCompact,
@@ -35,21 +34,14 @@ import { Segmented, SegmentedOption } from '../../ui/segmented/segmented';
 import { Spinner } from '../../ui/spinner/spinner';
 import { StatTile } from '../../ui/stat-tile/stat-tile';
 import { Trend } from '../../ui/trend/trend';
-import { Horizon } from './horizon';
+import { HorizonPicker } from './horizon-picker';
 import { Deposits, ProjectionState } from './projection-state';
 import { yearRows } from './year-rows';
 
 export type Scenario = 'pessimistic' | 'realistic' | 'optimistic';
 
-const horizonOptions: readonly SegmentedOption<Horizon>[] = [
-  { value: '5', label: '+5 let' },
-  { value: '10', label: '+10 let' },
-  { value: '20', label: '+20 let' },
-  { value: 'custom', label: 'Vlastní' },
-];
-
 const depositOptions: readonly SegmentedOption<Deposits>[] = [
-  { value: 'none', label: 'Bez vkladů', icon: 'ban' },
+  { value: 'none', label: 'Bez vkladů', shortLabel: 'Bez', icon: 'ban' },
   { value: 'average', label: 'Jako dosud · průměr', shortLabel: 'Průměr', icon: 'equal' },
   { value: 'trend', label: 'Jako dosud · trend', shortLabel: 'Trend', icon: 'trending-up' },
 ];
@@ -87,14 +79,14 @@ export function formatMonths(months: number): string {
     Card,
     CopyLink,
     DataList,
-    DateRangeInput,
     EmptyState,
     Help,
+    HorizonPicker,
     Icon,
     LineChart,
+    NoTransactions,
     PageHeader,
     Private,
-    RouterLink,
     Segmented,
     SelectionPicker,
     Spinner,
@@ -196,7 +188,7 @@ export class Projection {
       scenario('Realistický', 'realistic'),
       scenario('Pesimistický', 'pessimistic'),
       {
-        name: 'Vloženo',
+        name: 'Investováno',
         kind: 'dotted',
         values: [...data.history.map((point) => point.invested), ...data.months.map((month) => month.invested)],
       },
@@ -216,7 +208,7 @@ export class Projection {
       if (point) {
         return [
           { label: 'Hodnota', text: formatMoney(point.value) },
-          { label: 'Vloženo', text: formatMoney(point.invested) },
+          { label: 'Investováno', text: formatMoney(point.invested) },
         ];
       }
       const month = data?.months[index - todayIndex - 1];
@@ -225,19 +217,19 @@ export class Projection {
         { label: 'Optimistický (90 %)', text: formatMoney(month.optimistic.value), scenario: 'optimistic' },
         { label: 'Realistický (medián)', text: formatMoney(month.realistic.value), scenario: 'realistic' },
         { label: 'Pesimistický (10 %)', text: formatMoney(month.pessimistic.value), scenario: 'pessimistic' },
-        { label: 'Vloženo', text: formatMoney(month.invested) },
+        { label: 'Investováno', text: formatMoney(month.invested) },
         { label: 'Pravděpodobnost ztráty', text: formatShare(month.lossProbability) },
       ];
     };
   });
   protected readonly formatCompact = formatCompact;
   protected readonly chartLabel = computed(
-    () => `Graf projekce: skutečná hodnota do dneška, tři scénáře a vloženo do ${formatDay(this.state.range().to)}`,
+    () =>
+      `Graf projekce: skutečná hodnota do dneška, tři scénáře a investovaná částka do ${formatDay(this.state.range().to)}`,
   );
 
   protected readonly scenario = signal<Scenario>('realistic');
 
-  protected readonly horizonOptions = horizonOptions;
   protected readonly depositOptions = depositOptions;
   protected readonly scenarioOptions = scenarioOptions;
   protected readonly firstDay = firstDay;
@@ -249,11 +241,11 @@ export class Projection {
   protected readonly formatMonths = formatMonths;
 
   protected readonly help = {
-    pessimistic: 'Hodnota na konci období, pod kterou skončí 10 % simulací. Zisk je hodnota minus vložená částka.',
+    pessimistic: 'Hodnota na konci období, pod kterou skončí 10 % simulací. Zisk je hodnota minus investovaná částka.',
     realistic: 'Medián simulací: polovina skončí na konci období výš, polovina níž.',
     optimistic: 'Hodnota na konci období, nad kterou skončí 10 % simulací.',
     invested: 'Dnešní investovaná částka plus vklady do konce období podle volby Další vklady.',
-    loss: 'Podíl simulací, ve kterých je hodnota na konci období nižší než vložená částka.',
+    loss: 'Podíl simulací, ve kterých je hodnota na konci období nižší než investovaná částka.',
     annualReturn: 'Střední roční výnos z měsíčních časově vážených výnosů celých měsíců historie.',
     volatility: 'Jak moc měsíční výnosy historie kolísají, přepočteno na rok.',
     trend: 'O kolik za rok rostou měsíční vklady podle přímky proložené vklady celých měsíců historie.',

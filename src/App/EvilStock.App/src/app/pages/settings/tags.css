@@ -54,3 +54,16 @@
 .lead {
   margin: 0;
 }
+
+/* On a phone the actions stand at the end of the name line, the portfolios below. */
+@media (max-width: 40rem) {
+  .data-list tbody tr > .actions {
+    order: 1;
+    margin-left: auto;
+  }
+
+  .data-list tbody tr > .names {
+    flex-basis: 100%;
+    order: 2;
+  }
+}

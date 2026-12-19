@@ -12,7 +12,7 @@ import { RunHistory } from './run-history';
   template: `
     <app-page-header
       heading="Ceny a kurzy"
-      icon="coins"
+      icon="report-money"
       subtitle="Kurzy ČNB, inflace ČSÚ a ceny z Yahoo Finance se stahují automaticky"
       [crumbs]="crumbs"
     />

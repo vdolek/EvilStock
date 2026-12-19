@@ -2,7 +2,7 @@
 .page {
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
+  gap: var(--gap-page);
   container-type: inline-size;
 }
 
@@ -13,11 +13,11 @@
 .board {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-5);
+  gap: var(--gap-page);
   --selection-beside: calc(var(--selection-width) + var(--space-5) + var(--overview-min-width));
 }
 
-/* The title and the page's controls share a line where both fit; the controls stand right. */
+/* The title and the page's controls share a line where both fit; the controls stand right, as one line. */
 .top {
   display: flex;
   flex-wrap: wrap;
@@ -28,9 +28,24 @@
 
 .toolbar {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   gap: var(--space-2);
   margin-left: auto;
+}
+
+.toolbar > * {
+  flex: none;
+}
+
+.toolbar > .period {
+  flex: 0 1 auto;
+}
+
+/* The period's field goes under it on a narrow page; the buttons stay on the line of the periods. */
+@container (max-width: 46rem) {
+  .toolbar {
+    align-items: flex-start;
+  }
 }
 
 .side {
@@ -38,37 +53,78 @@
   order: 1;
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: var(--gap-cards);
   min-width: 0;
 }
 @media (max-width: 40rem) {
-  /* The buttons stay beside the title, the period goes under it across the whole width. */
-  .toolbar {
-    display: contents;
-  }
-
-  .top app-page-header {
-    flex: 1 1 0;
-  }
-
-  .copy {
-    order: 1;
-  }
-
-  .period {
-    flex: 1 1 100%;
-    order: 2;
-  }
-
-  /* No container on a phone: layout containment would hold the selection sheet's fixed layers in the page. */
+  /*
+   * One sticky row under the top bar: the selection's button, then the toolbar. The title is left to screen readers
+   * unless the page keeps it; everything else lies across the whole width under the row.
+   */
   .page {
+    display: grid;
+    grid-template-columns: minmax(var(--selection-button-min-width), 1fr) minmax(0, auto);
     container-type: normal;
   }
 
-  /* One line, so that a wide item such as a row of chips cannot widen the others. */
+  .top,
   .board {
-    flex-direction: column;
-    flex-wrap: nowrap;
-    gap: var(--space-4);
+    display: contents;
+  }
+
+  .page > *,
+  .top > *,
+  .board > * {
+    grid-column: 1 / -1;
+  }
+
+  .page > app-page-header:not(.titled),
+  .top > app-page-header:not(.titled) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .page > .top > .toolbar {
+    position: sticky;
+    top: var(--toolbar-top);
+    z-index: var(--layer-toolbar);
+    grid-row: 1;
+    grid-column: 2;
+    margin-left: 0;
+  }
+
+  .page:not(:has(app-selection-picker)) > .top > .toolbar {
+    grid-row: auto;
+    grid-column: 1 / -1;
+  }
+
+  /* The page's background under the row and around it, so that the content scrolls out of sight under it. */
+  .toolbar::before,
+  .page:has(app-selection-picker)::before {
+    content: '';
+    background: var(--color-background);
+  }
+
+  .toolbar::before {
+    position: absolute;
+    inset: calc(-1 * var(--space-2));
+    z-index: -1;
+  }
+
+  .page:has(app-selection-picker)::before {
+    position: sticky;
+    top: calc(var(--toolbar-top) - var(--space-2));
+    z-index: var(--layer-sticky);
+    grid-row: 1;
+    grid-column: 1 / -1;
+    margin: calc(-1 * var(--space-2)) calc(-1 * var(--page-edge));
+  }
+
+  .side {
+    order: 0;
   }
 }
