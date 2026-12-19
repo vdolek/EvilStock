@@ -22,7 +22,7 @@ public static class Bootstrap
         services.AddResponseCompression(
             static options =>
             {
-                // The answers carry no secret beside what the caller sent.
+                // Safe while the auth cookies are SameSite=Strict: another site cannot send a signed-in request.
                 options.EnableForHttps = true;
                 options.MimeTypes = ["application/json", "application/problem+json"];
                 options.Providers.Add<BrotliCompressionProvider>();
