@@ -16,10 +16,12 @@ const trezor: AccountItem = {
 
 const addressesUrl = `/api/accounts/${trezor.id}/wallet-addresses`;
 
+const ethereumAddress = '0x1111111111111111111111111111111111111111';
+
 const ethereum: WalletAddressItem = {
   id: '0193a000-0000-7000-8000-000000000040',
   network: 'Ethereum',
-  address: '0x1111111111111111111111111111111111111111',
+  address: ethereumAddress,
 };
 
 let http: HttpTestingController | undefined;
@@ -65,12 +67,12 @@ describe('WalletAddresses', () => {
   it('adds an address to the chosen Trezor account and lists it', async () => {
     const controller = await setup([trezor]);
 
-    await addAddress('Ethereum', ethereum.address);
+    await addAddress('Ethereum', ethereumAddress);
     const request = await waitFor(() => controller.expectOne({ method: 'POST', url: addressesUrl }));
     request.flush(ethereum, { status: 201, statusText: 'Created' });
     (await waitFor(() => controller.expectOne({ method: 'GET', url: addressesUrl }))).flush([ethereum]);
 
-    expect(request.request.body).toEqual({ network: 'Ethereum', address: ethereum.address });
+    expect(request.request.body).toEqual({ network: 'Ethereum', address: ethereumAddress });
     expect(await screen.findByText('Adresa je přidaná.')).toBeTruthy();
     const list = screen.getByRole('table', { name: 'Zadané adresy' });
     expect(within(list).getByText('0x11111111…111111')).toBeTruthy();
@@ -88,7 +90,7 @@ describe('WalletAddresses', () => {
 
     const user = userEvent.setup();
     await user.clear(screen.getByLabelText(/^Adresa/));
-    await addAddress('Ethereum', ethereum.address);
+    await addAddress('Ethereum', ethereumAddress);
     (await waitFor(() => controller.expectOne({ method: 'POST', url: addressesUrl }))).flush(
       {},
       { status: 409, statusText: 'Conflict' },

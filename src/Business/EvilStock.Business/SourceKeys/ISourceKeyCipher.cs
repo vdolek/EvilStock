@@ -15,4 +15,19 @@ internal interface ISourceKeyCipher
     /// The secret, or none when the deployment has no key or another key encrypted it.
     /// </summary>
     public SourceSecret? Decrypt(KeySource source, byte[] encrypted);
+
+    /// <summary>
+    /// Encrypts a text that holds only together with <paramref name="associated"/>.
+    /// </summary>
+    public byte[] EncryptText(string text, string associated);
+
+    /// <summary>
+    /// The text, or none when the deployment has no key, another key encrypted it or the associated data differs.
+    /// </summary>
+    public string? DecryptText(byte[] encrypted, string associated);
+
+    /// <summary>
+    /// A keyed hash of the text, hex, which finds an encrypted duplicate; it needs the deployment's key.
+    /// </summary>
+    public string Fingerprint(string text);
 }

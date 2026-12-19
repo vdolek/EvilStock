@@ -14,7 +14,11 @@ export const networkTexts: Record<WalletNetwork, NetworkText> = {
   [WalletNetwork.Xrp]: { name: 'XRP', coin: 'XRP', placeholder: 'r…' },
 };
 
-/** A long address as its start and end, as wallets show it. */
-export function shortAddress(address: string): string {
+/** A long address as its start and end, as wallets show it; none is a key the deployment cannot decrypt. */
+export function shortAddress(address: string | null): string {
+  if (address === null) {
+    return 'nečitelný klíč';
+  }
+
   return address.length > 20 ? `${address.slice(0, 10)}…${address.slice(-6)}` : address;
 }
