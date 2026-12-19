@@ -38,6 +38,8 @@ export interface SegmentedOption<T extends string> {
           [disabled]="disabled()"
           [class]="option.tone ? 'colored tone-' + option.tone : ''"
           [attr.aria-label]="option.shortLabel ? option.label : null"
+          [appTooltip]="option.shortLabel ? option.label : ''"
+          [tooltipUnlessShown]="true"
           (click)="value.set(option.value)"
         >
           @if (option.tone) {

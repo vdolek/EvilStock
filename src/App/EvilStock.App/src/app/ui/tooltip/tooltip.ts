@@ -69,6 +69,8 @@ export class TooltipControl {
     });
 
     afterRenderEffect((onCleanup) => {
+      // Read first, so that a content depending on the layout is asked again when the tooltip opens.
+      const open = this.open();
       const shown = content();
       this.describe(shown !== undefined);
       if (shown) {
@@ -81,7 +83,7 @@ export class TooltipControl {
           pointer,
         );
       }
-      const visible = shown !== undefined && this.open();
+      const visible = shown !== undefined && open;
       tip.hidden = !visible;
       if (!visible) return;
       tip.showPopover();
@@ -110,13 +112,20 @@ export class Tooltip {
   readonly tooltipHeading = input<string>();
   /** The text is an amount or a quantity: blurred in the private mode. */
   readonly tooltipPrivate = input(false);
+  /** The tooltip shows only while the host does not show its text, as a full label beside a short one. */
+  readonly tooltipUnlessShown = input(false);
   /** Shown instead of the text while set; a busy `appButton` sets it. */
   readonly replacement = signal<string | undefined>(undefined);
 
-  readonly control = new TooltipControl(inject<ElementRef<HTMLElement>>(ElementRef).nativeElement, () => {
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+
+  readonly control = new TooltipControl(this.host, () => {
     const replacement = this.replacement();
     if (replacement !== undefined) return { text: replacement };
     const text = this.text();
+    // A browser always has innerText; jsdom has none.
+    const rendered = this.host.innerText as string | undefined;
+    if (this.tooltipUnlessShown() && rendered?.includes(text)) return undefined;
     return text ? { text, heading: this.tooltipHeading(), private: this.tooltipPrivate() } : undefined;
   });
 }

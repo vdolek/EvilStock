@@ -24,7 +24,7 @@ export class PeriodPicker {
   protected readonly firstDay = firstDay;
   protected readonly periods: readonly SegmentedOption<Period>[] = [
     { value: 'custom', label: 'Vlastní' },
-    { value: 'start', label: 'Od začátku', shortLabel: 'Max' },
+    { value: 'start', label: 'Od začátku', shortLabel: 'Od zač.' },
     { value: 'year', label: 'Letos' },
     { value: 'months12', label: '12 měsíců', shortLabel: '12 M' },
     { value: 'months3', label: '3 měsíce', shortLabel: '3 M' },
