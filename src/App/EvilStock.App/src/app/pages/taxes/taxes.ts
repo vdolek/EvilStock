@@ -1,4 +1,4 @@
-import { DOCUMENT } from '@angular/common';
+import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
@@ -19,11 +19,13 @@ import { Icon } from '../../ui/icon/icon';
 import type { IconName } from '../../ui/icon/icons';
 import { LimitMeter } from '../../ui/limit-meter/limit-meter';
 import { PageHeader } from '../../ui/page-header/page-header';
+import { Popover } from '../../ui/popover/popover';
 import { amountScale, scaled } from '../../ui/private/amount-scale';
 import { PrivateMode } from '../../ui/private/private-mode';
 import { Private } from '../../ui/private/private';
 import { Segmented, SegmentedOption } from '../../ui/segmented/segmented';
 import { Select } from '../../ui/select/select';
+import { Sheet } from '../../ui/sheet/sheet';
 import { Spinner } from '../../ui/spinner/spinner';
 import { StatTile } from '../../ui/stat-tile/stat-tile';
 import { TaxOutlook } from './tax-outlook';
@@ -72,11 +74,14 @@ export const taxesHelp = {
     Help,
     Icon,
     LimitMeter,
+    NgTemplateOutlet,
     PageHeader,
+    Popover,
     Private,
     RouterLink,
     Segmented,
     Select,
+    Sheet,
     Spinner,
     StatTile,
     TaxOutlook,
@@ -133,6 +138,16 @@ export class Taxes {
       )
       .join(' · '),
   );
+  /** The rate and the tax rate on the phone's button of the calculation. */
+  protected readonly calcLabel = computed(() => {
+    const data = this.data();
+    if (!data) return '';
+    const rate = this.rateOptions().find((option) => option.value === data.rate);
+    return `${rate?.shortLabel ?? rate?.label ?? ''} · ${String(data.taxRate)}\u00a0%`;
+  });
+  protected readonly calcOpen = signal(false);
+  protected readonly exportMenuOpen = signal(false);
+  protected readonly exportSheetOpen = signal(false);
   protected readonly warnings = computed(() => warningGroups(this.data()?.warnings ?? []));
   protected readonly subtitle = computed(() => {
     const data = this.data();
@@ -171,6 +186,8 @@ export class Taxes {
     const format = item.format;
     const data = this.data();
     if (!data || this.exporting()) return;
+    this.exportMenuOpen.set(false);
+    this.exportSheetOpen.set(false);
     this.exporting.set(format);
     this.exportFailed.set(false);
     try {
