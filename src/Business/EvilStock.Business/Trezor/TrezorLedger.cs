@@ -10,7 +10,7 @@ namespace EvilBrains.EvilStock.Business.Trezor;
 /// <summary>
 /// The portfolios, coins and holdings of a Trezor account, which the uploads and the downloads both book into.
 /// </summary>
-internal sealed class TrezorLedger(ApplicationDbContext dbContext)
+internal sealed class TrezorLedger(ApplicationDbContext dbContext) : ITrezorLedger
 {
     public async Task<HashSet<string>> ListDedupeKeys(Guid accountId, CancellationToken token)
     {
@@ -20,9 +20,6 @@ internal sealed class TrezorLedger(ApplicationDbContext dbContext)
             .ToHashSetAsync(StringComparer.Ordinal, token);
     }
 
-    /// <summary>
-    /// The portfolio of each coin, created with its first transaction.
-    /// </summary>
     public async Task<ResolvedNames> ResolvePortfolios(Guid accountId, IEnumerable<string> coins, CancellationToken token)
     {
         var names = coins.Distinct(StringComparer.Ordinal).ToList();
@@ -42,9 +39,6 @@ internal sealed class TrezorLedger(ApplicationDbContext dbContext)
         return new ResolvedNames(portfolios, created);
     }
 
-    /// <summary>
-    /// Every coin booked has a Yahoo symbol and is priced in US dollars.
-    /// </summary>
     public async Task<ResolvedNames> ResolveAssets(IEnumerable<string> coins, CancellationToken token)
     {
         var symbols = coins.Distinct(StringComparer.Ordinal).ToList();
@@ -75,9 +69,6 @@ internal sealed class TrezorLedger(ApplicationDbContext dbContext)
         return new ResolvedNames(assets, created);
     }
 
-    /// <summary>
-    /// The change of each holding of the account on each day.
-    /// </summary>
     public async Task<List<HoldingChange>> ListHoldingChanges(Guid accountId, CancellationToken token)
     {
         // Summed here, as a database sum of 18 places may not fit a decimal.

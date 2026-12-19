@@ -7,7 +7,7 @@ namespace EvilBrains.EvilStock.Business.Trading212;
 
 internal sealed class Trading212DownloadWorker(
     IServiceScopeFactory scopes,
-    Trading212DownloadSignal signal,
+    ITrading212DownloadSignal signal,
     IOptions<Trading212Options> options,
     TimeProvider clock,
     ILogger<Trading212DownloadWorker> logger) : DownloadWorker<ITrading212DownloadService>(scopes, signal, clock, logger)

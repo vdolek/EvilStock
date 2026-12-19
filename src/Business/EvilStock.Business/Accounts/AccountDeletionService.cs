@@ -15,9 +15,9 @@ namespace EvilBrains.EvilStock.Business.Accounts;
 internal sealed class AccountDeletionService(
     ApplicationDbContext dbContext,
     IDistributedLock locks,
-    PortuTransferPairing pairing,
-    CryptoTransferPairing cryptoPairing,
-    AnyCoinPurchasePairing purchasePairing,
+    IPortuTransferPairing pairing,
+    ICryptoTransferPairing cryptoPairing,
+    IAnyCoinPurchasePairing purchasePairing,
     ILogger<AccountDeletionService> logger) : IAccountDeletionService
 {
     public async Task<AccountDeletionResult> PreviewAccountDelete(Guid accountId, CancellationToken token)

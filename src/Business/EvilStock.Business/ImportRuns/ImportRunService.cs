@@ -15,9 +15,9 @@ namespace EvilBrains.EvilStock.Business.ImportRuns;
 internal sealed class ImportRunService(
     ApplicationDbContext dbContext,
     IDistributedLock locks,
-    PortuTransferPairing pairing,
-    CryptoTransferPairing cryptoPairing,
-    AnyCoinPurchasePairing purchasePairing,
+    IPortuTransferPairing pairing,
+    ICryptoTransferPairing cryptoPairing,
+    IAnyCoinPurchasePairing purchasePairing,
     TimeProvider clock,
     ILogger<ImportRunService> logger) : IImportRunService
 {

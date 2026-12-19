@@ -7,7 +7,7 @@ namespace EvilBrains.EvilStock.Business.Wallets;
 /// answers that the requests come too fast, fails inside or is briefly unavailable, or where the connection fails before the whole
 /// answer arrives; every attempt falls within the client's timeout.
 /// </summary>
-internal sealed class WalletSpacingHandler(WalletRequestSpacing spacing, TimeProvider clock) : DelegatingHandler
+internal sealed class WalletSpacingHandler(IWalletRequestSpacing spacing, TimeProvider clock) : DelegatingHandler
 {
     private const int MaxRetries = 3;
 
