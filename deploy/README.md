@@ -21,10 +21,12 @@ The host runs from publish output only: the static asset manifest with the compr
 | Trigger | Tags |
 | --- | --- |
 | Push to `master` | `edge`, `master-<sha>` |
-| Weekly, Monday 03:17 UTC, from `master` without the build cache | `edge`, `master-<sha>` |
+| Weekly, Monday 03:17 UTC, from `master` without the build cache | `edge` |
 | Published release `v1.2.3` | `1.2.3`, `1.2`, `1`, `latest` |
 | Published prerelease | the version only, never `latest` |
 | Manual run from another branch | the branch name |
+
+The weekly build brings the security updates of the base images to `edge` only; `latest` gets them with the next release.
 
 A manual run from another branch gets its branch name because an empty tag list pushes nothing and leaves the provenance attestation without a digest to sign.
 
