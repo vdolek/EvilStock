@@ -1,4 +1,4 @@
-namespace EvilBrains.EvilStock.Domain.Wallets.BnbSmartChain;
+namespace EvilBrains.EvilStock.Domain.Wallets.NodeReal;
 
 /// <summary>
 /// A transfer as NodeReal lists it. <c>Category</c> is "external" for a transaction, "internal" for a call within one

@@ -83,8 +83,8 @@ aplikace umí ocenit; token se pozná podle kontraktu, ne podle názvu. Čtou se
 transakce. Z přesunu mezi vlastními adresami je ztrátou jen jeho poplatek. Výměna v peněžence je
 výměna aktiva: získaná mince převezme pořizovací cenu odevzdané.
 
-BNB Smart Chain se čte přes službu s klíčem, který uživatel zadává v Nastavení. Bez klíče se tato
-síť nečte.
+Ethereum a BNB Smart Chain se čtou přes službu s klíčem, který uživatel zadává v Nastavení. Bez
+klíče se tyto sítě nečtou.
 
 Síť, kterou se nepodaří přečíst, je varování stažení; ostatní sítě se uloží a příští stažení
 pokračuje tam, kde skončilo. Zůstatek se s blockchainem porovnává za každou minci.
@@ -141,7 +141,7 @@ Přehled u každého portfolia ukáže den, ke kterému má data.
 
 ### Klíče zdrojů
 
-Klíč Trading 212 a klíč služby pro BNB Smart Chain jsou v databázi zašifrované šifrovacím klíčem
+Klíč Trading 212 a klíč služby pro Ethereum a BNB Smart Chain jsou v databázi zašifrované šifrovacím klíčem
 nasazení. Aplikace uložený klíč nikdy nevrací; rozhraní ukáže jen to, že je nastaven, a poslední
 tři znaky klíče API. Klíč se před uložením ověří u služby. Bez šifrovacího klíče nasazení klíč
 uložit nejde a zdroj se nestahuje. Z proměnných prostředí se klíče zdrojů nečtou.
@@ -164,8 +164,8 @@ uložit nejde a zdroj se nestahuje. Z proměnných prostředí se klíče zdroj�
   najde aplikace sama.
 - Tokeny v Trezoru: kontrakt zadá uživatel / kontrakty zná aplikace. Platí aplikace; token bez
   zdroje ceny hodnotu nemá.
-- BNB Smart Chain: jen export / služba s klíčem. Platí služba s klíčem; historii této sítě bez
-  klíče žádný zdroj nedává.
+- Ethereum a BNB Smart Chain: jen export / služba s klíčem. Platí služba s klíčem; historii těchto
+  sítí bez klíče žádný zdroj nedává.
 - Nákup z AnyCoinu: vlastní účet, na kterém mince čeká / vklad ke dni příchodu do peněženky.
   Platí vklad ke dni příchodu.
 - Hotovost v Pie: v portfoliu Pie / v portfoliu Hotovost. Platí Hotovost; pohyby hotovosti

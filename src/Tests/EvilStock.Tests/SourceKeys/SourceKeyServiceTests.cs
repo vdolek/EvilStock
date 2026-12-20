@@ -1,7 +1,7 @@
 using EvilBrains.EvilStock.Api.Contract.SourceKeys;
 using EvilBrains.EvilStock.Business.SourceKeys;
 using EvilBrains.EvilStock.Business.Trading212;
-using EvilBrains.EvilStock.Business.Wallets.BnbSmartChain;
+using EvilBrains.EvilStock.Business.Wallets.NodeReal;
 using EvilBrains.EvilStock.Data;
 using EvilBrains.EvilStock.Domain.SourceKeys;
 using EvilBrains.EvilStock.Tests.Data;
@@ -164,10 +164,10 @@ public class SourceKeyServiceTests
     {
         public Task<bool> CheckKey(string key, CancellationToken token) => Task.FromResult(true);
 
-        public Task<NodeRealPage> ListTransfers(string address, NodeRealDirection direction, IReadOnlyList<string>? contracts, string? pageKey, CancellationToken token) => throw new NotSupportedException();
+        public Task<NodeRealPage> ListTransfers(NodeRealChain chain, string address, NodeRealDirection direction, IReadOnlyList<string>? contracts, string? pageKey, CancellationToken token) => throw new NotSupportedException();
 
-        public Task<string> GetBalance(string address, CancellationToken token) => throw new NotSupportedException();
+        public Task<string> GetBalance(NodeRealChain chain, string address, CancellationToken token) => throw new NotSupportedException();
 
-        public Task<string> GetTokenBalance(string contract, string address, CancellationToken token) => throw new NotSupportedException();
+        public Task<string> GetTokenBalance(NodeRealChain chain, string contract, string address, CancellationToken token) => throw new NotSupportedException();
     }
 }

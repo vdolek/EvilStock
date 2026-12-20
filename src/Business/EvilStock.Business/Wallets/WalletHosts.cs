@@ -7,15 +7,24 @@ public static class WalletHosts
 {
     public static readonly Uri Blockstream = new("https://blockstream.info/");
 
-    public static readonly Uri Blockscout = new("https://eth.blockscout.com/");
-
     public static readonly Uri Solana = new("https://api.mainnet-beta.solana.com/");
 
     public static readonly Uri Xrpl = new("https://xrplcluster.com/");
 
-    public static readonly Uri NodeReal = new("https://bsc-mainnet.nodereal.io/");
+    public static readonly Uri NodeRealEthereum = new("https://eth-mainnet.nodereal.io/");
 
-    public static IReadOnlyList<Uri> All { get; } = [Blockstream, Blockscout, Solana, Xrpl, NodeReal];
+    public static readonly Uri NodeRealBnbSmartChain = new("https://bsc-mainnet.nodereal.io/");
+
+    public static IReadOnlyList<Uri> All { get; } = [Blockstream, Solana, Xrpl, NodeRealEthereum, NodeRealBnbSmartChain];
+
+    /// <summary>
+    /// Whether the host is a NodeReal node, whose path holds the key.
+    /// </summary>
+    public static bool IsNodeReal(string host)
+    {
+        return string.Equals(host, NodeRealEthereum.Host, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(host, NodeRealBnbSmartChain.Host, StringComparison.OrdinalIgnoreCase);
+    }
 
     /// <summary>
     /// The least time between two requests to a host beyond the configured one: the public Solana node refuses faster
@@ -26,6 +35,6 @@ public static class WalletHosts
         if (string.Equals(host, Solana.Host, StringComparison.OrdinalIgnoreCase))
             return TimeSpan.FromSeconds(1);
 
-        return string.Equals(host, NodeReal.Host, StringComparison.OrdinalIgnoreCase) ? TimeSpan.FromSeconds(2) : TimeSpan.Zero;
+        return IsNodeReal(host) ? TimeSpan.FromSeconds(2) : TimeSpan.Zero;
     }
 }

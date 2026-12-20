@@ -1,35 +1,30 @@
 using EvilBrains.EvilStock.Business.SourceKeys;
 using EvilBrains.EvilStock.Domain.SourceKeys;
 using EvilBrains.EvilStock.Domain.Wallets;
-using EvilBrains.EvilStock.Domain.Wallets.BnbSmartChain;
+using EvilBrains.EvilStock.Domain.Wallets.NodeReal;
 
-namespace EvilBrains.EvilStock.Business.Wallets.BnbSmartChain;
+namespace EvilBrains.EvilStock.Business.Wallets.NodeReal;
 
 /// <summary>
-/// Reads a BNB Smart Chain address from NodeReal: the transactions, calls and known token transfers it sent and those it
+/// Reads an address of a network from NodeReal: the transactions, calls and known token transfers it sent and those it
 /// received, from a day before the newest block the last download read on. Each direction lists the transactions and
 /// calls apart from the token transfers of the known contracts. A transfer of the address to itself is listed in both
 /// directions and read once.
 /// </summary>
-internal sealed class BnbSmartChainReader(INodeRealClient client, ISourceKeyStore keys) : IWalletReader
+internal sealed class NodeRealReader(NodeRealChain chain, INodeRealClient client, ISourceKeyStore keys) : IWalletReader
 {
     // Far beyond any wallet; a source that pages on is broken.
     private const int MaxPages = 1_000;
 
     private const int MaxItems = 10_000;
 
-    // About a day of blocks.
-    private const long Window = 200_000;
-
     private const long MaxBlock = 10_000_000_000;
 
     private const int MaxPageKeyLength = 200;
 
-    private static readonly DateTimeOffset First = new(2020, 8, 29, 0, 0, 0, TimeSpan.Zero);
-
     private static readonly DateTimeOffset Last = new(2100, 1, 1, 0, 0, 0, TimeSpan.Zero);
 
-    public WalletNetwork Network => WalletNetwork.BnbSmartChain;
+    public WalletNetwork Network => chain.Network;
 
     public async Task<string?> FindMissingSetting(CancellationToken token)
     {
@@ -39,8 +34,8 @@ internal sealed class BnbSmartChainReader(INodeRealClient client, ISourceKeyStor
     public async Task<WalletRead> Read(string address, string? cursor, CancellationToken token)
     {
         var last = BlockCursor.FromOrDefault(cursor);
-        var from = FirstBlock(last);
-        var contracts = KnownTokens.TokensOf(WalletNetwork.BnbSmartChain)
+        var from = this.FirstBlock(last);
+        var contracts = KnownTokens.TokensOf(chain.Network)
             .Select(static known => known.Contract)
             .ToList();
         var lists = new List<TransferList>();
@@ -58,12 +53,12 @@ internal sealed class BnbSmartChainReader(INodeRealClient client, ISourceKeyStor
             .Distinct()
             .ToList();
 
-        var balances = new List<CoinBalance> { new(NodeRealTransfers.Coin, EvmBooking.HexQuantity(await client.GetBalance(address, token), NodeRealTransfers.Decimals)) };
+        var balances = new List<CoinBalance> { new(NodeRealTransfers.Coin(chain.Network), EvmBooking.HexQuantity(await client.GetBalance(chain, address, token), NodeRealTransfers.Decimals)) };
 
-        foreach (var known in KnownTokens.TokensOf(WalletNetwork.BnbSmartChain))
-            balances.Add(new CoinBalance(known.Coin, EvmBooking.HexQuantity(await client.GetTokenBalance(known.Contract, address, token), known.Decimals)));
+        foreach (var known in KnownTokens.TokensOf(chain.Network))
+            balances.Add(new CoinBalance(known.Coin, EvmBooking.HexQuantity(await client.GetTokenBalance(chain, known.Contract, address, token), known.Decimals)));
 
-        var moves = EvmBooking.Book(address, NodeRealTransfers.Transfers(transfers), NodeRealTransfers.Fees(transfers, address));
+        var moves = EvmBooking.Book(address, NodeRealTransfers.Transfers(chain.Network, transfers), NodeRealTransfers.Fees(chain.Network, transfers, address));
 
         return new WalletRead(moves, balances, BlockCursor.Next(last, lists.Select(static list => list.Newest)));
     }
@@ -72,9 +67,9 @@ internal sealed class BnbSmartChainReader(INodeRealClient client, ISourceKeyStor
     /// The block a download reads from: a day before the newest block the last one read, or none to read the whole
     /// history of an address read first.
     /// </summary>
-    private static long? FirstBlock(long? last)
+    private long? FirstBlock(long? last)
     {
-        return last is { } block ? Math.Max(0, block - Window) : null;
+        return last is { } block ? Math.Max(0, block - chain.Window) : null;
     }
 
     private static long Block(NodeRealTransfer transfer)
@@ -91,12 +86,12 @@ internal sealed class BnbSmartChainReader(INodeRealClient client, ISourceKeyStor
         return block;
     }
 
-    private static bool IsValid(NodeRealTransfer transfer)
+    private bool IsValid(NodeRealTransfer transfer)
     {
         var hash = transfer.Hash.Length == 66
             && transfer.Hash.StartsWith("0x", StringComparison.Ordinal)
             && transfer.Hash[2..].All(static character => char.IsAsciiDigit(character) || character is >= 'a' and <= 'f');
-        var time = transfer.BlockTimeStamp >= First.ToUnixTimeSeconds() && transfer.BlockTimeStamp < Last.ToUnixTimeSeconds();
+        var time = transfer.BlockTimeStamp >= chain.First.ToUnixTimeSeconds() && transfer.BlockTimeStamp < Last.ToUnixTimeSeconds();
         var category = transfer.Category is NodeRealTransfers.External or NodeRealTransfers.Internal or NodeRealTransfers.Token;
         var indexed = transfer.LogIndex is not null && transfer.TraceIndex is not null;
 
@@ -119,7 +114,7 @@ internal sealed class BnbSmartChainReader(INodeRealClient client, ISourceKeyStor
             if (pages >= MaxPages)
                 throw new FormatException("The list pages on without end.");
 
-            var page = await client.ListTransfers(address, direction, contracts, pageKey, token);
+            var page = await client.ListTransfers(chain, address, direction, contracts, pageKey, token);
 
             if (page.Transfers.Count > NodeRealPage.MaxCount)
                 throw new FormatException("A page holds more transfers than asked.");
@@ -127,7 +122,7 @@ internal sealed class BnbSmartChainReader(INodeRealClient client, ISourceKeyStor
             if (page.Transfers.Any(static transfer => transfer is null))
                 throw new FormatException("A list holds an empty transfer.");
 
-            if (!page.Transfers.All(IsValid))
+            if (!page.Transfers.All(this.IsValid))
                 throw new FormatException("A list holds a transfer of another shape.");
 
             listed += page.Transfers.Count;
@@ -146,7 +141,7 @@ internal sealed class BnbSmartChainReader(INodeRealClient client, ISourceKeyStor
 
             // The source is untrusted: a token of another contract is not kept.
             transfers.AddRange(blocks
-                .Where(entry => entry.Block >= (from ?? 0) && NodeRealTransfers.IsKept(entry.Transfer))
+                .Where(entry => entry.Block >= (from ?? 0) && NodeRealTransfers.IsKept(chain.Network, entry.Transfer))
                 .Select(static entry => entry.Transfer));
 
             if (string.IsNullOrEmpty(page.PageKey) || blocks.Exists(entry => entry.Block < from))

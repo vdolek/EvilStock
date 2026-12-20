@@ -25,9 +25,9 @@ export const sourceKeyTexts: Record<KeySource, SourceKeyTexts> = {
   [KeySource.NodeReal]: {
     name: 'NodeReal',
     icon: 'world',
-    purpose: 'Čtení sítě BNB Smart Chain pro adresy Trezoru',
+    purpose: 'Čtení sítí Ethereum a BNB Smart Chain pro adresy Trezoru',
     howTo: 'Klíč vytvoříte na webu NodeReal v části API Keys. Stačí bezplatný tarif.',
-    withoutKey: 'Bez klíče se adresy v síti BNB Smart Chain nečtou. Ostatní sítě klíč nepotřebují.',
-    afterDelete: 'Adresy v síti BNB Smart Chain se přestanou číst. Stažené transakce zůstanou.',
+    withoutKey: 'Bez klíče se adresy v sítích Ethereum a BNB Smart Chain nečtou. Ostatní sítě klíč nepotřebují.',
+    afterDelete: 'Adresy v sítích Ethereum a BNB Smart Chain se přestanou číst. Stažené transakce zůstanou.',
   },
 };

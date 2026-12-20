@@ -308,7 +308,7 @@ v modalu a odebere jen přiřazení, portfolia zůstanou. Portfolio může mít 
 
 ### Nastavení: připojení
 
-Stránka ukazuje za Trading 212 a za službu pro BNB Smart Chain, zda je klíč nastaven, kdy byl
+Stránka ukazuje za Trading 212 a za službu pro Ethereum a BNB Smart Chain, zda je klíč nastaven, kdy byl
 nastaven a výsledek jeho posledního použití. Klíč se zadává v modalu a před uložením se ověří
 zkušebním dotazem u služby; neplatný klíč se neuloží. Uložený klíč stránka už neukáže, jen
 poslední tři znaky klíče API. Klíč jde vyměnit, znovu ověřit a smazat; smazání se potvrzuje

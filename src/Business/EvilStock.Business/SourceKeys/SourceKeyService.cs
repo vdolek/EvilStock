@@ -4,7 +4,7 @@ using EvilBrains.EvilStock.Api.Contract.ImportRuns;
 using EvilBrains.EvilStock.Api.Contract.SourceKeys;
 using EvilBrains.EvilStock.Business.ImportRuns;
 using EvilBrains.EvilStock.Business.Trading212;
-using EvilBrains.EvilStock.Business.Wallets.BnbSmartChain;
+using EvilBrains.EvilStock.Business.Wallets.NodeReal;
 using EvilBrains.EvilStock.Data;
 using EvilBrains.EvilStock.Domain.Investments;
 using EvilBrains.EvilStock.Domain.SourceKeys;

@@ -1,11 +1,11 @@
 using EvilBrains.EvilStock.Business.Wallets;
 using EvilBrains.EvilStock.Domain.Investments;
 using EvilBrains.EvilStock.Domain.Wallets;
-using EvilBrains.EvilStock.Domain.Wallets.BnbSmartChain;
+using EvilBrains.EvilStock.Domain.Wallets.NodeReal;
 
 namespace EvilBrains.EvilStock.Tests.Wallets;
 
-public class BnbSmartChainBookingTests
+public class NodeRealBookingTests
 {
     private const string Own = "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 
@@ -54,7 +54,7 @@ public class BnbSmartChainBookingTests
             new NodeRealTransfer(NodeRealTransfers.Internal, "0x10", Time, Refund, Router, "0x429d069189e0000", 1, Own, GasUsed: 0, LogIndex: 0, TraceIndex: 2),
         ];
 
-        var moves = EvmBooking.Book(own, NodeRealTransfers.Transfers(transfers), NodeRealTransfers.Fees(transfers, own));
+        var moves = EvmBooking.Book(own, NodeRealTransfers.Transfers(WalletNetwork.BnbSmartChain, transfers), NodeRealTransfers.Fees(WalletNetwork.BnbSmartChain, transfers, own));
         var day = new DateOnly(2026, 1, 5);
 
         ChainMove[] expected =
@@ -77,7 +77,7 @@ public class BnbSmartChainBookingTests
     {
         NodeRealTransfer[] transfers = [External(Swap, Own, Router, "0x0", gasUsed: 21_000) with { GasUsed = null }];
 
-        Assert.That(() => NodeRealTransfers.Fees(transfers, Own), Throws.TypeOf<FormatException>(), "a fee is never dropped");
+        Assert.That(() => NodeRealTransfers.Fees(WalletNetwork.BnbSmartChain, transfers, Own), Throws.TypeOf<FormatException>(), "a fee is never dropped");
     }
 
     [TestCase("0x0", "0")]
