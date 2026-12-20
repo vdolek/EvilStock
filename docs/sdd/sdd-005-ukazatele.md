@@ -87,7 +87,7 @@ Pro aktivum výběru se počítá za každé portfolio a dohromady:
 | Nerealizovaný zisk | Hodnota minus pořizovací cena ke dni; v procentech z pořizovací ceny. |
 | Realizovaný zisk | Součet za období: výnos prodeje minus pořizovací cena prodaných kusů. |
 | Výnosy | Součet dividend, navrácení kapitálu a úroků aktiva za období. |
-| Zisk aktiva | Změna nerealizovaného zisku za období plus realizovaný zisk a výnosy. |
+| Zisk aktiva | Změna nerealizovaného zisku za období plus realizovaný zisk a výnosy; přesun přes hranici výběru jako Zisk za období. |
 
 Odchod aktiva, který není spárovaným přesunem, a poplatek strhnutý v kusech jsou realizací
 v ceně dne. Úrok patří měně, ve které je vyplacen. Hotovost pořizovací cenu, průměrnou cenu ani
@@ -118,7 +118,7 @@ Zisk za období se dělí na díly podle měny a každý díl na cenu, výnosy a
 - Přesun přes hranici výběru mění investovanou částku o pořizovací cenu přesouvaných aktiv;
   hotovost se přenáší v hodnotě dne.
 - Zisk dosažený před přesunem prodejem, dividendou nebo poplatkem zůstává zdrojovému portfoliu.
-- Oba výnosy a zisk za období berou přesun přes hranici výběru jako tok v tržní ceně dne. Výnos
+- Oba výnosy, zisk za období a zisk aktiva berou přesun přes hranici výběru jako tok v tržní ceně dne. Výnos
   od nákupu ukáže výběr, který obsahuje obě portfolia.
 
 ## Rozhodnutí

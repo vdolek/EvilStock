@@ -108,6 +108,27 @@ public class AssetHoldingsTests
     }
 
     [Test]
+    public void ARangeAfterTheSelectionsFirstDayTakesATransferAcrossItAtTheValueOfItsDay()
+    {
+        var transferOut = Transaction(Other, "2026-01-07", TransactionKind.TransferOut, (Fund, -10));
+        var transferIn = Transaction(Main, "2026-01-07", TransactionKind.TransferIn, (Fund, 10)) with { TransferOutTransactionId = transferOut.Id };
+        HistoryPrice[] prices = [Price(Fund, "2026-01-05", 100), Price(Fund, "2026-01-07", 150), Price(Fund, "2026-01-09", 160)];
+        HistoryTransaction[] transactions = [Buy(Other, "2026-01-05", Fund, 10, 1000), Transaction(Main, "2026-01-05", TransactionKind.Deposit, (Czk, 50)), transferOut, transferIn];
+
+        decimal? Profit(Guid portfolioId, string? from)
+        {
+            return Calculate(prices, transactions, [portfolioId], from, "2026-01-09").Assets.Single(static holding => holding.Asset.Id == Fund).Profit;
+        }
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(Profit(Main, "2026-01-06"), Is.EqualTo(10m * (160 - 150)), "the transfer in counts at the value of its day");
+            Assert.That(Profit(Other, "2026-01-06"), Is.EqualTo(10m * (150 - 100)), "the transfer out counts at the value of its day");
+            Assert.That(Profit(Main, from: null), Is.EqualTo(10m * (160 - 100)), "a range from the selection's first day keeps the cost");
+        }
+    }
+
+    [Test]
     public void AnAssetSoldBeforeTheRangeIsLeftOut()
     {
         var set = Calculate(

@@ -38,6 +38,10 @@ public static class AssetHoldings
         var starts = new Dictionary<(int Portfolio, int Asset), HoldingState>();
         var touched = new HashSet<(int Portfolio, int Asset)>();
 
+        // A range from the selection's first day keeps the profit at cost; a later one takes a transfer across the
+        // selection at the value of its day.
+        var carried = ledger.FirstDayOf(portfolioIds) is { } first && start > first ? new Dictionary<(int Portfolio, int Asset), decimal>() : null;
+
         for (var day = firstBooked < start ? firstBooked : start; day <= to; day = day.AddDays(1))
         {
             // The ledger holds the end of the day before.
@@ -53,10 +57,34 @@ public static class AssetHoldings
                 continue;
 
             Touch(ledger, selected, booked, touched);
+
+            if (carried is not null)
+                Carry(ledger, selected, booked, carried);
+
             days?.Booked(day, booked);
         }
 
-        var holdings = new List<(HistoryAsset Asset, PortfolioHolding Holding)>();
+        var holdings = Holdings(ledger, selected, starts, touched, carried);
+
+        var joined = holdings
+            .GroupBy(static holding => AssetKey.Of(holding.Asset), StringComparer.Ordinal)
+            .Select(static group => Join(group.Key, [.. group]))
+            .OrderBy(static holding => holding.Value is null)
+            .ThenByDescending(static holding => holding.Value)
+            .ThenBy(static holding => holding.Key, StringComparer.Ordinal)
+            .ToList();
+
+        return new AssetHoldingSet(start, to, joined);
+    }
+
+    private static List<Held> Holdings(
+        InvestmentLedger ledger,
+        Dictionary<Guid, int> selected,
+        Dictionary<(int Portfolio, int Asset), HoldingState> starts,
+        HashSet<(int Portfolio, int Asset)> touched,
+        Dictionary<(int Portfolio, int Asset), decimal>? carried)
+    {
+        var holdings = new List<Held>();
 
         foreach (var portfolio in selected.Values)
         {
@@ -68,19 +96,16 @@ public static class AssetHoldings
                 if (end.Quantity == 0 && begin.Quantity == 0 && !touched.Contains((portfolio, asset)))
                     continue;
 
-                holdings.Add((ledger.Asset(asset), Holding(ledger.PortfolioId(portfolio), ledger.Asset(asset), begin, end)));
+                var holding = Holding(ledger.PortfolioId(portfolio), ledger.Asset(asset), begin, end);
+
+                if (carried is not null && carried.TryGetValue((portfolio, asset), out var unrealized))
+                    holding = holding with { Profit = holding.Profit - unrealized };
+
+                holdings.Add(new Held(ledger.Asset(asset), holding));
             }
         }
 
-        var joined = holdings
-            .GroupBy(static holding => AssetKey.Of(holding.Asset), StringComparer.Ordinal)
-            .Select(static group => Join(group.Key, [.. group]))
-            .OrderBy(static holding => holding.Value is null)
-            .ThenByDescending(static holding => holding.Value)
-            .ThenBy(static holding => holding.Key, StringComparer.Ordinal)
-            .ToList();
-
-        return new AssetHoldingSet(start, to, joined);
+        return holdings;
     }
 
     /// <summary>
@@ -98,6 +123,31 @@ public static class AssetHoldings
 
             if (transaction.Transaction.SubjectAssetId is { } subjectAssetId && ledger.IndexOf(subjectAssetId) is { } subject)
                 touched.Add((portfolio, subject));
+        }
+    }
+
+    /// <summary>
+    /// Adds up the unrealized profit each paired transfer across the selection carries in, less what it carries out, at
+    /// the value of its day; an asset without a price of the day moves at its cost.
+    /// </summary>
+    private static void Carry(InvestmentLedger ledger, Dictionary<Guid, int> selected, List<BookedTransaction> booked, Dictionary<(int Portfolio, int Asset), decimal> carried)
+    {
+        foreach (var transaction in booked)
+        {
+            if (transaction.OtherPortfolioId is not { } other || selected.ContainsKey(other))
+                continue;
+
+            if (!selected.TryGetValue(transaction.Transaction.PortfolioId, out var portfolio))
+                continue;
+
+            foreach (var entry in transaction.Entries)
+            {
+                if (ledger.CzkPrice(entry.Asset) is null)
+                    continue;
+
+                var key = (portfolio, entry.Asset);
+                carried[key] = carried.GetValueOrDefault(key) + (Math.Sign(entry.Quantity) * (Math.Abs(entry.Market) - Math.Abs(entry.Cost)));
+            }
         }
     }
 
@@ -136,7 +186,7 @@ public static class AssetHoldings
             unrealizedEnd + end.Realized + end.Income);
     }
 
-    private static AssetHolding Join(string key, List<(HistoryAsset Asset, PortfolioHolding Holding)> holdings)
+    private static AssetHolding Join(string key, List<Held> holdings)
     {
         var portfolios = holdings.ConvertAll(static holding => holding.Holding);
         var asset = holdings.Select(static holding => holding.Asset).FirstOrDefault(static asset => asset.Name is not null) ?? holdings[0].Asset;
@@ -197,4 +247,6 @@ public static class AssetHoldings
 
         return Value(state) is { } value ? value - state.Cost : null;
     }
+
+    private sealed record Held(HistoryAsset Asset, PortfolioHolding Holding);
 }
