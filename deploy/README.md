@@ -21,6 +21,7 @@ The host runs from publish output only: the static asset manifest with the compr
 | Trigger | Tags |
 | --- | --- |
 | Push to `master` | `edge`, `master-<sha>` |
+| Weekly, Monday 03:17 UTC, from `master` without the build cache | `edge`, `master-<sha>` |
 | Published release `v1.2.3` | `1.2.3`, `1.2`, `1`, `latest` |
 | Published prerelease | the version only, never `latest` |
 | Manual run from another branch | the branch name |

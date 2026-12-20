@@ -1,10 +1,13 @@
 name: Docker
 
-# Build the image on every master push and publish a versioned one from a GitHub Release
+# Build the image on every master push and weekly from master, and publish a versioned one from a GitHub Release
 on:
   push:
     branches:
       - master
+  # Picks up the security updates of the base images and the system packages
+  schedule:
+    - cron: "17 3 * * 1"
   release:
     types:
       - published
@@ -103,8 +106,11 @@ jobs:
           build-args: |
             VERSION=${{ steps.version.outputs.value }}
             SOURCE_REVISION=${{ github.sha }}
-          # A release builds without the shared cache, which any workflow of the repository can write.
-          cache-from: ${{ github.event_name != 'release' && 'type=gha' || '' }}
+          # A release builds without the shared cache, which any workflow of the repository can write; the weekly
+          # build reads none, so no cached layer keeps an old package.
+          pull: true
+          no-cache: ${{ github.event_name == 'schedule' }}
+          cache-from: ${{ github.event_name != 'release' && github.event_name != 'schedule' && 'type=gha' || '' }}
           cache-to: ${{ github.event_name != 'release' && 'type=gha,mode=max' || '' }}
 
       # Stored on GitHub, not in the registry: an OCI registry cannot attach one artifact to another.
