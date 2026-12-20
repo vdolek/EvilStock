@@ -27,6 +27,14 @@ public static class WalletHosts
     }
 
     /// <summary>
+    /// The name a host is spaced by: the NodeReal nodes share one plan and are spaced as one host.
+    /// </summary>
+    public static string SpacingKey(string host)
+    {
+        return IsNodeReal(host) ? NodeRealBnbSmartChain.Host : host;
+    }
+
+    /// <summary>
     /// The least time between two requests to a host beyond the configured one: the public Solana node refuses faster
     /// requests, and NodeReal's free plan allows a listing of transfers every two seconds.
     /// </summary>

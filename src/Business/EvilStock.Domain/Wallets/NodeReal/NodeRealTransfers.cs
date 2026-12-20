@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Numerics;
 using EvilBrains.EvilStock.Domain.Investments;
 
 namespace EvilBrains.EvilStock.Domain.Wallets.NodeReal;
@@ -48,15 +47,22 @@ public static class NodeRealTransfers
     }
 
     /// <summary>
-    /// The gas of each transaction the address sent; a <see cref="FormatException"/> for one without a gas price or the gas
-    /// it used.
+    /// The transactions the address sent, which pay their gas.
     /// </summary>
-    public static List<EvmFee> Fees(WalletNetwork network, IEnumerable<NodeRealTransfer> transfers, string own)
+    public static List<NodeRealTransfer> Sent(IEnumerable<NodeRealTransfer> transfers, string own)
     {
         return transfers
             .Where(transfer => string.Equals(transfer.Category, External, StringComparison.Ordinal) && string.Equals(transfer.From, own, StringComparison.OrdinalIgnoreCase))
-            .Select(transfer => new EvmFee(transfer.Hash, Day(transfer), Coin(network), Fee(transfer)))
             .ToList();
+    }
+
+    /// <summary>
+    /// The gas of each transaction the address sent, as its receipt states; a <see cref="FormatException"/> for one
+    /// without a receipt.
+    /// </summary>
+    public static List<EvmFee> Fees(WalletNetwork network, IEnumerable<NodeRealTransfer> transfers, string own, IReadOnlyDictionary<string, NodeRealReceipt> receipts)
+    {
+        return Sent(transfers, own).ConvertAll(transfer => new EvmFee(transfer.Hash, Day(transfer), Coin(network), Fee(receipts.GetValueOrDefault(transfer.Hash))));
     }
 
     /// <summary>
@@ -89,11 +95,11 @@ public static class NodeRealTransfers
             : null;
     }
 
-    private static decimal Fee(NodeRealTransfer transfer)
+    private static decimal Fee(NodeRealReceipt? receipt)
     {
-        if (transfer.GasPrice is not { } price || transfer.GasUsed is not { } used)
-            throw new FormatException("A transaction has no gas price or gas used.");
+        if (receipt is null)
+            throw new FormatException("A transaction has no receipt.");
 
-        return EvmBooking.Quantity((new BigInteger(price) * used).ToString(CultureInfo.InvariantCulture), Decimals);
+        return EvmBooking.Quantity((EvmBooking.HexUnits(receipt.GasUsed) * EvmBooking.HexUnits(receipt.EffectiveGasPrice)).ToString(CultureInfo.InvariantCulture), Decimals);
     }
 }

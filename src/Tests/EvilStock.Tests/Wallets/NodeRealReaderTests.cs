@@ -205,17 +205,17 @@ public class NodeRealReaderTests
 
     private static NodeRealTransfer Sent(char hash, long block)
     {
-        return new NodeRealTransfer(NodeRealTransfers.External, $"0x{block:x}", Time, "0x" + new string(hash, 64), Own, "0xde0b6b3a7640000", 1, Other, GasPrice: 0, GasUsed: 21_000, LogIndex: 0, TraceIndex: 0);
+        return new NodeRealTransfer(NodeRealTransfers.External, $"0x{block:x}", Time, "0x" + new string(hash, 64), Own, "0xde0b6b3a7640000", 1, Other, LogIndex: 0, TraceIndex: 0);
     }
 
     private static NodeRealTransfer Received(char hash, long block)
     {
-        return new NodeRealTransfer(NodeRealTransfers.External, $"0x{block:x}", Time, "0x" + new string(hash, 64), Other, "0xde0b6b3a7640000", 1, Own, GasPrice: 0, GasUsed: 21_000, LogIndex: 0, TraceIndex: 0);
+        return new NodeRealTransfer(NodeRealTransfers.External, $"0x{block:x}", Time, "0x" + new string(hash, 64), Other, "0xde0b6b3a7640000", 1, Own, LogIndex: 0, TraceIndex: 0);
     }
 
     private static NodeRealTransfer Token(char hash, long block, string contract)
     {
-        return Received(hash, block) with { Category = NodeRealTransfers.Token, ContractAddress = contract, GasPrice = null };
+        return Received(hash, block) with { Category = NodeRealTransfers.Token, ContractAddress = contract };
     }
 
     private sealed class FakeNodeRealClient : INodeRealClient
@@ -272,6 +272,13 @@ public class NodeRealReaderTests
             var next = this.Repeat || queue.Count > 0 ? "page" + queue.Count.ToString(CultureInfo.InvariantCulture) : "";
 
             return Task.FromResult(new NodeRealPage(transfers, next));
+        }
+
+        public Task<NodeRealReceipt> GetReceipt(NodeRealChain chain, string hash, CancellationToken token)
+        {
+            this.Chains.Add(chain.Network);
+
+            return Task.FromResult(new NodeRealReceipt("0x5208", "0x0"));
         }
 
         public Task<string> GetBalance(NodeRealChain chain, string address, CancellationToken token)

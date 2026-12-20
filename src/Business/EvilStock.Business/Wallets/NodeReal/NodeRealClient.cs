@@ -50,6 +50,11 @@ internal sealed class NodeRealClient(HttpClient http, ISourceKeyStore keys) : IN
         return await this.Call<NodeRealPage>(chain, "nr_getAssetTransfers", [filter], token) ?? throw new JsonException("The transfers are empty.");
     }
 
+    public async Task<NodeRealReceipt> GetReceipt(NodeRealChain chain, string hash, CancellationToken token)
+    {
+        return await this.Call<NodeRealReceipt>(chain, "eth_getTransactionReceipt", [hash], token) ?? throw new JsonException("The receipt is empty.");
+    }
+
     public async Task<string> GetBalance(NodeRealChain chain, string address, CancellationToken token)
     {
         return await this.Call<string>(chain, "eth_getBalance", [address, Latest], token) ?? throw new JsonException("The balance is empty.");

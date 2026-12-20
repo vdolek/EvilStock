@@ -34,6 +34,19 @@ public class WalletSpacingHandlerTests
     }
 
     [Test]
+    public async Task TheNodeRealNodesOfBothNetworksAreSpacedAsOneHost()
+    {
+        var clock = new RecordingClock();
+        var spacing = new WalletRequestSpacing(Options.Create(new WalletOptions { RequestSpacing = TimeSpan.Zero }), clock);
+
+        await spacing.Wait(WalletHosts.NodeRealEthereum.Host, CancellationToken.None);
+        await spacing.Wait(WalletHosts.NodeRealBnbSmartChain.Host, CancellationToken.None);
+        await spacing.Wait(WalletHosts.Xrpl.Host, CancellationToken.None);
+
+        Assert.That(clock.Delays, Is.EqualTo([TimeSpan.FromSeconds(2)]), "the nodes share one key and one limit of the free plan");
+    }
+
+    [Test]
     public async Task ARequestWhoseConnectionBreaksIsAskedAgain()
     {
         using var inner = new FailingHandler(failures: 2, FakeHandler.Json("{}"));
@@ -84,6 +97,28 @@ public class WalletSpacingHandlerTests
             return ++this.Attempts <= failures
                 ? throw new HttpRequestException(HttpRequestError.ConnectionError, "The connection was reset.")
                 : response;
+        }
+    }
+
+    /// <summary>
+    /// A clock that stands still and lets every delay pass at once, recording it.
+    /// </summary>
+    private sealed class RecordingClock : TimeProvider
+    {
+        private readonly DateTimeOffset now = new(2026, 1, 5, 12, 0, 0, TimeSpan.Zero);
+
+        public List<TimeSpan> Delays { get; } = [];
+
+        public override DateTimeOffset GetUtcNow()
+        {
+            return this.now;
+        }
+
+        public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
+        {
+            this.Delays.Add(dueTime);
+
+            return base.CreateTimer(callback, state, TimeSpan.Zero, period);
         }
     }
 }

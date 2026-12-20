@@ -1,3 +1,5 @@
+using EvilBrains.EvilStock.Domain.Wallets.NodeReal;
+
 namespace EvilBrains.EvilStock.Business.Wallets.NodeReal;
 
 internal interface INodeRealClient
@@ -13,6 +15,11 @@ internal interface INodeRealClient
     /// Whether NodeReal accepts the key; throws when it cannot tell.
     /// </summary>
     public Task<bool> CheckKey(string key, CancellationToken token);
+
+    /// <summary>
+    /// The receipt of a mined transaction.
+    /// </summary>
+    public Task<NodeRealReceipt> GetReceipt(NodeRealChain chain, string hash, CancellationToken token);
 
     /// <summary>
     /// The balance of the address in wei, in hexadecimal.

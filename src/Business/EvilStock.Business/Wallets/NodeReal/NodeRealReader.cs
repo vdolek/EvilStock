@@ -9,7 +9,7 @@ namespace EvilBrains.EvilStock.Business.Wallets.NodeReal;
 /// Reads an address of a network from NodeReal: the transactions, calls and known token transfers it sent and those it
 /// received, from a day before the newest block the last download read on. Each direction lists the transactions and
 /// calls apart from the token transfers of the known contracts. A transfer of the address to itself is listed in both
-/// directions and read once.
+/// directions and read once. The gas of a transaction it sent is what the transaction's receipt states.
 /// </summary>
 internal sealed class NodeRealReader(NodeRealChain chain, INodeRealClient client, ISourceKeyStore keys) : IWalletReader
 {
@@ -58,7 +58,12 @@ internal sealed class NodeRealReader(NodeRealChain chain, INodeRealClient client
         foreach (var known in KnownTokens.TokensOf(chain.Network))
             balances.Add(new CoinBalance(known.Coin, EvmBooking.HexQuantity(await client.GetTokenBalance(chain, known.Contract, address, token), known.Decimals)));
 
-        var moves = EvmBooking.Book(address, NodeRealTransfers.Transfers(chain.Network, transfers), NodeRealTransfers.Fees(chain.Network, transfers, address));
+        var receipts = new Dictionary<string, NodeRealReceipt>(StringComparer.Ordinal);
+
+        foreach (var hash in NodeRealTransfers.Sent(transfers, address).Select(static transfer => transfer.Hash).Distinct())
+            receipts[hash] = await client.GetReceipt(chain, hash, token);
+
+        var moves = EvmBooking.Book(address, NodeRealTransfers.Transfers(chain.Network, transfers), NodeRealTransfers.Fees(chain.Network, transfers, address, receipts));
 
         return new WalletRead(moves, balances, BlockCursor.Next(last, lists.Select(static list => list.Newest)));
     }
