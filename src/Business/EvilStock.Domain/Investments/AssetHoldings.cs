@@ -61,7 +61,7 @@ public static class AssetHoldings
             if (carried is not null)
                 Carry(ledger, selected, booked, carried);
 
-            days?.Booked(day, booked);
+            days?.Booked(day, booked, carried);
         }
 
         var holdings = Holdings(ledger, selected, starts, touched, carried);
@@ -128,7 +128,7 @@ public static class AssetHoldings
 
     /// <summary>
     /// Adds up the unrealized profit each paired transfer across the selection carries in, less what it carries out, at
-    /// the value of its day; an asset without a price of the day moves at its cost.
+    /// the value of its day; an asset without a price of the day moves at its cost, cash carries none.
     /// </summary>
     private static void Carry(InvestmentLedger ledger, Dictionary<Guid, int> selected, List<BookedTransaction> booked, Dictionary<(int Portfolio, int Asset), decimal> carried)
     {
@@ -142,7 +142,8 @@ public static class AssetHoldings
 
             foreach (var entry in transaction.Entries)
             {
-                if (ledger.CzkPrice(entry.Asset) is null)
+                // Cash has no unrealized profit to carry.
+                if (ledger.Asset(entry.Asset).Kind == AssetKind.Currency || ledger.CzkPrice(entry.Asset) is null)
                     continue;
 
                 var key = (portfolio, entry.Asset);
