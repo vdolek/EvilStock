@@ -1,0 +1,49 @@
+using EvilBrains.EvilStock.Domain.Investments;
+using EvilBrains.EvilStock.Domain.Projections;
+
+namespace EvilBrains.EvilStock.Tests.Projections;
+
+public class ProjectionReturnTests
+{
+    private const double Tolerance = 1e-12;
+
+    private static readonly ProjectionBasis Basis = new(new DateOnly(2016, 12, 1), new DateOnly(2026, 11, 30), 120, Math.Log(1.2) / 12, 0.05, 0, 0, 0);
+
+    [Test]
+    public void ThePriorWeighsTheAssumptionsOfTheKindsByTheirValues()
+    {
+        // Three quarters in a fund at 7 %, a quarter in cash at 3 %; a sold stock has no weight.
+        var prior = ProjectionReturn.Prior([new KindValue(AssetKind.Fund, 750), new KindValue(AssetKind.Currency, 250), new KindValue(AssetKind.Stock, 0)]);
+
+        Assert.That(prior, Is.EqualTo(((0.75 * Math.Log(1.07)) + (0.25 * Math.Log(1.03))) / 12).Within(Tolerance));
+    }
+
+    [Test]
+    public void ASelectionWithoutValueAssumesSevenPercent()
+    {
+        var prior = ProjectionReturn.Prior([new KindValue(AssetKind.Currency, -100)]);
+
+        Assert.That(prior, Is.EqualTo(Math.Log(1.07) / 12).Within(Tolerance));
+    }
+
+    [Test]
+    public void TenYearsOfHistoryWeighAsMuchAsThePrior()
+    {
+        var expected = ProjectionReturn.Of(Basis, ProjectionModel.Anchored, [new KindValue(AssetKind.Crypto, 1)]);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(expected.HistoryWeight, Is.EqualTo(0.5).Within(Tolerance));
+            Assert.That(expected.MeanLogReturn, Is.EqualTo((Math.Log(1.2) + Math.Log(1.07)) / 24).Within(Tolerance), "the mean lies halfway between the history and the prior");
+            Assert.That(expected.PriorAnnualReturn, Is.EqualTo(0.07).Within(Tolerance));
+        }
+    }
+
+    [Test]
+    public void TheHistoryModelTakesTheHistorysMean()
+    {
+        var expected = ProjectionReturn.Of(Basis, ProjectionModel.History, [new KindValue(AssetKind.Crypto, 1)]);
+
+        Assert.That(expected.AnnualReturn, Is.EqualTo(0.2).Within(Tolerance));
+    }
+}

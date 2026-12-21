@@ -16,6 +16,7 @@ internal sealed class ProjectionService(ApplicationDbContext dbContext, TimeProv
         DateOnly? from,
         DateOnly to,
         DepositMode deposits,
+        ProjectionModel model,
         CancellationToken token)
     {
         var today = PragueCalendar.Today(clock);
@@ -36,8 +37,9 @@ internal sealed class ProjectionService(ApplicationDbContext dbContext, TimeProv
         var inputs = await HistoryInputs.Load(dbContext, today, token);
         var history = Calculate(inputs, selection.PortfolioIds, from, today);
         var basis = ProjectionBasis.Calculate(history);
+        var expected = basis is null ? null : ProjectionReturn.Of(basis, model, Kinds(inputs, selection.PortfolioIds, today));
         var last = history.Days[^1];
-        var months = basis is null ? [] : Simulate(basis, last, ProjectionSteps.Between(today, to), deposits);
+        var months = basis is null || expected is null ? [] : Simulate(basis, expected, last, ProjectionSteps.Between(today, to), deposits);
 
         return new ProjectionItem
         {
@@ -46,7 +48,7 @@ internal sealed class ProjectionService(ApplicationDbContext dbContext, TimeProv
                 .Select(static day => new ProjectionHistoryItem { Day = day.Day, Value = Koruna.Round(day.Value), Invested = Koruna.Round(day.Invested) })
                 .ToArray(),
             Months = months.Select(MonthItem).ToArray(),
-            Basis = basis is null ? null : BasisItem(basis),
+            Basis = basis is null || expected is null ? null : BasisItem(basis, expected),
         };
     }
 
@@ -64,14 +66,26 @@ internal sealed class ProjectionService(ApplicationDbContext dbContext, TimeProv
         return from > calculated.Total.Period.From ? calculated.Selected : calculated.Total;
     }
 
-    private static IReadOnlyList<ProjectedMonth> Simulate(ProjectionBasis basis, HistoryDay today, IReadOnlyList<ProjectionStep> steps, DepositMode deposits)
+    /// <summary>
+    /// Today's value of the selection in each asset kind.
+    /// </summary>
+    private static List<KindValue> Kinds(HistoryInputs inputs, HashSet<Guid> selection, DateOnly today)
+    {
+        using var span = Spans.Source.StartActivity("Calculate kinds");
+
+        var set = Allocation.ByAssets(inputs.Assets, inputs.Prices, inputs.Transactions, selection, static asset => asset.Kind.ToString(), today, today);
+
+        return set.Parts.Select(static part => new KindValue(Enum.Parse<AssetKind>(part.Key), part.Value)).ToList();
+    }
+
+    private static IReadOnlyList<ProjectedMonth> Simulate(ProjectionBasis basis, ProjectionReturn expected, HistoryDay today, IReadOnlyList<ProjectionStep> steps, DepositMode deposits)
     {
         using var span = Spans.Source.StartActivity("Simulate projection");
 
         span?.SetTag("paths", Projection.Paths);
         span?.SetTag("steps", steps.Count);
 
-        return Projection.Simulate(basis, today.Value, today.Invested, steps, deposits);
+        return Projection.Simulate(basis, expected.MeanLogReturn, today.Value, today.Invested, steps, deposits);
     }
 
     private static ProjectionMonthItem MonthItem(ProjectedMonth month)
@@ -93,7 +107,7 @@ internal sealed class ProjectionService(ApplicationDbContext dbContext, TimeProv
         return new ProjectionScenarioItem { Value = Koruna.Round(scenario.Value), Profit = Koruna.Round(scenario.Profit) };
     }
 
-    private static ProjectionBasisItem BasisItem(ProjectionBasis basis)
+    private static ProjectionBasisItem BasisItem(ProjectionBasis basis, ProjectionReturn expected)
     {
         return new ProjectionBasisItem
         {
@@ -103,6 +117,9 @@ internal sealed class ProjectionService(ApplicationDbContext dbContext, TimeProv
             ShortHistory = basis.ShortHistory,
             AnnualReturn = basis.AnnualReturn,
             AnnualVolatility = basis.AnnualVolatility,
+            PriorAnnualReturn = expected.PriorAnnualReturn,
+            HistoryWeight = expected.HistoryWeight,
+            ExpectedAnnualReturn = expected.AnnualReturn,
             AverageMonthlyDeposit = Koruna.Round(basis.AverageDeposit),
             DepositTrendAnnual = Koruna.Round(basis.DepositTrendAnnual),
         };

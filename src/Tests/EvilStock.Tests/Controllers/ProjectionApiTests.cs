@@ -35,9 +35,19 @@ public class ProjectionApiTests
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
     }
 
+    [TestCase("deposits=Trend", TestName = "A projection without a model is answered")]
+    [TestCase("deposits=Trend&model=History", TestName = "A projection from the history alone is answered")]
+    public async Task AProjectionOfEitherModelIsAnswered(string query)
+    {
+        using var response = await this.client.GetAsync(Projection(Today().AddYears(1), query));
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+    }
+
     [TestCase(0, "deposits=Average", TestName = "An end today is a bad request")]
     [TestCase(-1, "deposits=Average", TestName = "An end in the past is a bad request")]
     [TestCase(1, "", TestName = "A missing deposit mode is a bad request")]
+    [TestCase(1, "deposits=Average&model=Guess", TestName = "An unknown model is a bad request")]
     [TestCase(1, "deposits=Average&portfolioIds=0199a1b2-0000-7000-8000-000000000001&tagIds=0199a1b2-0000-7000-8000-000000000002", TestName = "Portfolios with tags are a bad request")]
     public async Task ARefusedRequestIsABadRequest(int months, string query)
     {
