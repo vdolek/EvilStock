@@ -3,6 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import {
   type ActivatedRouteSnapshot,
   NavigationEnd,
+  NavigationError,
   Router,
   RouterLink,
   RouterLinkActive,
@@ -47,6 +48,15 @@ export class Layout {
     { initialValue: this.pageData() },
   );
 
+  /** The address whose page did not load, until a navigation ends; a lazy page needs the network. */
+  protected readonly failedUrl = toSignal(
+    this.router.events.pipe(
+      filter((event) => event instanceof NavigationError || event instanceof NavigationEnd),
+      map((event) => (event instanceof NavigationError ? event.url : null)),
+    ),
+    { initialValue: null },
+  );
+
   /** The page a detail or an unknown address counts under in the mobile bar: where its back arrow leads. */
   protected readonly under = computed(() => {
     const page = this.page();
@@ -64,6 +74,10 @@ export class Layout {
 
   /** What the mobile bar marks on Import. */
   protected readonly importMark = this.statuses.importMark;
+
+  protected retry(url: string): void {
+    void this.router.navigateByUrl(url);
+  }
 
   private pageData(): PageData {
     let route: ActivatedRouteSnapshot = this.router.routerState.snapshot.root;

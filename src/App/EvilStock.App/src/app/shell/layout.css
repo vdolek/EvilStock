@@ -65,11 +65,13 @@
 }
 
 /* The button keeps the height of a line of text, so the icon stays level with it. */
-.sample-banner [appButton] {
+.sample-banner [appButton],
+.load-failed [appButton] {
   margin-block: calc((var(--font-size-label) * var(--line-height) - var(--control-height-small)) / 2);
 }
 
-.sign-out-failed {
+.sign-out-failed,
+.load-failed {
   margin-bottom: var(--space-6);
 }
 
