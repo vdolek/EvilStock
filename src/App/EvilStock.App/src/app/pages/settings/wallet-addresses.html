@@ -97,7 +97,11 @@
               </th>
               <td>
                 <div class="address">
-                  <span class="mono" [title]="item.address">{{ shortAddress(item.address) }}</span>
+                  @if (item.address === null) {
+                    <span class="unreadable">Bez šifrovacího klíče nasazení nečitelný</span>
+                  } @else {
+                    <span class="mono" [title]="item.address">{{ shortAddress(item.address) }}</span>
+                  }
                   @if (item.network === bitcoinNetwork) {
                     <span class="kind">veřejný klíč účtu</span>
                   }

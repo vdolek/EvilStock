@@ -5,6 +5,7 @@ using EvilBrains.EvilStock.Business.Crypto;
 using EvilBrains.EvilStock.Business.Downloads;
 using EvilBrains.EvilStock.Business.ImportRuns;
 using EvilBrains.EvilStock.Business.Lock;
+using EvilBrains.EvilStock.Business.SourceKeys;
 using EvilBrains.EvilStock.Business.Tracing;
 using EvilBrains.EvilStock.Business.Trezor;
 using EvilBrains.EvilStock.Data;
@@ -32,10 +33,13 @@ internal sealed class WalletDownloadService(
     IAnyCoinPurchasePairing purchases,
     IWalletDownloadSignal signal,
     IImportRunRecorder runs,
+    ISourceKeyCipher cipher,
     IOptions<WalletOptions> options,
     TimeProvider clock,
     ILogger<WalletDownloadService> logger) : IWalletDownloadService
 {
+    private const string UnreadableKeySetting = "šifrovací klíč nasazení, kterým byl klíč účtu uložen";
+
     private static readonly string TransactionIdColumn = TrezorExport.Columns[4];
 
     private static readonly TimeSpan NetworkDeadline = TimeSpan.FromMinutes(10);
@@ -138,12 +142,18 @@ internal sealed class WalletDownloadService(
     private async Task Download(Guid accountId, CancellationToken token)
     {
         var started = clock.GetUtcNow().UtcDateTime;
-        var addresses = await dbContext.WalletAddresses
+        var stored = await dbContext.WalletAddresses
             .Where(address => address.AccountId == accountId)
             .OrderBy(static address => address.Network)
             .ThenBy(static address => address.Id)
-            .Select(static address => new StoredAddress(address.Id, address.Network, address.Address, address.Cursor))
+            .Select(static address => new { address.Id, address.Network, address.Address, address.EncryptedKey, address.Cursor })
             .ToListAsync(token);
+
+        var addresses = stored.ConvertAll(address => new StoredAddress(
+            address.Id,
+            address.Network,
+            address.EncryptedKey is { } encrypted ? cipher.DecryptText(encrypted, BitcoinKeys.Associated(address.Id)) : address.Address,
+            address.Cursor));
 
         var (reads, unread) = await this.ReadNetworks(accountId, addresses, token);
 
@@ -187,6 +197,13 @@ internal sealed class WalletDownloadService(
                 continue;
             }
 
+            if (network.Any(static address => address.Address is null))
+            {
+                unread.Unconfigured.Add(new UnconfiguredNetwork(network.Key, UnreadableKeySetting));
+
+                continue;
+            }
+
             var networkReads = new List<AddressRead>();
 
             using var span = Spans.Source.StartActivity("Read wallet network");
@@ -202,7 +219,7 @@ internal sealed class WalletDownloadService(
             try
             {
                 foreach (var address in network)
-                    networkReads.Add(new AddressRead(address.Id, address.Cursor, await reader.Read(address.Address, address.Cursor, deadline.Token)));
+                    networkReads.Add(new AddressRead(address.Id, address.Cursor, await reader.Read(address.Address!, address.Cursor, deadline.Token)));
 
                 reads.AddRange(networkReads);
                 span?.SetTag("moves", networkReads.Sum(static read => read.Read.Moves.Count));
@@ -314,7 +331,10 @@ internal sealed class WalletDownloadService(
         }
     }
 
-    private sealed record StoredAddress(Guid Id, WalletNetwork Network, string Address, string? Cursor);
+    /// <summary>
+    /// An address is null when its stored key cannot be decrypted.
+    /// </summary>
+    private sealed record StoredAddress(Guid Id, WalletNetwork Network, string? Address, string? Cursor);
 
     private sealed record AddressRead(Guid AddressId, string? StartedCursor, WalletRead Read);
 

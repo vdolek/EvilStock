@@ -113,6 +113,11 @@
   white-space: nowrap;
 }
 
+.unreadable {
+  font-size: var(--font-size-label);
+  color: var(--color-warning);
+}
+
 .kind {
   font-size: var(--font-size-caption);
   color: var(--color-text-muted);
