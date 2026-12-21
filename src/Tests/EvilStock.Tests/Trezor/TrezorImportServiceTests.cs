@@ -150,7 +150,7 @@ public class TrezorImportServiceTests
             new TrezorLedger(context),
             new CryptoTransferPairing(context),
             new AnyCoinPurchasePairing(context),
-            new ImportRunRecorder(context, new PriceDownloadSignal(), TimeProvider.System),
+            new ImportRunRecorder(context, TestUserContext.Default(), new PriceDownloadSignal(), TimeProvider.System),
             TimeProvider.System,
             NullLogger<TrezorImportService>.Instance);
     }
@@ -170,7 +170,7 @@ public class TrezorImportServiceTests
             context,
             new PostgresDistributedLock(context),
             new CryptoTransferPairing(context),
-            new ImportRunRecorder(context, new PriceDownloadSignal(), TimeProvider.System),
+            new ImportRunRecorder(context, TestUserContext.Default(), new PriceDownloadSignal(), TimeProvider.System),
             TimeProvider.System,
             NullLogger<RevolutImportService>.Instance);
 

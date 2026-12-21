@@ -1,3 +1,6 @@
+using EvilBrains.EvilStock.Data;
+using EvilBrains.EvilStock.Domain.Users;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -19,6 +22,11 @@ internal abstract class DownloadWorker<TDownloads>(IServiceScopeFactory scopes, 
     protected virtual bool Enabled => true;
 
     /// <summary>
+    /// Whether the download reads a user's data and so runs once for every user, as that user.
+    /// </summary>
+    protected virtual bool PerUser => false;
+
+    /// <summary>
     /// How long a download that could not record its run waits.
     /// </summary>
     protected abstract TimeSpan FailureDelay { get; }
@@ -34,20 +42,61 @@ internal abstract class DownloadWorker<TDownloads>(IServiceScopeFactory scopes, 
 
         while (!stoppingToken.IsCancellationRequested)
         {
-            try
-            {
-                await using var scope = scopes.CreateAsyncScope();
-                var downloads = scope.ServiceProvider.GetRequiredService<TDownloads>();
+            var failed = false;
 
-                await this.Download(downloads, requested, stoppingToken);
-            }
-            catch (Exception exception) when (!stoppingToken.IsCancellationRequested)
-            {
-                logger.LogError(exception, "Download failed");
+            foreach (var userId in await this.ListUsers(stoppingToken))
+                failed |= !await this.TryDownload(userId, requested, stoppingToken);
+
+            if (failed)
                 await Task.Delay(this.FailureDelay, clock, stoppingToken);
-            }
 
             requested = await signal.Wait(CheckInterval, clock, stoppingToken);
+        }
+    }
+
+    /// <summary>
+    /// Every user for a download per user, otherwise one run as nobody.
+    /// </summary>
+    private async Task<List<Guid?>> ListUsers(CancellationToken token)
+    {
+        if (!this.PerUser)
+            return [null];
+
+        try
+        {
+            await using var scope = scopes.CreateAsyncScope();
+            var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+
+            return await dbContext.Users
+                .OrderBy(static user => user.Created)
+                .Select(static user => (Guid?)user.Id)
+                .ToListAsync(token);
+        }
+        catch (Exception exception) when (!token.IsCancellationRequested)
+        {
+            logger.LogError(exception, "Download failed: the users could not be listed");
+
+            return [];
+        }
+    }
+
+    private async Task<bool> TryDownload(Guid? userId, bool requested, CancellationToken token)
+    {
+        try
+        {
+            await using var scope = scopes.CreateAsyncScope();
+            using var entered = userId is { } id ? scope.ServiceProvider.GetRequiredService<IUserContext>().Enter(id) : null;
+            var downloads = scope.ServiceProvider.GetRequiredService<TDownloads>();
+
+            await this.Download(downloads, requested, token);
+
+            return true;
+        }
+        catch (Exception exception) when (!token.IsCancellationRequested)
+        {
+            logger.LogError(exception, "Download failed for user {UserId}", userId);
+
+            return false;
         }
     }
 }

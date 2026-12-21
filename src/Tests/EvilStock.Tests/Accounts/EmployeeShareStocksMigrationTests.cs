@@ -21,6 +21,7 @@ public class EmployeeShareStocksMigrationTests
             // Platform of that migration: Portu 1, EmployeeShares 5.
             await AddAccount(context, 5, "Shares");
             await AddAccount(context, 1, "Main");
+            await TestDatabase.AddDefaultUser(context);
 
             await context.Database.MigrateAsync();
         }

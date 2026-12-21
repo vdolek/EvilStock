@@ -619,7 +619,8 @@ public class PriceDownloadServiceTests
 
     private async Task<PriceDownloadItem> Download(PriceDownloadTrigger trigger = PriceDownloadTrigger.Scheduled)
     {
-        await using var context = TestDatabase.CreateContext(this.connectionString);
+        // As the worker runs it: as no user, pricing the assets of every user.
+        await using var context = TestDatabase.CreateContext(this.connectionString, new TestUserContext());
         var item = await this.Service(context).DownloadPrices(trigger, CancellationToken.None);
 
         this.clock.Now += TimeSpan.FromHours(1);

@@ -28,11 +28,11 @@ internal sealed class EvilStockHost(string connectionString, TimeProvider? clock
         return this.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost"), HandleCookies = handleCookies });
     }
 
-    public async Task<HttpClient> CreateSignedInClient(string password = SeedPassword)
+    public async Task<HttpClient> CreateSignedInClient(string password = SeedPassword, string email = SeedEmail)
     {
         var client = this.CreateBrowserClient();
 
-        using var response = await client.PostAsJsonAsync(Login, new LoginRequest { Email = SeedEmail, Password = password });
+        using var response = await client.PostAsJsonAsync(Login, new LoginRequest { Email = email, Password = password });
         response.EnsureSuccessStatusCode();
 
         return client;

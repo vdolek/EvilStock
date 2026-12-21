@@ -129,6 +129,7 @@ public class SourceKeyServiceTests
 
         return new SourceKeyService(
             context,
+            TestUserContext.Default(),
             cipher,
             new SourceKeyStore(context, cipher, NullLogger<SourceKeyStore>.Instance),
             this.trading212,

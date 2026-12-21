@@ -5,18 +5,24 @@
 
 ## Rozsah
 
-Kdo smí do aplikace, jak se přihlásí a odhlásí, jak dlouho přihlášení platí a jak se mění
-heslo. Oprávnění k jednotlivým agendám tu nejsou; aplikace má jednoho uživatele.
+Kdo smí do aplikace, jak se přihlásí a odhlásí, jak dlouho přihlášení platí, jak se mění
+heslo a čí data uživatel vidí. Oprávnění k jednotlivým agendám tu nejsou.
 
 ## Popis
 
 ### Uživatel
 
-Aplikace má jednoho uživatele s e-mailem a heslem. Při startu ho založí z konfigurace, pokud
-v databázi žádný uživatel není; existujícího uživatele konfigurace nikdy nepřepíše. Heslo se pak
-mění jen v aplikaci. E-mail se porovnává bez ohledu na velikost písmen a okolní mezery.
+Uživatel má e-mail a heslo. Při startu aplikace založí uživatele z konfigurace, pokud v databázi
+žádný uživatel není; existujícího uživatele konfigurace nikdy nepřepíše. Další uživatele aplikace
+sama nezakládá. Heslo se pak mění jen v aplikaci. E-mail se porovnává bez ohledu na velikost písmen a okolní mezery.
 
 Heslo má 12 až 128 znaků. Ukládá se jen jako pomalý solený otisk.
+
+### Data uživatele
+
+Účty, portfolia, transakce, běhy importu, adresy peněženek, daňová nastavení, štítky a klíče
+zdrojů patří uživateli, který je založil. Jiný uživatel je nevidí ani nezmění. Ceny, kurzy,
+splity a srovnávací indexy jsou společné všem uživatelům, stejně jako běhy jejich stahování.
 
 ### Přihlášení
 
@@ -61,8 +67,9 @@ odhlášení. Přihlašovací stránka je mimo rozvržení aplikace, bez lišty 
 
 ## Rozhodnutí
 
-- Přihlášení: hotová identitní služba / vlastní přihlášení heslem. Platí vlastní; jeden uživatel
-  nepotřebuje registraci, obnovu hesla ani správu účtů.
+- Přihlášení: hotová identitní služba / vlastní přihlášení heslem. Platí vlastní; registrace,
+  obnova hesla a správa uživatelů v aplikaci nejsou.
+- Data: společná všem / oddělená po uživatelích. Platí oddělená; tržní data jsou společná.
 - Uložení přihlášení: token v úložišti stránky / cookie nedostupná skriptu. Platí cookie.
 - Zakládání uživatele: konfigurace přepisuje heslo / jen zakládá. Platí jen zakládá; heslo
   změněné v aplikaci restart nevrátí.

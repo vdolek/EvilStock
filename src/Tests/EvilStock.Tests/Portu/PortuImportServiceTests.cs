@@ -266,7 +266,7 @@ public class PortuImportServiceTests
             context,
             new PostgresDistributedLock(context),
             new PortuTransferPairing(context),
-            new ImportRunRecorder(context, this.signal, TimeProvider.System),
+            new ImportRunRecorder(context, TestUserContext.Default(), this.signal, TimeProvider.System),
             TimeProvider.System,
             NullLogger<PortuImportService>.Instance);
     }

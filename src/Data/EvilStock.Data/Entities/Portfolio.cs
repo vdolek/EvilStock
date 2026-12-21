@@ -6,12 +6,14 @@ namespace EvilBrains.EvilStock.Data.Entities;
 
 [Index(nameof(AccountId), nameof(Name), IsUnique = true)]
 [Index(nameof(AccountId), nameof(ExternalId), IsUnique = true)]
-public sealed record Portfolio
+public sealed record Portfolio : IUserEntity
 {
     public const int ExternalIdMaxLength = 64;
 
     [Key]
     public Guid Id { get; init; }
+
+    public Guid UserId { get; init; }
 
     public Guid AccountId { get; init; }
 

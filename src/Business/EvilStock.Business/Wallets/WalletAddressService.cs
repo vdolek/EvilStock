@@ -82,9 +82,11 @@ internal sealed class WalletAddressService(ApplicationDbContext dbContext, ISour
         if (!cipher.Configured)
             return;
 
-        var plain = await dbContext.WalletAddresses
+        // At startup, as no user: the keys of every user.
+        var addresses = dbContext.WalletAddresses.IgnoreQueryFilters([ApplicationDbContext.UserFilter]);
+        var plain = await addresses
             .Where(static address => address.Network == WalletNetwork.Bitcoin && address.EncryptedKey == null)
-            .Select(static address => new { address.Id, address.Address })
+            .Select(static address => new { address.Id, address.UserId, address.Address })
             .ToListAsync(token);
 
         var encryptedCount = 0;
@@ -94,9 +96,9 @@ internal sealed class WalletAddressService(ApplicationDbContext dbContext, ISour
             var fingerprint = cipher.Fingerprint(address.Address);
 
             // A key entered again while the deployment had no key goes; the encrypted copy stays and is read.
-            if (await dbContext.WalletAddresses.AnyAsync(stored => stored.Network == WalletNetwork.Bitcoin && stored.Address == fingerprint, token))
+            if (await addresses.AnyAsync(stored => stored.UserId == address.UserId && stored.Network == WalletNetwork.Bitcoin && stored.Address == fingerprint, token))
             {
-                await dbContext.WalletAddresses.Where(stored => stored.Id == address.Id).ExecuteDeleteAsync(token);
+                await addresses.Where(stored => stored.Id == address.Id).ExecuteDeleteAsync(token);
                 logger.LogWarning("Deleted Bitcoin account key {AddressId}, a copy of an encrypted one", address.Id);
 
                 continue;
@@ -104,7 +106,7 @@ internal sealed class WalletAddressService(ApplicationDbContext dbContext, ISour
 
             var encrypted = cipher.EncryptText(address.Address, BitcoinKeys.Associated(address.Id));
 
-            encryptedCount += await dbContext.WalletAddresses
+            encryptedCount += await addresses
                 .Where(stored => stored.Id == address.Id && stored.EncryptedKey == null)
                 .ExecuteUpdateAsync(setters => setters.SetProperty(static stored => stored.EncryptedKey, encrypted).SetProperty(static stored => stored.Address, fingerprint), token);
         }

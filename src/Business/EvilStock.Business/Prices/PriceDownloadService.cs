@@ -54,10 +54,10 @@ internal sealed class PriceDownloadService(
         {
             // The first run starts before the assets are listed, so an import committed after that stays pending.
             var started = clock.GetUtcNow().UtcDateTime;
-            var targets = await this.ListTargets(token);
+            var targets = await this.ListTargets(allUsers: true, token);
             var today = PragueCalendar.Today(clock);
 
-            var firstDay = await dbContext.Transactions.MinAsync(static transaction => (DateOnly?)transaction.Day, token);
+            var firstDay = await Owned(dbContext.Transactions, allUsers: true).MinAsync(static transaction => (DateOnly?)transaction.Day, token);
 
             var cnbRun = await this.Run(DataSource.Cnb, started, async warnings => await this.DownloadCnb(targets, today, warnings, token), token);
             var csuRun = await this.Run(DataSource.Csu, clock.GetUtcNow().UtcDateTime, async _ => await this.DownloadCsu(firstDay, token), token);
@@ -79,7 +79,7 @@ internal sealed class PriceDownloadService(
 
     public async Task<PriceDownloadStateItem> GetPriceDownloadState(CancellationToken token)
     {
-        var targets = await this.ListTargets(token);
+        var targets = await this.ListTargets(allUsers: false, token);
         var sources = new List<PriceSourceStateItem>();
 
         foreach (var source in PriceSources.Runs)
@@ -108,7 +108,7 @@ internal sealed class PriceDownloadService(
             Sources = sources,
             IntervalMinutes = settings.Enabled ? (int)settings.Interval.TotalMinutes : null,
             NextDownload = settings.Enabled ? lastStarted + settings.Interval : null,
-            Pending = settings.Enabled && await this.ImportedSinceLastDownload(token),
+            Pending = settings.Enabled && await this.ImportedSinceLastDownload(allUsers: false, token),
         };
     }
 
@@ -121,13 +121,14 @@ internal sealed class PriceDownloadService(
         var since = clock.GetUtcNow().UtcDateTime - options.Value.Interval;
 
         return !await dbContext.ImportRuns.AnyAsync(run => PriceSources.Runs.Contains(run.Source) && run.Started > since, token)
-            || await this.ImportedSinceLastDownload(token);
+            || await this.ImportedSinceLastDownload(allUsers: true, token);
     }
 
     /// <summary>
-    /// Whether an import or the user added transactions after the start of the last download that ran every source.
+    /// Whether an import or the user added transactions after the start of the last download that ran every source;
+    /// the download asks for every user, a user's state for their own.
     /// </summary>
-    private async Task<bool> ImportedSinceLastDownload(CancellationToken token)
+    private async Task<bool> ImportedSinceLastDownload(bool allUsers, CancellationToken token)
     {
         // Yahoo runs last; its run is saved once the download ends.
         var lastYahoo = await dbContext.ImportRuns
@@ -139,13 +140,16 @@ internal sealed class PriceDownloadService(
             .MaxAsync(static run => (DateTime?)run.Started, token);
 
         // A transaction entered by hand into an employee shares account has no run; its Created is the end of its commit.
-        return await dbContext.ImportRuns.AnyAsync(run => !PriceSources.Runs.Contains(run.Source) && run.NewRows > 0 && run.Deleted == null && (lastDownload == null || run.Finished > lastDownload), token)
-            || await dbContext.Transactions.AnyAsync(transaction => transaction.Portfolio!.Account!.Platform == Platform.EmployeeShares && (lastDownload == null || transaction.Created > lastDownload), token);
+        return await Owned(dbContext.ImportRuns, allUsers).AnyAsync(run => !PriceSources.Runs.Contains(run.Source) && run.NewRows > 0 && run.Deleted == null && (lastDownload == null || run.Finished > lastDownload), token)
+            || await Owned(dbContext.Transactions, allUsers).AnyAsync(transaction => transaction.Portfolio!.Account!.Platform == Platform.EmployeeShares && (lastDownload == null || transaction.Created > lastDownload), token);
     }
 
-    private async Task<List<PriceTarget>> ListTargets(CancellationToken token)
+    /// <summary>
+    /// The assets to price: the download prices those of every user, a user's state counts their own.
+    /// </summary>
+    private async Task<List<PriceTarget>> ListTargets(bool allUsers, CancellationToken token)
     {
-        var firstDays = await dbContext.Entries
+        var firstDays = await Owned(dbContext.Entries, allUsers)
             .GroupBy(static entry => entry.AssetId)
             .Select(static group => new AssetFirstDay(group.Key, group.Min(static entry => entry.Transaction!.Day)))
             .ToListAsync(token);
@@ -490,4 +494,10 @@ internal sealed class PriceDownloadService(
     /// The rows added, and the requests of the source that succeeded.
     /// </summary>
     private sealed record SourceDownload(int NewRows, int Succeeded);
+
+    private static IQueryable<T> Owned<T>(IQueryable<T> rows, bool allUsers)
+        where T : class
+    {
+        return allUsers ? rows.IgnoreQueryFilters([ApplicationDbContext.UserFilter]) : rows;
+    }
 }

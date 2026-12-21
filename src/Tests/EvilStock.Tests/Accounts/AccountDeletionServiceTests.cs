@@ -132,7 +132,7 @@ public class AccountDeletionServiceTests
             context,
             new PostgresDistributedLock(context),
             new PortuTransferPairing(context),
-            new ImportRunRecorder(context, new PriceDownloadSignal(), TimeProvider.System),
+            new ImportRunRecorder(context, TestUserContext.Default(), new PriceDownloadSignal(), TimeProvider.System),
             TimeProvider.System,
             NullLogger<PortuImportService>.Instance);
 

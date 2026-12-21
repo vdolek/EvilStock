@@ -4,6 +4,7 @@ using System.Text.Json.Serialization;
 using EvilBrains.EvilStock.Api.Auth;
 using EvilBrains.EvilStock.Api.HealthChecks;
 using EvilBrains.EvilStock.Business.Auth;
+using EvilBrains.EvilStock.Domain.Users;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
@@ -108,6 +109,9 @@ public static class Bootstrap
         services
             .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             .AddJwtBearer();
+
+        services.AddHttpContextAccessor();
+        services.AddScoped<IUserContext, PrincipalUserContext>();
 
         services
             .AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)

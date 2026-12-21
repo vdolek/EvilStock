@@ -1,5 +1,3 @@
-using EvilBrains.EvilStock.Data.Entities;
-using EvilBrains.EvilStock.Domain.Investments;
 using EvilBrains.EvilStock.Tests.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -13,18 +11,21 @@ public class Trading212StockPortfoliosMigrationTests
     public async Task TheMigrationRenamesOnlyTheCashPortfolioOfTrading212()
     {
         var connectionString = await TestDatabase.CreateDatabase("trading212_cash_portfolio_name");
-        var invest = new Account { Id = Guid.CreateVersion7(), Platform = Platform.Trading212, Name = "Invest" };
-        var classic = new Account { Id = Guid.CreateVersion7(), Platform = Platform.Portu, Name = "Classic" };
-        var cash = new Portfolio { Id = Guid.CreateVersion7(), AccountId = invest.Id, Name = "Mimo Pies" };
-        var pie = new Portfolio { Id = Guid.CreateVersion7(), AccountId = invest.Id, Name = "Mimo Pies (7)", ExternalId = "7" };
-        var lookalike = new Portfolio { Id = Guid.CreateVersion7(), AccountId = classic.Id, Name = "Mimo Pies" };
+        var investId = Guid.CreateVersion7();
+        var classicId = Guid.CreateVersion7();
+        var cashId = Guid.CreateVersion7();
+        var pieId = Guid.CreateVersion7();
+        var lookalikeId = Guid.CreateVersion7();
 
         await using (var context = TestDatabase.CreateContext(connectionString))
         {
             await context.GetService<IMigrator>().MigrateAsync("20261217191925_EnumTypes");
 
-            context.AddRange(invest, classic, cash, pie, lookalike);
-            await context.SaveChangesAsync();
+            // The schema of that migration lacks columns the current model has.
+            await context.Database.ExecuteSqlAsync($"""INSERT INTO "Accounts" ("Id", "Platform", "Name") VALUES ({investId}, 'Trading212', 'Invest'), ({classicId}, 'Portu', 'Classic')""");
+            await context.Database.ExecuteSqlAsync(
+                $"""INSERT INTO "Portfolios" ("Id", "AccountId", "Name", "ExternalId") VALUES ({cashId}, {investId}, 'Mimo Pies', NULL), ({pieId}, {investId}, 'Mimo Pies (7)', '7'), ({lookalikeId}, {classicId}, 'Mimo Pies', NULL)""");
+            await TestDatabase.AddDefaultUser(context);
 
             await context.Database.MigrateAsync();
         }
@@ -33,7 +34,7 @@ public class Trading212StockPortfoliosMigrationTests
         var names = await check.Portfolios.ToDictionaryAsync(static portfolio => portfolio.Id, static portfolio => portfolio.Name);
 
         Assert.That(
-            new[] { names[cash.Id], names[pie.Id], names[lookalike.Id] },
+            new[] { names[cashId], names[pieId], names[lookalikeId] },
             Is.EqualTo(["Hotovost", "Mimo Pies (7)", "Mimo Pies"]),
             "a Pie's portfolio and another platform's keep their names");
     }

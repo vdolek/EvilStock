@@ -9,13 +9,15 @@ namespace EvilBrains.EvilStock.Data.Entities;
 /// A public address of a Trezor account on a network, in the network's canonical form; on Bitcoin the public key of
 /// the account, which the deployment with a key stores encrypted.
 /// </summary>
-[Index(nameof(Network), nameof(Address), IsUnique = true)]
-public sealed record WalletAddress
+[Index(nameof(UserId), nameof(Network), nameof(Address), IsUnique = true)]
+public sealed record WalletAddress : IUserEntity
 {
     public const int AddressMaxLength = 128;
 
     [Key]
     public Guid Id { get; init; }
+
+    public Guid UserId { get; init; }
 
     public Guid AccountId { get; init; }
 

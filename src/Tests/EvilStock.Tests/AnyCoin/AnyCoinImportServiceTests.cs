@@ -170,7 +170,7 @@ public class AnyCoinImportServiceTests
             context,
             new PostgresDistributedLock(context),
             new AnyCoinPurchasePairing(context),
-            new ImportRunRecorder(context, new PriceDownloadSignal(), TimeProvider.System),
+            new ImportRunRecorder(context, TestUserContext.Default(), new PriceDownloadSignal(), TimeProvider.System),
             TimeProvider.System,
             NullLogger<AnyCoinImportService>.Instance);
         var content = new MemoryStream(Encoding.UTF8.GetBytes($"{AnyCoinExport.Header}\n{string.Join('\n', rows)}\n"));
@@ -189,7 +189,7 @@ public class AnyCoinImportServiceTests
             new TrezorLedger(context),
             new CryptoTransferPairing(context),
             new AnyCoinPurchasePairing(context),
-            new ImportRunRecorder(context, new PriceDownloadSignal(), TimeProvider.System),
+            new ImportRunRecorder(context, TestUserContext.Default(), new PriceDownloadSignal(), TimeProvider.System),
             TimeProvider.System,
             NullLogger<TrezorImportService>.Instance);
         var content = new MemoryStream(Encoding.UTF8.GetBytes($"{TrezorExport.Header}\n{string.Join('\n', rows)}"));
