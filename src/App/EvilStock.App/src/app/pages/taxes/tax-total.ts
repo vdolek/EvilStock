@@ -80,7 +80,7 @@ export class TaxTotal {
         key: 'foreign',
         name: 'Dividendy a úroky',
         law: '§ 8 · samostatný základ',
-        base: report.foreign.gross,
+        base: report.foreign.separateBase,
         rate: '15\u00a0%',
         tax: report.foreign.toPay,
         credit: report.foreign.credit,

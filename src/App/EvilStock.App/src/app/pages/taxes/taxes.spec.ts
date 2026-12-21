@@ -77,7 +77,7 @@ function report(changes: Partial<TaxReportItem> = {}): TaxReportItem {
       ],
     }),
     crypto: section('Crypto', { income: 20_000, limitIncome: 20_000, exempt: 20_000 }),
-    foreign: { gross: 1_000, withheld: 150, credit: 150, tax: 150, toPay: 0, countries: [] },
+    foreign: { gross: 1_000, separateBase: 1_000, withheld: 150, credit: 150, tax: 150, toPay: 0, countries: [] },
     rewards: [],
     shares: { income: 0, tax: 0, grants: [] },
     filing: [
@@ -144,7 +144,15 @@ describe('Taxes', () => {
     await setup();
     await respond(
       report({
-        foreign: { gross: 10_000, withheld: 1_000, credit: 1_000, tax: 1_500, toPay: 500, countries: [] },
+        foreign: {
+          gross: 10_050,
+          separateBase: 10_000,
+          withheld: 1_000,
+          credit: 1_000,
+          tax: 1_500,
+          toPay: 500,
+          countries: [],
+        },
         shares: { income: 100_000, tax: 45_810, grants: [] },
         rewards: [{ ...rewards[0], exempt: false, income: 60_000, taxableIncome: 60_000, tax: 13_800 }],
         estimate: 63_100,

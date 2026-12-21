@@ -154,9 +154,9 @@ odměny kryptoaktiv, jsou-li, dividendy a úroky po zápočtu, zaměstnanecké a
 a součtem. Celek nezahrnuje slevy na dani, zálohy ani daň z jiných příjmů.
 
 Pod ní čtyři dlaždice s daní jako hlavní částkou: Cenné papíry, Kryptoaktiva (úhrn proti limitu,
-osvobozeno, zdanitelné, výdaje, základ daně, daň), Dividendy a úroky (základ daně, daň, sraženo,
-zápočet, daň k doplacení; odkaz na Příjmy) a Zaměstnanecké akcie (přidělení, základ daně, daň a
-pojistné; odkaz na nastavení účtu). Pod nimi Do přiznání, tabulky prodejů
+osvobozeno, zdanitelné, výdaje, základ daně, daň), Dividendy a úroky (hrubé příjmy, základ daně
+na celé stovky dolů, daň, sraženo, zápočet, daň k doplacení; odkaz na Příjmy) a Zaměstnanecké
+akcie (přidělení, základ daně, daň a pojistné; odkaz na nastavení účtu). Pod nimi Do přiznání, tabulky prodejů
 cenných papírů a kryptoaktiv (den, aktivum s účtem, kusy, příjem, nabývací cena, poplatky,
 výsledek, držení, stav) s rozbalením prodeje na dávky a součty pod tabulkou. Karta Odměny
 kryptoaktiv má řádek za druh a poskytovatele: platformy a počet připsání, druh příjmu, připsáno

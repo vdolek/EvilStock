@@ -187,12 +187,16 @@
           [amount]="true"
           [value]="formatMoney(data.foreign.toPay)"
           [detail]="data.foreign.gross > 0 ? 'daň po zápočtu ze samostatného základu' : 'žádné příjmy ze zahraničí'"
-          [detailValue]="data.foreign.gross > 0 ? formatMoney(data.foreign.gross) : undefined"
+          [detailValue]="data.foreign.gross > 0 ? formatMoney(data.foreign.separateBase) : undefined"
         >
           <dl class="lines">
-            <div class="base">
-              <dt>Základ daně (hrubé příjmy)</dt>
+            <div>
+              <dt>Hrubé příjmy</dt>
               <dd class="numeric" appPrivate>{{ formatMoney(data.foreign.gross) }}</dd>
+            </div>
+            <div class="base">
+              <dt>Základ daně (celé stovky dolů)</dt>
+              <dd class="numeric" appPrivate>{{ formatMoney(data.foreign.separateBase) }}</dd>
             </div>
             <div>
               <dt>Daň 15 %</dt>
