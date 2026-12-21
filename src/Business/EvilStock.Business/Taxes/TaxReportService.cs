@@ -162,6 +162,7 @@ internal sealed class TaxReportService(ApplicationDbContext dbContext, TimeProvi
         return new TaxForeignItem
         {
             Gross = foreign.Gross,
+            SeparateBase = foreign.SeparateBase,
             Withheld = foreign.Withheld,
             Credit = foreign.Credit,
             Tax = foreign.Tax,

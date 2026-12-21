@@ -30,6 +30,7 @@ import { TaxOutlook } from './tax-outlook';
 import { TaxRewards } from './tax-rewards';
 import { TaxSales } from './tax-sales';
 import { TaxShares } from './tax-shares';
+import { TaxTotal } from './tax-total';
 import { filingPlace, filingTexts, warningGroups } from './tax-texts';
 import { queryParam, updateQuery } from '../../investments/query-params';
 
@@ -87,6 +88,7 @@ export const taxesHelp = {
     TaxRewards,
     TaxSales,
     TaxShares,
+    TaxTotal,
   ],
   templateUrl: './taxes.html',
   styleUrls: ['../page.css', './taxes.css'],
@@ -235,9 +237,9 @@ export class Taxes {
   /** The section's line in its tile: whether the limit exempted it, or how much is taxed; blurred, only what it shows. */
   protected sectionState(section: TaxSectionItem): string {
     if (section.income === 0) return 'žádné prodeje';
-    if (this.privateMode.mode() === 'blur') return 'dílčí základ daně';
+    if (this.privateMode.mode() === 'blur') return 'daň ze základu';
     if (this.exemptByLimit(section)) return 'vše osvobozeno limitem, do přiznání nic';
-    return section.base > 0 ? 'dílčí základ daně' : 'základ nula, do přiznání nic';
+    return section.base > 0 ? `daň ${String(this.data()?.taxRate ?? '')} % ze základu` : 'základ nula, do přiznání nic';
   }
 
   private update(queryParams: Record<string, string | null>): void {

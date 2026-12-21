@@ -77,7 +77,7 @@ function report(changes: Partial<TaxReportItem> = {}): TaxReportItem {
       ],
     }),
     crypto: section('Crypto', { income: 20_000, limitIncome: 20_000, exempt: 20_000 }),
-    foreign: { gross: 1_000, withheld: 150, credit: 150, tax: 150, toPay: 0, countries: [] },
+    foreign: { gross: 1_000, separateBase: 1_000, withheld: 150, credit: 150, tax: 150, toPay: 0, countries: [] },
     rewards: [],
     shares: { income: 0, tax: 0, grants: [] },
     filing: [
@@ -116,6 +116,19 @@ async function setup(address = '/') {
 }
 
 describe('Taxes', () => {
+  const rewards: TaxReportItem['rewards'] = [
+    {
+      kind: 'Staking',
+      platforms: ['Revolut'],
+      count: 4,
+      income: 30_000,
+      limit: 50_000,
+      exempt: true,
+      taxableIncome: 0,
+      tax: 0,
+    },
+  ];
+
   it('renders the tiles, the warnings and the rows of the return', async () => {
     await setup();
     await respond();
@@ -125,6 +138,36 @@ describe('Taxes', () => {
     expect(within(rows).getByRole('rowheader', { name: 'Příloha 2 · ř. 207' })).toBeTruthy();
     expect(screen.getByRole('meter', { name: 'Limit cenných papírů' }).getAttribute('aria-valuenow')).toBe('100000');
     expect(screen.getByText(/VWCE · Invest · 14\. 2\. 2026/)).toBeTruthy();
+  });
+
+  it('sums the tax of the year from the base, rate and tax of each part', async () => {
+    await setup();
+    await respond(
+      report({
+        foreign: {
+          gross: 10_050,
+          separateBase: 10_000,
+          withheld: 1_000,
+          credit: 1_000,
+          tax: 1_500,
+          toPay: 500,
+          countries: [],
+        },
+        shares: { income: 100_000, tax: 45_810, grants: [] },
+        rewards: [{ ...rewards[0], exempt: false, income: 60_000, taxableIncome: 60_000, tax: 13_800 }],
+        estimate: 63_100,
+      }),
+    );
+
+    const parts = await screen.findByRole('table', { name: 'Z čeho se daň skládá' });
+    const row = (name: string) => within(parts).getByRole('row', { name: new RegExp(name) });
+    expect(row('Cenné papíry').textContent).toMatch(/13\s000\sKč.*23\s%.*2\s990\sKč/);
+    expect(row('Odměny kryptoaktiv').textContent).toMatch(/60\s000\sKč.*13\s800\sKč/);
+    expect(row('Dividendy a úroky').textContent).toMatch(
+      /10\s000\sKč.*15\s%.*500\sKč.*1\s500\sKč − zápočet.*1\s000\sKč/,
+    );
+    expect(row('Zaměstnanecké akcie').textContent).toMatch(/100\s000\sKč.*45,81\s%.*45\s810\sKč/);
+    expect(row('Celkem').textContent).toMatch(/63\s100\sKč/);
   });
 
   it('shows a taxable sale outside the limit even when the rest is within it', async () => {
@@ -142,7 +185,7 @@ describe('Taxes', () => {
       }),
     );
 
-    expect(await screen.findAllByText('dílčí základ daně')).toHaveLength(2);
+    expect(await screen.findAllByText('daň 23 % ze základu')).toHaveLength(2);
     expect(screen.queryByText('vše osvobozeno limitem, do přiznání nic')).toBeNull();
   });
 
@@ -166,25 +209,12 @@ describe('Taxes', () => {
       await setup();
       await respond(report({ crypto: section('Crypto', { income: 80_000, limitIncome: 80_000, exempt: 80_000 }) }));
 
-      expect(await screen.findAllByText('dílčí základ daně')).toHaveLength(2);
+      expect(await screen.findAllByText('daň ze základu')).toHaveLength(2);
       expect(screen.getAllByRole('meter').map((meter) => meter.getAttribute('aria-valuenow'))).toEqual([null, null]);
     } finally {
       localStorage.clear();
     }
   });
-
-  const rewards: TaxReportItem['rewards'] = [
-    {
-      kind: 'Staking',
-      platforms: ['Revolut'],
-      count: 4,
-      income: 30_000,
-      limit: 50_000,
-      exempt: true,
-      taxableIncome: 0,
-      tax: 0,
-    },
-  ];
 
   it('judges the limit of a reward from the sample amount as it shows', async () => {
     localStorage.setItem('evilstock.private-mode', 'sample');

@@ -105,7 +105,7 @@ public class TaxExportTests
             RateOptions = [],
             Securities = Section(TaxCategory.Securities, [sale]),
             Crypto = Section(TaxCategory.Crypto, []),
-            Foreign = new TaxForeignItem { Gross = 0, Withheld = 0, Credit = 0, Tax = 0, ToPay = 0, Countries = [] },
+            Foreign = new TaxForeignItem { Gross = 0, SeparateBase = 0, Withheld = 0, Credit = 0, Tax = 0, ToPay = 0, Countries = [] },
             Shares = new TaxSharesItem { Income = 0, Tax = 0, Grants = [] },
             Rewards = [],
             Filing = [],

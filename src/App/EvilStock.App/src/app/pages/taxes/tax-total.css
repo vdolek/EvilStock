@@ -1,0 +1,234 @@
+:host {
+  display: block;
+  container-type: inline-size;
+}
+
+.total {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+  gap: var(--space-6);
+  padding: var(--tile-padding);
+  border: var(--border-width) solid var(--color-border);
+  border-top: var(--focus-width) solid var(--color-accent);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+}
+
+.sum {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  --icon-size: var(--icon-size-small);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: var(--letter-spacing-caps);
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.label > app-icon {
+  color: var(--color-accent-text);
+}
+
+.value {
+  font-size: var(--font-size-hero);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-tight);
+}
+
+.detail,
+.comparison {
+  font-size: var(--font-size-caption);
+  color: var(--color-text-muted);
+}
+
+.bar {
+  display: block;
+  width: 100%;
+  height: var(--space-2);
+  margin: var(--space-2) 0;
+  border-radius: var(--radius-pill);
+}
+
+.bar rect {
+  fill: var(--part-color);
+}
+
+.part-securities {
+  --part-color: var(--color-part-2);
+}
+
+.part-crypto {
+  --part-color: var(--color-part-4);
+}
+
+.part-rewards {
+  --part-color: var(--color-part-6);
+}
+
+.part-foreign {
+  --part-color: var(--color-part-1);
+}
+
+.part-shares {
+  --part-color: var(--color-part-7);
+}
+
+.parts {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-size-label);
+}
+
+.parts th,
+.parts td {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: var(--border-width) solid var(--color-divider);
+  text-align: left;
+  font-weight: normal;
+}
+
+.parts thead th {
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: var(--letter-spacing-caps);
+  text-transform: uppercase;
+  color: var(--color-text-subtle);
+}
+
+.parts .end {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.dot {
+  flex: none;
+  width: var(--space-2);
+  height: var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--part-color);
+}
+
+.titles {
+  display: flex;
+  flex-direction: column;
+}
+
+.title {
+  color: var(--color-text);
+}
+
+.law {
+  font-size: var(--font-size-caption);
+  color: var(--color-text-subtle);
+}
+
+.rate {
+  color: var(--color-text-muted);
+}
+
+.tax {
+  font-weight: var(--font-weight-semibold);
+}
+
+.credit {
+  display: block;
+  font-size: var(--font-size-caption);
+  font-weight: normal;
+  color: var(--color-text-subtle);
+}
+
+.none td {
+  color: var(--color-text-subtle);
+}
+
+.none .tax {
+  font-weight: normal;
+}
+
+.parts tfoot th,
+.parts tfoot td {
+  border-bottom: none;
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text);
+}
+
+@container (max-width: 56rem) {
+  .total {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+}
+
+@container (max-width: 30rem) {
+  .parts thead,
+  .parts .rate {
+    display: none;
+  }
+
+  .parts,
+  .parts tbody,
+  .parts tfoot {
+    display: block;
+  }
+
+  .parts tbody tr,
+  .parts tfoot tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--space-1) var(--space-3);
+    padding: var(--space-2) 0;
+    border-bottom: var(--border-width) solid var(--color-divider);
+  }
+
+  .parts tbody th,
+  .parts tbody td {
+    padding: 0;
+    border: none;
+  }
+
+  .parts tbody th {
+    grid-column: 1 / -1;
+  }
+
+  .parts tbody td::before {
+    content: attr(data-label) ' ';
+    font-size: var(--font-size-caption);
+    color: var(--color-text-subtle);
+  }
+
+  .parts tbody td.end {
+    text-align: left;
+  }
+
+  .parts tbody td.tax {
+    text-align: right;
+  }
+
+  .parts tfoot th,
+  .parts tfoot td {
+    padding: var(--space-2) 0;
+  }
+
+  .parts tfoot tr {
+    padding-bottom: 0;
+    border-bottom: none;
+  }
+
+  .parts tfoot td:empty {
+    display: none;
+  }
+}

@@ -142,15 +142,21 @@ prodej zaměstnaneckých akcií je zahraniční, když ISIN aktiva nezačíná C
 
 ### Stránka
 
-Lišta: rok, kurz s označením výhodnějšího a nápovědou s odhadem obou kurzů, sazba daně 15
+Lišta: rok, kurz s označením výhodnějšího a nápovědou, sazba daně 15
 nebo 23 % (výchozí 23 %) a stažení Plný přehled (PDF), Pro úřad (PDF), XLSX a CSV. Pod ní
 upozornění: nespárovaný příchod nebo odchod kryptoaktiva (odchod se bere jako odchod bez příjmu;
 šlo-li o platbu, je to prodej), automatický prodej v Pie nebo v Portu, chybějící cena dne, příjem
 bez hrubé částky, předběžný jednotný kurz.
 
-Čtyři dlaždice: Cenné papíry, Kryptoaktiva (úhrn proti limitu, osvobozeno, zdanitelné, výdaje,
-základ), Dividendy a úroky (hrubě, daň, zápočet, doplatek; odkaz na Příjmy) a Zaměstnanecké
-akcie (příjem, daň a pojistné, odkaz na nastavení účtu). Pod nimi Do přiznání, tabulky prodejů
+Hlavní dlaždice Daňová povinnost za rok: daň a pojistné celkem při zvoleném kurzu a sazbě, podíl
+částí, odhad obou kurzů a tabulka částí se základem daně, sazbou a daní (cenné papíry, kryptoaktiva,
+odměny kryptoaktiv, jsou-li, dividendy a úroky po zápočtu, zaměstnanecké akcie s daní a pojistným)
+a součtem. Celek nezahrnuje slevy na dani, zálohy ani daň z jiných příjmů.
+
+Pod ní čtyři dlaždice s daní jako hlavní částkou: Cenné papíry, Kryptoaktiva (úhrn proti limitu,
+osvobozeno, zdanitelné, výdaje, základ daně, daň), Dividendy a úroky (hrubé příjmy, základ daně
+na celé stovky dolů, daň, sraženo, zápočet, daň k doplacení; odkaz na Příjmy) a Zaměstnanecké
+akcie (přidělení, základ daně, daň a pojistné; odkaz na nastavení účtu). Pod nimi Do přiznání, tabulky prodejů
 cenných papírů a kryptoaktiv (den, aktivum s účtem, kusy, příjem, nabývací cena, poplatky,
 výsledek, držení, stav) s rozbalením prodeje na dávky a součty pod tabulkou. Karta Odměny
 kryptoaktiv má řádek za druh a poskytovatele: platformy a počet připsání, druh příjmu, připsáno
@@ -169,7 +175,7 @@ nesou prodeje s dávkami.
 
 ### Mobil
 
-Daně jsou v seznamu Analýz. Přepínače jsou přes celou šířku, dlaždice pod sebou, prodej je
+Daně jsou v seznamu Analýz. Přepínače jsou přes celou šířku, dlaždice pod sebou, tabulka částí má řádek na část, prodej je
 karta a exporty jsou pod jedním tlačítkem. Částky skrývá soukromý režim.
 
 ## Rozhodnutí

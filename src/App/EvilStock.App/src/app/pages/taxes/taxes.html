@@ -93,9 +93,6 @@
   @if (exportFailed()) {
     <app-alert tone="error">Soubor se nepodařilo připravit. Zkuste to znovu.</app-alert>
   }
-  <p class="comparison">
-    Odhad daně a pojistného: <span appPrivate>{{ rateComparison() }}</span>
-  </p>
 
   @if (report.error()) {
     <app-alert tone="error">
@@ -122,6 +119,7 @@
 
   <app-busy-overlay [busy]="report.isLoading()" text="Přepočítávám daně…">
     <div class="cards">
+      <app-tax-total [report]="data" [comparison]="rateComparison()" />
       <section class="tiles" aria-label="Souhrn">
         @for (section of [data.securities, data.crypto]; track section.category) {
           @let securities = section.category === 'Securities';
@@ -131,9 +129,9 @@
             [edge]="true"
             [class]="sectionTone(section)"
             [amount]="true"
-            [value]="formatMoney(section.base)"
+            [value]="formatMoney(section.tax)"
             [detail]="sectionState(section)"
-            [detailValue]="section.base > 0 ? 'daň ' + data.taxRate + ' % ' + formatMoney(section.tax) : undefined"
+            [detailValue]="section.base > 0 ? formatMoney(section.base) : undefined"
           >
             @if (section.limit; as limit) {
               <app-limit-meter
@@ -169,6 +167,14 @@
                   <dd class="numeric" appPrivate>{{ formatMoney(section.unclaimedLoss) }}</dd>
                 </div>
               }
+              <div class="base">
+                <dt>Základ daně</dt>
+                <dd class="numeric" appPrivate>{{ formatMoney(section.base) }}</dd>
+              </div>
+              <div class="tax">
+                <dt>Daň {{ data.taxRate }} %</dt>
+                <dd class="numeric" appPrivate>{{ formatMoney(section.tax) }}</dd>
+              </div>
             </dl>
           </app-stat-tile>
         }
@@ -180,12 +186,17 @@
           class="tone-info"
           [amount]="true"
           [value]="formatMoney(data.foreign.toPay)"
-          detail="daň k doplacení po zápočtu"
+          [detail]="data.foreign.gross > 0 ? 'daň po zápočtu ze samostatného základu' : 'žádné příjmy ze zahraničí'"
+          [detailValue]="data.foreign.gross > 0 ? formatMoney(data.foreign.separateBase) : undefined"
         >
           <dl class="lines">
             <div>
-              <dt>Ze zahraničí hrubě</dt>
+              <dt>Hrubé příjmy</dt>
               <dd class="numeric" appPrivate>{{ formatMoney(data.foreign.gross) }}</dd>
+            </div>
+            <div class="base">
+              <dt>Základ daně (celé stovky dolů)</dt>
+              <dd class="numeric" appPrivate>{{ formatMoney(data.foreign.separateBase) }}</dd>
             </div>
             <div>
               <dt>Daň 15 %</dt>
@@ -198,6 +209,10 @@
             <div>
               <dt>Zápočet</dt>
               <dd class="numeric gain" appPrivate>{{ formatMoney(-data.foreign.credit) }}</dd>
+            </div>
+            <div class="tax">
+              <dt>Daň k doplacení</dt>
+              <dd class="numeric" appPrivate>{{ formatMoney(data.foreign.toPay) }}</dd>
             </div>
           </dl>
           <a class="link" appButton variant="ghost" icon="arrow-right" [small]="true" routerLink="/income"
@@ -212,16 +227,21 @@
           class="tone-accent"
           [amount]="true"
           [value]="formatMoney(data.shares.tax)"
-          detail="daň a pojistné z přidělení"
+          [detail]="data.shares.income > 0 ? 'daň a pojistné ze základu' : 'žádné přidělení'"
+          [detailValue]="data.shares.income > 0 ? formatMoney(data.shares.income) : undefined"
         >
           <dl class="lines">
             <div>
-              <dt>Příjem z přidělení</dt>
-              <dd class="numeric" appPrivate>{{ formatMoney(data.shares.income) }}</dd>
-            </div>
-            <div>
               <dt>Přidělení</dt>
               <dd class="numeric">{{ data.shares.grants.length }}</dd>
+            </div>
+            <div class="base">
+              <dt>Základ daně (příjem z přidělení)</dt>
+              <dd class="numeric" appPrivate>{{ formatMoney(data.shares.income) }}</dd>
+            </div>
+            <div class="tax">
+              <dt>Daň a pojistné</dt>
+              <dd class="numeric" appPrivate>{{ formatMoney(data.shares.tax) }}</dd>
             </div>
           </dl>
           <a
