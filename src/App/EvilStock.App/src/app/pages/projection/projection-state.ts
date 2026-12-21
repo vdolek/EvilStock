@@ -1,7 +1,7 @@
 import { Injectable, computed, inject } from '@angular/core';
 import { ActivatedRoute, ParamMap, Params, Router } from '@angular/router';
 import type { GetProjectionParams } from '../../api/generated/model';
-import { DepositMode } from '../../api/generated/model';
+import { DepositMode, ProjectionModel } from '../../api/generated/model';
 import { firstDay, isDay } from '../../investments/period';
 import { Selection } from '../../investments/selection';
 import type { DayRange } from '../../ui/calendar/day';
@@ -11,6 +11,9 @@ import { queryParam, sameJson, updateQuery } from '../../investments/query-param
 /** What the projection deposits each month after today. */
 export type Deposits = 'none' | 'average' | 'trend';
 
+/** How the projection estimates the mean return. */
+export type Model = 'anchored' | 'history';
+
 /** The projection's own part of the address; a missing part is the default. */
 interface ProjectionFilter {
   horizon: Horizon;
@@ -19,12 +22,18 @@ interface ProjectionFilter {
   /** The last day of a custom range; none ends where the default preset does. */
   until?: string;
   deposits: Deposits;
+  model: Model;
 }
 
 const depositModes: Record<Deposits, DepositMode> = {
   none: DepositMode.None,
   average: DepositMode.Average,
   trend: DepositMode.Trend,
+};
+
+const models: Record<Model, ProjectionModel> = {
+  anchored: ProjectionModel.Anchored,
+  history: ProjectionModel.History,
 };
 
 function readProjectionFilter(params: ParamMap): ProjectionFilter {
@@ -36,6 +45,7 @@ function readProjectionFilter(params: ParamMap): ProjectionFilter {
     since: custom ? (params.get('since') ?? undefined) : undefined,
     until: custom ? (params.get('until') ?? undefined) : undefined,
     deposits: deposits === 'none' || deposits === 'trend' ? deposits : 'average',
+    model: params.get('model') === 'history' ? 'history' : 'anchored',
   };
 }
 
@@ -47,6 +57,7 @@ function projectionFilterParams(filter: ProjectionFilter): Params {
     since: custom ? (filter.since ?? null) : null,
     until: custom ? (filter.until ?? null) : null,
     deposits: filter.deposits === 'average' ? null : filter.deposits,
+    model: filter.model === 'anchored' ? null : filter.model,
   };
 }
 
@@ -61,6 +72,7 @@ export class ProjectionState {
 
   readonly horizon = computed(() => this.filter().horizon);
   readonly deposits = computed(() => this.filter().deposits);
+  readonly model = computed(() => this.filter().model);
   /** The last day the range may reach. */
   readonly latest = computed(() => latestEnd(this.selection.today()));
 
@@ -89,7 +101,7 @@ export class ProjectionState {
     () => {
       const portfolios = this.selection.portfolioParams();
       if (!portfolios || this.rangeError()) return undefined;
-      return { ...portfolios, ...this.range(), deposits: depositModes[this.deposits()] };
+      return { ...portfolios, ...this.range(), deposits: depositModes[this.deposits()], model: models[this.model()] };
     },
     { equal: sameJson },
   );
@@ -106,6 +118,10 @@ export class ProjectionState {
 
   chooseRange(range: DayRange): void {
     this.update({ horizon: 'custom', since: range.from, until: range.to });
+  }
+
+  chooseModel(model: Model): void {
+    this.update({ model });
   }
 
   chooseDeposits(deposits: Deposits): void {

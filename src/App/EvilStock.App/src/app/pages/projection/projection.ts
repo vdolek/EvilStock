@@ -35,7 +35,7 @@ import { Spinner } from '../../ui/spinner/spinner';
 import { StatTile } from '../../ui/stat-tile/stat-tile';
 import { Trend } from '../../ui/trend/trend';
 import { HorizonPicker } from './horizon-picker';
-import { Deposits, ProjectionState } from './projection-state';
+import { Deposits, Model, ProjectionState } from './projection-state';
 import { yearRows } from './year-rows';
 import { ChartLegend, LegendItem } from '../../ui/chart-legend/chart-legend';
 
@@ -45,6 +45,11 @@ const depositOptions: readonly SegmentedOption<Deposits>[] = [
   { value: 'none', label: 'Bez vkladů', shortLabel: 'Bez', icon: 'ban' },
   { value: 'average', label: 'Jako dosud · průměr', shortLabel: 'Průměr', icon: 'equal' },
   { value: 'trend', label: 'Jako dosud · trend', shortLabel: 'Trend', icon: 'trending-up' },
+];
+
+const modelOptions: readonly SegmentedOption<Model>[] = [
+  { value: 'anchored', label: 'Ukotvený', icon: 'anchor' },
+  { value: 'history', label: 'Jen historie', shortLabel: 'Historie', icon: 'history' },
 ];
 
 const scenarioOptions: readonly SegmentedOption<Scenario>[] = [
@@ -148,6 +153,11 @@ export class Projection {
     return `${this.selection.description()}${history} · projekce do ${formatDay(this.state.range().to)}`;
   });
 
+  protected readonly basisSubtitle = computed(
+    () =>
+      `${this.state.model() === 'anchored' ? 'Výnos ukotvený k dlouhodobému předpokladu' : 'Výnos jen z historie'} · geometrický Brownův pohyb · 10 000 simulací · scénáře jsou 10., 50. a 90. percentil`,
+  );
+
   /** The deposit of the first whole month after today, or of the first month scaled back from its part. */
   protected readonly nextDeposit = computed(() => {
     const months = this.data()?.months ?? [];
@@ -234,6 +244,7 @@ export class Projection {
   protected readonly scenario = signal<Scenario>('realistic');
 
   protected readonly depositOptions = depositOptions;
+  protected readonly modelOptions = modelOptions;
   protected readonly scenarioOptions = scenarioOptions;
   protected readonly firstDay = firstDay;
   protected readonly formatDay = formatDay;
@@ -251,6 +262,12 @@ export class Projection {
     loss: 'Podíl simulací, ve kterých je hodnota na konci období nižší než investovaná částka.',
     annualReturn: 'Střední roční výnos z měsíčních časově vážených výnosů celých měsíců historie.',
     volatility: 'Jak moc měsíční výnosy historie kolísají, přepočteno na rok.',
+    prior:
+      'Dlouhodobý roční výnos podle druhů aktiv výběru vážených dnešní hodnotou: ETF a fondy 7 %, akcie 7 %, krypto 7 %, hotovost 3 %.',
+    weight:
+      'Jak moc projekce věří historii: měsíce historie děleno (měsíce historie + 120). Deset let historie má váhu 50 %, zbytek připadne dlouhodobému předpokladu.',
+    expected:
+      'Vážený průměr ročního výnosu historie a dlouhodobého předpokladu podle váhy historie. Z něj projekce vychází.',
     trend: 'O kolik za rok rostou měsíční vklady podle přímky proložené vklady celých měsíců historie.',
   };
 
