@@ -1,6 +1,6 @@
 <div class="page">
   @if (accounts.error()) {
-    <app-page-header heading="Srovnání" icon="scale" [crumbs]="crumbs" />
+    <app-page-header heading="Srovnání" icon="scale" [subpage]="true" [help]="definition" />
     <app-alert tone="error">
       Srovnání se nepodařilo načíst.
       <button appButton type="button" icon="refresh" variant="ghost" [small]="true" (click)="accounts.reload()">
@@ -8,14 +8,20 @@
       </button>
     </app-alert>
   } @else if (!accounts.hasValue()) {
-    <app-page-header heading="Srovnání" icon="scale" [crumbs]="crumbs" />
+    <app-page-header heading="Srovnání" icon="scale" [subpage]="true" [help]="definition" />
     <app-card><app-spinner text="Načítám srovnání…" [block]="true" /></app-card>
   } @else if (selection.tree().length === 0) {
-    <app-page-header heading="Srovnání" icon="scale" [crumbs]="crumbs" />
+    <app-page-header heading="Srovnání" icon="scale" [subpage]="true" [help]="definition" />
     <app-no-transactions icon="scale" />
   } @else {
     <div class="top">
-      <app-page-header heading="Srovnání" icon="scale" [crumbs]="crumbs" [subtitle]="selection.description()" />
+      <app-page-header
+        heading="Srovnání"
+        icon="scale"
+        [subpage]="true"
+        [help]="definition"
+        [subtitle]="selection.description()"
+      />
       <div class="toolbar">
         <app-period-picker class="period" [start]="firstTransaction()" />
         <app-copy-link class="copy" />

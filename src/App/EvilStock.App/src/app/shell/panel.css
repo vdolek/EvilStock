@@ -65,6 +65,22 @@
   --icon-size: var(--icon-size-large);
 }
 
+/* The definition of an analysis sits over the right end of its link. */
+.panel-nav li:has(.help) {
+  position: relative;
+}
+
+.panel-nav li:has(.help) a {
+  padding-right: calc(var(--space-3) + var(--help-size));
+}
+
+.help {
+  position: absolute;
+  top: 50%;
+  right: var(--space-2);
+  translate: 0 -50%;
+}
+
 .panel-nav a app-icon {
   color: var(--color-icon);
 }

@@ -5,7 +5,7 @@ import { firstValueFrom } from 'rxjs';
 import { TaxReportService, getTaxReportResource } from '../../api/generated';
 import type { GetTaxReportParams, TaxFilingItem, TaxReportItem, TaxSectionItem } from '../../api/generated/model';
 import { TaxExportFormat, TaxRateKind } from '../../api/generated/model';
-import { analysisCrumbs } from '../../shell/navigation';
+import { analysisDefinition } from '../../shell/navigation';
 import { Alert } from '../../ui/alert/alert';
 import { BusyOverlay } from '../../ui/busy-overlay/busy-overlay';
 import { Button } from '../../ui/button/button';
@@ -98,7 +98,7 @@ export class Taxes {
   private readonly document = inject(DOCUMENT);
   private readonly privateMode = inject(PrivateMode);
 
-  protected readonly crumbs = analysisCrumbs;
+  protected readonly definition = analysisDefinition('/taxes');
   protected readonly help = taxesHelp;
   protected readonly taxRates = taxRates;
 

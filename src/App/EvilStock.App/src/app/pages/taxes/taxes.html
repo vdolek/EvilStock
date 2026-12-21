@@ -1,4 +1,4 @@
-<app-page-header heading="Daně" icon="receipt-tax" [crumbs]="crumbs" [subtitle]="subtitle()">
+<app-page-header heading="Daně" icon="receipt-tax" [subpage]="true" [help]="definition" [subtitle]="subtitle()">
   @if (data(); as data) {
     <app-select class="year" icon="calendar">
       <select aria-label="Rok" [value]="data.year" (change)="chooseYear($any($event.target).value)">

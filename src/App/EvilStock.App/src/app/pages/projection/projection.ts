@@ -28,7 +28,7 @@ import { Icon } from '../../ui/icon/icon';
 import { ChartSeries, ChartTooltipRow, LineChart } from '../../ui/line-chart/line-chart';
 import { lastDayOf } from '../../ui/month-calendar/months';
 import { PageHeader } from '../../ui/page-header/page-header';
-import { analysisCrumbs } from '../../shell/navigation';
+import { analysisDefinition } from '../../shell/navigation';
 import { Private } from '../../ui/private/private';
 import { Segmented, SegmentedOption } from '../../ui/segmented/segmented';
 import { Spinner } from '../../ui/spinner/spinner';
@@ -111,7 +111,7 @@ export class Projection {
   protected readonly selection = inject(Selection);
   protected readonly state = inject(ProjectionState);
   protected readonly accounts = this.selection.accounts;
-  protected readonly crumbs = analysisCrumbs;
+  protected readonly definition = analysisDefinition('/projection');
 
   protected readonly projection = getProjectionResource(this.state.params);
   /** The selection the projection is asked for. */

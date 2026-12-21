@@ -16,7 +16,6 @@ import { PageHeader } from '../../ui/page-header/page-header';
 import { Spinner } from '../../ui/spinner/spinner';
 import { PortfolioNames } from '../../investments/names';
 import { selectionTree } from '../../investments/selection-tree';
-import { settingsCrumbs } from './crumbs';
 import { TagDialog, type TagEdit } from './tag-dialog';
 
 /** The names a row shows before it counts the rest. */
@@ -31,7 +30,6 @@ const shownNames = 6;
 export class Tags {
   private readonly tagsService = inject(TagsService);
 
-  protected readonly crumbs = settingsCrumbs;
   protected readonly formatCount = formatCount;
   protected readonly tags = listTagsResource();
   protected readonly accounts = listAccountsResource();

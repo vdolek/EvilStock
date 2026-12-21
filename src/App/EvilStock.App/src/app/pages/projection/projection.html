@@ -1,6 +1,6 @@
 <div class="page">
   @if (accounts.error()) {
-    <app-page-header heading="Projekce" icon="trending-up" [crumbs]="crumbs" />
+    <app-page-header heading="Projekce" icon="trending-up" [subpage]="true" [help]="definition" />
     <app-alert tone="error">
       Projekci se nepodařilo načíst.
       <button appButton type="button" icon="refresh" variant="ghost" [small]="true" (click)="accounts.reload()">
@@ -8,14 +8,20 @@
       </button>
     </app-alert>
   } @else if (!accounts.hasValue()) {
-    <app-page-header heading="Projekce" icon="trending-up" [crumbs]="crumbs" />
+    <app-page-header heading="Projekce" icon="trending-up" [subpage]="true" [help]="definition" />
     <app-card><app-spinner text="Načítám projekci…" [block]="true" /></app-card>
   } @else if (selection.tree().length === 0) {
-    <app-page-header heading="Projekce" icon="trending-up" [crumbs]="crumbs" />
+    <app-page-header heading="Projekce" icon="trending-up" [subpage]="true" [help]="definition" />
     <app-no-transactions icon="trending-up" />
   } @else {
     <div class="top">
-      <app-page-header heading="Projekce" icon="trending-up" [crumbs]="crumbs" [subtitle]="subtitle()" />
+      <app-page-header
+        heading="Projekce"
+        icon="trending-up"
+        [subpage]="true"
+        [help]="definition"
+        [subtitle]="subtitle()"
+      />
       <div class="toolbar">
         <app-horizon-picker class="period" [start]="start()" [first]="firstMonth()" />
         <app-copy-link class="copy" />

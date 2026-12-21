@@ -1,6 +1,5 @@
 import { ImportPage } from '../api/generated/model';
 import type { LinkListItem } from '../ui/link-list/link-list';
-import type { Crumb } from '../ui/page-header/page-header';
 
 /** A page of the import with its source. */
 export interface ImportPageLink extends LinkListItem {
@@ -61,8 +60,13 @@ export const transfersPage: LinkListItem = {
   description: 'Nespárované, potvrzené ručně a spárované automaticky',
 };
 
+/** An analysis with its definition. */
+export interface AnalysisPageLink extends LinkListItem {
+  description: string;
+}
+
 /** The analyses of the selection, in the order of the panel. */
-export const analysisPages: readonly LinkListItem[] = [
+export const analysisPages: readonly AnalysisPageLink[] = [
   {
     link: '/allocation',
     icon: 'chart-donut',
@@ -95,8 +99,10 @@ export const analysisPages: readonly LinkListItem[] = [
   },
 ];
 
-/** The path above an analysis. */
-export const analysisCrumbs: readonly Crumb[] = [{ label: 'Analýzy', link: '/analyses' }];
+/** The definition of the analysis at `link`. */
+export function analysisDefinition(link: string): string {
+  return analysisPages.find((page) => page.link === link)?.description ?? '';
+}
 
 /** The pages of the settings, in the order of the panel. */
 export const settingsPages: readonly LinkListItem[] = [

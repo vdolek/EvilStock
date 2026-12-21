@@ -1,6 +1,7 @@
 import { Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { Params } from '@angular/router';
+import { Help } from '../help/help';
 import { Icon } from '../icon/icon';
 import { IconName } from '../icon/icons';
 
@@ -12,12 +13,12 @@ export interface Crumb {
 }
 
 /**
- * The page's `h1` with an optional icon, subtitle and the pages above it; projected content is the page's actions.
- * On mobile the top bar names a page with crumbs, so its title is left to screen readers unless `titled`.
+ * The page's `h1` with an optional icon, subtitle, definition and the pages above it; projected content is the page's actions.
+ * On mobile the top bar names a subpage, so its title is left to screen readers unless `titled`.
  */
 @Component({
   selector: 'app-page-header',
-  imports: [Icon, RouterLink],
+  imports: [Help, Icon, RouterLink],
   template: `
     <div class="heading">
       @if (crumbs().length > 0) {
@@ -34,7 +35,12 @@ export interface Crumb {
           <span class="mark"><app-icon [name]="icon" /></span>
         }
         <div class="titles">
-          <h1>{{ heading() }}</h1>
+          <div class="name">
+            <h1>{{ heading() }}</h1>
+            @if (help(); as help) {
+              <app-help [heading]="heading()" [text]="help" />
+            }
+          </div>
           @if (subtitle(); as subtitle) {
             <p>{{ subtitle }}</p>
           }
@@ -44,15 +50,20 @@ export interface Crumb {
     <div class="actions"><ng-content /></div>
   `,
   styleUrl: './page-header.css',
-  host: { '[class.subpage]': 'subpage() && !titled()', '[class.titled]': 'titled()' },
+  host: { '[class.subpage]': 'isSubpage() && !titled()', '[class.titled]': 'titled()' },
 })
 export class PageHeader {
   readonly heading = input.required<string>();
   readonly subtitle = input<string>();
   readonly icon = input<IconName>();
+  /** What the page shows, in a tooltip beside the title. */
+  readonly help = input<string>();
+  /** The way back from a detail to the pages it was opened from. */
   readonly crumbs = input<readonly Crumb[]>([]);
+  /** A page under another one, named on mobile by the top bar. */
+  readonly subpage = input(false);
   /** The title stays on mobile too, where the top bar names only the kind of page. */
   readonly titled = input(false);
 
-  protected readonly subpage = computed(() => this.crumbs().length > 0);
+  protected readonly isSubpage = computed(() => this.subpage() || this.crumbs().length > 0);
 }

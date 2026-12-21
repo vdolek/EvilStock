@@ -9,7 +9,7 @@ import { priceDownload } from '../../investments/price-download';
 import { PriceDownloadAlerts } from '../../investments/price-download-alerts';
 import { Selection } from '../../investments/selection';
 import { SelectionPicker } from '../../investments/selection-picker';
-import { analysisCrumbs } from '../../shell/navigation';
+import { analysisDefinition } from '../../shell/navigation';
 import { Alert } from '../../ui/alert/alert';
 import { BusyOverlay } from '../../ui/busy-overlay/busy-overlay';
 import { Button } from '../../ui/button/button';
@@ -74,7 +74,7 @@ export class Income {
   protected readonly selection = inject(Selection);
   protected readonly state = inject(IncomeState);
   protected readonly accounts = this.selection.accounts;
-  protected readonly crumbs = analysisCrumbs;
+  protected readonly definition = analysisDefinition('/income');
   protected readonly help = incomeHelp;
 
   protected readonly kindOptions: readonly SegmentedOption<KindFilter>[] = [
