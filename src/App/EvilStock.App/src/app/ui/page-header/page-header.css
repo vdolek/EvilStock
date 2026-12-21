@@ -112,6 +112,11 @@ p {
     white-space: nowrap;
   }
 
+  /* The analyses list their definitions on mobile, and the title they sit beside is hidden. */
+  :host(.subpage) app-help {
+    display: none;
+  }
+
   :host(.subpage) .actions {
     margin-left: 0;
   }
