@@ -12,7 +12,7 @@ internal sealed class WalletRequestSpacing(IOptions<WalletOptions> options, Time
 
     public async Task Wait(string host, CancellationToken token)
     {
-        var state = this.hosts.GetOrAdd(host, static _ => new Host());
+        var state = this.hosts.GetOrAdd(WalletHosts.SpacingKey(host), static _ => new Host());
 
         await state.Gate.WaitAsync(token);
 

@@ -62,12 +62,18 @@ public static class EvmBooking
     /// </summary>
     public static decimal HexQuantity(string units, int decimals)
     {
+        return Quantity(HexUnits(units).ToString(CultureInfo.InvariantCulture), decimals);
+    }
+
+    /// <summary>
+    /// A hexadecimal number of at most 32 bytes; a <see cref="FormatException"/> for one of another shape.
+    /// </summary>
+    public static BigInteger HexUnits(string units)
+    {
         if (units.Length is < 3 or > 66 || !units.StartsWith("0x", StringComparison.Ordinal) || !units[2..].All(char.IsAsciiHexDigit))
             throw new FormatException("An amount is not a hexadecimal number of units.");
 
-        var value = BigInteger.Parse("0" + units[2..], NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture);
-
-        return Quantity(value.ToString(CultureInfo.InvariantCulture), decimals);
+        return BigInteger.Parse("0" + units[2..], NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture);
     }
 
     private static bool Is(string? address, string own)

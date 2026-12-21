@@ -28,8 +28,7 @@ using EvilBrains.EvilStock.Business.Transfers;
 using EvilBrains.EvilStock.Business.Trezor;
 using EvilBrains.EvilStock.Business.Wallets;
 using EvilBrains.EvilStock.Business.Wallets.Bitcoin;
-using EvilBrains.EvilStock.Business.Wallets.BnbSmartChain;
-using EvilBrains.EvilStock.Business.Wallets.Ethereum;
+using EvilBrains.EvilStock.Business.Wallets.NodeReal;
 using EvilBrains.EvilStock.Business.Wallets.Solana;
 using EvilBrains.EvilStock.Business.Wallets.Xrp;
 using Microsoft.Extensions.DependencyInjection;
@@ -137,19 +136,26 @@ public static class Bootstrap
         services.AddTransient<WalletSpacingHandler>();
 
         AddWalletClient<IEsploraClient, EsploraClient>(services, WalletHosts.Blockstream);
-        AddWalletClient<IBlockscoutClient, BlockscoutClient>(services, WalletHosts.Blockscout);
         AddWalletClient<ISolanaClient, SolanaClient>(services, WalletHosts.Solana);
         AddWalletClient<IXrplClient, XrplClient>(services, WalletHosts.Xrpl);
-        AddWalletClient<INodeRealClient, NodeRealClient>(services, WalletHosts.NodeReal);
+        AddWalletClient<INodeRealClient, NodeRealClient>(services, host: null);
 
         services.AddScoped<IWalletReader, BitcoinReader>();
-        services.AddScoped<IWalletReader, EthereumReader>();
+        services.AddScoped<IWalletReader>(static provider => ReaderOf(provider, NodeRealChain.Ethereum));
         services.AddScoped<IWalletReader, SolanaReader>();
         services.AddScoped<IWalletReader, XrpReader>();
-        services.AddScoped<IWalletReader, BnbSmartChainReader>();
+        services.AddScoped<IWalletReader>(static provider => ReaderOf(provider, NodeRealChain.BnbSmartChain));
     }
 
-    private static void AddWalletClient<TClient, TImplementation>(IServiceCollection services, Uri host)
+    private static NodeRealReader ReaderOf(IServiceProvider provider, NodeRealChain chain)
+    {
+        return new NodeRealReader(chain, provider.GetRequiredService<INodeRealClient>(), provider.GetRequiredService<ISourceKeyStore>());
+    }
+
+    /// <summary>
+    /// A client of a wallet source; one without a host names the whole address of each request.
+    /// </summary>
+    private static void AddWalletClient<TClient, TImplementation>(IServiceCollection services, Uri? host)
         where TClient : class
         where TImplementation : class, TClient
     {

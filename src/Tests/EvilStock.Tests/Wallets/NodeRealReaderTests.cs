@@ -1,20 +1,23 @@
 using System.Text.Json;
 using EvilBrains.EvilStock.Business.Wallets;
-using EvilBrains.EvilStock.Business.Wallets.BnbSmartChain;
+using EvilBrains.EvilStock.Business.Wallets.NodeReal;
 using EvilBrains.EvilStock.Domain.SourceKeys;
-using EvilBrains.EvilStock.Domain.Wallets.BnbSmartChain;
+using EvilBrains.EvilStock.Domain.Wallets;
+using EvilBrains.EvilStock.Domain.Wallets.NodeReal;
 using EvilBrains.EvilStock.Tests.SourceKeys;
 using EvilBrains.EvilStock.Tests.Trading212;
 
 namespace EvilBrains.EvilStock.Tests.Wallets;
 
-public class BnbSmartChainReaderTests
+public class NodeRealReaderTests
 {
     private const string Own = "0x1111111111111111111111111111111111111111";
 
     private const string Other = "0x2222222222222222222222222222222222222222";
 
     private const string Coai = "0x0A8D6C86e1bcE73fE4D0bD531e1a567306836EA5";
+
+    private const string Wepe = "0xccB365D2e11aE4D6d74715c680f56cf58bF4bF10";
 
     private const string Key = "testkey123";
 
@@ -33,7 +36,7 @@ public class BnbSmartChainReaderTests
         client.Add(NodeRealDirection.From, [Sent('e', 600_000)]);
         client.Add(NodeRealDirection.To, [Received('7', 1_000_300), Received('8', 500_000)]);
 
-        var read = await new BnbSmartChainReader(client, Keys).Read(Own, JsonSerializer.Serialize(new BlockCursor(1_000_000)), CancellationToken.None);
+        var read = await new NodeRealReader(NodeRealChain.BnbSmartChain, client, Keys).Read(Own, JsonSerializer.Serialize(new BlockCursor(1_000_000)), CancellationToken.None);
         var sent = read.Moves
             .Where(static move => move.Quantity < 0)
             .Select(static move => (move.TransactionId[2], move.Quantity));
@@ -51,6 +54,24 @@ public class BnbSmartChainReaderTests
     }
 
     [Test]
+    public async Task AnEthereumAddressIsReadFromTheEthereumNodeADayOfItsBlocksBackInEtherAndItsKnownTokens()
+    {
+        var client = new FakeNodeRealClient();
+
+        client.Add(NodeRealDirection.From, [Sent('a', 1_000_100), Sent('b', 995_000), Sent('c', 990_000)]);
+        client.Add(NodeRealDirection.To, [Token('d', 1_000_050, Wepe)], tokens: true);
+
+        var read = await new NodeRealReader(NodeRealChain.Ethereum, client, Keys).Read(Own, JsonSerializer.Serialize(new BlockCursor(1_000_000)), CancellationToken.None);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(client.Chains, Is.EquivalentTo([WalletNetwork.Ethereum]), "an Ethereum address is never asked of another node");
+            Assert.That(read.Moves.Select(static move => (move.TransactionId[2], move.Coin)), Is.EquivalentTo([('a', "ETH"), ('b', "ETH"), ('d', "WEPE")]), "a transfer older than a day of Ethereum blocks is not read");
+            Assert.That(read.Balances.Select(static balance => (balance.Coin, balance.Quantity)), Is.EquivalentTo([("ETH", 1.5m), ("WEPE", 2m)]));
+        }
+    }
+
+    [Test]
     public async Task AnAddressReadFirstIsReadWhole()
     {
         var client = new FakeNodeRealClient();
@@ -58,7 +79,7 @@ public class BnbSmartChainReaderTests
         client.Add(NodeRealDirection.From, [Sent('a', 1_000_100)]);
         client.Add(NodeRealDirection.From, [Sent('b', 5)]);
 
-        var read = await new BnbSmartChainReader(client, Keys).Read(Own, cursor: null, CancellationToken.None);
+        var read = await new NodeRealReader(NodeRealChain.BnbSmartChain, client, Keys).Read(Own, cursor: null, CancellationToken.None);
         var sent = read.Moves
             .Where(static move => move.Quantity < 0)
             .Select(static move => move.TransactionId[2]);
@@ -73,7 +94,7 @@ public class BnbSmartChainReaderTests
 
         client.Add(NodeRealDirection.From, [Sent('a', 1_000_100)]);
 
-        Assert.That(async () => await new BnbSmartChainReader(client, Keys).Read(Own, cursor: null, CancellationToken.None), Throws.TypeOf<FormatException>(), "a source that pages in a circle is broken");
+        Assert.That(async () => await new NodeRealReader(NodeRealChain.BnbSmartChain, client, Keys).Read(Own, cursor: null, CancellationToken.None), Throws.TypeOf<FormatException>(), "a source that pages in a circle is broken");
     }
 
     [Test]
@@ -84,7 +105,7 @@ public class BnbSmartChainReaderTests
         client.Add(NodeRealDirection.To, [Received('a', 1_000_100)]);
         client.Add(NodeRealDirection.To, [Token('b', 1_000_050, Coai), Token('c', 1_000_200, Other)], tokens: true);
 
-        var read = await new BnbSmartChainReader(client, Keys).Read(Own, cursor: null, CancellationToken.None);
+        var read = await new NodeRealReader(NodeRealChain.BnbSmartChain, client, Keys).Read(Own, cursor: null, CancellationToken.None);
 
         using (Assert.EnterMultipleScope())
         {
@@ -104,7 +125,7 @@ public class BnbSmartChainReaderTests
 
         client.Add(NodeRealDirection.To, transfers);
 
-        Assert.That(async () => await new BnbSmartChainReader(client, Keys).Read(Own, cursor: null, CancellationToken.None), Throws.TypeOf<FormatException>(), "a page holds at most the 1,000 transfers asked");
+        Assert.That(async () => await new NodeRealReader(NodeRealChain.BnbSmartChain, client, Keys).Read(Own, cursor: null, CancellationToken.None), Throws.TypeOf<FormatException>(), "a page holds at most the 1,000 transfers asked");
     }
 
     [TestCaseSource(nameof(OfAnotherShape))]
@@ -114,13 +135,13 @@ public class BnbSmartChainReaderTests
 
         client.Add(NodeRealDirection.From, [transfer]);
 
-        Assert.That(async () => await new BnbSmartChainReader(client, Keys).Read(Own, cursor: null, CancellationToken.None), Throws.TypeOf<FormatException>());
+        Assert.That(async () => await new NodeRealReader(NodeRealChain.BnbSmartChain, client, Keys).Read(Own, cursor: null, CancellationToken.None), Throws.TypeOf<FormatException>());
     }
 
     [Test]
     public async Task TheBalancesAreOfBnbAndOfEachKnownToken()
     {
-        var read = await new BnbSmartChainReader(new FakeNodeRealClient(), Keys).Read(Own, cursor: null, CancellationToken.None);
+        var read = await new NodeRealReader(NodeRealChain.BnbSmartChain, new FakeNodeRealClient(), Keys).Read(Own, cursor: null, CancellationToken.None);
 
         Assert.That(read.Balances.Select(static balance => (balance.Coin, balance.Quantity)), Is.EquivalentTo([("BNB", 1.5m), ("COAI", 2m)]));
     }
@@ -129,14 +150,14 @@ public class BnbSmartChainReaderTests
     public async Task AContractFilterGoesOnlyIntoACallOfTokens()
     {
         using var handler = new FakeHandler();
-        using var http = new HttpClient(handler) { BaseAddress = WalletHosts.NodeReal };
+        using var http = new HttpClient(handler);
         var client = new NodeRealClient(http, Keys);
 
         handler.Responses.Enqueue(FakeHandler.Json("""{"jsonrpc": "2.0", "id": 1, "result": {"transfers": []}}"""));
         handler.Responses.Enqueue(FakeHandler.Json("""{"jsonrpc": "2.0", "id": 1, "result": {"transfers": []}}"""));
 
-        await client.ListTransfers(Own, NodeRealDirection.To, contracts: null, pageKey: null, CancellationToken.None);
-        await client.ListTransfers(Own, NodeRealDirection.To, [Coai], pageKey: null, CancellationToken.None);
+        await client.ListTransfers(NodeRealChain.BnbSmartChain, Own, NodeRealDirection.To, contracts: null, pageKey: null, CancellationToken.None);
+        await client.ListTransfers(NodeRealChain.BnbSmartChain, Own, NodeRealDirection.To, [Coai], pageKey: null, CancellationToken.None);
 
         var filters = new List<JsonElement>();
 
@@ -156,19 +177,21 @@ public class BnbSmartChainReaderTests
         }
     }
 
-    [Test]
-    public async Task TheKeyIsThePathOfARequestAndAnErrorOfTheNodeFailsTheCallWithoutIt()
+    [TestCase(WalletNetwork.Ethereum, "eth-mainnet")]
+    [TestCase(WalletNetwork.BnbSmartChain, "bsc-mainnet")]
+    public async Task TheKeyIsThePathOfARequestToTheNodeOfTheNetworkAndAnErrorOfTheNodeFailsTheCallWithoutIt(WalletNetwork network, string node)
     {
         using var handler = new FakeHandler();
-        using var http = new HttpClient(handler) { BaseAddress = WalletHosts.NodeReal };
+        using var http = new HttpClient(handler);
+        var chain = network == WalletNetwork.Ethereum ? NodeRealChain.Ethereum : NodeRealChain.BnbSmartChain;
 
         handler.Responses.Enqueue(FakeHandler.Json($$$"""{"jsonrpc": "2.0", "id": 1, "error": {"code": -32000, "message": "invalid key {{{Key}}}"}}"""));
 
-        var thrown = await Assert.ThrowsAsync<HttpRequestException>(async () => await new NodeRealClient(http, Keys).ListTransfers(Own, NodeRealDirection.To, contracts: null, pageKey: null, CancellationToken.None));
+        var thrown = await Assert.ThrowsAsync<HttpRequestException>(async () => await new NodeRealClient(http, Keys).ListTransfers(chain, Own, NodeRealDirection.To, contracts: null, pageKey: null, CancellationToken.None));
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(handler.Requests.Single().RequestUri!.AbsoluteUri, Is.EqualTo($"https://bsc-mainnet.nodereal.io/v1/{Key}"));
+            Assert.That(handler.Requests.Single().RequestUri!.AbsoluteUri, Is.EqualTo($"https://{node}.nodereal.io/v1/{Key}"));
             Assert.That(thrown!.Message, Does.Not.Contain(Key), "the error of the node is not passed on");
         }
     }
@@ -182,17 +205,17 @@ public class BnbSmartChainReaderTests
 
     private static NodeRealTransfer Sent(char hash, long block)
     {
-        return new NodeRealTransfer(NodeRealTransfers.External, $"0x{block:x}", Time, "0x" + new string(hash, 64), Own, "0xde0b6b3a7640000", 1, Other, GasPrice: 0, GasUsed: 21_000, LogIndex: 0, TraceIndex: 0);
+        return new NodeRealTransfer(NodeRealTransfers.External, $"0x{block:x}", Time, "0x" + new string(hash, 64), Own, "0xde0b6b3a7640000", 1, Other, LogIndex: 0, TraceIndex: 0);
     }
 
     private static NodeRealTransfer Received(char hash, long block)
     {
-        return new NodeRealTransfer(NodeRealTransfers.External, $"0x{block:x}", Time, "0x" + new string(hash, 64), Other, "0xde0b6b3a7640000", 1, Own, GasPrice: 0, GasUsed: 21_000, LogIndex: 0, TraceIndex: 0);
+        return new NodeRealTransfer(NodeRealTransfers.External, $"0x{block:x}", Time, "0x" + new string(hash, 64), Other, "0xde0b6b3a7640000", 1, Own, LogIndex: 0, TraceIndex: 0);
     }
 
     private static NodeRealTransfer Token(char hash, long block, string contract)
     {
-        return Received(hash, block) with { Category = NodeRealTransfers.Token, ContractAddress = contract, GasPrice = null };
+        return Received(hash, block) with { Category = NodeRealTransfers.Token, ContractAddress = contract };
     }
 
     private sealed class FakeNodeRealClient : INodeRealClient
@@ -208,6 +231,11 @@ public class BnbSmartChainReaderTests
         /// The direction and the contracts of every first page asked, none for the transactions and calls.
         /// </summary>
         public List<(NodeRealDirection Direction, string Contracts)> Asked { get; } = [];
+
+        /// <summary>
+        /// The networks of every request.
+        /// </summary>
+        public HashSet<WalletNetwork> Chains { get; } = [];
 
         public Task<bool> CheckKey(string key, CancellationToken token)
         {
@@ -230,8 +258,10 @@ public class BnbSmartChainReaderTests
             return this.pages[(direction, false)].Count;
         }
 
-        public Task<NodeRealPage> ListTransfers(string address, NodeRealDirection direction, IReadOnlyList<string>? contracts, string? pageKey, CancellationToken token)
+        public Task<NodeRealPage> ListTransfers(NodeRealChain chain, string address, NodeRealDirection direction, IReadOnlyList<string>? contracts, string? pageKey, CancellationToken token)
         {
+            this.Chains.Add(chain.Network);
+
             if (pageKey is null)
                 this.Asked.Add((direction, string.Join(',', contracts ?? [])));
 
@@ -244,14 +274,25 @@ public class BnbSmartChainReaderTests
             return Task.FromResult(new NodeRealPage(transfers, next));
         }
 
-        public Task<string> GetBalance(string address, CancellationToken token)
+        public Task<NodeRealReceipt> GetReceipt(NodeRealChain chain, string hash, CancellationToken token)
         {
+            this.Chains.Add(chain.Network);
+
+            return Task.FromResult(new NodeRealReceipt("0x5208", "0x0"));
+        }
+
+        public Task<string> GetBalance(NodeRealChain chain, string address, CancellationToken token)
+        {
+            this.Chains.Add(chain.Network);
+
             return Task.FromResult("0x14d1120d7b160000");
         }
 
-        public Task<string> GetTokenBalance(string contract, string address, CancellationToken token)
+        public Task<string> GetTokenBalance(NodeRealChain chain, string contract, string address, CancellationToken token)
         {
-            return Task.FromResult(string.Equals(contract, Coai, StringComparison.OrdinalIgnoreCase) ? "0x0000000000000000000000000000000000000000000000001bc16d674ec80000" : "0x0");
+            this.Chains.Add(chain.Network);
+
+            return Task.FromResult(string.Equals(contract, Coai, StringComparison.OrdinalIgnoreCase) || string.Equals(contract, Wepe, StringComparison.OrdinalIgnoreCase) ? "0x0000000000000000000000000000000000000000000000001bc16d674ec80000" : "0x0");
         }
     }
 }

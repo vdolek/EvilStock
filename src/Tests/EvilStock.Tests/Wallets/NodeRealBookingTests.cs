@@ -1,11 +1,11 @@
 using EvilBrains.EvilStock.Business.Wallets;
 using EvilBrains.EvilStock.Domain.Investments;
 using EvilBrains.EvilStock.Domain.Wallets;
-using EvilBrains.EvilStock.Domain.Wallets.BnbSmartChain;
+using EvilBrains.EvilStock.Domain.Wallets.NodeReal;
 
 namespace EvilBrains.EvilStock.Tests.Wallets;
 
-public class BnbSmartChainBookingTests
+public class NodeRealBookingTests
 {
     private const string Own = "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 
@@ -44,17 +44,18 @@ public class BnbSmartChainBookingTests
 
         NodeRealTransfer[] transfers =
         [
-            External(Failed, Own, Other, "0xde0b6b3a7640000", gasUsed: 21_000, status: 0),
-            External(Swap, Own, Router, "0x6f05b59d3b20000", gasUsed: 150_000),
+            External(Failed, Own, Other, "0xde0b6b3a7640000", status: 0),
+            External(Swap, Own, Router, "0x6f05b59d3b20000"),
             Token(Swap, Coai, Router, Own, "0x00000000000000000000000000000000000000000000006c6b935b8bbd400000"),
             Token(Swap, Unknown, Router, Own, "0x1bc16d674ec80000"),
-            External(Receipt, Other, Own, "0xde0b6b3a7640000", gasUsed: 21_000),
-            External(Self, Own, Own, "0x2c68af0bb140000", gasUsed: 21_000),
-            External(Approval, Own, Coai, "0x0", gasUsed: 46_000),
-            new NodeRealTransfer(NodeRealTransfers.Internal, "0x10", Time, Refund, Router, "0x429d069189e0000", 1, Own, GasUsed: 0, LogIndex: 0, TraceIndex: 2),
+            External(Receipt, Other, Own, "0xde0b6b3a7640000"),
+            External(Self, Own, Own, "0x2c68af0bb140000"),
+            External(Approval, Own, Coai, "0x0"),
+            new NodeRealTransfer(NodeRealTransfers.Internal, "0x10", Time, Refund, Router, "0x429d069189e0000", 1, Own, LogIndex: 0, TraceIndex: 2),
         ];
 
-        var moves = EvmBooking.Book(own, NodeRealTransfers.Transfers(transfers), NodeRealTransfers.Fees(transfers, own));
+        var receipts = Receipts((Failed, 21_000), (Swap, 150_000), (Self, 21_000), (Approval, 46_000));
+        var moves = EvmBooking.Book(own, NodeRealTransfers.Transfers(WalletNetwork.BnbSmartChain, transfers), NodeRealTransfers.Fees(WalletNetwork.BnbSmartChain, transfers, own, receipts));
         var day = new DateOnly(2026, 1, 5);
 
         ChainMove[] expected =
@@ -73,11 +74,11 @@ public class BnbSmartChainBookingTests
     }
 
     [Test]
-    public void ATransactionWithoutTheGasItUsedIsRejected()
+    public void ATransactionSentWithoutAReceiptIsRejected()
     {
-        NodeRealTransfer[] transfers = [External(Swap, Own, Router, "0x0", gasUsed: 21_000) with { GasUsed = null }];
+        NodeRealTransfer[] transfers = [External(Swap, Own, Router, "0x0")];
 
-        Assert.That(() => NodeRealTransfers.Fees(transfers, Own), Throws.TypeOf<FormatException>(), "a fee is never dropped");
+        Assert.That(() => NodeRealTransfers.Fees(WalletNetwork.BnbSmartChain, transfers, Own, Receipts()), Throws.TypeOf<FormatException>(), "a fee is never dropped");
     }
 
     [TestCase("0x0", "0")]
@@ -100,13 +101,18 @@ public class BnbSmartChainBookingTests
         Assert.That(() => EvmBooking.HexQuantity(units, 18), Throws.TypeOf<FormatException>());
     }
 
-    private static NodeRealTransfer External(string hash, string from, string to, string value, long gasUsed, int status = 1)
+    private static NodeRealTransfer External(string hash, string from, string to, string value, int status = 1)
     {
-        return new NodeRealTransfer(NodeRealTransfers.External, "0x10", Time, hash, from, value, status, to, Bnb, GasPrice, gasUsed, LogIndex: 0, TraceIndex: 0);
+        return new NodeRealTransfer(NodeRealTransfers.External, "0x10", Time, hash, from, value, status, to, Bnb, LogIndex: 0, TraceIndex: 0);
+    }
+
+    private static Dictionary<string, NodeRealReceipt> Receipts(params (string Hash, long GasUsed)[] gas)
+    {
+        return gas.ToDictionary(static entry => entry.Hash, static entry => new NodeRealReceipt($"0x{entry.GasUsed:x}", $"0x{GasPrice:x}"), StringComparer.Ordinal);
     }
 
     private static NodeRealTransfer Token(string hash, string contract, string from, string to, string value)
     {
-        return new NodeRealTransfer(NodeRealTransfers.Token, "0x10", Time, hash, from, value, 1, to, contract, GasPrice, 150_000, LogIndex: 3, TraceIndex: 0);
+        return new NodeRealTransfer(NodeRealTransfers.Token, "0x10", Time, hash, from, value, 1, to, contract, LogIndex: 3, TraceIndex: 0);
     }
 }

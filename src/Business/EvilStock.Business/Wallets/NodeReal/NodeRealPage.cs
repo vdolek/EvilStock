@@ -1,6 +1,6 @@
-using EvilBrains.EvilStock.Domain.Wallets.BnbSmartChain;
+using EvilBrains.EvilStock.Domain.Wallets.NodeReal;
 
-namespace EvilBrains.EvilStock.Business.Wallets.BnbSmartChain;
+namespace EvilBrains.EvilStock.Business.Wallets.NodeReal;
 
 /// <summary>
 /// A page of the transfers of an address, newest first, of at most <see cref="MaxCount"/>; <c>PageKey</c> names the next

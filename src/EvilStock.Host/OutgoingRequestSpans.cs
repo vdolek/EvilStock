@@ -15,7 +15,7 @@ internal sealed class OutgoingRequestSpans : BaseProcessor<Activity>
     private static readonly HashSet<string> WalletHostNames = WalletHosts.All.Select(static uri => uri.Host).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
     private static readonly HashSet<string> WalletPathWords = new(
-        ["api", "v2", "address", "addresses", "txs", "chain", "transactions", "internal-transactions", "token-transfers", "token-balances"],
+        ["api", "address", "txs", "chain"],
         StringComparer.Ordinal);
 
     public override void OnEnd(Activity data)
@@ -43,7 +43,7 @@ internal sealed class OutgoingRequestSpans : BaseProcessor<Activity>
             return "";
 
         // The key is the whole path after the version.
-        if (string.Equals(host, WalletHosts.NodeReal.Host, StringComparison.OrdinalIgnoreCase))
+        if (WalletHosts.IsNodeReal(host))
             return "/v1/" + Masked;
 
         return string.Join('/', uri.AbsolutePath.Split('/').Select(static segment => segment.Length == 0 || WalletPathWords.Contains(segment) ? segment : Masked));
