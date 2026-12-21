@@ -78,6 +78,7 @@ function report(changes: Partial<TaxReportItem> = {}): TaxReportItem {
     }),
     crypto: section('Crypto', { income: 20_000, limitIncome: 20_000, exempt: 20_000 }),
     foreign: { gross: 1_000, withheld: 150, credit: 150, tax: 150, toPay: 0, countries: [] },
+    rewards: [],
     shares: { income: 0, tax: 0, grants: [] },
     filing: [
       { line: 'SecuritiesIncome', attachment: 2, row: 'D', value: 120_000 },
@@ -167,6 +168,46 @@ describe('Taxes', () => {
 
       expect(await screen.findAllByText('dílčí základ daně')).toHaveLength(2);
       expect(screen.getAllByRole('meter').map((meter) => meter.getAttribute('aria-valuenow'))).toEqual([null, null]);
+    } finally {
+      localStorage.clear();
+    }
+  });
+
+  const rewards: TaxReportItem['rewards'] = [
+    {
+      kind: 'Staking',
+      platforms: ['Revolut'],
+      count: 4,
+      income: 30_000,
+      limit: 50_000,
+      exempt: true,
+      taxableIncome: 0,
+      tax: 0,
+    },
+  ];
+
+  it('judges the limit of a reward from the sample amount as it shows', async () => {
+    localStorage.setItem('evilstock.private-mode', 'sample');
+    localStorage.setItem('evilstock.private-scale', '2');
+    try {
+      await setup();
+      await respond(report({ rewards }));
+
+      const card = await screen.findByRole('table', { name: 'Odměny kryptoaktiv' });
+      expect(within(card).getByText('Zdanitelné celé · limit překročen')).toBeTruthy();
+    } finally {
+      localStorage.clear();
+    }
+  });
+
+  it('tells nothing of the limit of a reward while the amounts are blurred', async () => {
+    localStorage.setItem('evilstock.private-mode', 'blur');
+    try {
+      await setup();
+      await respond(report({ rewards }));
+
+      const card = await screen.findByRole('table', { name: 'Odměny kryptoaktiv' });
+      expect(within(card).queryByText(/limit překročen|Osvobozeno/)).toBeNull();
     } finally {
       localStorage.clear();
     }

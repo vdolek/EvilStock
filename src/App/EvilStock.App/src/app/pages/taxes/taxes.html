@@ -269,6 +269,9 @@
 
       <app-tax-sales [section]="data.securities" [year]="data.year" />
       <app-tax-sales [section]="data.crypto" [year]="data.year" />
+      @if (data.rewards.length > 0) {
+        <app-tax-rewards [rewards]="data.rewards" />
+      }
 
       @if (data.outlook; as outlook) {
         <div class="outlook" [class.alone]="outlook.shares.length === 0">

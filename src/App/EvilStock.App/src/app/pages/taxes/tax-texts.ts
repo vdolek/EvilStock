@@ -1,5 +1,5 @@
 import type { TaxFilingItem, TaxWarningItem } from '../../api/generated/model';
-import { TaxFilingLine, TaxReportWarningKind, TaxSaleStatus } from '../../api/generated/model';
+import { TaxFilingLine, TaxReportWarningKind, TaxRewardKind, TaxSaleStatus } from '../../api/generated/model';
 import type { BadgeTone } from '../../ui/badge/badge';
 import type { IconName } from '../../ui/icon/icons';
 import type { AlertTone } from '../../ui/alert/alert';
@@ -14,6 +14,12 @@ export const filingTexts: Record<TaxFilingLine, string> = {
   CryptoIncome: 'Úplatný převod kryptoaktiv: příjmy',
   CryptoExpenses: 'Úplatný převod kryptoaktiv: výdaje',
   CryptoDifference: 'Úplatný převod kryptoaktiv: rozdíl',
+  StakingIncome: 'Odměny ze stakingu kryptoaktiv: příjmy',
+  StakingExpenses: 'Odměny ze stakingu kryptoaktiv: výdaje',
+  StakingDifference: 'Odměny ze stakingu kryptoaktiv: rozdíl',
+  GiftIncome: 'Bezúplatné odměny kryptoaktiv: příjmy',
+  GiftExpenses: 'Bezúplatné odměny kryptoaktiv: výdaje',
+  GiftDifference: 'Bezúplatné odměny kryptoaktiv: rozdíl',
   OtherIncome: 'Příjmy podle § 10 celkem',
   OtherExpenses: 'Výdaje podle § 10 celkem',
   OtherBase: 'Dílčí základ daně podle § 10 (přenést na ř. 40)',
@@ -25,6 +31,20 @@ export const filingTexts: Record<TaxFilingLine, string> = {
   TaxPaidAbroad: 'Daň zaplacená v zahraničí',
   Credit: 'Započtená daň zaplacená v zahraničí',
   TaxAfterCredit: 'Daň ze samostatného základu po zápočtu (přenést na ř. 74a)',
+};
+
+/** A kind of crypto rewards: its name, its kind of § 10 income and whose rewards its limit adds up. */
+export const rewardTexts: Record<TaxRewardKind, { name: string; kind: string; scope: string }> = {
+  [TaxRewardKind.Staking]: {
+    name: 'Staking',
+    kind: '§ 10 odst. 1 písm. r · druh F',
+    scope: 'limit za všechny platformy',
+  },
+  [TaxRewardKind.Gift]: {
+    name: 'Bezúplatná odměna',
+    kind: '§ 10 odst. 1 písm. n · druh G',
+    scope: 'limit od téhož poskytovatele',
+  },
 };
 
 /** Where the row goes: `Příloha 2 · ř. 207`, or a kind of the § 10 table: `Příloha 2 · tabulka, druh D`. */

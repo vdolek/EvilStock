@@ -74,6 +74,15 @@ internal static class TaxExportXlsx
             row++;
         }
 
+        foreach (var reward in report.Rewards)
+        {
+            sheet.Cell(row++, 1).Value = TaxExportTexts.Reward(reward.Kind);
+            Line("Připsáno", reward.Income, Money);
+            Line("Zdanitelné příjmy", reward.TaxableIncome, Money);
+            Line("Daň", reward.Tax, Money);
+            row++;
+        }
+
         sheet.Cell(row++, 1).Value = "Dividendy a úroky ze zahraničí";
         Line("Hrubé příjmy", report.Foreign.Gross, Money);
         Line("Sražená daň", report.Foreign.Withheld, Money);

@@ -7,8 +7,8 @@
 ## Rozsah
 
 Co stránka Daně počítá a ukazuje: podklad k přiznání k dani z příjmů fyzických osob za
-kalendářní rok z prodejů cenných papírů a kryptoaktiv, z dividend a úroků ze zahraničí
-a z přidělení zaměstnaneckých akcií. Zdanění přidělení se nastavuje u účtu zaměstnaneckých akcií.
+kalendářní rok z prodejů cenných papírů a kryptoaktiv, z odměn kryptoaktiv, z dividend a úroků
+ze zahraničí a z přidělení zaměstnaneckých akcií. Zdanění přidělení se nastavuje u účtu zaměstnaneckých akcií.
 Hrubá částka dividendy a sražená daň patří [SDD-012](sdd-012-prijmy.md), ceny a kurzy
 [SDD-006](sdd-006-zdroje-dat.md). Stránka je podklad, ne daňové poradenství.
 
@@ -29,7 +29,8 @@ nabytí, kusy a nabývací cenu v měně, ve které byla zaplacena.
 | --- | --- | --- |
 | Nákup | nová dávka za zaplacenou částku včetně poplatku | |
 | Přidělení akcií | nová dávka v hodnotě dne | |
-| Odměna, dividenda v kusech | nová dávka v hodnotě dne | |
+| Odměna | nová dávka v hodnotě dne | hodnota dne (Odměny kryptoaktiv) |
+| Dividenda v kusech | nová dávka v hodnotě dne | |
 | Vklad aktiva, potvrzený příchod | nová dávka v hodnotě dne | |
 | Nespárovaný nepotvrzený příchod | nová dávka s nulovou cenou a neznámou cenou | |
 | Prodej | ubere nejstarší dávky | částka prodeje včetně poplatku prodeje |
@@ -90,8 +91,22 @@ Základ je hrubá částka v korunách zaokrouhlená na celá sta dolů, daň 15
 se počítá jako v [SDD-012](sdd-012-prijmy.md) zvoleným kurzem a do přiznání jde po zemích nejvýš
 15 % hrubé částky země; srážku nad 15 % stránka označí, rozdíl se nárokuje jen v zahraničí.
 Zápočet je nejvýš 15 % příjmů zemí, které daň srazily, a nejvýš daň ze základu; doplatek se
-zaokrouhlí na celé koruny nahoru. Dividenda a úrok z českého zdroje, navrácení kapitálu a odměny
-do přiznání nejdou.
+zaokrouhlí na celé koruny nahoru. Dividenda a úrok z českého zdroje a navrácení kapitálu do přiznání
+nejdou.
+
+### Odměny kryptoaktiv
+
+Odměna je příjem podle § 10 v hodnotě dne připsání zvoleným kurzem; odměna bez ceny dne má hodnotu
+nula a stránka označí chybějící cenu. Odměna ze stakingu je příjem z kapitálového majetku (druh F),
+ostatní odměny (Revolut Learn) jsou bezúplatný příjem (druh G).
+
+| Druh | Úhrn pro limit | Osvobození |
+| --- | --- | --- |
+| Staking | všechny platformy | úhrn do 50 000 Kč za rok |
+| Bezúplatná odměna | jedna platforma (poskytovatel) | úhrn do 50 000 Kč od téhož poskytovatele za rok |
+
+Úhrn nad limitem je zdanitelný celý; výdaje nemá. Odhad daně je zdanitelný příjem krát sazba daně
+stránky.
 
 ### Zaměstnanecké akcie
 
@@ -114,14 +129,15 @@ Vklad přidělení zůstává hodnota dne podle [SDD-004](sdd-004-evidence-inves
 Tabulka uvádí přílohu, řádek, popis a hodnotu na celé koruny s tlačítkem kopírování:
 
 - Příloha 1: příjem z přidělení akcií k přičtení k příjmům podle § 7.
-- Příloha 2, oddíl 2: druhy úplatný převod cenných papírů a úplatný převod kryptoaktiv, každý
-  s příjmy, výdaji a rozdílem; řádky 207, 208 a 209, který se přenáší na ř. 40.
+- Příloha 2, oddíl 2: druhy úplatný převod cenných papírů (D), úplatný převod kryptoaktiv (C)
+  a zdanitelné odměny ze stakingu (F) a bezúplatné odměny (G), každý s příjmy, výdaji a rozdílem;
+  řádky 207, 208 a 209, který se přenáší na ř. 40.
 - Příloha 4: samostatný základ dividend a úroků ze zahraničí a daň zaplacená v zahraničí; ř. 414
   se přenáší na ř. 74a.
 
 Čísla řádků platí podle tiskopisu roku; pro rok bez známého tiskopisu platí poslední známý
 a stránka to uvede. Osvobozený příjem jednoho prodeje nad 5 000 000 Kč stránka označí jako povinné
-oznámení. Druh přílohy 2 s prodejem přes platformu se sídlem v zahraničí má ve sloupci 5 kód z;
+oznámení. Druh přílohy 2 s prodejem nebo odměnou přes platformu se sídlem v zahraničí má ve sloupci 5 kód z;
 prodej zaměstnaneckých akcií je zahraniční, když ISIN aktiva nezačíná CZ.
 
 ### Stránka
@@ -136,7 +152,9 @@ bez hrubé částky, předběžný jednotný kurz.
 základ), Dividendy a úroky (hrubě, daň, zápočet, doplatek; odkaz na Příjmy) a Zaměstnanecké
 akcie (příjem, daň a pojistné, odkaz na nastavení účtu). Pod nimi Do přiznání, tabulky prodejů
 cenných papírů a kryptoaktiv (den, aktivum s účtem, kusy, příjem, nabývací cena, poplatky,
-výsledek, držení, stav) s rozbalením prodeje na dávky a součty pod tabulkou.
+výsledek, držení, stav) s rozbalením prodeje na dávky a součty pod tabulkou. Karta Odměny
+kryptoaktiv má řádek za druh a poskytovatele: platformy a počet připsání, druh příjmu, připsáno
+v roce, ukazatel limitu a stav Osvobozeno · limit nebo Zdanitelné celé · limit překročen.
 
 Výhled je jen u běžného roku: zbytek do limitu cenných papírů a kryptoaktiv a otevřené dávky,
 které test tří let splní do tří měsíců, s nerealizovaným ziskem. Karta Zaměstnanecké akcie po
@@ -145,7 +163,7 @@ dani: přiděleno v roce, daň z přidělení, držené kusy a jejich hodnota, d
 
 ### Exporty
 
-Plný přehled obsahuje souhrn, řádky přiznání, prodeje s dávkami, dividendy a úroky a přidělení.
+Plný přehled obsahuje souhrn s odměnami, řádky přiznání, prodeje s dávkami, dividendy a úroky a přidělení.
 Pro úřad obsahuje řádky přiznání a rozpis zdanitelných prodejů. PDF neuvádí jméno. XLSX a CSV
 nesou prodeje s dávkami.
 
@@ -158,7 +176,8 @@ karta a exporty jsou pod jedním tlačítkem. Částky skrývá soukromý režim
 
 - Párování kusů: FIFO přes celou evidenci / FIFO po účtech. Platí po účtech.
 - Pořizovací cena jinde v aplikaci: FIFO / vážený průměr. Platí vážený průměr; FIFO jen v Daních.
-- Odměna kryptoaktiva: příjem při připsání / jen nabytí v ceně dne. Platí jen nabytí.
+- Odměna kryptoaktiva: příjem při připsání / jen nabytí v ceně dne. Platí příjem při připsání
+  a nabytí v ceně dne.
 - Úhrn pro limit: bez prodejů po testu / se všemi prodeji. Platí se všemi.
 - Kurz: jen denní / denní a jednotný. Platí oba, výchozí výhodnější.
 - Nespárovaný odchod kryptoaktiva: prodej / odchod bez příjmu. Platí odchod bez příjmu.

@@ -7034,6 +7034,12 @@
           "CryptoIncome",
           "CryptoExpenses",
           "CryptoDifference",
+          "StakingIncome",
+          "StakingExpenses",
+          "StakingDifference",
+          "GiftIncome",
+          "GiftExpenses",
+          "GiftDifference",
           "OtherIncome",
           "OtherExpenses",
           "OtherBase",
@@ -7313,6 +7319,7 @@
           "crypto",
           "foreign",
           "shares",
+          "rewards",
           "filing",
           "warnings",
           "estimate"
@@ -7358,6 +7365,12 @@
           },
           "shares": {
             "$ref": "#/components/schemas/TaxSharesItem"
+          },
+          "rewards": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TaxRewardItem"
+            }
           },
           "filing": {
             "type": "array",
@@ -7407,6 +7420,60 @@
           "MissingShareRate",
           "ExemptNotice",
           "UnknownForm"
+        ]
+      },
+      "TaxRewardItem": {
+        "required": [
+          "kind",
+          "platforms",
+          "count",
+          "income",
+          "limit",
+          "exempt",
+          "taxableIncome",
+          "tax"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/TaxRewardKind"
+          },
+          "platforms": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Platform"
+            }
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "income": {
+            "type": "number",
+            "format": "double"
+          },
+          "limit": {
+            "type": "number",
+            "format": "double"
+          },
+          "exempt": {
+            "type": "boolean"
+          },
+          "taxableIncome": {
+            "type": "number",
+            "format": "double"
+          },
+          "tax": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "description": "The crypto rewards of one kind in the year in CZK, of every platform for staking and of one giver for gifts: whether\nthe limit exempted them, and above it the income taxable in full with its tax."
+      },
+      "TaxRewardKind": {
+        "enum": [
+          "Staking",
+          "Gift"
         ]
       },
       "TaxSaleItem": {

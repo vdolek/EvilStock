@@ -27,6 +27,7 @@ import { Sheet } from '../../ui/sheet/sheet';
 import { Spinner } from '../../ui/spinner/spinner';
 import { StatTile } from '../../ui/stat-tile/stat-tile';
 import { TaxOutlook } from './tax-outlook';
+import { TaxRewards } from './tax-rewards';
 import { TaxSales } from './tax-sales';
 import { TaxShares } from './tax-shares';
 import { filingPlace, filingTexts, warningGroups } from './tax-texts';
@@ -83,6 +84,7 @@ export const taxesHelp = {
     Spinner,
     StatTile,
     TaxOutlook,
+    TaxRewards,
     TaxSales,
     TaxShares,
   ],

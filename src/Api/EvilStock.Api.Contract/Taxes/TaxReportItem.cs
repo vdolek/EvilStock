@@ -31,6 +31,8 @@ public sealed record TaxReportItem
 
     public required TaxSharesItem Shares { get; init; }
 
+    public required IReadOnlyList<TaxRewardItem> Rewards { get; init; }
+
     public required IReadOnlyList<TaxFilingItem> Filing { get; init; }
 
     public required IReadOnlyList<TaxWarningItem> Warnings { get; init; }

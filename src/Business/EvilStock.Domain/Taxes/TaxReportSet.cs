@@ -12,6 +12,7 @@ public sealed record TaxReportSet(
     TaxSection Crypto,
     TaxForeignIncome Foreign,
     TaxShares Shares,
+    TaxRewards Rewards,
     List<TaxFilingRow> Filing,
     List<TaxReportWarning> Warnings,
     decimal Estimate,

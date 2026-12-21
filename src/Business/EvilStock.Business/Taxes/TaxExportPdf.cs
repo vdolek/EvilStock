@@ -68,6 +68,15 @@ internal static class TaxExportPdf
                     [
                         Section("Cenné papíry (§ 10)", report.Securities),
                         Section("Kryptoaktiva (§ 10)", report.Crypto),
+                        .. report.Rewards.Select(static reward => new[]
+                        {
+                            TaxExportTexts.Reward(reward.Kind) + " (§ 10)",
+                            Money(reward.Income),
+                            Money(reward.Income - reward.TaxableIncome),
+                            "",
+                            Money(reward.TaxableIncome),
+                            Money(reward.Tax),
+                        }),
                         ["Dividendy a úroky ze zahraničí (§ 8)", Money(report.Foreign.Gross), "", "", Money(report.Foreign.Gross), Money(report.Foreign.ToPay)],
                         ["Zaměstnanecké akcie (§ 7)", Money(report.Shares.Income), "", "", Money(report.Shares.Income), Money(report.Shares.Tax)],
                     ]);

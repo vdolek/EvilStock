@@ -1,0 +1,42 @@
+<app-card
+  heading="Odměny kryptoaktiv"
+  icon="award"
+  subtitle="Příjem § 10 při připsání v hodnotě dne · každý druh má svůj limit 50 000 Kč za rok"
+  [flush]="true"
+>
+  <table appDataList aria-label="Odměny kryptoaktiv">
+    <thead>
+      <tr>
+        <th scope="col">Odměna</th>
+        <th scope="col">Druh příjmu</th>
+        <th scope="col" class="end">Připsáno v roce</th>
+        <th scope="col" class="meter">Limit</th>
+        <th scope="col">Daňově</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (row of rows(); track row.key) {
+        <tr>
+          <th scope="row" class="name">
+            <span class="title">{{ row.name }}</span>
+            <span class="where">{{ row.where }} · {{ row.scope }}</span>
+          </th>
+          <td class="kind" data-label="Druh">{{ row.kind }}</td>
+          <td class="end" data-label="Připsáno">
+            <span class="numeric" appPrivate>{{ formatMoney(row.income) }}</span>
+          </td>
+          <td class="meter">
+            <app-limit-meter [label]="'Limit ' + row.name" [value]="row.income" [limit]="row.limit" />
+          </td>
+          <td class="status">
+            @if (row.state === 'exempt') {
+              <app-badge tone="success" icon="shield-check">Osvobozeno · limit</app-badge>
+            } @else if (row.state === 'taxable') {
+              <app-badge tone="warning">Zdanitelné celé · limit překročen</app-badge>
+            }
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</app-card>

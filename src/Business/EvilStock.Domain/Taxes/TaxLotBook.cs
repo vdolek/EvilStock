@@ -19,6 +19,8 @@ internal sealed class TaxLotBook(InvestmentLedger ledger, IReadOnlyList<HistoryA
 
     public List<TaxGrant> Grants { get; } = [];
 
+    public List<TaxReward> Rewards { get; } = [];
+
     public List<TaxWarning> Warnings { get; } = [];
 
     public List<TaxLot> OpenLots()
@@ -273,7 +275,17 @@ internal sealed class TaxLotBook(InvestmentLedger ledger, IReadOnlyList<HistoryA
 
             if (transaction.Kind == TransactionKind.Vesting)
                 this.Grants.Add(new TaxGrant(transaction.Id, accounts[transaction.PortfolioId], entry.AssetId, transaction.Day, entry.Quantity, value));
+            else if (RewardKind(transaction.Kind) is { } kind)
+                this.Rewards.Add(new TaxReward(transaction.Id, transaction.PortfolioId, transaction.Day, kind, value));
         }
+    }
+
+    private static TaxRewardKind? RewardKind(TransactionKind kind)
+    {
+        if (kind == TransactionKind.StakingReward)
+            return TaxRewardKind.Staking;
+
+        return kind == TransactionKind.Reward ? TaxRewardKind.Gift : null;
     }
 
     private void Outflow(HistoryTransaction transaction, bool warn)

@@ -39,6 +39,6 @@ public static class TaxLots
                 czkPrices[assetId] = price;
         }
 
-        return new TaxLotSet(book.Disposals, open, book.Grants, book.Warnings, czkPrices);
+        return new TaxLotSet(book.Disposals, open, book.Grants, book.Rewards, book.Warnings, czkPrices);
     }
 }
