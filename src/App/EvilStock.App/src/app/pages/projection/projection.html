@@ -154,8 +154,8 @@
                         {{ formatShare(basis.historyWeight) }}, předpoklad
                         {{ formatShare(1 - basis.historyWeight) }}
                       } @else if (model() === 'prior') {
-                        <span class="numeric">{{ formatPercent(basis.priorAnnualReturn) }}</span> ročně, jen z
-                        předpokladu
+                        <span class="numeric">{{ formatPercent(basis.priorAnnualReturn) }}</span> ročně, volatilita
+                        <span class="numeric">{{ formatShare(basis.priorAnnualVolatility) }}</span>, jen z předpokladu
                       } @else {
                         <span class="numeric">{{ formatPercent(basis.annualReturn) }}</span> ročně, jen z historie
                       }
@@ -217,14 +217,22 @@
                       <div>
                         <dt>Dlouhodobý předpoklad<app-help heading="Dlouhodobý předpoklad" [text]="help.prior" /></dt>
                         <dd class="figure numeric">{{ formatPercent(basis.priorAnnualReturn) }}</dd>
-                        <dd>výnos projekce, bez výnosu historie</dd>
+                        <dd>výnos projekce, historie se nepoužije</dd>
                       </div>
                     }
-                    <div>
-                      <dt>Roční volatilita<app-help heading="Roční volatilita" [text]="help.volatility" /></dt>
-                      <dd class="figure numeric">{{ formatShare(basis.annualVolatility) }}</dd>
-                      <dd>směrodatná odchylka výnosu</dd>
-                    </div>
+                    @if (model() === 'prior') {
+                      <div>
+                        <dt>Roční volatilita<app-help heading="Roční volatilita" [text]="help.priorVolatility" /></dt>
+                        <dd class="figure numeric">{{ formatShare(basis.priorAnnualVolatility) }}</dd>
+                        <dd>předpoklad podle druhů aktiv</dd>
+                      </div>
+                    } @else {
+                      <div>
+                        <dt>Roční volatilita<app-help heading="Roční volatilita" [text]="help.volatility" /></dt>
+                        <dd class="figure numeric">{{ formatShare(basis.annualVolatility) }}</dd>
+                        <dd>směrodatná odchylka výnosu</dd>
+                      </div>
+                    }
                     <div>
                       <dt>Průměrný měsíční vklad</dt>
                       <dd class="figure numeric" appPrivate>{{ formatMoney(basis.averageMonthlyDeposit) }}</dd>

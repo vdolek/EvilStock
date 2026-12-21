@@ -156,7 +156,7 @@ export class Projection {
 
   protected readonly basisSubtitle = computed(
     () =>
-      `${{ anchored: 'Výnos ukotvený k dlouhodobému předpokladu', history: 'Výnos jen z historie', prior: 'Výnos jen z dlouhodobého předpokladu, kolísání z historie' }[this.model()]} · geometrický Brownův pohyb · 10 000 simulací · scénáře jsou 10., 50. a 90. percentil`,
+      `${{ anchored: 'Výnos ukotvený k dlouhodobému předpokladu', history: 'Výnos jen z historie', prior: 'Výnos i kolísání jen z dlouhodobého předpokladu' }[this.model()]} · geometrický Brownův pohyb · 10 000 simulací · scénáře jsou 10., 50. a 90. percentil`,
   );
 
   /** The deposit of the first whole month after today, or of the first month scaled back from its part. */
@@ -263,6 +263,8 @@ export class Projection {
     loss: 'Podíl simulací, ve kterých je hodnota na konci období nižší než investovaná částka.',
     annualReturn: 'Střední roční výnos z měsíčních časově vážených výnosů celých měsíců historie.',
     volatility: 'Jak moc měsíční výnosy historie kolísají, přepočteno na rok.',
+    priorVolatility:
+      'Předpokládaná roční volatilita podle druhů aktiv výběru vážených dnešní hodnotou: ETF a fondy 16 %, akcie 30 %, krypto 70 %, hotovost 0 %.',
     prior:
       'Dlouhodobý roční výnos podle druhů aktiv výběru vážených dnešní hodnotou: ETF a fondy 7 %, akcie 7 %, krypto 7 %, hotovost 3 %.',
     weight:

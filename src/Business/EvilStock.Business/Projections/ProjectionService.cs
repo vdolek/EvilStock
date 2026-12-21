@@ -85,7 +85,7 @@ internal sealed class ProjectionService(ApplicationDbContext dbContext, TimeProv
         span?.SetTag("paths", Projection.Paths);
         span?.SetTag("steps", steps.Count);
 
-        return Projection.Simulate(basis, expected.MeanLogReturn, today.Value, today.Invested, steps, deposits);
+        return Projection.Simulate(basis, expected.MeanLogReturn, expected.Deviation, today.Value, today.Invested, steps, deposits);
     }
 
     private static ProjectionMonthItem MonthItem(ProjectedMonth month)
@@ -118,6 +118,7 @@ internal sealed class ProjectionService(ApplicationDbContext dbContext, TimeProv
             AnnualReturn = basis.AnnualReturn,
             AnnualVolatility = basis.AnnualVolatility,
             PriorAnnualReturn = expected.PriorAnnualReturn,
+            PriorAnnualVolatility = expected.PriorAnnualVolatility,
             HistoryWeight = expected.HistoryWeight,
             ExpectedAnnualReturn = expected.AnnualReturn,
             AverageMonthlyDeposit = Koruna.Round(basis.AverageDeposit),

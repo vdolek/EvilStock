@@ -13,17 +13,25 @@ public class ProjectionReturnTests
     public void ThePriorWeighsTheAssumptionsOfTheKindsByTheirValues()
     {
         // Three quarters in a fund at 7 %, a quarter in cash at 3 %; a sold stock has no weight.
-        var prior = ProjectionReturn.Prior([new KindValue(AssetKind.Fund, 750), new KindValue(AssetKind.Currency, 250), new KindValue(AssetKind.Stock, 0)]);
+        var expected = ProjectionReturn.Of(Basis, ProjectionModel.Prior, [new KindValue(AssetKind.Fund, 750), new KindValue(AssetKind.Currency, 250), new KindValue(AssetKind.Stock, 0)]);
 
-        Assert.That(prior, Is.EqualTo(((0.75 * Math.Log(1.07)) + (0.25 * Math.Log(1.03))) / 12).Within(Tolerance));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(expected.PriorLogReturn, Is.EqualTo(((0.75 * Math.Log(1.07)) + (0.25 * Math.Log(1.03))) / 12).Within(Tolerance));
+            Assert.That(expected.PriorAnnualVolatility, Is.EqualTo(0.75 * 0.16).Within(Tolerance), "the volatility is the value-weighted mean of the kinds' volatilities");
+        }
     }
 
     [Test]
     public void ASelectionWithoutValueAssumesSevenPercent()
     {
-        var prior = ProjectionReturn.Prior([new KindValue(AssetKind.Currency, -100)]);
+        var expected = ProjectionReturn.Of(Basis, ProjectionModel.Prior, [new KindValue(AssetKind.Currency, -100)]);
 
-        Assert.That(prior, Is.EqualTo(Math.Log(1.07) / 12).Within(Tolerance));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(expected.PriorAnnualReturn, Is.EqualTo(0.07).Within(Tolerance));
+            Assert.That(expected.PriorAnnualVolatility, Is.EqualTo(0.16).Within(Tolerance));
+        }
     }
 
     [Test]
@@ -44,14 +52,22 @@ public class ProjectionReturnTests
     {
         var expected = ProjectionReturn.Of(Basis, ProjectionModel.History, [new KindValue(AssetKind.Crypto, 1)]);
 
-        Assert.That(expected.AnnualReturn, Is.EqualTo(0.2).Within(Tolerance));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(expected.AnnualReturn, Is.EqualTo(0.2).Within(Tolerance));
+            Assert.That(expected.Deviation, Is.EqualTo(Basis.Deviation), "the history takes its own volatility");
+        }
     }
 
     [Test]
     public void ThePriorModelLeavesTheHistorysMeanOut()
     {
-        var expected = ProjectionReturn.Of(Basis, ProjectionModel.Prior, [new KindValue(AssetKind.Currency, 1)]);
+        var expected = ProjectionReturn.Of(Basis, ProjectionModel.Prior, [new KindValue(AssetKind.Crypto, 1)]);
 
-        Assert.That(expected.AnnualReturn, Is.EqualTo(0.03).Within(Tolerance));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(expected.AnnualReturn, Is.EqualTo(0.07).Within(Tolerance));
+            Assert.That(expected.Deviation, Is.EqualTo(0.70 / Math.Sqrt(12)).Within(Tolerance), "the prior alone takes the prior's volatility");
+        }
     }
 }
