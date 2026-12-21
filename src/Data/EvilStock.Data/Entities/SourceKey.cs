@@ -1,14 +1,17 @@
 using System.ComponentModel.DataAnnotations;
 using EvilBrains.EvilStock.Domain.SourceKeys;
+using Microsoft.EntityFrameworkCore;
 
 namespace EvilBrains.EvilStock.Data.Entities;
 
 /// <summary>
 /// The key of a source, encrypted with the key of the deployment.
 /// </summary>
-public sealed record SourceKey
+[PrimaryKey(nameof(UserId), nameof(Source))]
+public sealed record SourceKey : IUserEntity
 {
-    [Key]
+    public Guid UserId { get; init; }
+
     public KeySource Source { get; init; }
 
     /// <summary>

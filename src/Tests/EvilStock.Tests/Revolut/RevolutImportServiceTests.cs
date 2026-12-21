@@ -204,7 +204,7 @@ public class RevolutImportServiceTests
             context,
             new PostgresDistributedLock(context),
             new CryptoTransferPairing(context),
-            new ImportRunRecorder(context, new PriceDownloadSignal(), TimeProvider.System),
+            new ImportRunRecorder(context, TestUserContext.Default(), new PriceDownloadSignal(), TimeProvider.System),
             TimeProvider.System,
             NullLogger<RevolutImportService>.Instance);
     }

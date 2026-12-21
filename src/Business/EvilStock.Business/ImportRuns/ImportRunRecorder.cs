@@ -3,6 +3,7 @@ using EvilBrains.EvilStock.Business.Prices;
 using EvilBrains.EvilStock.Data;
 using EvilBrains.EvilStock.Data.Entities;
 using EvilBrains.EvilStock.Domain.Investments;
+using EvilBrains.EvilStock.Domain.Users;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Query;
 
@@ -11,11 +12,11 @@ namespace EvilBrains.EvilStock.Business.ImportRuns;
 /// <summary>
 /// Records the runs of the uploads and the downloads that bring transactions.
 /// </summary>
-internal sealed class ImportRunRecorder(ApplicationDbContext dbContext, IPriceDownloadSignal priceDownloads, TimeProvider clock) : IImportRunRecorder
+internal sealed class ImportRunRecorder(ApplicationDbContext dbContext, IUserContext userContext, IPriceDownloadSignal priceDownloads, TimeProvider clock) : IImportRunRecorder
 {
     public ImportRun Start(DataSource source, Guid? accountId, DateTime started)
     {
-        var run = new ImportRun { Source = source, AccountId = accountId, Started = started, Finished = started, Outcome = ImportOutcome.Failed };
+        var run = new ImportRun { UserId = userContext.UserId, Source = source, AccountId = accountId, Started = started, Finished = started, Outcome = ImportOutcome.Failed };
 
         dbContext.ImportRuns.Add(run);
 
@@ -55,6 +56,7 @@ internal sealed class ImportRunRecorder(ApplicationDbContext dbContext, IPriceDo
         dbContext.ChangeTracker.Clear();
         dbContext.ImportRuns.Add(new ImportRun
         {
+            UserId = userContext.UserId,
             Source = source,
             AccountId = accountId,
             Started = started,

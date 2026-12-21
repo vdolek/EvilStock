@@ -12,7 +12,7 @@ public class RequestLoggingTests
     [Test]
     public async Task AnApiRequestIsLoggedWithItsStatusRouteValuesAndUser()
     {
-        var connectionString = await TestDatabase.CreateMigratedDatabase("request-logging");
+        var connectionString = await TestDatabase.CreateDatabase("request-logging");
         await using var host = new EvilStockHost(connectionString, collectLogs: true);
 
         var tagId = Guid.NewGuid();

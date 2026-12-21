@@ -1,13 +1,22 @@
+using System.Linq.Expressions;
 using EvilBrains.EvilStock.Data.Entities;
 using EvilBrains.EvilStock.Domain.Investments;
+using EvilBrains.EvilStock.Domain.Users;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
 
 namespace EvilBrains.EvilStock.Data;
 
-public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : DbContext(options)
+public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options, IUserContext userContext) : DbContext(options)
 {
+    /// <summary>
+    /// The query filter that keeps a user to their own rows.
+    /// </summary>
+    public const string UserFilter = "User";
+
     private const string CreatedProperty = "Created";
+
+    private readonly IUserContext userContext = userContext;
 
     public DbSet<Account> Accounts => this.Set<Account>();
 
@@ -90,6 +99,11 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             .WithMany()
             .OnDelete(DeleteBehavior.Restrict);
 
+        this.ConfigureUsers(modelBuilder);
+        ConfigureUserKeys(modelBuilder);
+        ConfigureAccountRelations(modelBuilder);
+        ConfigurePortfolioRelations(modelBuilder);
+
         modelBuilder
             .Entity<Asset>()
             .HasData(
@@ -111,5 +125,109 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             property.SetBeforeSaveBehavior(PropertySaveBehavior.Ignore);
             property.SetAfterSaveBehavior(PropertySaveBehavior.Ignore);
         }
+    }
+
+    // Without a user, as at startup or in a price download, a user row is never read.
+    private void ConfigureUsers(ModelBuilder modelBuilder)
+    {
+        Expression<Func<Guid?>> current = () => this.userContext.UserIdOrDefault;
+
+        var entityTypes = modelBuilder.Model
+            .GetEntityTypes()
+            .Where(static type => typeof(IUserEntity).IsAssignableFrom(type.ClrType) || typeof(ISharedOrUserEntity).IsAssignableFrom(type.ClrType))
+            .ToList();
+
+        foreach (var entityType in entityTypes)
+        {
+            var row = Expression.Parameter(entityType.ClrType, "row");
+            var userId = Expression.Convert(Expression.Property(row, nameof(IUserEntity.UserId)), typeof(Guid?));
+            Expression filter = Expression.Equal(userId, current.Body);
+
+            if (typeof(ISharedOrUserEntity).IsAssignableFrom(entityType.ClrType))
+                filter = Expression.OrElse(filter, Expression.Equal(userId, Expression.Constant(null, typeof(Guid?))));
+
+            var entity = modelBuilder.Entity(entityType.ClrType);
+
+            entity.HasQueryFilter(UserFilter, Expression.Lambda(filter, row));
+
+            // An update or a delete matches the user too, which the query filter does not reach.
+            entity.Property(nameof(IUserEntity.UserId)).IsConcurrencyToken();
+            entity
+                .HasOne(typeof(User))
+                .WithMany()
+                .HasForeignKey(nameof(IUserEntity.UserId))
+                .OnDelete(DeleteBehavior.Restrict);
+        }
+    }
+
+    // A required reference carries the user in its key, so the database refuses a row of one user under another's.
+    private static void ConfigureUserKeys(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<Account>().HasAlternateKey(static account => new { account.UserId, account.Id });
+        modelBuilder.Entity<Portfolio>().HasAlternateKey(static portfolio => new { portfolio.UserId, portfolio.Id });
+        modelBuilder.Entity<Transaction>().HasAlternateKey(static transaction => new { transaction.UserId, transaction.Id });
+        modelBuilder.Entity<Tag>().HasAlternateKey(static tag => new { tag.UserId, tag.Id });
+    }
+
+    private static void ConfigureAccountRelations(ModelBuilder modelBuilder)
+    {
+        modelBuilder
+            .Entity<Portfolio>()
+            .HasOne(static portfolio => portfolio.Account)
+            .WithMany(static account => account.Portfolios)
+            .HasForeignKey(static portfolio => new { portfolio.UserId, portfolio.AccountId })
+            .HasPrincipalKey(static account => new { account.UserId, account.Id })
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder
+            .Entity<WalletAddress>()
+            .HasOne(static address => address.Account)
+            .WithMany()
+            .HasForeignKey(static address => new { address.UserId, address.AccountId })
+            .HasPrincipalKey(static account => new { account.UserId, account.Id })
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder
+            .Entity<ShareTaxYear>()
+            .HasOne(static year => year.Account)
+            .WithMany()
+            .HasForeignKey(static year => new { year.UserId, year.AccountId })
+            .HasPrincipalKey(static account => new { account.UserId, account.Id })
+            .OnDelete(DeleteBehavior.Cascade);
+    }
+
+    private static void ConfigurePortfolioRelations(ModelBuilder modelBuilder)
+    {
+        modelBuilder
+            .Entity<Transaction>()
+            .HasOne(static transaction => transaction.Portfolio)
+            .WithMany()
+            .HasForeignKey(static transaction => new { transaction.UserId, transaction.PortfolioId })
+            .HasPrincipalKey(static portfolio => new { portfolio.UserId, portfolio.Id })
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder
+            .Entity<Entry>()
+            .HasOne(static entry => entry.Transaction)
+            .WithMany(static transaction => transaction.Entries)
+            .HasForeignKey(static entry => new { entry.UserId, entry.TransactionId })
+            .HasPrincipalKey(static transaction => new { transaction.UserId, transaction.Id })
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder
+            .Entity<PortfolioTag>()
+            .HasOne(static link => link.Portfolio)
+            .WithMany()
+            .HasForeignKey(static link => new { link.UserId, link.PortfolioId })
+            .HasPrincipalKey(static portfolio => new { portfolio.UserId, portfolio.Id })
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder
+            .Entity<PortfolioTag>()
+            .HasOne(static link => link.Tag)
+            .WithMany(static tag => tag.Portfolios)
+            .HasForeignKey(static link => new { link.UserId, link.TagId })
+            .HasPrincipalKey(static tag => new { tag.UserId, tag.Id })
+            .OnDelete(DeleteBehavior.Cascade);
     }
 }

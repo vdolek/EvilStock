@@ -8,6 +8,7 @@ using EvilBrains.EvilStock.Business.Wallets.NodeReal;
 using EvilBrains.EvilStock.Data;
 using EvilBrains.EvilStock.Domain.Investments;
 using EvilBrains.EvilStock.Domain.SourceKeys;
+using EvilBrains.EvilStock.Domain.Users;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
@@ -15,6 +16,7 @@ namespace EvilBrains.EvilStock.Business.SourceKeys;
 
 internal sealed class SourceKeyService(
     ApplicationDbContext dbContext,
+    IUserContext userContext,
     ISourceKeyCipher cipher,
     ISourceKeyStore keys,
     ITrading212Client trading212,
@@ -113,12 +115,13 @@ internal sealed class SourceKeyService(
         var encrypted = cipher.Encrypt(source, secret);
         var hint = SourceKeyFormat.Hint(secret.ApiKey);
         var saved = clock.GetUtcNow().UtcDateTime;
+        var userId = userContext.UserId;
 
         // One statement, so two saves at once leave the later key instead of a failure.
         await dbContext.Database.ExecuteSqlAsync(
             $"""
-            INSERT INTO "SourceKeys" ("Source", "Secret", "Hint", "Saved") VALUES ({source}, {encrypted}, {hint}, {saved})
-            ON CONFLICT ("Source") DO UPDATE SET "Secret" = excluded."Secret", "Hint" = excluded."Hint", "Saved" = excluded."Saved"
+            INSERT INTO "SourceKeys" ("UserId", "Source", "Secret", "Hint", "Saved") VALUES ({userId}, {source}, {encrypted}, {hint}, {saved})
+            ON CONFLICT ("UserId", "Source") DO UPDATE SET "Secret" = excluded."Secret", "Hint" = excluded."Hint", "Saved" = excluded."Saved"
             """,
             token);
 

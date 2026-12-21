@@ -9,12 +9,14 @@ namespace EvilBrains.EvilStock.Data.Entities;
 /// </summary>
 [Index(nameof(PortfolioId), nameof(DedupeKey), IsUnique = true)]
 [Index(nameof(TransferOutTransactionId), IsUnique = true)]
-public sealed record Transaction
+public sealed record Transaction : IUserEntity
 {
     public const int DedupeKeyMaxLength = 80;
 
     [Key]
     public Guid Id { get; init; }
+
+    public Guid UserId { get; init; }
 
     public Guid PortfolioId { get; init; }
 

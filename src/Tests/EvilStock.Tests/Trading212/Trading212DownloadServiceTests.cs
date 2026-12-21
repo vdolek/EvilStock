@@ -430,7 +430,7 @@ public class Trading212DownloadServiceTests
         watch?.Invoke(context);
         var options = Options.Create(new Trading212Options());
         var clock = new FixedClock(new DateTimeOffset(2026, 3, 11, 12, 0, 0, TimeSpan.Zero));
-        var runs = new ImportRunRecorder(context, new PriceDownloadSignal(), clock);
+        var runs = new ImportRunRecorder(context, TestUserContext.Default(), new PriceDownloadSignal(), clock);
 
         var service = new Trading212DownloadService(
             context,

@@ -21,7 +21,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261219111303_WalletAddressEncryptedKey";
+    public override string LastMigrationId => "20261221162240_UserData";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -64,11 +64,15 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid?>("ShareAssetId")
                     .HasColumnType("uuid");
 
+                b.Property<Guid>("UserId")
+                    .IsConcurrencyToken()
+                    .HasColumnType("uuid");
+
                 b.HasKey("Id");
 
                 b.HasIndex("ShareAssetId");
 
-                b.HasIndex("Platform", "Name")
+                b.HasIndex("UserId", "Platform", "Name")
                     .IsUnique();
 
                 b.ToTable("Accounts");
@@ -192,11 +196,15 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("TransactionId")
                     .HasColumnType("uuid");
 
+                b.Property<Guid>("UserId")
+                    .IsConcurrencyToken()
+                    .HasColumnType("uuid");
+
                 b.HasKey("Id");
 
                 b.HasIndex("AssetId");
 
-                b.HasIndex("TransactionId");
+                b.HasIndex("UserId", "TransactionId");
 
                 b.ToTable("Entries");
             });
@@ -238,6 +246,10 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTime>("Started")
                     .HasColumnType("timestamp with time zone");
 
+                b.Property<Guid?>("UserId")
+                    .IsConcurrencyToken()
+                    .HasColumnType("uuid");
+
                 b.Property<string>("Warnings")
                     .HasMaxLength(4000)
                     .HasColumnType("character varying(4000)");
@@ -245,6 +257,8 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id");
 
                 b.HasIndex("AccountId");
+
+                b.HasIndex("UserId");
 
                 b.ToTable("ImportRuns");
             });
@@ -330,6 +344,10 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(100)
                     .HasColumnType("character varying(100)");
 
+                b.Property<Guid>("UserId")
+                    .IsConcurrencyToken()
+                    .HasColumnType("uuid");
+
                 b.HasKey("Id");
 
                 b.HasIndex("AccountId", "ExternalId")
@@ -337,6 +355,8 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("AccountId", "Name")
                     .IsUnique();
+
+                b.HasIndex("UserId", "AccountId");
 
                 b.ToTable("Portfolios");
             });
@@ -349,9 +369,15 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("PortfolioId")
                     .HasColumnType("uuid");
 
+                b.Property<Guid>("UserId")
+                    .IsConcurrencyToken()
+                    .HasColumnType("uuid");
+
                 b.HasKey("TagId", "PortfolioId");
 
-                b.HasIndex("PortfolioId");
+                b.HasIndex("UserId", "PortfolioId");
+
+                b.HasIndex("UserId", "TagId");
 
                 b.ToTable("PortfolioTags");
             });
@@ -397,9 +423,15 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(500)
                     .HasColumnType("character varying(500)");
 
+                b.Property<Guid>("UserId")
+                    .IsConcurrencyToken()
+                    .HasColumnType("uuid");
+
                 b.HasKey("Id");
 
                 b.HasIndex("ImportRunId");
+
+                b.HasIndex("UserId");
 
                 b.ToTable("RawRecords");
             });
@@ -498,6 +530,10 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasPrecision(38, 18)
                     .HasColumnType("numeric(38,18)");
 
+                b.Property<Guid>("UserId")
+                    .IsConcurrencyToken()
+                    .HasColumnType("uuid");
+
                 b.Property<int>("Year")
                     .HasColumnType("integer");
 
@@ -506,11 +542,17 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("AccountId", "Year")
                     .IsUnique();
 
+                b.HasIndex("UserId", "AccountId");
+
                 b.ToTable("ShareTaxYears");
             });
 
         modelBuilder.Entity("EvilBrains.EvilStock.Data.Entities.SourceKey", b =>
             {
+                b.Property<Guid>("UserId")
+                    .IsConcurrencyToken()
+                    .HasColumnType("uuid");
+
                 b.Property<KeySource>("Source")
                     .HasColumnType("\"KeySource\"");
 
@@ -526,7 +568,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasColumnType("bytea");
 
-                b.HasKey("Source");
+                b.HasKey("UserId", "Source");
 
                 b.ToTable("SourceKeys");
             });
@@ -564,9 +606,13 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(50)
                     .HasColumnType("character varying(50)");
 
+                b.Property<Guid>("UserId")
+                    .IsConcurrencyToken()
+                    .HasColumnType("uuid");
+
                 b.HasKey("Id");
 
-                b.HasIndex("Name")
+                b.HasIndex("UserId", "Name")
                     .IsUnique();
 
                 b.ToTable("Tags");
@@ -623,6 +669,10 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid?>("TransferOutTransactionId")
                     .HasColumnType("uuid");
 
+                b.Property<Guid>("UserId")
+                    .IsConcurrencyToken()
+                    .HasColumnType("uuid");
+
                 b.HasKey("Id");
 
                 b.HasIndex("GrossAssetId");
@@ -636,6 +686,8 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("PortfolioId", "DedupeKey")
                     .IsUnique();
+
+                b.HasIndex("UserId", "PortfolioId");
 
                 b.ToTable("Transactions");
             });
@@ -697,11 +749,15 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Property<WalletNetwork>("Network")
                     .HasColumnType("\"WalletNetwork\"");
 
+                b.Property<Guid>("UserId")
+                    .IsConcurrencyToken()
+                    .HasColumnType("uuid");
+
                 b.HasKey("Id");
 
-                b.HasIndex("AccountId");
+                b.HasIndex("UserId", "AccountId");
 
-                b.HasIndex("Network", "Address")
+                b.HasIndex("UserId", "Network", "Address")
                     .IsUnique();
 
                 b.ToTable("WalletAddresses");
@@ -712,6 +768,12 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.HasOne("EvilBrains.EvilStock.Data.Entities.Asset", "ShareAsset")
                     .WithMany()
                     .HasForeignKey("ShareAssetId");
+
+                b.HasOne("EvilBrains.EvilStock.Data.Entities.User", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
 
                 b.Navigation("ShareAsset");
             });
@@ -734,9 +796,16 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
 
+                b.HasOne("EvilBrains.EvilStock.Data.Entities.User", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
                 b.HasOne("EvilBrains.EvilStock.Data.Entities.Transaction", "Transaction")
                     .WithMany("Entries")
-                    .HasForeignKey("TransactionId")
+                    .HasForeignKey("UserId", "TransactionId")
+                    .HasPrincipalKey("UserId", "Id")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
 
@@ -750,6 +819,11 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.HasOne("EvilBrains.EvilStock.Data.Entities.Account", "Account")
                     .WithMany()
                     .HasForeignKey("AccountId");
+
+                b.HasOne("EvilBrains.EvilStock.Data.Entities.User", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Restrict);
 
                 b.Navigation("Account");
             });
@@ -767,9 +841,16 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("EvilBrains.EvilStock.Data.Entities.Portfolio", b =>
             {
+                b.HasOne("EvilBrains.EvilStock.Data.Entities.User", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
                 b.HasOne("EvilBrains.EvilStock.Data.Entities.Account", "Account")
                     .WithMany("Portfolios")
-                    .HasForeignKey("AccountId")
+                    .HasForeignKey("UserId", "AccountId")
+                    .HasPrincipalKey("UserId", "Id")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
 
@@ -778,15 +859,23 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("EvilBrains.EvilStock.Data.Entities.PortfolioTag", b =>
             {
+                b.HasOne("EvilBrains.EvilStock.Data.Entities.User", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
                 b.HasOne("EvilBrains.EvilStock.Data.Entities.Portfolio", "Portfolio")
                     .WithMany()
-                    .HasForeignKey("PortfolioId")
+                    .HasForeignKey("UserId", "PortfolioId")
+                    .HasPrincipalKey("UserId", "Id")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
 
                 b.HasOne("EvilBrains.EvilStock.Data.Entities.Tag", "Tag")
                     .WithMany("Portfolios")
-                    .HasForeignKey("TagId")
+                    .HasForeignKey("UserId", "TagId")
+                    .HasPrincipalKey("UserId", "Id")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
 
@@ -814,6 +903,12 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
 
+                b.HasOne("EvilBrains.EvilStock.Data.Entities.User", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
                 b.Navigation("ImportRun");
             });
 
@@ -830,13 +925,29 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("EvilBrains.EvilStock.Data.Entities.ShareTaxYear", b =>
             {
+                b.HasOne("EvilBrains.EvilStock.Data.Entities.User", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
                 b.HasOne("EvilBrains.EvilStock.Data.Entities.Account", "Account")
                     .WithMany()
-                    .HasForeignKey("AccountId")
+                    .HasForeignKey("UserId", "AccountId")
+                    .HasPrincipalKey("UserId", "Id")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
 
                 b.Navigation("Account");
+            });
+
+        modelBuilder.Entity("EvilBrains.EvilStock.Data.Entities.SourceKey", b =>
+            {
+                b.HasOne("EvilBrains.EvilStock.Data.Entities.User", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
             });
 
         modelBuilder.Entity("EvilBrains.EvilStock.Data.Entities.Split", b =>
@@ -850,18 +961,21 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Asset");
             });
 
+        modelBuilder.Entity("EvilBrains.EvilStock.Data.Entities.Tag", b =>
+            {
+                b.HasOne("EvilBrains.EvilStock.Data.Entities.User", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
         modelBuilder.Entity("EvilBrains.EvilStock.Data.Entities.Transaction", b =>
             {
                 b.HasOne("EvilBrains.EvilStock.Data.Entities.Asset", "GrossAsset")
                     .WithMany()
                     .HasForeignKey("GrossAssetId")
                     .OnDelete(DeleteBehavior.Restrict);
-
-                b.HasOne("EvilBrains.EvilStock.Data.Entities.Portfolio", "Portfolio")
-                    .WithMany()
-                    .HasForeignKey("PortfolioId")
-                    .OnDelete(DeleteBehavior.Cascade)
-                    .IsRequired();
 
                 b.HasOne("EvilBrains.EvilStock.Data.Entities.RawRecord", "RawRecord")
                     .WithMany()
@@ -876,6 +990,19 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .WithMany()
                     .HasForeignKey("TransferOutTransactionId");
 
+                b.HasOne("EvilBrains.EvilStock.Data.Entities.User", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("EvilBrains.EvilStock.Data.Entities.Portfolio", "Portfolio")
+                    .WithMany()
+                    .HasForeignKey("UserId", "PortfolioId")
+                    .HasPrincipalKey("UserId", "Id")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
                 b.Navigation("GrossAsset");
 
                 b.Navigation("Portfolio");
@@ -889,9 +1016,16 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("EvilBrains.EvilStock.Data.Entities.WalletAddress", b =>
             {
+                b.HasOne("EvilBrains.EvilStock.Data.Entities.User", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
                 b.HasOne("EvilBrains.EvilStock.Data.Entities.Account", "Account")
                     .WithMany()
-                    .HasForeignKey("AccountId")
+                    .HasForeignKey("UserId", "AccountId")
+                    .HasPrincipalKey("UserId", "Id")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
 

@@ -12,6 +12,8 @@ internal sealed class Trading212DownloadWorker(
     TimeProvider clock,
     ILogger<Trading212DownloadWorker> logger) : DownloadWorker<ITrading212DownloadService>(scopes, signal, clock, logger)
 {
+    protected override bool PerUser => true;
+
     protected override TimeSpan FailureDelay => options.Value.Interval;
 
     protected override async Task Download(ITrading212DownloadService downloads, bool requested, CancellationToken token)

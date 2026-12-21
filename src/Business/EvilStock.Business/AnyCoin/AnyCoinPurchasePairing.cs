@@ -84,6 +84,7 @@ internal sealed class AnyCoinPurchasePairing(ApplicationDbContext dbContext) : I
                 && transaction.TransferOutTransactionId == null
                 && !transaction.Confirmed)
             .Select(static transaction => new WaitingArrival(
+                transaction.UserId,
                 transaction.PortfolioId,
                 new AnyCoinArrival(transaction.Id, transaction.Entries.Single().Asset!.Symbol, transaction.Day, transaction.Entries.Single().Quantity)))
             .ToDictionaryAsync(static arrival => arrival.Arrival.TransactionId, token);
@@ -118,7 +119,7 @@ internal sealed class AnyCoinPurchasePairing(ApplicationDbContext dbContext) : I
         });
         dbContext.Transactions.Add(payment);
 
-        var paired = new Transaction { Id = arrival.Arrival.TransactionId, TransferOutTransactionId = payment.Id };
+        var paired = new Transaction { Id = arrival.Arrival.TransactionId, UserId = arrival.UserId, TransferOutTransactionId = payment.Id };
 
         dbContext.Transactions.Attach(paired).Property(static transaction => transaction.TransferOutTransactionId).IsModified = true;
     }
@@ -137,5 +138,5 @@ internal sealed class AnyCoinPurchasePairing(ApplicationDbContext dbContext) : I
         }
     }
 
-    private sealed record WaitingArrival(Guid PortfolioId, AnyCoinArrival Arrival);
+    private sealed record WaitingArrival(Guid UserId, Guid PortfolioId, AnyCoinArrival Arrival);
 }

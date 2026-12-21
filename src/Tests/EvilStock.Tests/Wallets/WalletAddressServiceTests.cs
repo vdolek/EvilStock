@@ -174,7 +174,8 @@ public class WalletAddressServiceTests
 
     private async Task EncryptBitcoinKeys(SourceKeyCipher cipher)
     {
-        await using var context = TestDatabase.CreateContext(this.connectionString);
+        // As the host runs it at startup: as no user.
+        await using var context = TestDatabase.CreateContext(this.connectionString, new TestUserContext());
 
         await new WalletAddressService(context, cipher, NullLogger<WalletAddressService>.Instance).EncryptBitcoinKeys(CancellationToken.None);
     }

@@ -1,5 +1,4 @@
 using EvilBrains.EvilStock.Data;
-using EvilBrains.EvilStock.Data.Entities;
 using EvilBrains.EvilStock.Domain.Investments;
 using EvilBrains.EvilStock.Tests.Data;
 using Microsoft.EntityFrameworkCore;
@@ -10,6 +9,8 @@ namespace EvilBrains.EvilStock.Tests.Trading212;
 
 public class Trading212CashRecordsMigrationTests
 {
+    private const string Empty = "{}";
+
     [Test]
     public async Task TheMigrationGivesTheCashMovesOfAPieTheRecordOfTheirTradeAndASplitOneInItsDownload()
     {
@@ -19,10 +20,10 @@ public class Trading212CashRecordsMigrationTests
         var classicId = Guid.CreateVersion7();
         var started = DateTime.UtcNow.AddMinutes(-1);
         var runId = Guid.CreateVersion7();
-        var record = new RawRecord { ImportRunId = runId, Line = 1, Content = "{}" };
-        var pie = new Portfolio { AccountId = investId, Name = "Growth" };
-        var outside = new Portfolio { AccountId = investId, Name = "Mimo Pies" };
-        var other = new Portfolio { AccountId = classicId, Name = "Main" };
+        var recordId = Guid.CreateVersion7();
+        var pieId = Guid.CreateVersion7();
+        var outsideId = Guid.CreateVersion7();
+        var otherId = Guid.CreateVersion7();
 
         await using (var context = TestDatabase.CreateContext(connectionString))
         {
@@ -34,16 +35,18 @@ public class Trading212CashRecordsMigrationTests
             await context.Database.ExecuteSqlAsync(
                 $"""INSERT INTO "ImportRuns" ("Id", "Source", "AccountId", "Started", "Finished", "Outcome", "NewRows") VALUES ({runId}, 4, {investId}, {started}, {started}, 1, 2)""");
 
-            context.AddRange(record, pie, outside, other);
-            await context.SaveChangesAsync();
+            await context.Database.ExecuteSqlAsync($"""INSERT INTO "RawRecords" ("Id", "ImportRunId", "Line", "Content") VALUES ({recordId}, {runId}, 1, {Empty}::jsonb)""");
+            await context.Database.ExecuteSqlAsync(
+                $"""INSERT INTO "Portfolios" ("Id", "AccountId", "Name") VALUES ({pieId}, {investId}, 'Growth'), ({outsideId}, {investId}, 'Mimo Pies'), ({otherId}, {classicId}, 'Main')""");
 
             // The schema of that migration lacks columns the current model of a transaction has.
             // TransactionKind of that migration: Deposit 1, Buy 3, TransferOut 9, TransferIn 10, StockSplit 12.
-            await AddTransaction(context, pie.Id, day, 3, "order:11", record.Id);
-            await AddTransaction(context, outside.Id, day, 9, "order:11:cash:7");
-            await AddTransaction(context, pie.Id, day, 10, "order:11:cash:7");
-            await AddTransaction(context, pie.Id, day, 12, "split:AAA_US_EQ:2026-03-10");
-            await AddTransaction(context, other.Id, day, 1, "order:11:cash:8");
+            await AddTransaction(context, pieId, day, 3, "order:11", recordId);
+            await AddTransaction(context, outsideId, day, 9, "order:11:cash:7");
+            await AddTransaction(context, pieId, day, 10, "order:11:cash:7");
+            await AddTransaction(context, pieId, day, 12, "split:AAA_US_EQ:2026-03-10");
+            await AddTransaction(context, otherId, day, 1, "order:11:cash:8");
+            await TestDatabase.AddDefaultUser(context);
 
             await context.Database.MigrateAsync();
         }

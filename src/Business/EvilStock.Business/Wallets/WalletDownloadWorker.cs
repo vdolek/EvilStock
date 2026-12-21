@@ -12,6 +12,8 @@ internal sealed class WalletDownloadWorker(
     TimeProvider clock,
     ILogger<WalletDownloadWorker> logger) : DownloadWorker<IWalletDownloadService>(scopes, signal, clock, logger)
 {
+    protected override bool PerUser => true;
+
     protected override TimeSpan FailureDelay => options.Value.Interval;
 
     protected override async Task Download(IWalletDownloadService downloads, bool requested, CancellationToken token)

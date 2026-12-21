@@ -268,7 +268,7 @@ public class WalletDownloadServiceTests
             new CryptoTransferPairing(context),
             new AnyCoinPurchasePairing(context),
             new WalletDownloadSignal(),
-            new ImportRunRecorder(context, new PriceDownloadSignal(), this.clock),
+            new ImportRunRecorder(context, TestUserContext.Default(), new PriceDownloadSignal(), this.clock),
             cipher,
             Options.Create(new WalletOptions()),
             this.clock,
@@ -286,7 +286,7 @@ public class WalletDownloadServiceTests
             new TrezorLedger(context),
             new CryptoTransferPairing(context),
             new AnyCoinPurchasePairing(context),
-            new ImportRunRecorder(context, new PriceDownloadSignal(), this.clock),
+            new ImportRunRecorder(context, TestUserContext.Default(), new PriceDownloadSignal(), this.clock),
             this.clock,
             NullLogger<TrezorImportService>.Instance);
         var file = new MemoryStream(Encoding.UTF8.GetBytes(TrezorExport.Header + "\n" + row));

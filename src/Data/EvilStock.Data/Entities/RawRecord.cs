@@ -6,12 +6,14 @@ namespace EvilBrains.EvilStock.Data.Entities;
 /// <summary>
 /// A row of an uploaded file as it came, keyed by its column names.
 /// </summary>
-public sealed record RawRecord
+public sealed record RawRecord : IUserEntity
 {
     public const int UnstoredWarningMaxLength = 500;
 
     [Key]
     public Guid Id { get; init; }
+
+    public Guid UserId { get; init; }
 
     public Guid ImportRunId { get; init; }
 

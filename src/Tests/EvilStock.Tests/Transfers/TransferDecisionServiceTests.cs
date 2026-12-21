@@ -255,7 +255,7 @@ public class TransferDecisionServiceTests
             new TrezorLedger(context),
             new CryptoTransferPairing(context),
             new AnyCoinPurchasePairing(context),
-            new ImportRunRecorder(context, new PriceDownloadSignal(), TimeProvider.System),
+            new ImportRunRecorder(context, TestUserContext.Default(), new PriceDownloadSignal(), TimeProvider.System),
             TimeProvider.System,
             NullLogger<TrezorImportService>.Instance);
         var uploaded = files.Select(static (rows, index) => new TrezorFile(string.Create(CultureInfo.InvariantCulture, $"{index}.csv"), Stream(rows))).ToList();
@@ -272,7 +272,7 @@ public class TransferDecisionServiceTests
             context,
             new PostgresDistributedLock(context),
             new CryptoTransferPairing(context),
-            new ImportRunRecorder(context, new PriceDownloadSignal(), TimeProvider.System),
+            new ImportRunRecorder(context, TestUserContext.Default(), new PriceDownloadSignal(), TimeProvider.System),
             TimeProvider.System,
             NullLogger<RevolutImportService>.Instance);
 

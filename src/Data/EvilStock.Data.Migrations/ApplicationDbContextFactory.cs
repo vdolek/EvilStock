@@ -11,6 +11,6 @@ public class ApplicationDbContextFactory : IDesignTimeDbContextFactory<Applicati
 
         optionsBuilder.UseNpgsql(static npgsql => npgsql.UseEvilStockMigrations());
 
-        return new ApplicationDbContext(optionsBuilder.Options);
+        return new ApplicationDbContext(optionsBuilder.Options, new NoUserContext());
     }
 }

@@ -141,8 +141,9 @@ Přehled u každého portfolia ukáže den, ke kterému má data.
 
 ### Klíče zdrojů
 
-Klíč Trading 212 a klíč služby pro Ethereum a BNB Smart Chain jsou v databázi zašifrované šifrovacím klíčem
-nasazení. Aplikace uložený klíč nikdy nevrací; rozhraní ukáže jen to, že je nastaven, a poslední
+Každý uživatel má vlastní klíč Trading 212 a vlastní klíč služby pro Ethereum a BNB Smart Chain;
+stahování na pozadí běží pro každého uživatele s jeho klíči. Klíče jsou v databázi zašifrované
+šifrovacím klíčem nasazení. Aplikace uložený klíč nikdy nevrací; rozhraní ukáže jen to, že je nastaven, a poslední
 tři znaky klíče API. Klíč se před uložením ověří u služby. Bez šifrovacího klíče nasazení klíč
 uložit nejde a zdroj se nestahuje. Z proměnných prostředí se klíče zdrojů nečtou.
 

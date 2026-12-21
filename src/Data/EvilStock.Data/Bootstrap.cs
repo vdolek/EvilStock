@@ -1,3 +1,4 @@
+using EvilBrains.EvilStock.Data.Interceptors;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -13,6 +14,8 @@ public static class Bootstrap
             .AddOptions<DataOptions>()
             .BindConfiguration(DataOptions.Section)
             .Validate(static options => !string.IsNullOrWhiteSpace(options.ConnectionString), $"{DataOptions.Section}:{nameof(DataOptions.ConnectionString)} is not set.");
+
+        services.AddScoped<UserWriteInterceptor>();
 
         services.AddDbContext<ApplicationDbContext>(
             static (serviceProvider, options) =>
@@ -34,6 +37,7 @@ public static class Bootstrap
                                     .ConfigureBatchSpanNameProvider(SqlSpanName.Of)));
                     });
                 options.UseQueryTrackingBehavior(QueryTrackingBehavior.NoTracking);
+                options.AddInterceptors(serviceProvider.GetRequiredService<UserWriteInterceptor>());
 
                 var environment = serviceProvider.GetRequiredService<IHostEnvironment>();
                 if (environment.IsDevelopment())

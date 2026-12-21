@@ -4,11 +4,13 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EvilBrains.EvilStock.Data.Entities;
 
-[Index(nameof(Platform), nameof(Name), IsUnique = true)]
-public sealed record Account
+[Index(nameof(UserId), nameof(Platform), nameof(Name), IsUnique = true)]
+public sealed record Account : IUserEntity
 {
     [Key]
     public Guid Id { get; init; }
+
+    public Guid UserId { get; init; }
 
     public Platform Platform { get; init; }
 
