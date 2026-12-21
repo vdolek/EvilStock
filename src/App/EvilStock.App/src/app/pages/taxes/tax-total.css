@@ -179,7 +179,14 @@
     display: none;
   }
 
-  .parts tbody tr {
+  .parts,
+  .parts tbody,
+  .parts tfoot {
+    display: block;
+  }
+
+  .parts tbody tr,
+  .parts tfoot tr {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     gap: var(--space-1) var(--space-3);
@@ -214,5 +221,14 @@
   .parts tfoot th,
   .parts tfoot td {
     padding: var(--space-2) 0;
+  }
+
+  .parts tfoot tr {
+    padding-bottom: 0;
+    border-bottom: none;
+  }
+
+  .parts tfoot td:empty {
+    display: none;
   }
 }
