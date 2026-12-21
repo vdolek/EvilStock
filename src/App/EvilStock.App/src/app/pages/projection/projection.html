@@ -43,7 +43,7 @@
           @if (data.basis; as basis) {
             <app-busy-overlay class="body" [busy]="projection.isLoading()" text="Přepočítávám projekci…" [fill]="true">
               <div class="result">
-                @if (basis.shortHistory) {
+                @if (basis.shortHistory && model() !== 'prior') {
                   <app-alert tone="warning">
                     <p>
                       Historie má jen <strong>{{ formatMonths(basis.months) }}</strong>. Výnos a volatilita z tak
@@ -153,6 +153,9 @@
                         <span class="numeric">{{ formatPercent(basis.expectedAnnualReturn) }}</span> ročně · historie
                         {{ formatShare(basis.historyWeight) }}, předpoklad
                         {{ formatShare(1 - basis.historyWeight) }}
+                      } @else if (model() === 'prior') {
+                        <span class="numeric">{{ formatPercent(basis.priorAnnualReturn) }}</span> ročně, volatilita
+                        <span class="numeric">{{ formatShare(basis.priorAnnualVolatility) }}</span>, jen z předpokladu
                       } @else {
                         <span class="numeric">{{ formatPercent(basis.annualReturn) }}</span> ročně, jen z historie
                       }
@@ -210,11 +213,26 @@
                         <dd>historie a předpoklad podle váhy</dd>
                       </div>
                     }
-                    <div>
-                      <dt>Roční volatilita<app-help heading="Roční volatilita" [text]="help.volatility" /></dt>
-                      <dd class="figure numeric">{{ formatShare(basis.annualVolatility) }}</dd>
-                      <dd>směrodatná odchylka výnosu</dd>
-                    </div>
+                    @if (model() === 'prior') {
+                      <div>
+                        <dt>Dlouhodobý předpoklad<app-help heading="Dlouhodobý předpoklad" [text]="help.prior" /></dt>
+                        <dd class="figure numeric">{{ formatPercent(basis.priorAnnualReturn) }}</dd>
+                        <dd>výnos projekce, historie se nepoužije</dd>
+                      </div>
+                    }
+                    @if (model() === 'prior') {
+                      <div>
+                        <dt>Roční volatilita<app-help heading="Roční volatilita" [text]="help.priorVolatility" /></dt>
+                        <dd class="figure numeric">{{ formatShare(basis.priorAnnualVolatility) }}</dd>
+                        <dd>předpoklad podle druhů aktiv</dd>
+                      </div>
+                    } @else {
+                      <div>
+                        <dt>Roční volatilita<app-help heading="Roční volatilita" [text]="help.volatility" /></dt>
+                        <dd class="figure numeric">{{ formatShare(basis.annualVolatility) }}</dd>
+                        <dd>směrodatná odchylka výnosu</dd>
+                      </div>
+                    }
                     <div>
                       <dt>Průměrný měsíční vklad</dt>
                       <dd class="figure numeric" appPrivate>{{ formatMoney(basis.averageMonthlyDeposit) }}</dd>

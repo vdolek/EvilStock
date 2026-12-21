@@ -6161,6 +6161,7 @@
           "annualReturn",
           "annualVolatility",
           "priorAnnualReturn",
+          "priorAnnualVolatility",
           "historyWeight",
           "expectedAnnualReturn",
           "averageMonthlyDeposit",
@@ -6195,6 +6196,10 @@
             "type": "number",
             "format": "double"
           },
+          "priorAnnualVolatility": {
+            "type": "number",
+            "format": "double"
+          },
           "historyWeight": {
             "type": "number",
             "format": "double"
@@ -6212,7 +6217,7 @@
             "format": "double"
           }
         },
-        "description": "The whole months of history the projection comes from, from `From` to `To`; `ShortHistory` below twelve\nof them. Returns as fractions, deposits in CZK. `AnnualReturn` is the history's, `PriorAnnualReturn` the\nassumption of the selection's asset kinds, `HistoryWeight` the history's share against it and\n`ExpectedAnnualReturn` the return the projection simulates."
+        "description": "The whole months of history the projection comes from, from `From` to `To`; `ShortHistory` below twelve\nof them. Returns as fractions, deposits in CZK. `AnnualReturn` is the history's, `PriorAnnualReturn` the\nassumption of the selection's asset kinds, `HistoryWeight` the history's share against it and\n`ExpectedAnnualReturn` the return the projection simulates. `AnnualVolatility` is the history's,\n`PriorAnnualVolatility` the assumption the projection simulates from the prior alone."
       },
       "ProjectionHistoryItem": {
         "required": [
@@ -6275,7 +6280,8 @@
       "ProjectionModel": {
         "enum": [
           "Anchored",
-          "History"
+          "History",
+          "Prior"
         ]
       },
       "ProjectionMonthItem": {

@@ -12,7 +12,7 @@ import { queryParam, sameJson, updateQuery } from '../../investments/query-param
 export type Deposits = 'none' | 'average' | 'trend';
 
 /** How the projection estimates the mean return. */
-export type Model = 'anchored' | 'history';
+export type Model = 'anchored' | 'history' | 'prior';
 
 /** The projection's own part of the address; a missing part is the default. */
 interface ProjectionFilter {
@@ -34,6 +34,7 @@ const depositModes: Record<Deposits, DepositMode> = {
 const models: Record<Model, ProjectionModel> = {
   anchored: ProjectionModel.Anchored,
   history: ProjectionModel.History,
+  prior: ProjectionModel.Prior,
 };
 
 function readProjectionFilter(params: ParamMap): ProjectionFilter {
@@ -45,7 +46,7 @@ function readProjectionFilter(params: ParamMap): ProjectionFilter {
     since: custom ? (params.get('since') ?? undefined) : undefined,
     until: custom ? (params.get('until') ?? undefined) : undefined,
     deposits: deposits === 'none' || deposits === 'trend' ? deposits : 'average',
-    model: params.get('model') === 'history' ? 'history' : 'anchored',
+    model: (['history', 'prior'] as const).find((known) => known === params.get('model')) ?? 'anchored',
   };
 }
 

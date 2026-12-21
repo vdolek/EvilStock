@@ -37,6 +37,7 @@ public class ProjectionApiTests
 
     [TestCase("deposits=Trend", TestName = "A projection without a model is answered")]
     [TestCase("deposits=Trend&model=History", TestName = "A projection from the history alone is answered")]
+    [TestCase("deposits=Trend&model=Prior", TestName = "A projection from the prior alone is answered")]
     public async Task AProjectionOfEitherModelIsAnswered(string query)
     {
         using var response = await this.client.GetAsync(Projection(Today().AddYears(1), query));

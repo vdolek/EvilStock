@@ -4,60 +4,67 @@ using EvilBrains.EvilStock.Domain.Investments;
 namespace EvilBrains.EvilStock.Domain.Projections;
 
 /// <summary>
-/// The mean monthly log return a projection simulates. Anchored, it is the history's mean and the prior of the asset
-/// kinds weighed by <see cref="HistoryWeight"/>; from the history alone, the history's mean.
+/// The mean and the deviation of the monthly log return a projection simulates. Anchored, the mean is the history's
+/// and the prior of the asset kinds weighed by <see cref="HistoryWeight"/>; from the history alone, the history's.
+/// Both take the history's deviation. From the prior alone, the mean and the deviation are the prior's.
 /// </summary>
-public sealed record ProjectionReturn(double PriorLogReturn, double HistoryWeight, double MeanLogReturn)
+public sealed record ProjectionReturn(double PriorLogReturn, double PriorDeviation, double HistoryWeight, double MeanLogReturn, double Deviation)
 {
     /// <summary>
     /// The months of history that weigh as much as the prior.
     /// </summary>
     public const int PriorMonths = 120;
 
-    private const double DefaultAssumption = 0.07;
+    private static readonly Assumption Default = new(0.07, 0.16);
 
     public double PriorAnnualReturn => Math.Exp(12 * this.PriorLogReturn) - 1;
+
+    public double PriorAnnualVolatility => this.PriorDeviation * Math.Sqrt(12);
 
     public double AnnualReturn => Math.Exp(12 * this.MeanLogReturn) - 1;
 
     public static ProjectionReturn Of(ProjectionBasis basis, ProjectionModel model, IReadOnlyList<KindValue> kinds)
     {
-        var prior = Prior(kinds);
+        var shares = Shares(kinds);
+        var prior = shares.Sum(static share => share.Weight * MonthlyLog(share.Assumption.AnnualReturn));
+        var priorDeviation = shares.Sum(static share => share.Weight * share.Assumption.AnnualVolatility) / Math.Sqrt(12);
         var weight = basis.Months / (double)(basis.Months + PriorMonths);
-        var mean = model switch
+
+        return model switch
         {
-            ProjectionModel.Anchored => (weight * basis.MeanLogReturn) + ((1 - weight) * prior),
-            ProjectionModel.History => basis.MeanLogReturn,
+            ProjectionModel.Anchored => new ProjectionReturn(prior, priorDeviation, weight, (weight * basis.MeanLogReturn) + ((1 - weight) * prior), basis.Deviation),
+            ProjectionModel.History => new ProjectionReturn(prior, priorDeviation, weight, basis.MeanLogReturn, basis.Deviation),
+            ProjectionModel.Prior => new ProjectionReturn(prior, priorDeviation, weight, prior, priorDeviation),
             _ => throw new UnreachableException(),
         };
-
-        return new ProjectionReturn(prior, weight, mean);
     }
 
     /// <summary>
-    /// The monthly log returns of the assumed annual returns of the kinds, weighed by their values above zero; the
-    /// default assumption without any.
+    /// The assumptions of the kinds with their shares of the value above zero; the default assumption without any. The
+    /// deviation of the prior is the shares' mean of the volatilities.
     /// </summary>
-    public static double Prior(IReadOnlyList<KindValue> kinds)
+    private static List<Share> Shares(IReadOnlyList<KindValue> kinds)
     {
         var held = kinds.Where(static kind => kind.Value > 0).ToList();
         var total = held.Sum(static kind => kind.Value);
 
         if (total == 0)
-            return MonthlyLog(DefaultAssumption);
+            return [new Share(1, Default)];
 
-        return held.Sum(kind => (double)(kind.Value / total) * MonthlyLog(Assumption(kind.Kind)));
+        return held.ConvertAll(kind => new Share((double)(kind.Value / total), AssumptionOf(kind.Kind)));
     }
 
     /// <summary>
-    /// The assumed nominal annual return of a kind.
+    /// The assumed nominal annual return and volatility of a kind.
     /// </summary>
-    private static double Assumption(AssetKind kind)
+    private static Assumption AssumptionOf(AssetKind kind)
     {
         return kind switch
         {
-            AssetKind.Currency => 0.03,
-            AssetKind.Fund or AssetKind.Stock or AssetKind.Crypto => DefaultAssumption,
+            AssetKind.Currency => new Assumption(0.03, 0),
+            AssetKind.Fund => Default,
+            AssetKind.Stock => new Assumption(0.07, 0.30),
+            AssetKind.Crypto => new Assumption(0.07, 0.70),
             _ => throw new UnreachableException(),
         };
     }
@@ -66,4 +73,8 @@ public sealed record ProjectionReturn(double PriorLogReturn, double HistoryWeigh
     {
         return Math.Log(1 + annual) / 12;
     }
+
+    private sealed record Assumption(double AnnualReturn, double AnnualVolatility);
+
+    private sealed record Share(double Weight, Assumption Assumption);
 }

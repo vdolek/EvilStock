@@ -48,6 +48,7 @@ const basis: ProjectionBasisItem = {
   annualReturn: 0.065,
   annualVolatility: 0.127,
   priorAnnualReturn: 0.07,
+  priorAnnualVolatility: 0.16,
   historyWeight: 0.221,
   expectedAnnualReturn: 0.0689,
   averageMonthlyDeposit: 30_000,
@@ -153,6 +154,16 @@ describe('Projection', () => {
     });
   });
 
+  it('writes the prior model to the address and asks again', async () => {
+    await setup();
+    await respond();
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Jen předpoklad' }));
+
+    expect((await respond()).params.get('model')).toBe('Prior');
+    expect(TestBed.inject(Router).url).toBe('/?model=prior');
+  });
+
   it('warns about a short history', async () => {
     await setup();
     await respond(projection({ basis: { ...basis, months: 4, shortHistory: true } }));
@@ -160,6 +171,14 @@ describe('Projection', () => {
     expect((await screen.findByText(/krátkého období/)).textContent.replace(/\s+/g, ' ')).toContain(
       'Historie má jen 4 měsíce.',
     );
+  });
+
+  it('does not warn about a short history the prior alone leaves out', async () => {
+    await setup('/?model=prior');
+    await respond(projection({ basis: { ...basis, months: 4, shortHistory: true } }));
+
+    expect(await screen.findByRole('table', { name: 'Po letech' })).toBeTruthy();
+    expect(screen.queryByText(/krátkého období/)).toBeNull();
   });
 
   it('says the history is too short without a basis', async () => {
