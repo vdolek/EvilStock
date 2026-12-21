@@ -6275,7 +6275,8 @@
       "ProjectionModel": {
         "enum": [
           "Anchored",
-          "History"
+          "History",
+          "Prior"
         ]
       },
       "ProjectionMonthItem": {

@@ -5,7 +5,8 @@ namespace EvilBrains.EvilStock.Domain.Projections;
 
 /// <summary>
 /// The mean monthly log return a projection simulates. Anchored, it is the history's mean and the prior of the asset
-/// kinds weighed by <see cref="HistoryWeight"/>; from the history alone, the history's mean.
+/// kinds weighed by <see cref="HistoryWeight"/>; from the history alone, the history's mean; from the prior alone, the
+/// prior.
 /// </summary>
 public sealed record ProjectionReturn(double PriorLogReturn, double HistoryWeight, double MeanLogReturn)
 {
@@ -28,6 +29,7 @@ public sealed record ProjectionReturn(double PriorLogReturn, double HistoryWeigh
         {
             ProjectionModel.Anchored => (weight * basis.MeanLogReturn) + ((1 - weight) * prior),
             ProjectionModel.History => basis.MeanLogReturn,
+            ProjectionModel.Prior => prior,
             _ => throw new UnreachableException(),
         };
 

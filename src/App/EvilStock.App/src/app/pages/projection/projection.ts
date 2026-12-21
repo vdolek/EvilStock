@@ -48,6 +48,7 @@ const depositOptions: readonly SegmentedOption<Deposits>[] = [
 ];
 
 const modelOptions: readonly SegmentedOption<Model>[] = [
+  { value: 'prior', label: 'Jen předpoklad', shortLabel: 'Předpoklad', icon: 'scale' },
   { value: 'anchored', label: 'Ukotvený', icon: 'anchor' },
   { value: 'history', label: 'Jen historie', shortLabel: 'Historie', icon: 'history' },
 ];
@@ -155,7 +156,7 @@ export class Projection {
 
   protected readonly basisSubtitle = computed(
     () =>
-      `${this.model() === 'anchored' ? 'Výnos ukotvený k dlouhodobému předpokladu' : 'Výnos jen z historie'} · geometrický Brownův pohyb · 10 000 simulací · scénáře jsou 10., 50. a 90. percentil`,
+      `${{ anchored: 'Výnos ukotvený k dlouhodobému předpokladu', history: 'Výnos jen z historie', prior: 'Výnos jen z dlouhodobého předpokladu, kolísání z historie' }[this.model()]} · geometrický Brownův pohyb · 10 000 simulací · scénáře jsou 10., 50. a 90. percentil`,
   );
 
   /** The deposit of the first whole month after today, or of the first month scaled back from its part. */

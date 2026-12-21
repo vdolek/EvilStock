@@ -153,6 +153,16 @@ describe('Projection', () => {
     });
   });
 
+  it('writes the prior model to the address and asks again', async () => {
+    await setup();
+    await respond();
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Jen předpoklad' }));
+
+    expect((await respond()).params.get('model')).toBe('Prior');
+    expect(TestBed.inject(Router).url).toBe('/?model=prior');
+  });
+
   it('warns about a short history', async () => {
     await setup();
     await respond(projection({ basis: { ...basis, months: 4, shortHistory: true } }));

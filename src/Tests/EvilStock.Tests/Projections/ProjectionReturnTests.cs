@@ -46,4 +46,12 @@ public class ProjectionReturnTests
 
         Assert.That(expected.AnnualReturn, Is.EqualTo(0.2).Within(Tolerance));
     }
+
+    [Test]
+    public void ThePriorModelLeavesTheHistorysMeanOut()
+    {
+        var expected = ProjectionReturn.Of(Basis, ProjectionModel.Prior, [new KindValue(AssetKind.Currency, 1)]);
+
+        Assert.That(expected.AnnualReturn, Is.EqualTo(0.03).Within(Tolerance));
+    }
 }

@@ -153,6 +153,9 @@
                         <span class="numeric">{{ formatPercent(basis.expectedAnnualReturn) }}</span> ročně · historie
                         {{ formatShare(basis.historyWeight) }}, předpoklad
                         {{ formatShare(1 - basis.historyWeight) }}
+                      } @else if (model() === 'prior') {
+                        <span class="numeric">{{ formatPercent(basis.priorAnnualReturn) }}</span> ročně, jen z
+                        předpokladu
                       } @else {
                         <span class="numeric">{{ formatPercent(basis.annualReturn) }}</span> ročně, jen z historie
                       }
@@ -208,6 +211,13 @@
                         <dt>Roční výnos projekce<app-help heading="Roční výnos projekce" [text]="help.expected" /></dt>
                         <dd class="figure numeric">{{ formatPercent(basis.expectedAnnualReturn) }}</dd>
                         <dd>historie a předpoklad podle váhy</dd>
+                      </div>
+                    }
+                    @if (model() === 'prior') {
+                      <div>
+                        <dt>Dlouhodobý předpoklad<app-help heading="Dlouhodobý předpoklad" [text]="help.prior" /></dt>
+                        <dd class="figure numeric">{{ formatPercent(basis.priorAnnualReturn) }}</dd>
+                        <dd>výnos projekce, bez výnosu historie</dd>
                       </div>
                     }
                     <div>
