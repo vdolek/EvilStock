@@ -54,8 +54,8 @@ public static class Bootstrap
         services.AddSingleton<IValidateOptions<AuthOptions>, AuthOptionsValidator>();
 
         services.AddScoped<IDistributedLock, PostgresDistributedLock>();
-        services.AddSingleton<PriceDownloadSignal>();
-        services.AddSingleton<Trading212DownloadSignal>();
+        services.AddSingleton<IPriceDownloadSignal, PriceDownloadSignal>();
+        services.AddSingleton<ITrading212DownloadSignal, Trading212DownloadSignal>();
 
         services
             .AddOptions<Trading212Options>()
@@ -132,8 +132,8 @@ public static class Bootstrap
                 static options => options.RequestSpacing >= TimeSpan.Zero && options.RequestSpacing <= TimeSpan.FromSeconds(10),
                 $"{WalletOptions.Section}:{nameof(WalletOptions.RequestSpacing)} is not between nothing and 10 seconds.");
 
-        services.AddSingleton<WalletDownloadSignal>();
-        services.AddSingleton<WalletRequestSpacing>();
+        services.AddSingleton<IWalletDownloadSignal, WalletDownloadSignal>();
+        services.AddSingleton<IWalletRequestSpacing, WalletRequestSpacing>();
         services.AddTransient<WalletSpacingHandler>();
 
         AddWalletClient<IEsploraClient, EsploraClient>(services, WalletHosts.Blockstream);
@@ -170,15 +170,15 @@ public static class Bootstrap
         services.AddScoped<IAccountService, AccountService>();
         services.AddScoped<IAccountDeletionService, AccountDeletionService>();
         services.AddScoped<IAnyCoinImportService, AnyCoinImportService>();
-        services.AddScoped<AnyCoinPurchasePairing>();
+        services.AddScoped<IAnyCoinPurchasePairing, AnyCoinPurchasePairing>();
         services.AddScoped<IAuthService, AuthService>();
-        services.AddScoped<BenchmarkDownloader>();
+        services.AddScoped<IBenchmarkDownloader, BenchmarkDownloader>();
         services.AddScoped<IBenchmarkService, BenchmarkService>();
-        services.AddScoped<CryptoTransferPairing>();
+        services.AddScoped<ICryptoTransferPairing, CryptoTransferPairing>();
         services.AddScoped<IImportRunService, ImportRunService>();
         services.AddScoped<ISourceKeyService, SourceKeyService>();
         services.AddScoped<ISourceStatusService, SourceStatusService>();
-        services.AddScoped<ImportRunRecorder>();
+        services.AddScoped<IImportRunRecorder, ImportRunRecorder>();
         services.AddScoped<IInvestmentHistoryService, InvestmentHistoryService>();
         services.AddScoped<IProjectionService, ProjectionService>();
         services.AddScoped<IAllocationService, AllocationService>();
@@ -187,7 +187,7 @@ public static class Bootstrap
         services.AddScoped<IAssetDetailService, AssetDetailService>();
         services.AddScoped<ITransactionListService, TransactionListService>();
         services.AddScoped<IPortuImportService, PortuImportService>();
-        services.AddScoped<PortuTransferPairing>();
+        services.AddScoped<IPortuTransferPairing, PortuTransferPairing>();
         services.AddScoped<IPriceDownloadService, PriceDownloadService>();
         services.AddScoped<IRevolutImportService, RevolutImportService>();
         services.AddScoped<IShareEntryService, ShareEntryService>();
@@ -200,8 +200,8 @@ public static class Bootstrap
         services.AddScoped<ITransferDecisionService, TransferDecisionService>();
         services.AddScoped<ITransferListService, TransferListService>();
         services.AddScoped<ITrezorImportService, TrezorImportService>();
-        services.AddScoped<TrezorLedger>();
-        services.AddScoped<Trading212Store>();
+        services.AddScoped<ITrezorLedger, TrezorLedger>();
+        services.AddScoped<ITrading212Store, Trading212Store>();
         services.AddScoped<IWalletAddressService, WalletAddressService>();
         services.AddScoped<IWalletDownloadService, WalletDownloadService>();
     }

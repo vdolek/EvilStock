@@ -8,7 +8,7 @@ namespace EvilBrains.EvilStock.Business.Downloads;
 /// Checks every minute whether a scheduled download is due, and runs one at once when asked. Every instance runs it,
 /// the database lock lets one download.
 /// </summary>
-internal abstract class DownloadWorker<TDownloads>(IServiceScopeFactory scopes, DownloadSignal signal, TimeProvider clock, ILogger logger)
+internal abstract class DownloadWorker<TDownloads>(IServiceScopeFactory scopes, IDownloadSignal signal, TimeProvider clock, ILogger logger)
     : BackgroundService
     where TDownloads : notnull
 {

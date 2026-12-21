@@ -20,8 +20,8 @@ namespace EvilBrains.EvilStock.Business.Revolut;
 internal sealed class RevolutImportService(
     ApplicationDbContext dbContext,
     IDistributedLock locks,
-    CryptoTransferPairing pairing,
-    ImportRunRecorder runs,
+    ICryptoTransferPairing pairing,
+    IImportRunRecorder runs,
     TimeProvider clock,
     ILogger<RevolutImportService> logger) : IRevolutImportService
 {

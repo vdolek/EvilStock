@@ -16,8 +16,8 @@ namespace EvilBrains.EvilStock.Business.AnyCoin;
 internal sealed class AnyCoinImportService(
     ApplicationDbContext dbContext,
     IDistributedLock locks,
-    AnyCoinPurchasePairing pairing,
-    ImportRunRecorder runs,
+    IAnyCoinPurchasePairing pairing,
+    IImportRunRecorder runs,
     TimeProvider clock,
     ILogger<AnyCoinImportService> logger) : IAnyCoinImportService
 {

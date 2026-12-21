@@ -10,13 +10,10 @@ namespace EvilBrains.EvilStock.Business.Crypto;
 /// <summary>
 /// The coin transfers of the Revolut and Trezor accounts; a caller holds <see cref="Lock.LockName.CryptoImport"/>.
 /// </summary>
-internal sealed class CryptoTransferPairing(ApplicationDbContext dbContext)
+internal sealed class CryptoTransferPairing(ApplicationDbContext dbContext) : ICryptoTransferPairing
 {
     private static readonly string TransactionIdColumn = TrezorExport.Columns[4];
 
-    /// <summary>
-    /// Pairs the unpaired transfers the user did not confirm; answers the pairs made.
-    /// </summary>
     public async Task<int> Pair(CancellationToken token)
     {
         // A coin transfer moves one coin; an AnyCoin purchase pays koruna.
@@ -47,9 +44,6 @@ internal sealed class CryptoTransferPairing(ApplicationDbContext dbContext)
         return pairs.Count;
     }
 
-    /// <summary>
-    /// The transfers of the coin accounts without their other side.
-    /// </summary>
     public IQueryable<Transaction> Unpaired()
     {
         return dbContext.Transactions

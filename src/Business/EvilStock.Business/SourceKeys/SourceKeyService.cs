@@ -19,7 +19,7 @@ internal sealed class SourceKeyService(
     ISourceKeyStore keys,
     ITrading212Client trading212,
     INodeRealClient nodeReal,
-    Trading212DownloadSignal trading212Downloads,
+    ITrading212DownloadSignal trading212Downloads,
     TimeProvider clock,
     ILogger<SourceKeyService> logger) : ISourceKeyService
 {

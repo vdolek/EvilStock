@@ -20,10 +20,10 @@ namespace EvilBrains.EvilStock.Business.Trezor;
 internal sealed class TrezorImportService(
     ApplicationDbContext dbContext,
     IDistributedLock locks,
-    TrezorLedger ledger,
-    CryptoTransferPairing pairing,
-    AnyCoinPurchasePairing purchases,
-    ImportRunRecorder runs,
+    ITrezorLedger ledger,
+    ICryptoTransferPairing pairing,
+    IAnyCoinPurchasePairing purchases,
+    IImportRunRecorder runs,
     TimeProvider clock,
     ILogger<TrezorImportService> logger) : ITrezorImportService
 {

@@ -9,11 +9,8 @@ namespace EvilBrains.EvilStock.Business.Portu;
 /// <summary>
 /// The transfers between Portu portfolios; a caller holds <see cref="Lock.LockName.PortuImport"/>.
 /// </summary>
-internal sealed class PortuTransferPairing(ApplicationDbContext dbContext)
+internal sealed class PortuTransferPairing(ApplicationDbContext dbContext) : IPortuTransferPairing
 {
-    /// <summary>
-    /// Pairs the transfers of every Portu account the user did not confirm; answers the pairs made.
-    /// </summary>
     public async Task<int> Pair(CancellationToken token)
     {
         var transfers = await this.Unpaired()

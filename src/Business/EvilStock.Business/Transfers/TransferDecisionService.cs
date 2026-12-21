@@ -12,9 +12,9 @@ namespace EvilBrains.EvilStock.Business.Transfers;
 internal sealed class TransferDecisionService(
     ApplicationDbContext dbContext,
     IDistributedLock locks,
-    PortuTransferPairing pairing,
-    CryptoTransferPairing cryptoPairing,
-    AnyCoinPurchasePairing purchasePairing) : ITransferDecisionService
+    IPortuTransferPairing pairing,
+    ICryptoTransferPairing cryptoPairing,
+    IAnyCoinPurchasePairing purchasePairing) : ITransferDecisionService
 {
     public async Task<TransferDecisionOutcome> ConfirmTransfer(Guid transactionId, CancellationToken token)
     {

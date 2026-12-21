@@ -11,7 +11,7 @@ namespace EvilBrains.EvilStock.Business.Prices;
 /// </summary>
 internal sealed class PriceDownloadWorker(
     IServiceScopeFactory scopes,
-    PriceDownloadSignal signal,
+    IPriceDownloadSignal signal,
     IOptions<DownloadOptions> options,
     TimeProvider clock,
     ILogger<PriceDownloadWorker> logger) : DownloadWorker<IPriceDownloadService>(scopes, signal, clock, logger)

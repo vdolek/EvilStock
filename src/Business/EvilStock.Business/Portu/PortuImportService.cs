@@ -19,8 +19,8 @@ namespace EvilBrains.EvilStock.Business.Portu;
 internal sealed class PortuImportService(
     ApplicationDbContext dbContext,
     IDistributedLock locks,
-    PortuTransferPairing pairing,
-    ImportRunRecorder runs,
+    IPortuTransferPairing pairing,
+    IImportRunRecorder runs,
     TimeProvider clock,
     ILogger<PortuImportService> logger) : IPortuImportService
 {

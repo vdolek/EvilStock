@@ -13,15 +13,11 @@ namespace EvilBrains.EvilStock.Business.Benchmarks;
 /// <summary>
 /// Downloads the values of the benchmarks into <see cref="BenchmarkValue"/>.
 /// </summary>
-internal sealed class BenchmarkDownloader(ApplicationDbContext dbContext, ICnbClient cnb, ICsuClient csu, IYahooClient yahoo)
+internal sealed class BenchmarkDownloader(ApplicationDbContext dbContext, ICnbClient cnb, ICsuClient csu, IYahooClient yahoo) : IBenchmarkDownloader
 {
     // A late correction of a source lands in the days already stored.
     private const int OverlapDays = 7;
 
-    /// <summary>
-    /// The EUR closes of the benchmark funds, from the last stored day, or from <paramref name="firstDay"/> where nothing
-    /// is stored before it, less the overlap. A close in another currency is not stored.
-    /// </summary>
     public async Task<BenchmarkDownload> DownloadPrices(DateOnly firstDay, DateOnly today, List<string> warnings, CancellationToken token)
     {
         // The comparison starts from the close of the day before the first transaction.
@@ -65,9 +61,6 @@ internal sealed class BenchmarkDownloader(ApplicationDbContext dbContext, ICnbCl
         return new BenchmarkDownload(newRows, succeeded);
     }
 
-    /// <summary>
-    /// The monthly changes of the consumer price index; a failure of the source is thrown.
-    /// </summary>
     public async Task<BenchmarkDownload> DownloadInflation(CancellationToken token)
     {
         var changes = await csu.GetInflation(token);
@@ -75,9 +68,6 @@ internal sealed class BenchmarkDownloader(ApplicationDbContext dbContext, ICnbCl
         return new BenchmarkDownload(await this.Save(Benchmark.CzechInflation, changes, token), 1);
     }
 
-    /// <summary>
-    /// The repo rates of the ČNB; a failure of the source is a warning.
-    /// </summary>
     public async Task<BenchmarkDownload> DownloadRepoRates(List<string> warnings, CancellationToken token)
     {
         IReadOnlyList<DayClose> rates;
