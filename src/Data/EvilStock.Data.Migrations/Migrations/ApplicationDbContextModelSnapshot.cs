@@ -21,7 +21,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261221162240_UserData";
+    public override string LastMigrationId => "20261221170438_PriceRunsPerUser";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -246,7 +246,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTime>("Started")
                     .HasColumnType("timestamp with time zone");
 
-                b.Property<Guid?>("UserId")
+                b.Property<Guid>("UserId")
                     .IsConcurrencyToken()
                     .HasColumnType("uuid");
 
@@ -823,7 +823,8 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.HasOne("EvilBrains.EvilStock.Data.Entities.User", null)
                     .WithMany()
                     .HasForeignKey("UserId")
-                    .OnDelete(DeleteBehavior.Restrict);
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
 
                 b.Navigation("Account");
             });

@@ -22,7 +22,9 @@ Heslo má 12 až 128 znaků. Ukládá se jen jako pomalý solený otisk.
 
 Účty, portfolia, transakce, běhy importu, adresy peněženek, daňová nastavení, štítky a klíče
 zdrojů patří uživateli, který je založil. Jiný uživatel je nevidí ani nezmění. Ceny, kurzy,
-splity a srovnávací indexy jsou společné všem uživatelům, stejně jako běhy jejich stahování.
+splity a srovnávací indexy jsou společné všem uživatelům a stahují se jednou pro všechny. Každý
+uživatel má vlastní běh stažení cen s varováními a novými cenami jen k aktivům, která drží, nebo
+která nedrží nikdo.
 
 ### Přihlášení
 

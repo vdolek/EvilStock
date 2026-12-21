@@ -38,13 +38,8 @@ internal sealed class UserWriteInterceptor(IUserContext userContext) : SaveChang
             .ToList();
 
         // The user is read only for a user row, so signing in and a price download still write.
-        foreach (var entry in entries)
-        {
-            if (entry.Entity is IUserEntity)
-                this.ApplyUser(entry);
-            else if (entry.Entity is ISharedOrUserEntity)
-                this.CheckSharedOrUser(entry);
-        }
+        foreach (var entry in entries.Where(static entry => entry.Entity is IUserEntity))
+            this.ApplyUser(entry);
     }
 
     private void ApplyUser(EntityEntry entry)
@@ -63,17 +58,5 @@ internal sealed class UserWriteInterceptor(IUserContext userContext) : SaveChang
 
         if ((Guid)property.CurrentValue! != userId || (entry.State != EntityState.Added && (Guid)property.OriginalValue! != userId))
             throw new InvalidOperationException($"{entry.Metadata.DisplayName()} is written by user {userId} but carries {property.CurrentValue}.");
-    }
-
-    private void CheckSharedOrUser(EntityEntry entry)
-    {
-        var property = entry.Property(nameof(ISharedOrUserEntity.UserId));
-        var owners = entry.State == EntityState.Added ? [(Guid?)property.CurrentValue] : new[] { (Guid?)property.CurrentValue, (Guid?)property.OriginalValue };
-
-        foreach (var owner in owners.OfType<Guid>())
-        {
-            if (owner != userContext.UserId)
-                throw new InvalidOperationException($"{entry.Metadata.DisplayName()} is written by user {userContext.UserIdOrDefault} but carries {owner}.");
-        }
     }
 }

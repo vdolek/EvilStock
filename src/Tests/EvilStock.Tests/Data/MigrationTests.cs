@@ -39,6 +39,7 @@ public class MigrationTests
                 $"""INSERT INTO "ImportRuns" ("Id", "Source", "Started", "Finished", "Outcome", "NewRows") VALUES ({Guid.CreateVersion7()}, 1, {new DateTime(2026, 12, 1, hour, 0, 0, DateTimeKind.Utc)}, {new DateTime(2026, 12, 1, hour, 0, 0, DateTimeKind.Utc)}, 1, 0)""");
         }
 
+        await TestDatabase.AddDefaultUser(context);
         await migrator.MigrateAsync();
 
         context.ImportRuns.Add(new ImportRun { Source = DataSource.Cnb, Started = new DateTime(2026, 12, 1, 7, 0, 0, DateTimeKind.Utc), Finished = new DateTime(2026, 12, 1, 7, 0, 0, DateTimeKind.Utc) });

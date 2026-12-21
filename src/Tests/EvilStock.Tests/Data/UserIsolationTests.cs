@@ -31,7 +31,7 @@ public class UserIsolationTests
         var unowned = context.Model
             .GetEntityTypes()
             .Select(static type => type.ClrType)
-            .Where(static type => !typeof(IUserEntity).IsAssignableFrom(type) && !typeof(ISharedOrUserEntity).IsAssignableFrom(type))
+            .Where(static type => !typeof(IUserEntity).IsAssignableFrom(type))
             .ToList();
 
         Assert.That(unowned, Is.EquivalentTo(Shared), "a new entity either belongs to a user or is shared on purpose");
@@ -49,29 +49,6 @@ public class UserIsolationTests
             Assert.That(await this.Count(owner), Is.All.Positive, "the owner reads every kind of their rows");
             Assert.That(await this.Count(other), Is.All.Zero, "another user reads none of them");
             Assert.That(await this.Count(new TestUserContext()), Is.All.Zero, "without a user nothing is read");
-        }
-    }
-
-    [Test]
-    public async Task ARunOfNoUserIsReadByEveryUser()
-    {
-        var (owner, other) = await this.AddUsers();
-        var started = DateTime.UtcNow;
-        var runId = Guid.CreateVersion7();
-
-        await using (var nobody = TestDatabase.CreateContext(this.connectionString, new TestUserContext()))
-        {
-            nobody.ImportRuns.Add(new ImportRun { Id = runId, Source = DataSource.Cnb, Started = started, Finished = started, Outcome = ImportOutcome.Succeeded });
-            await nobody.SaveChangesAsync();
-        }
-
-        await using var ownerContext = TestDatabase.CreateContext(this.connectionString, owner);
-        await using var otherContext = TestDatabase.CreateContext(this.connectionString, other);
-
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(await ownerContext.ImportRuns.AnyAsync(run => run.Id == runId), Is.True);
-            Assert.That(await otherContext.ImportRuns.AnyAsync(run => run.Id == runId), Is.True, "a price download's run is shared");
         }
     }
 

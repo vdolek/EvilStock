@@ -7,7 +7,7 @@ namespace EvilBrains.EvilStock.Data.Entities;
 /// <summary>
 /// One download or upload from one source.
 /// </summary>
-public sealed record ImportRun : ISharedOrUserEntity
+public sealed record ImportRun : IUserEntity
 {
     public const int ErrorMaxLength = 2000;
 
@@ -22,10 +22,7 @@ public sealed record ImportRun : ISharedOrUserEntity
     [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
     public long Sequence { get; init; }
 
-    /// <summary>
-    /// None for a price download, whose run every user sees.
-    /// </summary>
-    public Guid? UserId { get; init; }
+    public Guid UserId { get; init; }
 
     public DataSource Source { get; init; }
 

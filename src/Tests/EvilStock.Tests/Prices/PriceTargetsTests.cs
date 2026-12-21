@@ -38,6 +38,22 @@ public class PriceTargetsTests
     }
 
     [Test]
+    public void TheHolderOfAnAssetNeedsItsQuotesToo()
+    {
+        var fundHolder = Guid.CreateVersion7();
+        var eurHolder = Guid.CreateVersion7();
+
+        var holders = PriceTargets.Holders([new AssetHolder(Fund, fundHolder), new AssetHolder(Eur, eurHolder)], Assets);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(holders[Fund], Is.EquivalentTo([fundHolder]));
+            Assert.That(holders[Eur], Is.EquivalentTo([fundHolder, eurHolder]), "the fund is quoted in euros");
+            Assert.That(holders.ContainsKey(Unheld), Is.False);
+        }
+    }
+
+    [Test]
     public void AStoredHistoryContinuesAWeekBeforeItsLastDay()
     {
         var targets = PriceTargets.List([new AssetFirstDay(Fund, FirstEntry)], [new StoredPriceRange(Fund, FirstEntry, new DateOnly(2026, 4, 1))], Assets);
