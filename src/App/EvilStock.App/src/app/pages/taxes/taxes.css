@@ -98,6 +98,19 @@
   white-space: nowrap;
 }
 
+.lines .base:not(:first-child) {
+  padding-top: var(--space-2);
+  border-top: var(--border-width) solid var(--color-divider);
+}
+
+.lines .base dt,
+.lines .base dd,
+.lines .tax dt,
+.lines .tax dd {
+  color: var(--color-text);
+  font-weight: var(--font-weight-semibold);
+}
+
 .gain {
   color: var(--color-gain);
 }

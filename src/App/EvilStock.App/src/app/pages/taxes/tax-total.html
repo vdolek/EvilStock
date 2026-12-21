@@ -1,0 +1,70 @@
+<section class="total" aria-labelledby="tax-total-heading">
+  <div class="sum">
+    <span class="label">
+      <app-icon name="receipt-tax" />
+      <span id="tax-total-heading">Daňová povinnost za rok {{ report().year }}</span>
+      <app-help heading="Daňová povinnost" [text]="help" />
+    </span>
+    <span class="value numeric" appPrivate>{{ formatMoney(report().estimate) }}</span>
+    <span class="detail">daň a pojistné celkem · sazba {{ report().taxRate }} %</span>
+    @if (segments().length > 0) {
+      <div class="bar" aria-hidden="true">
+        @for (segment of segments(); track segment.key) {
+          <span class="segment" [class]="'part-' + segment.key" [style.--share]="segment.share"></span>
+        }
+      </div>
+    }
+    @if (comparison(); as comparison) {
+      <span class="comparison" appPrivate>{{ comparison }}</span>
+    }
+  </div>
+
+  <table class="parts" aria-label="Z čeho se daň skládá">
+    <thead>
+      <tr>
+        <th scope="col">Část</th>
+        <th scope="col" class="end">Základ daně</th>
+        <th scope="col" class="end rate">Sazba</th>
+        <th scope="col" class="end">Daň</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (part of parts(); track part.key) {
+        <tr [class.none]="part.tax === 0">
+          <th scope="row">
+            <span class="name">
+              <span class="dot" [class]="'part-' + part.key"></span>
+              <span class="titles">
+                <span class="title">{{ part.name }}</span>
+                <span class="law">{{ part.law }}</span>
+              </span>
+            </span>
+          </th>
+          <td class="end" data-label="Základ daně">
+            <span class="numeric" appPrivate>{{ formatMoney(part.base) }}</span>
+          </td>
+          <td class="end rate" data-label="Sazba">× {{ part.rate }}</td>
+          <td class="end tax" data-label="Daň">
+            <span class="numeric" appPrivate>{{ formatMoney(part.tax) }}</span>
+            @if (part.credit) {
+              <span class="credit"
+                ><span class="numeric" appPrivate>{{ formatMoney(part.tax + part.credit) }}</span> − zápočet
+                <span class="numeric" appPrivate>{{ formatMoney(part.credit) }}</span></span
+              >
+            }
+          </td>
+        </tr>
+      }
+    </tbody>
+    <tfoot>
+      <tr>
+        <th scope="row">Celkem</th>
+        <td class="end"></td>
+        <td class="end rate"></td>
+        <td class="end tax">
+          <span class="numeric" appPrivate>{{ formatMoney(report().estimate) }}</span>
+        </td>
+      </tr>
+    </tfoot>
+  </table>
+</section>
