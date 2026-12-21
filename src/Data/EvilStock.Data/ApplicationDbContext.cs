@@ -160,7 +160,8 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
         }
     }
 
-    // A required reference carries the user in its key, so the database refuses a row of one user under another's.
+    // A required reference between two user rows carries the user in its key, so the database refuses a row of one
+    // user under another's. The optional references and those to an import run stay on the id alone.
     private static void ConfigureUserKeys(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<Account>().HasAlternateKey(static account => new { account.UserId, account.Id });
