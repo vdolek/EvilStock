@@ -6,6 +6,11 @@ services:
   app:
     build:
       context: ..
+    # Kestrel listens on 8080 as a non-root user and needs no capability.
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
     ports:
       - "127.0.0.1:${EVILSTOCK_PORT:-8080}:8080"
     environment:
