@@ -106,18 +106,22 @@
     </app-alert>
   }
 
-  @for (group of warnings(); track group.kind) {
-    <app-alert [tone]="group.tone">
-      <span class="notice">
-        {{ group.text }}
-        @if (group.items.length) {
-          <span class="items">{{ group.items.join(', ') }}</span>
-        }
-      </span>
-      @if (group.link; as link) {
-        <a appButton variant="ghost" [small]="true" icon="arrow-right" [routerLink]="link.path">{{ link.label }}</a>
+  @if (warnings().length) {
+    <div class="alerts">
+      @for (group of warnings(); track group.kind) {
+        <app-alert [tone]="group.tone">
+          <span class="notice">
+            {{ group.text }}
+            @if (group.items.length) {
+              <span class="items">{{ group.items.join(', ') }}</span>
+            }
+          </span>
+          @if (group.link; as link) {
+            <a appButton variant="ghost" [small]="true" icon="arrow-right" [routerLink]="link.path">{{ link.label }}</a>
+          }
+        </app-alert>
       }
-    </app-alert>
+    </div>
   }
 
   <app-busy-overlay [busy]="report.isLoading()" text="Přepočítávám daně…">
