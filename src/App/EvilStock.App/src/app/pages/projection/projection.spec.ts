@@ -125,6 +125,7 @@ describe('Projection', () => {
     expect(request.params.get('to')).toBe(tenYears);
     expect(request.params.has('from')).toBe(false);
     expect(request.params.get('deposits')).toBe('Average');
+    expect(request.params.get('model')).toBe('Anchored');
     expect(request.params.has('portfolioIds')).toBe(false);
   });
 
@@ -136,6 +137,20 @@ describe('Projection', () => {
 
     expect((await respond()).params.get('deposits')).toBe('Trend');
     expect(TestBed.inject(Router).url).toBe('/?deposits=trend');
+  });
+
+  it('writes the history model to the address, asks again and leaves out the facts of the anchor', async () => {
+    await setup();
+    await respond();
+    expect(await screen.findAllByText('Dlouhodobý předpoklad')).not.toHaveLength(0);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Jen historie' }));
+
+    expect((await respond()).params.get('model')).toBe('History');
+    expect(TestBed.inject(Router).url).toBe('/?model=history');
+    await waitFor(() => {
+      expect(screen.queryAllByText('Dlouhodobý předpoklad')).toHaveLength(0);
+    });
   });
 
   it('warns about a short history', async () => {

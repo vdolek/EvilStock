@@ -66,6 +66,10 @@ app-chart-legend {
   margin: 0;
 }
 
+.outlook .deposits + .deposits {
+  margin-top: var(--space-3);
+}
+
 .basis dt {
   display: flex;
   align-items: center;
@@ -232,5 +236,11 @@ app-chart-legend {
 
   .years td .value {
     font-weight: var(--font-weight-semibold);
+  }
+}
+
+@container (min-width: 80.0625rem) {
+  .basis.anchored {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }

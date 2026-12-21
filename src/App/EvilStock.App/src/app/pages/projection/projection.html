@@ -133,6 +133,25 @@
                       }
                     </span>
                   </div>
+                  <div class="deposits">
+                    <span class="deposits-label"><app-icon name="math-function" />Výnos</span>
+                    <app-segmented
+                      label="Výnos"
+                      [options]="modelOptions"
+                      [shortInNarrowPage]="true"
+                      [value]="state.model()"
+                      (valueChange)="state.chooseModel($event)"
+                    />
+                    <span class="deposit-note">
+                      @if (model() === 'anchored') {
+                        <span class="numeric">{{ formatPercent(basis.expectedAnnualReturn) }}</span> ročně · historie
+                        {{ formatShare(basis.historyWeight) }}, předpoklad
+                        {{ formatShare(1 - basis.historyWeight) }}
+                      } @else {
+                        <span class="numeric">{{ formatPercent(basis.annualReturn) }}</span> ročně, jen z historie
+                      }
+                    </span>
+                  </div>
                   <app-chart-legend aria-hidden="true">
                     <app-legend-item mark="line">Skutečná hodnota</app-legend-item>
                     <app-legend-item mark="dashed" class="scenario-optimistic">Optimistický · 90 %</app-legend-item>
@@ -154,22 +173,37 @@
                   />
                 </app-card>
 
-                <app-card
-                  heading="Z čeho projekce vychází"
-                  icon="math-function"
-                  subtitle="Geometrický Brownův pohyb · 10 000 simulací · scénáře jsou 10., 50. a 90. percentil"
-                >
-                  <dl class="basis">
+                <app-card heading="Z čeho projekce vychází" icon="math-function" [subtitle]="basisSubtitle()">
+                  <dl class="basis" [class.anchored]="model() === 'anchored'">
                     <div>
                       <dt>Historie</dt>
                       <dd class="figure">{{ formatMonths(basis.months) }}</dd>
                       <dd class="numeric">{{ formatDay(basis.from) }} – {{ formatDay(basis.to) }}</dd>
                     </div>
                     <div>
-                      <dt>Roční výnos (medián)<app-help heading="Roční výnos" [text]="help.annualReturn" /></dt>
+                      <dt>
+                        Roční výnos historie<app-help heading="Roční výnos historie" [text]="help.annualReturn" />
+                      </dt>
                       <dd class="figure numeric">{{ formatPercent(basis.annualReturn) }}</dd>
                       <dd>z časově váženého výnosu</dd>
                     </div>
+                    @if (model() === 'anchored') {
+                      <div>
+                        <dt>Dlouhodobý předpoklad<app-help heading="Dlouhodobý předpoklad" [text]="help.prior" /></dt>
+                        <dd class="figure numeric">{{ formatPercent(basis.priorAnnualReturn) }}</dd>
+                        <dd>podle druhů aktiv výběru</dd>
+                      </div>
+                      <div>
+                        <dt>Váha historie<app-help heading="Váha historie" [text]="help.weight" /></dt>
+                        <dd class="figure numeric">{{ formatShare(basis.historyWeight) }}</dd>
+                        <dd>zbytek dlouhodobý předpoklad</dd>
+                      </div>
+                      <div>
+                        <dt>Roční výnos projekce<app-help heading="Roční výnos projekce" [text]="help.expected" /></dt>
+                        <dd class="figure numeric">{{ formatPercent(basis.expectedAnnualReturn) }}</dd>
+                        <dd>historie a předpoklad podle váhy</dd>
+                      </div>
+                    }
                     <div>
                       <dt>Roční volatilita<app-help heading="Roční volatilita" [text]="help.volatility" /></dt>
                       <dd class="figure numeric">{{ formatShare(basis.annualVolatility) }}</dd>
