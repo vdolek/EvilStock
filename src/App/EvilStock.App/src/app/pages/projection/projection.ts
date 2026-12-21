@@ -58,11 +58,12 @@ const scenarioOptions: readonly SegmentedOption<Scenario>[] = [
   { value: 'optimistic', label: 'Optimistický' },
 ];
 
-/** A projection with the start and the selection it was asked for. */
+/** A projection with the start, the selection and the model it was asked for. */
 interface ShownProjection {
   item: ProjectionItem;
   from?: string;
   selection: string;
+  model: Model;
 }
 
 /** A count of months as years and months: `4 roky 9 měsíců`. */
@@ -117,7 +118,7 @@ export class Projection {
   private readonly selectionKey = computed(() => JSON.stringify(this.selection.portfolioParams() ?? null));
   /** The projection shown; the last one stays while the next one loads or the range is invalid. */
   private readonly shown = linkedSignal<
-    { value?: ProjectionItem; waiting: boolean; from?: string; selection: string },
+    { value?: ProjectionItem; waiting: boolean; from?: string; selection: string; model: Model },
     ShownProjection | undefined
   >({
     source: () => ({
@@ -125,13 +126,18 @@ export class Projection {
       waiting: this.projection.isLoading() || this.state.rangeError() !== undefined,
       from: this.state.params()?.from,
       selection: this.selectionKey(),
+      model: this.state.model(),
     }),
     computation: (source, previous) => {
       if (source.waiting) return previous?.value;
-      return source.value && { item: source.value, from: source.from, selection: source.selection };
+      return (
+        source.value && { item: source.value, from: source.from, selection: source.selection, model: source.model }
+      );
     },
   });
   protected readonly data = computed(() => this.shown()?.item);
+  /** The model of the projection shown. */
+  protected readonly model = computed(() => this.shown()?.model ?? this.state.model());
   /** The month of the selection's first transaction, known from the last projection of the selection that started there. */
   protected readonly firstMonth = linkedSignal<{ shown?: ShownProjection; selection: string }, string | undefined>({
     source: () => ({ shown: this.shown(), selection: this.selectionKey() }),
@@ -155,7 +161,7 @@ export class Projection {
 
   protected readonly basisSubtitle = computed(
     () =>
-      `${this.state.model() === 'anchored' ? 'Výnos ukotvený k dlouhodobému předpokladu' : 'Výnos jen z historie'} · geometrický Brownův pohyb · 10 000 simulací · scénáře jsou 10., 50. a 90. percentil`,
+      `${this.model() === 'anchored' ? 'Výnos ukotvený k dlouhodobému předpokladu' : 'Výnos jen z historie'} · geometrický Brownův pohyb · 10 000 simulací · scénáře jsou 10., 50. a 90. percentil`,
   );
 
   /** The deposit of the first whole month after today, or of the first month scaled back from its part. */

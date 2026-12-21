@@ -143,7 +143,7 @@
                       (valueChange)="state.chooseModel($event)"
                     />
                     <span class="deposit-note">
-                      @if (state.model() === 'anchored') {
+                      @if (model() === 'anchored') {
                         <span class="numeric">{{ formatPercent(basis.expectedAnnualReturn) }}</span> ročně · historie
                         {{ formatShare(basis.historyWeight) }}, předpoklad
                         {{ formatShare(1 - basis.historyWeight) }}
@@ -174,7 +174,7 @@
                 </app-card>
 
                 <app-card heading="Z čeho projekce vychází" icon="math-function" [subtitle]="basisSubtitle()">
-                  <dl class="basis" [class.anchored]="state.model() === 'anchored'">
+                  <dl class="basis" [class.anchored]="model() === 'anchored'">
                     <div>
                       <dt>Historie</dt>
                       <dd class="figure">{{ formatMonths(basis.months) }}</dd>
@@ -187,7 +187,7 @@
                       <dd class="figure numeric">{{ formatPercent(basis.annualReturn) }}</dd>
                       <dd>z časově váženého výnosu</dd>
                     </div>
-                    @if (state.model() === 'anchored') {
+                    @if (model() === 'anchored') {
                       <div>
                         <dt>Dlouhodobý předpoklad<app-help heading="Dlouhodobý předpoklad" [text]="help.prior" /></dt>
                         <dd class="figure numeric">{{ formatPercent(basis.priorAnnualReturn) }}</dd>
