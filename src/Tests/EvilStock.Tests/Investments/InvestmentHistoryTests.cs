@@ -415,6 +415,63 @@ public class InvestmentHistoryTests
     }
 
     [Test]
+    public void APeriodCountsATransferAcrossTheSelectionAtTheDaysValueAndFromTheStartAtItsCost()
+    {
+        HistoryPrice[] prices = [Price(Fund, "2026-01-05", 100), Price(Fund, "2026-01-07", 150)];
+        HistoryTransaction[] transactions = [.. Bought(Source, "2026-01-05", 10, 100), Deposit(Target, "2026-01-05", 100), .. Transfer("2026-01-08", Fund, 10)];
+
+        var source = Calculate(prices, transactions, [Source], "2026-01-08", "2026-01-09");
+        var target = Calculate(prices, transactions, [Target], "2026-01-08", "2026-01-09");
+        var targetFromStart = Calculate(prices, transactions, [Target], "2026-01-01", "2026-01-09");
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(source.Period.Profit, Is.Zero, "the gain before the period is not the source's loss in it");
+            Assert.That(target.Period.Profit, Is.Zero, "the gain before the period is not the target's profit in it");
+            Assert.That(target.Days.Select(static day => day.PeriodProfit), Is.All.Zero);
+            Assert.That(targetFromStart.Period.Profit, Is.EqualTo(500m), "from the selection's first transaction the profit is the total");
+            Assert.That(targetFromStart.Days[^1].PeriodProfit, Is.EqualTo(500m));
+        }
+    }
+
+    [Test]
+    public void APeriodCountsATransferAcrossTheSelectionWithoutAPriceAtItsCost()
+    {
+        HistoryPrice[] prices = [Price(Coin, "2026-01-09", 150)];
+        HistoryTransaction[] transactions =
+        [
+            Deposit(Target, "2026-01-05", 100),
+            Deposit(Source, "2026-01-05", 1000),
+            Transaction(Source, "2026-01-05", TransactionKind.Buy, (Czk, -1000), (Coin, 10)),
+            .. Transfer("2026-01-08", Coin, 10),
+        ];
+
+        var target = Calculate(prices, transactions, [Target], "2026-01-07", "2026-01-09");
+
+        Assert.That(target.Period.Profit, Is.EqualTo(500m), "a transfer without a price comes in at its cost, not at zero");
+    }
+
+    [Test]
+    public void APeriodCountsOnlyTheAssetWithoutAPriceOfATransferAtItsCost()
+    {
+        HistoryPrice[] prices = [Price(Fund, "2026-01-05", 100), Price(Fund, "2026-01-07", 150), Price(Coin, "2026-01-09", 150)];
+        var transferOut = Transaction(Source, "2026-01-08", TransactionKind.TransferOut, (Fund, -10), (Coin, -10));
+        HistoryTransaction[] transactions =
+        [
+            Deposit(Target, "2026-01-05", 100),
+            .. Bought(Source, "2026-01-05", 10, 100),
+            Deposit(Source, "2026-01-05", 1000),
+            Transaction(Source, "2026-01-05", TransactionKind.Buy, (Czk, -1000), (Coin, 10)),
+            transferOut,
+            Transaction(Target, "2026-01-08", TransactionKind.TransferIn, (Fund, 10), (Coin, 10)) with { TransferOutTransactionId = transferOut.Id },
+        ];
+
+        var target = Calculate(prices, transactions, [Target], "2026-01-07", "2026-01-09");
+
+        Assert.That(target.Period.Profit, Is.EqualTo(500m), "the fund comes in at its value of the day, the coin at its cost");
+    }
+
+    [Test]
     public void AnUnpairedTransferInIsADepositAtTheDaysValue()
     {
         var history = Calculate(

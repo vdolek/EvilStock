@@ -18,6 +18,8 @@ public class CurrencyEffectTests
 
     private static readonly Guid Coin = Guid.CreateVersion7();
 
+    private static readonly Guid Unpriced = Guid.CreateVersion7();
+
     private static readonly Guid Main = Guid.CreateVersion7();
 
     private static readonly Guid Second = Guid.CreateVersion7();
@@ -31,6 +33,7 @@ public class CurrencyEffectTests
         new(Fund, AssetKind.Fund, Eur, "FUND"),
         new(LocalFund, AssetKind.Fund, Czk, "LOCAL"),
         new(Coin, AssetKind.Crypto, Usd, "COIN"),
+        new(Unpriced, AssetKind.Fund, Czk, "UNPRICED"),
     ];
 
     private static readonly HistoryPrice[] Prices =
@@ -213,6 +216,25 @@ public class CurrencyEffectTests
             Assert.That(Part(effect, "USD").Profit, Is.Zero, "the stock's loss leaves with it");
             Assert.That(Part(effect, "EUR").Profit, Is.Zero, "the fund's gain leaves with it");
         }
+    }
+
+    [Test]
+    public void APeriodsPartsSumToItsProfitWithATransferInWithoutAPrice()
+    {
+        HistoryTransaction[] transactions =
+        [
+            Transaction(Main, "2026-01-05", TransactionKind.Deposit, (Czk, 100)),
+            Transaction(Second, "2026-01-05", TransactionKind.Deposit, (Czk, 20500)),
+            Transaction(Second, "2026-01-05", TransactionKind.Buy, (Czk, -20000), (Stock, 10)),
+            Transaction(Second, "2026-01-05", TransactionKind.Buy, (Czk, -500), (Unpriced, 10)),
+            .. Transfer(Second, Main, "2026-01-07", Stock, 10),
+            .. Transfer(Second, Main, "2026-01-07", Unpriced, 10),
+        ];
+
+        var effect = Effect(transactions, Day("2026-01-06"), Day("2026-01-08"));
+        var history = InvestmentHistory.Calculate(Assets, Prices, transactions, new HashSet<Guid> { Main }, [], Day("2026-01-06"), Day("2026-01-08"));
+
+        Assert.That(effect.Profit, Is.EqualTo(history.Selected.Period.Profit), "the parts sum to Zisk za období");
     }
 
     [Test]

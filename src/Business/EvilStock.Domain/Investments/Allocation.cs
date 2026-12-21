@@ -69,7 +69,7 @@ public static class Allocation
         var byId = assets.ToDictionary(static asset => asset.Id);
         var keys = assets.Select(asset => AssetCurrency.Key(asset, byId)).ToArray();
         var ledger = new InvestmentLedger(assets, prices, transactions, to);
-        var effects = new CurrencyEffects(ledger, portfolioIds, keys);
+        var effects = new CurrencyEffects(ledger, portfolioIds, keys, from);
         var named = assets
             .Where(static asset => asset.Kind == AssetKind.Currency)
             .GroupBy(static asset => asset.Symbol, StringComparer.Ordinal)

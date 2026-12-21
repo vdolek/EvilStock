@@ -157,11 +157,7 @@ export class ValueCard {
     };
   });
   /** The profit of each day since the period's first day. */
-  private readonly profits = computed(() => {
-    const history = this.history();
-    const start = (history.days.at(-1)?.profit ?? 0) - history.period.profit;
-    return history.days.map((day) => day.profit - start);
-  });
+  private readonly profits = computed(() => this.history().days.map((day) => day.periodProfit));
   protected readonly series = computed<ChartSeries[]>(() => {
     const days = this.history().days;
     switch (this.view()) {

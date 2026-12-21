@@ -14,6 +14,9 @@ internal sealed class SelectionTotals(InvestmentLedger ledger, IReadOnlySet<Guid
 
     private readonly DateOnly dayBefore = firstDay.AddDays(-1);
 
+    // A range from the selection's first transaction counts its profit as the total does.
+    private readonly bool fromStart = ledger.FirstDayOf(portfolioIds) is not { } first || firstDay <= first;
+
     private readonly List<Guid> unpairedTransfers = [];
 
     // The value of the day of each selected transfer without its other side, confirmed or not; none where an asset had
@@ -33,6 +36,8 @@ internal sealed class SelectionTotals(InvestmentLedger ledger, IReadOnlySet<Guid
     private decimal periodOutflows;
 
     private decimal periodInvestedOutflows;
+
+    private decimal periodNetFlows;
 
     private decimal deposits;
 
@@ -60,25 +65,7 @@ internal sealed class SelectionTotals(InvestmentLedger ledger, IReadOnlySet<Guid
     public void BookDay(DateOnly day, List<BookedTransaction> booked)
     {
         var inRange = day >= this.FirstDay;
-
-        decimal inflow = 0;
-        decimal outflow = 0;
-        decimal investedOutflow = 0;
-
-        foreach (var transaction in booked)
-        {
-            var (transactionInflow, transactionOutflow, transactionInvestedOutflow) = this.Book(transaction, inRange);
-
-            inflow += transactionInflow;
-            outflow += transactionOutflow;
-            investedOutflow += transactionInvestedOutflow;
-
-            if (inRange && transactionInflow > 0)
-                this.inflows.Add(new HistoryInflow(day, transaction.Transaction.PortfolioId, transaction.OtherPortfolioId, transactionInflow));
-
-            if (inRange && transactionOutflow > 0)
-                this.outflows.Add(new HistoryOutflow(day, transaction.Transaction.PortfolioId, transaction.OtherPortfolioId, transactionOutflow));
-        }
+        var (inflow, outflow, investedOutflow, counted) = this.BookTransactions(day, booked, inRange);
 
         var (previousValue, previousComplete) = (this.value, this.complete);
 
@@ -105,6 +92,7 @@ internal sealed class SelectionTotals(InvestmentLedger ledger, IReadOnlySet<Guid
 
         this.periodOutflows += outflow;
         this.periodInvestedOutflows += investedOutflow;
+        this.periodNetFlows += counted;
 
         this.days.Add(new HistoryDay(
             day,
@@ -115,7 +103,37 @@ internal sealed class SelectionTotals(InvestmentLedger ledger, IReadOnlySet<Guid
             this.value - this.invested,
             this.periodOutflows,
             this.periodInvestedOutflows,
+            this.PeriodProfit(),
             this.timeWeighted - 1));
+    }
+
+    /// <summary>
+    /// The flows of the day's transactions; each flow of the range is listed.
+    /// </summary>
+    private Flows BookTransactions(DateOnly day, List<BookedTransaction> booked, bool inRange)
+    {
+        decimal inflow = 0;
+        decimal outflow = 0;
+        decimal investedOutflow = 0;
+        decimal counted = 0;
+
+        foreach (var transaction in booked)
+        {
+            var booking = this.Book(transaction, inRange);
+
+            inflow += booking.Inflow;
+            outflow += booking.Outflow;
+            investedOutflow += booking.InvestedOutflow;
+            counted += booking.Counted;
+
+            if (inRange && booking.Inflow > 0)
+                this.inflows.Add(new HistoryInflow(day, transaction.Transaction.PortfolioId, transaction.OtherPortfolioId, booking.Inflow));
+
+            if (inRange && booking.Outflow > 0)
+                this.outflows.Add(new HistoryOutflow(day, transaction.Transaction.PortfolioId, transaction.OtherPortfolioId, booking.Outflow));
+        }
+
+        return new Flows(inflow, outflow, investedOutflow, counted);
     }
 
     /// <summary>
@@ -130,6 +148,17 @@ internal sealed class SelectionTotals(InvestmentLedger ledger, IReadOnlySet<Guid
         return Math.Max(peak * this.value / (this.value + outflow), peak * MinBaseShare);
     }
 
+    /// <summary>
+    /// The change of the value minus the flows of the range at their value of the day; from the selection's first
+    /// transaction, the change of the value minus the change of the invested amount.
+    /// </summary>
+    private decimal PeriodProfit()
+    {
+        var counted = this.fromStart ? this.invested - this.start.Invested : this.periodNetFlows;
+
+        return this.value - this.start.Value - counted;
+    }
+
     public History History(DateOnly to)
     {
         var length = to.DayNumber - this.dayBefore.DayNumber;
@@ -140,7 +169,7 @@ internal sealed class SelectionTotals(InvestmentLedger ledger, IReadOnlySet<Guid
             this.start.Value,
             this.deposits - this.start.Deposits,
             this.withdrawals - this.start.Withdrawals,
-            this.value - this.start.Value - (this.invested - this.start.Invested),
+            this.PeriodProfit(),
             this.timeWeighted - 1,
             AnnualReturn.OrDefault(this.timeWeighted - 1, this.dayBefore, to),
             moneyWeighted,
@@ -157,7 +186,7 @@ internal sealed class SelectionTotals(InvestmentLedger ledger, IReadOnlySet<Guid
         var (transaction, market, costMoved, dust, otherPortfolioId, priced, _) = booked;
 
         if (transaction.Kind == TransactionKind.StockSplit || !portfolioIds.Contains(transaction.PortfolioId) || dust)
-            return new Flows(0, 0, 0);
+            return new Flows(0, 0, 0, 0);
 
         var transfer = transaction.Kind is TransactionKind.TransferOut or TransactionKind.TransferIn;
 
@@ -169,7 +198,7 @@ internal sealed class SelectionTotals(InvestmentLedger ledger, IReadOnlySet<Guid
 
         // A transfer within the selection changes nothing; an unpaired one is a deposit or a withdrawal at its value of the day.
         if (transfer && otherPortfolioId is { } other && portfolioIds.Contains(other))
-            return new Flows(0, 0, 0);
+            return new Flows(0, 0, 0, 0);
 
         var (deposit, withdrawal, inflow, outflow, investedChange) = Change(transaction.Kind, market, costMoved, otherPortfolioId);
 
@@ -177,7 +206,17 @@ internal sealed class SelectionTotals(InvestmentLedger ledger, IReadOnlySet<Guid
         this.withdrawals += withdrawal;
         this.invested += investedChange;
 
-        return new Flows(inflow, outflow, outflow > 0 ? -investedChange : 0);
+        var counted = transfer && otherPortfolioId is not null && !priced ? this.CountedAtCostWithoutPrice(booked) : inflow - outflow;
+
+        return new Flows(inflow, outflow, outflow > 0 ? -investedChange : 0, counted);
+    }
+
+    /// <summary>
+    /// A paired transfer's flow with each entry without a price at its cost and the others at their value of the day.
+    /// </summary>
+    private decimal CountedAtCostWithoutPrice(BookedTransaction booked)
+    {
+        return booked.Entries.Sum(entry => Math.Sign(entry.Quantity) * (ledger.CzkPrice(entry.Asset) is null ? Math.Abs(entry.Cost) : entry.Market));
     }
 
     /// <summary>
