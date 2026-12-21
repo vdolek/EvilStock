@@ -2,7 +2,6 @@ import { Component } from '@angular/core';
 import { Columns } from '../../ui/columns/columns';
 import { PageHeader } from '../../ui/page-header/page-header';
 import { AccountList } from './account-list';
-import { importCrumbs } from './crumbs';
 import { EmployeeShares } from './employee-shares';
 import { PricePending } from './price-pending';
 
@@ -14,7 +13,7 @@ import { PricePending } from './price-pending';
       heading="Zaměstnanecké akcie"
       icon="briefcase"
       subtitle="Akcie zaměstnavatele se zapisují ručně"
-      [crumbs]="crumbs"
+      [subpage]="true"
     />
     <app-price-pending #prices />
     <app-columns>
@@ -29,6 +28,4 @@ import { PricePending } from './price-pending';
   `,
   styleUrl: '../page.css',
 })
-export class Shares {
-  protected readonly crumbs = importCrumbs;
-}
+export class Shares {}

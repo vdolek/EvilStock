@@ -6,30 +6,6 @@
   gap: var(--space-4);
 }
 
-.crumbs {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin-bottom: var(--space-2);
-  font-size: var(--font-size-caption);
-  font-weight: var(--font-weight-medium);
-  color: var(--color-text-secondary);
-  --icon-size: var(--icon-size-small);
-}
-
-.crumbs a {
-  text-decoration: none;
-  color: var(--color-text-muted);
-}
-
-.crumbs a:hover {
-  color: var(--color-text);
-}
-
-.crumbs app-icon {
-  color: var(--color-text-subtle);
-}
-
 .title {
   display: flex;
   align-items: center;
@@ -48,6 +24,12 @@
   background: var(--color-surface-muted);
   color: var(--color-accent-text);
   --icon-size: var(--icon-size-empty);
+}
+
+.name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
 }
 
 .titles {
@@ -92,8 +74,7 @@ p {
     font-size: var(--font-size-title-mobile);
   }
 
-  .mark,
-  .crumbs {
+  .mark {
     display: none;
   }
 
@@ -104,6 +85,11 @@ p {
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
+  }
+
+  /* The analyses list their definitions on mobile, and the title they sit beside is hidden. */
+  :host(.subpage) app-help {
+    display: none;
   }
 
   :host(.subpage) .actions {

@@ -3,6 +3,7 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
 import { Session } from '../auth/session';
 import { SignOut } from '../auth/sign-out';
 import { Button } from '../ui/button/button';
+import { Help } from '../ui/help/help';
 import { Icon } from '../ui/icon/icon';
 import { PrivateMode } from '../ui/private/private-mode';
 import { PrivacyChoice, privacyChoices } from '../ui/private/privacy-choice';
@@ -14,7 +15,7 @@ import { analysisPages, importPages, settingsPages, transfersPage } from './navi
 /** The desktop side panel: logo, navigation, the private mode, the signed-in user and the sign-out. */
 @Component({
   selector: 'app-panel',
-  imports: [Button, Icon, PrivacyChoice, RouterLink, RouterLinkActive],
+  imports: [Button, Help, Icon, PrivacyChoice, RouterLink, RouterLinkActive],
   templateUrl: './panel.html',
   styleUrl: './panel.css',
 })

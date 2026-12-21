@@ -2,7 +2,6 @@ import { Component } from '@angular/core';
 import { DataSource } from '../../api/generated/model';
 import { Columns } from '../../ui/columns/columns';
 import { PageHeader } from '../../ui/page-header/page-header';
-import { importCrumbs } from './crumbs';
 import { PriceSources } from './price-sources';
 import { RunHistory } from './run-history';
 
@@ -14,7 +13,7 @@ import { RunHistory } from './run-history';
       heading="Ceny a kurzy"
       icon="report-money"
       subtitle="Kurzy ČNB, inflace ČSÚ a ceny z Yahoo Finance se stahují automaticky"
-      [crumbs]="crumbs"
+      [subpage]="true"
     />
     <app-columns>
       <app-price-sources main #prices (downloaded)="runs.reload()" />
@@ -24,6 +23,5 @@ import { RunHistory } from './run-history';
   styleUrl: '../page.css',
 })
 export class Prices {
-  protected readonly crumbs = importCrumbs;
   protected readonly sources = [DataSource.Cnb, DataSource.Csu, DataSource.Yahoo];
 }

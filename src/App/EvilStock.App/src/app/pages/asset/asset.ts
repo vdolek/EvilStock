@@ -212,10 +212,6 @@ export class Asset {
     return first && last !== null && last !== undefined ? last / first - 1 : undefined;
   });
 
-  protected readonly crumbs = computed(() => [
-    { label: 'Přehled', link: '/', queryParams: this.selection.linkParams() },
-    { label: 'Aktiva', link: '/', queryParams: { ...this.selection.linkParams(), table: 'assets' } },
-  ]);
   protected readonly allParams = computed(() => ({ ...this.selection.linkParams(), asset: this.key() }));
   protected readonly transactionQuery = computed(() => {
     const params = this.selection.params();

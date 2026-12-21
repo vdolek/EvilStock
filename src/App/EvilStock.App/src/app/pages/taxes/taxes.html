@@ -1,4 +1,4 @@
-<app-page-header heading="Daně" icon="receipt-tax" [crumbs]="crumbs" [subtitle]="subtitle()">
+<app-page-header heading="Daně" icon="receipt-tax" [subpage]="true" [help]="definition" [subtitle]="subtitle()">
   @if (data(); as data) {
     <app-select class="year" icon="calendar">
       <select aria-label="Rok" [value]="data.year" (change)="chooseYear($any($event.target).value)">
@@ -103,18 +103,22 @@
     </app-alert>
   }
 
-  @for (group of warnings(); track group.kind) {
-    <app-alert [tone]="group.tone">
-      <span class="notice">
-        {{ group.text }}
-        @if (group.items.length) {
-          <span class="items">{{ group.items.join(', ') }}</span>
-        }
-      </span>
-      @if (group.link; as link) {
-        <a appButton variant="ghost" [small]="true" icon="arrow-right" [routerLink]="link.path">{{ link.label }}</a>
+  @if (warnings().length) {
+    <div class="alerts">
+      @for (group of warnings(); track group.kind) {
+        <app-alert [tone]="group.tone">
+          <span class="notice">
+            {{ group.text }}
+            @if (group.items.length) {
+              <span class="items">{{ group.items.join(', ') }}</span>
+            }
+          </span>
+          @if (group.link; as link) {
+            <a appButton variant="ghost" [small]="true" icon="arrow-right" [routerLink]="link.path">{{ link.label }}</a>
+          }
+        </app-alert>
       }
-    </app-alert>
+    </div>
   }
 
   <app-busy-overlay [busy]="report.isLoading()" text="Přepočítávám daně…">

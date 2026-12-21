@@ -119,7 +119,7 @@ async function historyRequest() {
 }
 
 describe('Detail', () => {
-  it('shows the portfolio alone and keeps the selection of the overview for the way back', async () => {
+  it('shows the portfolio alone', async () => {
     await setup({ portfolioId }, `/?mode=tags&tags=${stocks.id}&period=year`);
 
     const request = await historyRequest();
@@ -128,12 +128,6 @@ describe('Detail', () => {
     request.flush(history());
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Akciové' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Přehled' }).getAttribute('href')).toBe(
-      `/?mode=tags&tags=${stocks.id}&period=year`,
-    );
-    expect(screen.getByRole('link', { name: 'Klasický' }).getAttribute('href')).toContain(
-      `portfolios=${portfolioId},0193a000-0000-7000-8000-000000000102`,
-    );
   });
 
   it('shows the portfolios without a tag', async () => {

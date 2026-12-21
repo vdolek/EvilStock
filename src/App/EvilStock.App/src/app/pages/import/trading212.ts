@@ -3,7 +3,6 @@ import { DataSource } from '../../api/generated/model';
 import { Columns } from '../../ui/columns/columns';
 import { PageHeader } from '../../ui/page-header/page-header';
 import { AccountList } from './account-list';
-import { importCrumbs } from './crumbs';
 import { PricePending } from './price-pending';
 import { RunHistory } from './run-history';
 import { Trading212Download } from './trading212-download';
@@ -16,7 +15,7 @@ import { Trading212Download } from './trading212-download';
       heading="Trading 212"
       icon="chart-infographic"
       subtitle="Účet Invest se stahuje automaticky"
-      [crumbs]="crumbs"
+      [subpage]="true"
     />
     <app-price-pending #prices />
     <app-columns>
@@ -34,6 +33,5 @@ import { Trading212Download } from './trading212-download';
   styleUrl: '../page.css',
 })
 export class Trading212 {
-  protected readonly crumbs = importCrumbs;
   protected readonly sources = [DataSource.Trading212];
 }

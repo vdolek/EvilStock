@@ -14,7 +14,6 @@ import { Columns } from '../../ui/columns/columns';
 import { PrivacyChoice } from '../../ui/private/privacy-choice';
 import { PageHeader } from '../../ui/page-header/page-header';
 import { PasswordToggle } from '../../ui/password-toggle/password-toggle';
-import { settingsCrumbs } from './crumbs';
 
 const passwordMinLength = 12;
 const passwordMaxLength = 128;
@@ -51,7 +50,6 @@ export class Account {
   private readonly auth = inject(AuthService);
   private readonly session = inject(Session);
   protected readonly signOut = inject(SignOut);
-  protected readonly crumbs = settingsCrumbs;
 
   protected readonly email = computed(() => this.session.user()?.email ?? '');
 

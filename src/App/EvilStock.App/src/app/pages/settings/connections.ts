@@ -12,7 +12,6 @@ import { formatDateTime } from '../../ui/format';
 import { PageHeader } from '../../ui/page-header/page-header';
 import { Spinner } from '../../ui/spinner/spinner';
 import { outcomeLabel } from '../import/run-labels';
-import { settingsCrumbs } from './crumbs';
 import { SourceKeyDialog } from './source-key-dialog';
 import { sourceKeyTexts } from './source-key-texts';
 
@@ -31,7 +30,6 @@ interface Notice {
 export class Connections {
   private readonly sourceKeys = inject(SourceKeysService);
 
-  protected readonly crumbs = settingsCrumbs;
   protected readonly texts = sourceKeyTexts;
   protected readonly trading212 = KeySource.Trading212;
   protected readonly formatDateTime = formatDateTime;

@@ -2,7 +2,7 @@
   heading="Přesuny"
   icon="arrows-exchange"
   subtitle="Přesuny mezi vlastními portfolii. Ty bez druhé strany čekají na rozhodnutí, zda jde o vklad, výběr nebo výměnu za jinou minci."
-  [crumbs]="crumbs"
+  [subpage]="true"
 >
   @if (unpairedCount(); as count) {
     <app-badge tone="warning">{{ count }}</app-badge>

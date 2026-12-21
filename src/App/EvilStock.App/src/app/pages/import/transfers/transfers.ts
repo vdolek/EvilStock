@@ -3,7 +3,6 @@ import { Badge } from '../../../ui/badge/badge';
 import { formatCount, plural } from '../../../ui/format';
 import { PageHeader } from '../../../ui/page-header/page-header';
 import { Segmented, SegmentedOption } from '../../../ui/segmented/segmented';
-import { importCrumbs } from '../crumbs';
 import { SourceStatuses } from '../../../investments/source-statuses';
 import { ConfirmedTransfers } from './confirmed-transfers';
 import { PairedTransfers } from './paired-transfers';
@@ -26,7 +25,6 @@ export class Transfers {
   private readonly confirmed = viewChild.required(ConfirmedTransfers);
   private readonly paired = viewChild.required(PairedTransfers);
 
-  protected readonly crumbs = importCrumbs;
   protected readonly shown = signal<TransferList>('unpaired');
   protected readonly options = computed((): SegmentedOption<TransferList>[] => [
     { value: 'unpaired', label: labelled('Nespárované', this.unpaired().total()) },

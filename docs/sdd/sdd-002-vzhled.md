@@ -54,7 +54,7 @@ Prvek, který se na stránkách opakuje, je komponenta, ne kopie stylu.
 - `app-spinner` — ikona načítání; jediný způsob, jak aplikace ukazuje, že něco trvá.
 - `app-card` — plocha s linkou; s nadpisem je pojmenovaná oblast s ikonou a akce stojí vpravo
   od nadpisu.
-- `app-page-header` — cesta k podstránce, ikona, nadpis stránky, stav, podnadpis a akce vpravo.
+- `app-page-header` — ikona, nadpis stránky s volitelnou nápovědou, stav, podnadpis a akce vpravo.
 - `app-field` — popisek, ovládací prvek a pod ním nápověda, kterou při neplatné hodnotě nahradí
   chyba s ikonou. Povinné pole značí hvězdička.
 - `app-input-frame` — rámeček pole s volitelnou ikonou na začátku a volitelným tlačítkem na konci.
@@ -164,8 +164,9 @@ zaměstnaneckých akcií je v tomto stavu zakázaný.
 
 Na desktopu je vlevo panel s logem, navigací, přepínačem soukromého režimu, přihlášeným
 uživatelem a odhlášením. Navigace má Přehled, Transakce a skupiny Analýzy, Import a Nastavení
-s podstránkami; položka může nést tečku stavu nebo počet. Obsah je vpravo od panelu, vystředěný
-a nejvýš 1560 px široký, na Přehledu 1760 px.
+s podstránkami; položka může nést tečku stavu nebo počet. Každá analýza má v panelu nápovědu
+s definicí, stejnou jako vedle nadpisu své stránky.
+Obsah je vpravo od panelu, vystředěný a nejvýš 1560 px široký, na Přehledu 1760 px.
 
 Pod šířkou 640 px se zmenší nadpis stránky, tlačítko formuláře se roztáhne přes celou šířku
 a řádek seznamu se zalomí do více řádků; seznam se nikdy neposouvá do strany.

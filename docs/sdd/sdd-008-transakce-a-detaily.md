@@ -52,8 +52,8 @@ Na mobilu je řádek karta: druh a aktivum, portfolio, kusy a cena a vpravo čá
 
 ### Detail aktiva
 
-Detail ukazuje aktivum ve výběru a období, se kterými uživatel přišel. Nad nadpisem je cesta
-Přehled › Aktiva › název; nadpis je název aktiva, i na mobilu, pod ním symbol, druh a počet portfolií.
+Detail ukazuje aktivum ve výběru a období, se kterými uživatel přišel. Nadpis je název aktiva,
+i na mobilu, pod ním symbol, druh a počet portfolií.
 
 Graf má pohledy Cena, Hodnota a Zisk. Cena je cena kusu v korunách s čárkovanou čarou
 průměrné nákupní ceny a se značkami nákupů ▲ a prodejů ▼ na čáře ceny; pod grafem je pás
@@ -72,14 +72,13 @@ v Transakcích.
 
 ### Detail portfolia
 
-Nad nadpisem je cesta Přehled › platforma › účet › portfolio; platforma a účet otevřou Přehled
-s jejich portfolii. Pod nadpisem je platforma, účet a den dat. Graf, dlaždice a varování jsou
+Pod nadpisem je platforma, účet a den dat. Graf, dlaždice a varování jsou
 jako na Přehledu pro samotné portfolio. Pod nimi je tabulka Aktiva portfolia a seznam transakcí
 portfolia.
 
 ### Detail štítku
 
-Nad nadpisem je cesta Přehled › Štítky › štítek; pod nadpisem počet portfolií a nejstarší den
+Pod nadpisem je počet portfolií a nejstarší den
 dat jejich účtů. Graf, dlaždice a varování jsou jako na Přehledu pro
 portfolia štítku. Pod nimi je tabulka Portfolia štítku s odkazem Upravit štítek do Nastavení,
 tabulka Aktiva sloučená přes portfolia
@@ -89,12 +88,10 @@ tabulka Aktiva sloučená přes portfolia
 
 Na detail se přichází z řádků tabulek Přehledu, z řádků Rozložení na Alokaci
 ([SDD-010](sdd-010-alokace.md)), z odkazů v seznamech transakcí a z jiného detailu. Celý řádek
-tabulky je odkaz se šipkou na konci. Každá část cesty
-nad nadpisem je odkaz; Přehled se otevře se stejným výběrem a obdobím, Aktiva s tabulkou Aktiva.
+tabulky je odkaz se šipkou na konci. Přehled v menu se otevře se stejným výběrem a obdobím.
 Období detailu je součástí adresy a cesta zpět ho přenese. Tlačítko zpět vede na stránku, ze
 které uživatel přišel, se stejným výběrem a obdobím, a nese její název, například Zpět na
-Alokaci; detail otevřený přímo z adresy vede zpět na Přehled. Na mobilu je nad nadpisem jen odkaz
-zpět na předchozí část cesty.
+Alokaci; detail otevřený přímo z adresy vede zpět na Přehled.
 
 Seznamy, grafy a dlaždice zůstávají po změně filtru nebo období zešedlé, dokud nedorazí nový
 obsah. Částky skrývá soukromý režim.

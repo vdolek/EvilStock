@@ -9,7 +9,7 @@ import { priceDownload } from '../../investments/price-download';
 import { PriceDownloadAlerts } from '../../investments/price-download-alerts';
 import { Selection } from '../../investments/selection';
 import { SelectionPicker } from '../../investments/selection-picker';
-import { analysisCrumbs } from '../../shell/navigation';
+import { analysisDefinition } from '../../shell/navigation';
 import { Alert } from '../../ui/alert/alert';
 import { BusyOverlay } from '../../ui/busy-overlay/busy-overlay';
 import { Button } from '../../ui/button/button';
@@ -144,7 +144,7 @@ export class Comparison {
   protected readonly selection = inject(Selection);
   protected readonly state = inject(ComparisonState);
   protected readonly accounts = this.selection.accounts;
-  protected readonly crumbs = analysisCrumbs;
+  protected readonly definition = analysisDefinition('/comparison');
   protected readonly definitions = definitions;
   protected readonly maxBenchmarks = maxBenchmarks;
 

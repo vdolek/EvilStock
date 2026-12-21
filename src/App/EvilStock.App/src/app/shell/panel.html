@@ -31,6 +31,7 @@
           [routerLinkActiveOptions]="pageActive"
           ><app-icon [name]="item.icon" />{{ item.label }}</a
         >
+        <app-help class="help" [heading]="item.label" [text]="item.description" />
       </li>
     }
   </ul>
