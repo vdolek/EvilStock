@@ -7,14 +7,14 @@ namespace EvilBrains.EvilStock.Business.Lock;
 
 /// <summary>
 /// A PostgreSQL advisory lock keyed by the <see cref="LockName"/> and by the application, or by the current user for a
-/// lock over a user's data.
+/// download, which reads only that user's sources.
 /// </summary>
 internal sealed class PostgresDistributedLock(ApplicationDbContext dbContext, IUserContext userContext) : IDistributedLock
 {
     // "EvSt"
     private const int ApplicationKey = 0x45765374;
 
-    private static readonly LockName[] Shared = [LockName.UserSeed, LockName.PriceDownload];
+    private static readonly LockName[] PerUser = [LockName.Trading212Download, LockName.WalletDownload];
 
     public async Task<IHeldLock?> TryAcquire(LockName name, CancellationToken token)
     {
@@ -52,12 +52,12 @@ internal sealed class PostgresDistributedLock(ApplicationDbContext dbContext, IU
     }
 
     /// <summary>
-    /// The first key: the application's for a shared lock, one of the user's for a lock over their data, so users do
-    /// not wait for each other.
+    /// The first key: the application's, or one of the user's for a download, so a download of one user does not skip
+    /// another's.
     /// </summary>
     private int Space(LockName name)
     {
-        if (Shared.Contains(name))
+        if (!PerUser.Contains(name))
             return ApplicationKey;
 
         var bytes = userContext.UserId.ToByteArray();

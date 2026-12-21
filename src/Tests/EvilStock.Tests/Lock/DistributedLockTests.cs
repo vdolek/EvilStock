@@ -38,7 +38,7 @@ public class DistributedLockTests
     }
 
     [Test]
-    public async Task ALockOverAUsersDataHoldsOnlyThatUser()
+    public async Task ADownloadLockHoldsOnlyItsUserAndAnImportLockEveryone()
     {
         await using var first = TestDatabase.CreateContext(this.connectionString);
         await using var second = TestDatabase.CreateContext(this.connectionString);
@@ -47,12 +47,16 @@ public class DistributedLockTests
         await using var held = await new PostgresDistributedLock(first, user).TryAcquire(LockName.Trading212Download, CancellationToken.None);
         await using var same = await new PostgresDistributedLock(second, user).TryAcquire(LockName.Trading212Download, CancellationToken.None);
         await using var other = await new PostgresDistributedLock(second, new TestUserContext(Guid.CreateVersion7())).TryAcquire(LockName.Trading212Download, CancellationToken.None);
+        await using var import = await new PostgresDistributedLock(first, user).TryAcquire(LockName.PortuImport, CancellationToken.None);
+        await using var otherImport = await new PostgresDistributedLock(second, new TestUserContext(Guid.CreateVersion7())).TryAcquire(LockName.PortuImport, CancellationToken.None);
 
         using (Assert.EnterMultipleScope())
         {
             Assert.That(held, Is.Not.Null);
             Assert.That(same, Is.Null, "the same user's download waits");
             Assert.That(other, Is.Not.Null, "another user's download does not");
+            Assert.That(import, Is.Not.Null);
+            Assert.That(otherImport, Is.Null, "an import adds shared assets, so users take turns");
         }
     }
 

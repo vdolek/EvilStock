@@ -12,6 +12,10 @@ internal abstract class DownloadSignal : IDownloadSignal
 
     private readonly HashSet<Guid?> running = [];
 
+    private readonly HashSet<Guid?> released = [];
+
+    private DownloadRequests taken = DownloadRequests.None;
+
     private bool everyone;
 
     public bool IsRunning(Guid? userId)
@@ -20,7 +24,9 @@ internal abstract class DownloadSignal : IDownloadSignal
         {
             var asked = this.everyone || (userId is { } id ? this.requested.Contains(id) : this.requested.Count > 0);
 
-            return asked || this.running.Contains(userId);
+            var queued = this.taken.Includes(userId) && !this.released.Contains(userId);
+
+            return asked || queued || this.running.Contains(userId);
         }
     }
 
@@ -48,6 +54,21 @@ internal abstract class DownloadSignal : IDownloadSignal
         }
     }
 
+    public void Release(Guid? userId)
+    {
+        lock (this.gate)
+            this.released.Add(userId);
+    }
+
+    public void ReleaseAll()
+    {
+        lock (this.gate)
+        {
+            this.taken = DownloadRequests.None;
+            this.released.Clear();
+        }
+    }
+
     public async Task<DownloadRequests> Wait(TimeSpan timeout, TimeProvider clock, CancellationToken token)
     {
         using var waiting = CancellationTokenSource.CreateLinkedTokenSource(token);
@@ -66,12 +87,12 @@ internal abstract class DownloadSignal : IDownloadSignal
             if (!this.everyone && this.requested.Count == 0)
                 return DownloadRequests.None;
 
-            var requests = new DownloadRequests(this.everyone, this.requested.ToHashSet());
-
+            this.taken = new DownloadRequests(this.everyone, this.requested.ToHashSet());
+            this.released.Clear();
             this.everyone = false;
             this.requested.Clear();
 
-            return requests;
+            return this.taken;
         }
     }
 }

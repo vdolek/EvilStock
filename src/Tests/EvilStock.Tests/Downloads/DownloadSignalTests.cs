@@ -77,6 +77,25 @@ public class DownloadSignalTests
     }
 
     [Test]
+    public async Task ATakenRequestShowsAsRunningUntilItsTurnEnds()
+    {
+        var signal = new PriceDownloadSignal();
+
+        signal.Request(First);
+        await signal.Wait(Long, TimeProvider.System, CancellationToken.None);
+
+        var waiting = signal.IsRunning(First);
+
+        signal.Release(First);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(waiting, Is.True, "the worker may run other users first");
+            Assert.That(signal.IsRunning(First), Is.False);
+        }
+    }
+
+    [Test]
     public void ARunningDownloadShowsOnlyToItsUser()
     {
         var signal = new PriceDownloadSignal();

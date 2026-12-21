@@ -45,7 +45,12 @@ internal abstract class DownloadWorker<TDownloads>(IServiceScopeFactory scopes, 
             var failed = false;
 
             foreach (var userId in await this.ListUsers(stoppingToken))
+            {
                 failed |= !await this.TryDownload(userId, requests.Includes(userId), stoppingToken);
+                signal.Release(userId);
+            }
+
+            signal.ReleaseAll();
 
             if (failed)
                 await Task.Delay(this.FailureDelay, clock, stoppingToken);

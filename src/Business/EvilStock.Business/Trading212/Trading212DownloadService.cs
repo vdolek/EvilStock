@@ -152,6 +152,9 @@ internal sealed class Trading212DownloadService(
 
             await using var transaction = await dbContext.Database.BeginTransactionAsync(token);
 
+            // The downloads of users run side by side, and their saves take turns over the shared assets.
+            await locks.AcquireForTransaction(LockName.Trading212Save, token);
+
             saved = await store.Save(account, read, started, warnings, token);
 
             await transaction.CommitAsync(token);
