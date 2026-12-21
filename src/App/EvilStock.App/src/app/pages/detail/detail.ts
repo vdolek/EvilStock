@@ -12,7 +12,6 @@ import { BackTrail } from '../../investments/back-trail';
 import { priceDownload } from '../../investments/price-download';
 import { PriceDownloadAlerts } from '../../investments/price-download-alerts';
 import { Selection, untaggedId, untaggedName } from '../../investments/selection';
-import { platformNames } from '../../investments/names';
 import { TransactionCard } from '../../investments/transaction-card/transaction-card';
 import { Alert } from '../../ui/alert/alert';
 import { BusyOverlay } from '../../ui/busy-overlay/busy-overlay';
@@ -22,7 +21,7 @@ import { Sort } from '../../ui/data-list/sort';
 import { EmptyState } from '../../ui/empty-state/empty-state';
 import { formatCount, formatDay, plural } from '../../ui/format';
 import type { IconName } from '../../ui/icon/icons';
-import { Crumb, PageHeader } from '../../ui/page-header/page-header';
+import { PageHeader } from '../../ui/page-header/page-header';
 import { Spinner } from '../../ui/spinner/spinner';
 import { Tooltip } from '../../ui/tooltip/tooltip';
 import { sameJson } from '../../investments/query-params';
@@ -32,7 +31,6 @@ interface Subject {
   heading: string;
   icon: IconName;
   subtitle: string;
-  crumbs: Crumb[];
   /** The query of the detail's portfolios, without the days. */
   scope: Pick<GetInvestmentHistoryParams, 'portfolioIds' | 'tagIds' | 'untagged'>;
   /** The selection of the Transakce page with the same portfolios. */
@@ -76,34 +74,18 @@ export class Detail {
 
   /** The detail's portfolio or tag; none while they load or when there is no such one. */
   protected readonly subject = computed<Subject | undefined>(() => {
-    const overview = this.selection.linkParams();
     const portfolioId = this.portfolioId();
     if (portfolioId !== undefined) {
       const accounts = this.selection.accounts.hasValue() ? this.selection.accounts.value() : [];
       const account = accounts.find((candidate) => candidate.portfolios.some((item) => item.id === portfolioId));
       const portfolio = account?.portfolios.find((item) => item.id === portfolioId);
       if (!account || !portfolio) return undefined;
-      const platform = platformNames[account.platform];
-      const ofPlatform = accounts.filter((item) => item.platform === account.platform);
       const names = this.selection.names();
       const shown = names.portfolio(account.platform, account.name, portfolio.name);
-      const accountShown =
-        !names.hidesAccount(account.platform) && !names.joinsPortfolio(account.platform, account.name);
       return {
         heading: shown.name,
         icon: 'folder',
         subtitle: shown.where,
-        crumbs: [
-          { label: 'Přehled', link: '/', queryParams: overview },
-          {
-            label: platform,
-            link: '/',
-            queryParams: this.portfoliosParams(ofPlatform.flatMap((item) => item.portfolios)),
-          },
-          ...(accountShown
-            ? [{ label: account.name, link: '/', queryParams: this.portfoliosParams(account.portfolios) }]
-            : []),
-        ],
         scope: { portfolioIds: [portfolioId] },
         transactions: { mode: 'portfolios', checked: new Set([portfolioId]) },
       };
@@ -116,10 +98,6 @@ export class Detail {
       heading: tag.name,
       icon: tagId === untaggedId ? 'tag-off' : 'tag',
       subtitle: tagId === untaggedId ? 'Portfolia bez štítku' : 'Štítek',
-      crumbs: [
-        { label: 'Přehled', link: '/', queryParams: overview },
-        { label: 'Štítky', link: '/', queryParams: this.selection.pageParams('tags', new Set()) },
-      ],
       scope: tagId === untaggedId ? { tagIds: [], untagged: true } : { tagIds: [tagId], untagged: false },
       transactions: { mode: 'tags', checked: new Set([tagId]) },
     };
@@ -193,8 +171,4 @@ export class Detail {
     const transactions = this.subject()?.transactions;
     return transactions ? this.selection.pageParams(transactions.mode, transactions.checked) : {};
   });
-
-  private portfoliosParams(portfolios: readonly { id: string }[]) {
-    return this.selection.pageParams('portfolios', new Set(portfolios.map((portfolio) => portfolio.id)));
-  }
 }
