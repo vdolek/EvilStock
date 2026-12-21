@@ -153,12 +153,6 @@ export class Projection {
   protected readonly end = computed(() => this.data()?.months.at(-1));
   protected readonly rows = computed(() => yearRows(this.data()?.months ?? []));
 
-  protected readonly subtitle = computed(() => {
-    const start = this.start();
-    const history = start ? ` · historie ${formatDay(start)} – ${formatDay(this.selection.today())}` : '';
-    return `${this.selection.description()}${history} · projekce do ${formatDay(this.state.range().to)}`;
-  });
-
   protected readonly basisSubtitle = computed(
     () =>
       `${this.model() === 'anchored' ? 'Výnos ukotvený k dlouhodobému předpokladu' : 'Výnos jen z historie'} · geometrický Brownův pohyb · 10 000 simulací · scénáře jsou 10., 50. a 90. percentil`,

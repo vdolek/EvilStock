@@ -61,6 +61,7 @@ vloženou částkou.
 
 ### Stránka
 
+Hlavička nese výběr a v jednom řádku s ní pole Od–Do a předvolby období.
 Pod hlavičkou jsou dlaždice ke konci období: Pesimistický, Realistický a Optimistický s hodnotou
 a ziskem, Investováno a Pravděpodobnost ztráty, každá s nápovědou s definicí. Graf ukazuje
 skutečnou hodnotu a investovanou částku do dneška, svislou čáru Dnes, od ní pás mezi 10. a 90.

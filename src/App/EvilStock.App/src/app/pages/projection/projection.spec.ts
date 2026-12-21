@@ -182,7 +182,7 @@ describe('Projection', () => {
   it('forgets the first month of the previous selection', async () => {
     await setup();
     await respond();
-    expect(await screen.findByText(/historie 1\. 1\. 2024/)).toBeTruthy();
+    expect(await screen.findByRole('textbox', { name: 'Od' })).toHaveProperty('value', '1. 1. 2024');
     await TestBed.inject(Router).navigateByUrl(
       `/?portfolios=${classic.portfolios[0].id}&horizon=custom&since=2025-06-01&until=${tenYears}`,
     );
