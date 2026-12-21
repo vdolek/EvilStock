@@ -11,6 +11,7 @@ using EvilBrains.EvilStock.Domain.Benchmarks;
 using EvilBrains.EvilStock.Domain.Investments;
 using EvilBrains.EvilStock.Domain.Prices;
 using EvilBrains.EvilStock.Domain.Prices.Cnb;
+using EvilBrains.EvilStock.Domain.Users;
 using EvilBrains.EvilStock.Tests.Data;
 using EvilBrains.EvilStock.Tests.Prices.Cnb;
 using EvilBrains.EvilStock.Tests.Prices.Csu;
@@ -607,6 +608,51 @@ public class PriceDownloadServiceTests
         }
     }
 
+    [Test]
+    public async Task AUserSeesNoWarningOfAnotherUsersAsset()
+    {
+        var connection = await TestDatabase.CreateMigratedDatabase("price_download_users");
+        var otherId = Guid.CreateVersion7();
+        var other = new TestUserContext(otherId);
+
+        await TestDatabase.AddUser(connection, otherId, "other@example.com");
+
+        await using (var context = TestDatabase.CreateContext(connection, other))
+        {
+            context.Transactions.Add(new Transaction
+            {
+                Portfolio = new Portfolio { Name = "Other", Account = new Account { Platform = Platform.Portu, Name = "Other" } },
+                Day = FirstEntry,
+                Kind = TransactionKind.Buy,
+                Entries =
+                [
+                    new Entry { AssetId = Asset.UsdId, Quantity = -10 },
+                    new Entry { Asset = new Asset { Kind = AssetKind.Stock, Symbol = "OTHER", QuoteAssetId = Asset.UsdId, PriceSource = PriceSource.Yahoo, PriceSymbol = "OTHER" }, Quantity = 1 },
+                ],
+            });
+            await context.SaveChangesAsync();
+        }
+
+        this.yahoo.Failures["OTHER"] = new HttpRequestException("Too Many Requests", inner: null, HttpStatusCode.TooManyRequests);
+
+        var user = TestUserContext.Default();
+        await using var userContext = TestDatabase.CreateContext(connection, user);
+        var item = await this.Service(userContext, user).DownloadPrices(PriceDownloadTrigger.Manual, CancellationToken.None);
+
+        await using var otherContext = TestDatabase.CreateContext(connection, other);
+        var ownRun = await userContext.ImportRuns.SingleAsync(static run => run.Source == DataSource.Yahoo);
+        var otherRun = await otherContext.ImportRuns.SingleAsync(static run => run.Source == DataSource.Yahoo);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(item.Sources.Single(static source => source.Source == DataSource.Yahoo).Warnings, Is.Empty, "the answer holds only the user's assets");
+            Assert.That(ownRun.Warnings, Is.Null, "the user's run holds only the user's assets");
+            Assert.That(ownRun.Outcome, Is.EqualTo(ImportOutcome.Succeeded));
+            Assert.That(otherRun.Warnings, Is.EqualTo("OTHER: HttpRequestException"));
+            Assert.That(otherRun.Outcome, Is.EqualTo(ImportOutcome.Failed), "no asset of the other user was priced");
+        }
+    }
+
     private static PriceChart BenchmarkChart(string currency)
     {
         return new PriceChart(currency, [new DayClose(FirstEntry.AddDays(-7), 98), new DayClose(Today, 100)], Splits: []);
@@ -620,8 +666,9 @@ public class PriceDownloadServiceTests
     private async Task<PriceDownloadItem> Download(PriceDownloadTrigger trigger = PriceDownloadTrigger.Scheduled)
     {
         // As the worker runs it: as no user, pricing the assets of every user.
-        await using var context = TestDatabase.CreateContext(this.connectionString, new TestUserContext());
-        var item = await this.Service(context).DownloadPrices(trigger, CancellationToken.None);
+        var nobody = new TestUserContext();
+        await using var context = TestDatabase.CreateContext(this.connectionString, nobody);
+        var item = await this.Service(context, nobody).DownloadPrices(trigger, CancellationToken.None);
 
         this.clock.Now += TimeSpan.FromHours(1);
 
@@ -698,17 +745,18 @@ public class PriceDownloadServiceTests
 
     private async Task<PriceDownloadStateItem> State()
     {
-        await using var context = TestDatabase.CreateContext(this.connectionString);
+        var user = TestUserContext.Default();
+        await using var context = TestDatabase.CreateContext(this.connectionString, user);
 
-        return await this.Service(context).GetPriceDownloadState(CancellationToken.None);
+        return await this.Service(context, user).GetPriceDownloadState(CancellationToken.None);
     }
 
-    private PriceDownloadService Service(ApplicationDbContext context)
+    private PriceDownloadService Service(ApplicationDbContext context, IUserContext userContext)
     {
         var benchmarks = new BenchmarkDownloader(context, this.cnb, this.csu, this.yahoo);
 
         var locks = new PostgresDistributedLock(context, new TestUserContext());
 
-        return new PriceDownloadService(context, locks, this.cnb, this.yahoo, benchmarks, this.trading212Downloads, Options.Create(new DownloadOptions()), this.clock, NullLogger<PriceDownloadService>.Instance);
+        return new PriceDownloadService(context, locks, this.cnb, this.yahoo, benchmarks, this.trading212Downloads, userContext, Options.Create(new DownloadOptions()), this.clock, NullLogger<PriceDownloadService>.Instance);
     }
 }

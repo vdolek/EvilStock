@@ -134,17 +134,14 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
 
         var entityTypes = modelBuilder.Model
             .GetEntityTypes()
-            .Where(static type => typeof(IUserEntity).IsAssignableFrom(type.ClrType) || typeof(ISharedOrUserEntity).IsAssignableFrom(type.ClrType))
+            .Where(static type => typeof(IUserEntity).IsAssignableFrom(type.ClrType))
             .ToList();
 
         foreach (var entityType in entityTypes)
         {
             var row = Expression.Parameter(entityType.ClrType, "row");
             var userId = Expression.Convert(Expression.Property(row, nameof(IUserEntity.UserId)), typeof(Guid?));
-            Expression filter = Expression.Equal(userId, current.Body);
-
-            if (typeof(ISharedOrUserEntity).IsAssignableFrom(entityType.ClrType))
-                filter = Expression.OrElse(filter, Expression.Equal(userId, Expression.Constant(null, typeof(Guid?))));
+            var filter = Expression.Equal(userId, current.Body);
 
             var entity = modelBuilder.Entity(entityType.ClrType);
 

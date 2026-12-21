@@ -15,6 +15,7 @@ using EvilBrains.EvilStock.Domain.Investments;
 using EvilBrains.EvilStock.Domain.Prices;
 using EvilBrains.EvilStock.Domain.Prices.Cnb;
 using EvilBrains.EvilStock.Domain.Prices.Yahoo;
+using EvilBrains.EvilStock.Domain.Users;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -28,6 +29,7 @@ internal sealed class PriceDownloadService(
     IYahooClient yahoo,
     IBenchmarkDownloader benchmarks,
     ITrading212DownloadSignal trading212Downloads,
+    IUserContext userContext,
     IOptions<DownloadOptions> options,
     TimeProvider clock,
     ILogger<PriceDownloadService> logger) : IPriceDownloadService
@@ -55,13 +57,16 @@ internal sealed class PriceDownloadService(
             // The first run starts before the assets are listed, so an import committed after that stays pending.
             var started = clock.GetUtcNow().UtcDateTime;
             var targets = await this.ListTargets(allUsers: true, token);
+            var audience = await this.ListAudience(token);
             var today = PragueCalendar.Today(clock);
 
             var firstDay = await Owned(dbContext.Transactions, allUsers: true).MinAsync(static transaction => (DateOnly?)transaction.Day, token);
+            var cnbAssets = SourceAssets(targets, PriceSource.Cnb);
+            var yahooAssets = SourceAssets(targets, PriceSource.Yahoo);
 
-            var cnbRun = await this.Run(DataSource.Cnb, started, async warnings => await this.DownloadCnb(targets, today, warnings, token), token);
-            var csuRun = await this.Run(DataSource.Csu, clock.GetUtcNow().UtcDateTime, async _ => await this.DownloadCsu(firstDay, token), token);
-            var yahooRun = await this.Run(DataSource.Yahoo, clock.GetUtcNow().UtcDateTime, async warnings => await this.DownloadYahooAndBenchmarks(targets, firstDay, today, warnings, token), token);
+            var cnbRun = await this.Run(new PriceRun(DataSource.Cnb, started, CountsAssets: false, cnbAssets), audience, async report => await this.DownloadCnb(targets, today, report, token), token);
+            var csuRun = await this.Run(new PriceRun(DataSource.Csu, clock.GetUtcNow().UtcDateTime, CountsAssets: false, []), audience, async report => await this.DownloadCsu(firstDay, report, token), token);
+            var yahooRun = await this.Run(new PriceRun(DataSource.Yahoo, clock.GetUtcNow().UtcDateTime, CountsAssets: true, yahooAssets), audience, async report => await this.DownloadYahooAndBenchmarks(targets, firstDay, today, report, token), token);
 
             // Trading 212 books a new split, and compares its pieces once its assets have prices; it reads the saved run.
             if (this.splitsChanged)
@@ -120,7 +125,7 @@ internal sealed class PriceDownloadService(
     {
         var since = clock.GetUtcNow().UtcDateTime - options.Value.Interval;
 
-        return !await dbContext.ImportRuns.AnyAsync(run => PriceSources.Runs.Contains(run.Source) && run.Started > since, token)
+        return !await Owned(dbContext.ImportRuns, allUsers: true).AnyAsync(run => PriceSources.Runs.Contains(run.Source) && run.Started > since, token)
             || await this.ImportedSinceLastDownload(allUsers: true, token);
     }
 
@@ -131,11 +136,11 @@ internal sealed class PriceDownloadService(
     private async Task<bool> ImportedSinceLastDownload(bool allUsers, CancellationToken token)
     {
         // Yahoo runs last; its run is saved once the download ends.
-        var lastYahoo = await dbContext.ImportRuns
+        var lastYahoo = await Owned(dbContext.ImportRuns, allUsers)
             .Where(static run => run.Source == DataSource.Yahoo)
             .MaxAsync(static run => (DateTime?)run.Started, token);
 
-        var lastDownload = await dbContext.ImportRuns
+        var lastDownload = await Owned(dbContext.ImportRuns, allUsers)
             .Where(run => run.Source == DataSource.Cnb && run.Started <= lastYahoo)
             .MaxAsync(static run => (DateTime?)run.Started, token);
 
@@ -178,69 +183,104 @@ internal sealed class PriceDownloadService(
     }
 
     /// <summary>
-    /// Runs one source and leaves its <see cref="ImportRun"/>; it failed when nothing of it succeeded.
+    /// Who sees which asset: a user the assets they hold and those no user holds.
     /// </summary>
-    private async Task<PriceDownloadSourceItem> Run(DataSource source, DateTime started, Func<List<string>, Task<SourceDownload>> download, CancellationToken token)
+    private async Task<PriceAudience> ListAudience(CancellationToken token)
     {
-        var warnings = new List<string>();
-        var (newRows, succeeded) = (0, 0);
-        string? error = null;
+        var userIds = await dbContext.Users
+            .OrderBy(static user => user.Created)
+            .ThenBy(static user => user.Id)
+            .Select(static user => user.Id)
+            .ToListAsync(token);
+
+        var holders = await Owned(dbContext.Entries, allUsers: true)
+            .Select(static entry => new AssetHolder(entry.AssetId, entry.UserId))
+            .Distinct()
+            .ToListAsync(token);
+
+        return new PriceAudience(
+            userIds,
+            holders
+                .GroupBy(static holder => holder.AssetId)
+                .ToDictionary(static group => group.Key, static group => group.Select(static holder => holder.UserId).ToHashSet()));
+    }
+
+    private static List<Guid> SourceAssets(List<PriceTarget> targets, PriceSource source)
+    {
+        return targets
+            .Where(target => target.Source == source)
+            .Select(static target => target.AssetId)
+            .ToList();
+    }
+
+    /// <summary>
+    /// Runs one source and leaves its <see cref="ImportRun"/> with every user, holding what of it the user sees; it
+    /// failed when nothing of it succeeded. Answers what the current user sees, or everything without a user.
+    /// </summary>
+    private async Task<PriceDownloadSourceItem> Run(PriceRun run, PriceAudience audience, Func<PriceReport, Task> download, CancellationToken token)
+    {
+        var report = new PriceReport { CountsAssets = run.CountsAssets };
 
         using var span = Spans.Source.StartActivity("Download prices of a source");
 
-        span?.SetTag("source", source.ToString());
+        span?.SetTag("source", run.Source.ToString());
 
         try
         {
-            (newRows, succeeded) = await download(warnings);
-            span?.SetTag("new_rows", newRows);
+            await download(report);
         }
         catch (Exception exception) when (!token.IsCancellationRequested)
         {
             // The other source still runs; the record keeps the type, never content.
             Spans.Fail(span, exception);
-            logger.LogError(exception, "Prices from {Source} failed", source);
+            logger.LogError(exception, "Prices from {Source} failed", run.Source);
             dbContext.ChangeTracker.Clear();
-            error = exception.GetType().Name;
+            report.Error = exception.GetType().Name;
         }
 
-        var outcome = (warnings.Count, error) switch
-        {
-            (_, not null) => ImportOutcome.Failed,
-            (0, _) => ImportOutcome.Succeeded,
-            _ when succeeded == 0 => ImportOutcome.Failed,
-            _ => ImportOutcome.SucceededWithWarnings,
-        };
-        var joined = string.Join('\n', warnings);
+        var finished = clock.GetUtcNow().UtcDateTime;
+
+        foreach (var userId in audience.UserIds)
+            await this.SaveRun(run, report, audience.Shown(userId), userId, finished, token);
+
+        var all = report.For(run.Source, PriceAudience.Everything, run.Assets);
+
+        span?.SetTag("new_rows", all.NewRows);
+        logger.LogInformation("Prices from {Source} downloaded with {Outcome}: {NewRows} new rows, {WarningCount} warnings", run.Source, all.Outcome, all.NewRows, all.Warnings.Count);
+
+        return userContext.UserIdOrDefault is { } current ? report.For(run.Source, audience.Shown(current), run.Assets) : all;
+    }
+
+    private async Task SaveRun(PriceRun run, PriceReport report, Func<Guid, bool> shown, Guid userId, DateTime finished, CancellationToken token)
+    {
+        var item = report.For(run.Source, shown, run.Assets);
+        var joined = string.Join('\n', report.Warnings(shown));
+
+        using var user = userContext.Enter(userId);
 
         dbContext.ImportRuns.Add(new ImportRun
         {
-            Source = source,
-            Started = started,
-            Finished = clock.GetUtcNow().UtcDateTime,
-            Outcome = outcome,
-            NewRows = newRows,
-            Error = error,
-            Warnings = warnings.Count == 0 ? null : joined[..Math.Min(joined.Length, ImportRun.WarningsMaxLength - 1)],
+            Source = run.Source,
+            Started = run.Started,
+            Finished = finished,
+            Outcome = item.Outcome,
+            NewRows = item.NewRows,
+            Error = report.Error,
+            Warnings = joined.Length == 0 ? null : joined[..Math.Min(joined.Length, ImportRun.WarningsMaxLength - 1)],
         });
 
         await dbContext.SaveChangesAsync(token);
-
-        logger.LogInformation("Prices from {Source} downloaded with {Outcome}: {NewRows} new rows, {WarningCount} warnings", source, outcome, newRows, warnings.Count);
-
-        return new PriceDownloadSourceItem { Source = source, Outcome = outcome, NewRows = newRows, Warnings = error is null ? warnings : [.. warnings, error] };
     }
 
-    private async Task<SourceDownload> DownloadCnb(List<PriceTarget> targets, DateOnly today, List<string> warnings, CancellationToken token)
+    private async Task DownloadCnb(List<PriceTarget> targets, DateOnly today, PriceReport report, CancellationToken token)
     {
         var currencies = targets.FindAll(static target => target.Source == PriceSource.Cnb);
 
         if (currencies.Count == 0)
-            return new SourceDownload(0, 0);
+            return;
 
         var rates = new List<CnbRate>();
         var failedYears = new List<int>();
-        var succeeded = 0;
 
         // One request a year covers every currency.
         for (var year = currencies.Min(static target => target.From).Year; year <= today.Year; year++)
@@ -248,11 +288,11 @@ internal sealed class PriceDownloadService(
             try
             {
                 rates.AddRange(await cnb.GetYearRates(year, token));
-                succeeded++;
+                report.GeneralSucceeded++;
             }
             catch (Exception exception) when (SourceFailures.Is(exception))
             {
-                warnings.Add(string.Create(CultureInfo.InvariantCulture, $"ČNB, rok {year}: {exception.GetType().Name}"));
+                report.General.Add(string.Create(CultureInfo.InvariantCulture, $"ČNB, rok {year}: {exception.GetType().Name}"));
                 failedYears.Add(year);
             }
         }
@@ -264,7 +304,6 @@ internal sealed class PriceDownloadService(
             .Select(static group => new StoredPriceRange(group.Key, group.Min(static price => price.Day), group.Max(static price => price.Day)))
             .ToListAsync(token);
         var stored = storedRanges.ToDictionary(static range => range.AssetId);
-        var newRows = 0;
 
         foreach (var currency in currencies)
         {
@@ -278,22 +317,20 @@ internal sealed class PriceDownloadService(
                 .Select(static rate => new DayClose(rate.Day, rate.Rate))
                 .ToList();
 
-            if (succeeded > 0 && !rates.Exists(rate => string.Equals(rate.CurrencyCode, code, StringComparison.Ordinal)))
-                warnings.Add($"ČNB nevede kurz {code}");
+            if (report.GeneralSucceeded > 0 && !rates.Exists(rate => string.Equals(rate.CurrencyCode, code, StringComparison.Ordinal)))
+                report.Warn(currency.AssetId, $"ČNB nevede kurz {code}");
 
-            newRows += await this.SavePrices(currency.AssetId, closes, token);
+            report.AddRows(currency.AssetId, await this.SavePrices(currency.AssetId, closes, token));
         }
 
-        var repo = await benchmarks.DownloadRepoRates(warnings, token);
-
         // The repo rates do not count: the run failed when no rate of a held currency came.
-        return new SourceDownload(newRows + repo.NewRows, succeeded);
+        var repo = await benchmarks.DownloadRepoRates(report.General, token);
+
+        report.GeneralRows += repo.NewRows;
     }
 
-    private async Task<SourceDownload> DownloadYahoo(List<PriceTarget> targets, DateOnly today, List<string> warnings, CancellationToken token)
+    private async Task DownloadYahoo(List<PriceTarget> targets, DateOnly today, PriceReport report, CancellationToken token)
     {
-        var newRows = 0;
-        var succeeded = 0;
         var yahooTargets = targets.Where(static target => target.Source == PriceSource.Yahoo).ToList();
         var yahooIds = yahooTargets.ConvertAll(static target => target.AssetId);
         var priced = (await dbContext.Prices
@@ -311,11 +348,11 @@ internal sealed class PriceDownloadService(
             {
                 chart = target.PriceSymbol is { } symbol
                     ? await yahoo.GetChart(symbol, target.From, token)
-                    : await this.FindChart(target, warnings, token);
+                    : await this.FindChart(target, report, token);
             }
             catch (Exception exception) when (SourceFailures.Is(exception))
             {
-                warnings.Add($"{target.PriceSymbol ?? target.Symbol}: {exception.GetType().Name}");
+                report.Warn(target.AssetId, $"{target.PriceSymbol ?? target.Symbol}: {exception.GetType().Name}");
 
                 continue;
             }
@@ -325,63 +362,61 @@ internal sealed class PriceDownloadService(
 
             if (!string.Equals(chart.Currency, target.QuoteSymbol, StringComparison.Ordinal))
             {
-                warnings.Add($"{target.PriceSymbol}: cena v {chart.Currency}, aktivum se oceňuje v {target.QuoteSymbol}; nic se neuložilo");
+                report.Warn(target.AssetId, $"{target.PriceSymbol}: cena v {chart.Currency}, aktivum se oceňuje v {target.QuoteSymbol}; nic se neuložilo");
 
                 continue;
             }
 
             // The pieces change only by a transaction of the account.
             foreach (var split in chart.Splits.Where(split => split.Day >= target.From).DistinctBy(static split => split.Day))
-                warnings.Add(string.Create(CultureInfo.InvariantCulture, $"{target.PriceSymbol ?? target.Symbol}: dělení akcií {split.Day:yyyy-MM-dd} v poměru {split.Ratio:0.######}"));
+                report.Warn(target.AssetId, string.Create(CultureInfo.InvariantCulture, $"{target.PriceSymbol ?? target.Symbol}: dělení akcií {split.Day:yyyy-MM-dd} v poměru {split.Ratio:0.######}"));
 
             var savedDays = await this.SavePrices(target.AssetId, chart.Closes.Where(close => close.Day >= target.From && close.Day <= today).ToList(), token);
             var newSplit = await this.SaveSplits(target.AssetId, chart.Splits, token);
 
-            newRows += savedDays;
+            report.AddRows(target.AssetId, savedDays);
             this.splitsChanged |= newSplit || (savedDays > 0 && !priced.Contains(target.AssetId));
             await this.SaveName(target.AssetId, chart.Name, token);
-            succeeded++;
+            report.Priced(target.AssetId);
         }
-
-        return new SourceDownload(newRows, succeeded);
     }
 
     /// <summary>
     /// The held assets, then the benchmark funds once a transaction needs them.
     /// </summary>
-    private async Task<SourceDownload> DownloadYahooAndBenchmarks(List<PriceTarget> targets, DateOnly? firstDay, DateOnly today, List<string> warnings, CancellationToken token)
+    private async Task DownloadYahooAndBenchmarks(List<PriceTarget> targets, DateOnly? firstDay, DateOnly today, PriceReport report, CancellationToken token)
     {
-        var assets = await this.DownloadYahoo(targets, today, warnings, token);
+        await this.DownloadYahoo(targets, today, report, token);
 
         if (firstDay is not { } first)
-            return assets;
+            return;
 
-        var prices = await benchmarks.DownloadPrices(first, today, warnings, token);
+        // The benchmark funds count only for a user who holds no asset priced from Yahoo.
+        var prices = await benchmarks.DownloadPrices(first, today, report.General, token);
 
-        // The benchmark funds count only where no held asset is priced from Yahoo.
-        var succeeded = targets.Exists(static target => target.Source == PriceSource.Yahoo) ? assets.Succeeded : prices.Succeeded;
-
-        return new SourceDownload(assets.NewRows + prices.NewRows, succeeded);
+        report.GeneralRows += prices.NewRows;
+        report.GeneralSucceeded = prices.Succeeded;
     }
 
     /// <summary>
     /// The consumer price index, once a transaction needs it.
     /// </summary>
-    private async Task<SourceDownload> DownloadCsu(DateOnly? firstDay, CancellationToken token)
+    private async Task DownloadCsu(DateOnly? firstDay, PriceReport report, CancellationToken token)
     {
         if (firstDay is null)
-            return new SourceDownload(0, 0);
+            return;
 
         var inflation = await benchmarks.DownloadInflation(token);
 
-        return new SourceDownload(inflation.NewRows, inflation.Succeeded);
+        report.GeneralRows = inflation.NewRows;
+        report.GeneralSucceeded = inflation.Succeeded;
     }
 
     /// <summary>
     /// The chart of the first candidate symbol in the asset's currency with a close, whose symbol the asset keeps;
     /// without one, a warning and <see langword="null"/>. Any failure but an unknown symbol ends the search unsaved.
     /// </summary>
-    private async Task<PriceChart?> FindChart(PriceTarget target, List<string> warnings, CancellationToken token)
+    private async Task<PriceChart?> FindChart(PriceTarget target, PriceReport report, CancellationToken token)
     {
         var offers = target.Isin is { } isin ? await yahoo.SearchIsin(isin, token) : [];
 
@@ -408,7 +443,7 @@ internal sealed class PriceDownloadService(
             return chart;
         }
 
-        warnings.Add($"{target.Symbol}: Yahoo symbol v {target.QuoteSymbol} nenašlo");
+        report.Warn(target.AssetId, $"{target.Symbol}: Yahoo symbol v {target.QuoteSymbol} nenašlo");
 
         return null;
     }
@@ -490,10 +525,9 @@ internal sealed class PriceDownloadService(
         return closes.Count - replaced;
     }
 
-    /// <summary>
-    /// The rows added, and the requests of the source that succeeded.
-    /// </summary>
-    private sealed record SourceDownload(int NewRows, int Succeeded);
+    private sealed record PriceRun(DataSource Source, DateTime Started, bool CountsAssets, List<Guid> Assets);
+
+    private sealed record AssetHolder(Guid AssetId, Guid UserId);
 
     private static IQueryable<T> Owned<T>(IQueryable<T> rows, bool allUsers)
         where T : class
