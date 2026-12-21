@@ -20,8 +20,15 @@ public sealed record ProjectionAssumptions(KindAssumption Currency, KindAssumpti
         new KindAssumption(0.07, 0.70),
         120);
 
+    /// <summary>
+    /// False also for a kind that stored JSON left out.
+    /// </summary>
     public bool IsValid =>
-        this.Currency.IsValid && this.Fund.IsValid && this.Stock.IsValid && this.Crypto.IsValid && this.PriorMonths is >= MinPriorMonths and <= MaxPriorMonths;
+        this.Currency is { IsValid: true }
+            && this.Fund is { IsValid: true }
+            && this.Stock is { IsValid: true }
+            && this.Crypto is { IsValid: true }
+            && this.PriorMonths is >= MinPriorMonths and <= MaxPriorMonths;
 
     public KindAssumption Of(AssetKind kind)
     {

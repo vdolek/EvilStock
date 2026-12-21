@@ -81,6 +81,27 @@ public class UserSettingStoreTests
         Assert.That(read, Is.EqualTo(assumptions));
     }
 
+    [Test]
+    public async Task ProjectionAssumptionsWithoutAKindReadAsTheDefault()
+    {
+        var (user, _, _) = await this.AddUsers();
+
+        await using (var context = TestDatabase.CreateContext(this.connectionString, user))
+        {
+            context.UserSettings.Add(new UserSetting
+            {
+                Name = UserSettingKeys.Projection.Name,
+                Value = """{"fund":{"annualReturn":0.07,"annualVolatility":0.16},"priorMonths":120}""",
+            });
+            await context.SaveChangesAsync();
+        }
+
+        await using var check = TestDatabase.CreateContext(this.connectionString, user);
+        var read = await new UserSettingStore(check, user, NullLogger<UserSettingStore>.Instance).Read(UserSettingKeys.Projection, CancellationToken.None);
+
+        Assert.That(read, Is.EqualTo(ProjectionAssumptions.Default));
+    }
+
     private async Task<PrivacyMode> Read(TestUserContext user)
     {
         await using var context = TestDatabase.CreateContext(this.connectionString, user);
