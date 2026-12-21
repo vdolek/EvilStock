@@ -21,7 +21,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261221170438_PriceRunsPerUser";
+    public override string LastMigrationId => "20261221184847_UserSettings";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -721,6 +721,25 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("Users");
             });
 
+        modelBuilder.Entity("EvilBrains.EvilStock.Data.Entities.UserSetting", b =>
+            {
+                b.Property<Guid>("UserId")
+                    .IsConcurrencyToken()
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Name")
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
+                b.Property<string>("Value")
+                    .IsRequired()
+                    .HasColumnType("jsonb");
+
+                b.HasKey("UserId", "Name");
+
+                b.ToTable("UserSettings");
+            });
+
         modelBuilder.Entity("EvilBrains.EvilStock.Data.Entities.WalletAddress", b =>
             {
                 b.Property<Guid>("Id")
@@ -1013,6 +1032,15 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("SubjectAsset");
 
                 b.Navigation("TransferOutTransaction");
+            });
+
+        modelBuilder.Entity("EvilBrains.EvilStock.Data.Entities.UserSetting", b =>
+            {
+                b.HasOne("EvilBrains.EvilStock.Data.Entities.User", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
             });
 
         modelBuilder.Entity("EvilBrains.EvilStock.Data.Entities.WalletAddress", b =>

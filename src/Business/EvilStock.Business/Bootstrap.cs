@@ -16,6 +16,7 @@ using EvilBrains.EvilStock.Business.Prices.Csu;
 using EvilBrains.EvilStock.Business.Prices.Yahoo;
 using EvilBrains.EvilStock.Business.Projections;
 using EvilBrains.EvilStock.Business.Revolut;
+using EvilBrains.EvilStock.Business.Settings;
 using EvilBrains.EvilStock.Business.Shares;
 using EvilBrains.EvilStock.Business.SourceKeys;
 using EvilBrains.EvilStock.Business.Sources;
@@ -202,6 +203,8 @@ public static class Bootstrap
         services.AddScoped<ITaxReportService, TaxReportService>();
         services.AddScoped<ITaxExportService, TaxExportService>();
         services.AddScoped<ITagService, TagService>();
+        services.AddScoped<IUserSettingStore, UserSettingStore>();
+        services.AddScoped<IUserSettingService, UserSettingService>();
         services.AddScoped<ITrading212DownloadService, Trading212DownloadService>();
         services.AddScoped<ITransferDecisionService, TransferDecisionService>();
         services.AddScoped<ITransferListService, TransferListService>();

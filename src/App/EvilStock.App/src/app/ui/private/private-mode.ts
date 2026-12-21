@@ -1,8 +1,11 @@
-import { DOCUMENT, Injectable, computed, effect, inject, signal } from '@angular/core';
+import { DOCUMENT, Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
+import { SettingsService } from '../../api/generated/settings/settings.service';
+import { PrivacyMode as StoredMode } from '../../api/generated/model';
+import { Session } from '../../auth/session';
 import { amountScale } from './amount-scale';
 
 const modeKey = 'evilstock.private-mode';
-const scaleKey = 'evilstock.private-scale';
+const formerScaleKey = 'evilstock.private-scale';
 
 /** Off; `blur` blurs amounts, coin quantities and share counts; `sample` shows them multiplied by a random factor. */
 export type PrivacyMode = 'off' | 'blur' | 'sample';
@@ -20,24 +23,32 @@ export function drawScale(random: () => number): number {
   return Math.exp(point < low ? lowest + point : highStart + point - low);
 }
 
-function validScale(text: string | null | undefined): number | undefined {
-  const scale = Number(text);
-  return text && Number.isFinite(scale) && scale > 0 ? scale : undefined;
-}
+const fromStored: Record<StoredMode, PrivacyMode> = { Off: 'off', Blur: 'blur', Sample: 'sample' };
+const toStored: Record<PrivacyMode, StoredMode> = { off: 'Off', blur: 'Blur', sample: 'Sample' };
 
-/** The private mode and the factor of its sample amounts; the device remembers both. */
+/**
+ * The private mode, a setting of the user; the device keeps a copy to start with until the user's arrives. Every
+ * load of the app and every switch to the sample amounts draws a new factor.
+ */
 @Injectable({ providedIn: 'root' })
 export class PrivateMode {
   private readonly document = inject(DOCUMENT);
+  private readonly session = inject(Session);
+  private readonly settings = inject(SettingsService);
   private readonly storage = blockable(() => this.document.defaultView?.localStorage);
 
-  private readonly current = signal<PrivacyMode>(this.storedMode());
-  private readonly scale = signal(this.storedScale());
+  private readonly current = signal<PrivacyMode>('off');
+  private readonly scale = signal<number | undefined>(undefined);
+  private loadedFor: string | undefined;
+  private choices = 0;
 
   readonly mode = this.current.asReadonly();
   readonly sample = computed(() => this.current() === 'sample');
 
   constructor() {
+    blockable(() => this.storage?.removeItem(formerScaleKey));
+    this.apply(this.storedMode());
+
     effect(() => {
       const mode = this.current();
       const scale = this.scale();
@@ -46,14 +57,41 @@ export class PrivateMode {
       blockable(() => {
         if (mode === 'off') this.storage?.removeItem(modeKey);
         else this.storage?.setItem(modeKey, mode);
-        if (scale === undefined) this.storage?.removeItem(scaleKey);
-        else this.storage?.setItem(scaleKey, String(scale));
       });
+    });
+
+    effect(() => {
+      const email = this.session.user()?.email;
+      if (email === undefined) this.loadedFor = undefined;
+      else if (email !== this.loadedFor) {
+        untracked(() => {
+          this.load(email);
+        });
+      }
     });
   }
 
-  /** Switching to the sample amounts draws a new factor. */
+  /** Saves the mode as the user's; it applies at once even when the save fails. */
   choose(mode: PrivacyMode): void {
+    if (mode === this.current()) return;
+    this.choices++;
+    this.apply(mode);
+    this.settings.savePrivacy({ mode: toStored[mode] }).subscribe({ error: ignore });
+  }
+
+  /** A choice made meanwhile wins over the loaded mode. */
+  private load(email: string): void {
+    this.loadedFor = email;
+    const choices = this.choices;
+    this.settings.getSettings().subscribe({
+      next: (settings) => {
+        if (choices === this.choices) this.apply(fromStored[settings.privacy]);
+      },
+      error: ignore,
+    });
+  }
+
+  private apply(mode: PrivacyMode): void {
     if (mode === this.current()) return;
     this.scale.set(mode === 'sample' ? drawScale(Math.random) : undefined);
     this.current.set(mode);
@@ -62,14 +100,14 @@ export class PrivateMode {
   private storedMode(): PrivacyMode {
     const stored = blockable(() => this.storage?.getItem(modeKey));
     if (stored === 'on' || stored === 'blur') return 'blur';
-    if (stored === 'sample' && this.storedScale() !== undefined) return 'sample';
+    if (stored === 'sample') return 'sample';
     return 'off';
   }
+}
 
-  private storedScale(): number | undefined {
-    if (blockable(() => this.storage?.getItem(modeKey)) !== 'sample') return undefined;
-    return validScale(blockable(() => this.storage?.getItem(scaleKey)));
-  }
+/** A failed load or save leaves the mode as it is. */
+function ignore(): void {
+  // Nothing to do.
 }
 
 /** Runs a storage access the browser may refuse; the mode then lasts only for the page. */

@@ -191,7 +191,7 @@ describe('Taxes', () => {
 
   it('judges the limit from the sample amount as it shows', async () => {
     localStorage.setItem('evilstock.private-mode', 'sample');
-    localStorage.setItem('evilstock.private-scale', '2');
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0.999999);
     try {
       await setup();
       await respond(report({ crypto: section('Crypto', { income: 80_000, limitIncome: 80_000, exempt: 80_000 }) }));
@@ -199,6 +199,7 @@ describe('Taxes', () => {
       expect(await screen.findAllByText('limit překročen')).toHaveLength(2);
       expect(screen.queryByText('vše osvobozeno limitem, do přiznání nic')).toBeNull();
     } finally {
+      random.mockRestore();
       localStorage.clear();
     }
   });
@@ -218,7 +219,7 @@ describe('Taxes', () => {
 
   it('judges the limit of a reward from the sample amount as it shows', async () => {
     localStorage.setItem('evilstock.private-mode', 'sample');
-    localStorage.setItem('evilstock.private-scale', '2');
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0.999999);
     try {
       await setup();
       await respond(report({ rewards }));
@@ -226,6 +227,7 @@ describe('Taxes', () => {
       const card = await screen.findByRole('table', { name: 'Odměny kryptoaktiv' });
       expect(within(card).getByText('Zdanitelné celé · limit překročen')).toBeTruthy();
     } finally {
+      random.mockRestore();
       localStorage.clear();
     }
   });
