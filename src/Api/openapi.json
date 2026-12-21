@@ -1503,7 +1503,7 @@
         "tags": [
           "Settings"
         ],
-        "summary": "Every setting of the user, a setting never saved with its default.",
+        "summary": "Every setting of the user.",
         "operationId": "GetSettings",
         "responses": {
           "200": {
@@ -6175,8 +6175,7 @@
           "Off",
           "Blur",
           "Sample"
-        ],
-        "description": "How the frontend shows amounts: as they are, blurred, or multiplied by a factor it draws on every load."
+        ]
       },
       "PrivacySave": {
         "required": [
@@ -8529,10 +8528,18 @@
         "type": "object",
         "properties": {
           "privacy": {
-            "$ref": "#/components/schemas/PrivacyMode"
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "None until the user saves one; the frontend then keeps the mode the device remembers.",
+                "$ref": "#/components/schemas/PrivacyMode"
+              }
+            ]
           }
         },
-        "description": "The settings of the user; a setting never saved has its default."
+        "description": "The settings of the user."
       },
       "ValidationProblemDetails": {
         "type": "object",

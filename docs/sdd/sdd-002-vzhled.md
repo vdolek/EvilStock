@@ -147,7 +147,8 @@ načítání nahradí.
 
 Soukromý režim má tři stavy: Vypnuto, Rozmazat a Upravit. Volí se přepínačem v levém panelu,
 na mobilu ikonou v horní liště, která otevře panel s volbou, a v Nastavení. Stav je nastavení
-uživatele a platí na všech jeho zařízeních.
+uživatele a platí na všech jeho zařízeních; dokud ho uživatel neuloží, platí stav, který si
+pamatuje zařízení, a uloží se jako jeho.
 
 Rozmazat rozmaže všechny částky, množství mincí a počty kusů akcií, včetně osy a popisku grafu
 a polí formuláře, která je nesou. Procenta, podíly, počty transakcí, data a názvy zůstávají

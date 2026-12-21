@@ -14,13 +14,21 @@ internal sealed class UserSettingStore(ApplicationDbContext dbContext, IUserCont
     public async Task<T> Read<T>(UserSettingKey<T> key, CancellationToken token)
         where T : notnull
     {
+        var saved = await this.Find(key, token);
+
+        return saved is null ? key.Default : saved.Value;
+    }
+
+    public async Task<SavedSetting<T>?> Find<T>(UserSettingKey<T> key, CancellationToken token)
+        where T : notnull
+    {
         var stored = await dbContext.UserSettings
             .Where(setting => setting.Name == key.Name)
             .Select(static setting => setting.Value)
             .SingleOrDefaultAsync(token);
 
         if (stored is null)
-            return key.Default;
+            return null;
 
         T? value;
 
@@ -34,11 +42,11 @@ internal sealed class UserSettingStore(ApplicationDbContext dbContext, IUserCont
         }
 
         if (value is not null && key.IsValid(value))
-            return value;
+            return new SavedSetting<T>(value);
 
         logger.LogWarning("The setting {Setting} cannot be read and takes its default", key.Name);
 
-        return key.Default;
+        return new SavedSetting<T>(key.Default);
     }
 
     public async Task Write<T>(UserSettingKey<T> key, T value, CancellationToken token)

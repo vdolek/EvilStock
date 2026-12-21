@@ -30,6 +30,7 @@ public class UserSettingStoreTests
             Assert.That(await this.Read(first), Is.EqualTo(PrivacyMode.Off), "a later write replaces the value");
             Assert.That(await this.Read(second), Is.EqualTo(PrivacyMode.Sample), "another user's write leaves the value");
             Assert.That(await this.Read(third), Is.EqualTo(UserSettingKeys.Privacy.Default));
+            Assert.That(await this.Find(third), Is.Null, "a value never saved is told apart from the default");
         }
     }
 
@@ -70,6 +71,13 @@ public class UserSettingStoreTests
         await using var context = TestDatabase.CreateContext(this.connectionString, user);
 
         return await new UserSettingStore(context, user, NullLogger<UserSettingStore>.Instance).Read(UserSettingKeys.Privacy, CancellationToken.None);
+    }
+
+    private async Task<SavedSetting<PrivacyMode>?> Find(TestUserContext user)
+    {
+        await using var context = TestDatabase.CreateContext(this.connectionString, user);
+
+        return await new UserSettingStore(context, user, NullLogger<UserSettingStore>.Instance).Find(UserSettingKeys.Privacy, CancellationToken.None);
     }
 
     private async Task Run(TestUserContext user, Func<UserSettingStore, CancellationToken, Task> action)

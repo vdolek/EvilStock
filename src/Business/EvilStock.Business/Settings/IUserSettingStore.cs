@@ -9,6 +9,13 @@ internal interface IUserSettingStore
         where T : notnull;
 
     /// <summary>
+    /// The value, or <see langword="null"/> when none was saved; a saved value the key does not accept reads as the
+    /// default.
+    /// </summary>
+    public Task<SavedSetting<T>?> Find<T>(UserSettingKey<T> key, CancellationToken token)
+        where T : notnull;
+
+    /// <summary>
     /// Throws on a value the key does not accept.
     /// </summary>
     public Task Write<T>(UserSettingKey<T> key, T value, CancellationToken token)

@@ -10,7 +10,7 @@ namespace EvilBrains.EvilStock.Api.Controllers;
 public class SettingsController : ControllerBase
 {
     /// <summary>
-    /// Every setting of the user, a setting never saved with its default.
+    /// Every setting of the user.
     /// </summary>
     [HttpGet("")]
     [ProducesResponseType(StatusCodes.Status200OK)]

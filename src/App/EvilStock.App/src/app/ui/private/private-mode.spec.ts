@@ -97,6 +97,38 @@ describe('PrivateMode', () => {
     expect(mode.mode()).toBe('blur');
   });
 
+  it('keeps the device copy of a user who never saved a mode and saves it as theirs', async () => {
+    configure();
+    localStorage.setItem('evilstock.private-mode', 'blur');
+    const mode = privateMode();
+    const controller = await signIn();
+
+    controller.expectOne('/api/settings').flush({ privacy: null });
+    TestBed.tick();
+
+    expect(mode.mode()).toBe('blur');
+    expect(controller.expectOne({ method: 'PUT', url: '/api/settings/privacy' }).request.body).toEqual({
+      mode: 'Blur',
+    });
+  });
+
+  it('saves quick choices one after another, so the last one stays', async () => {
+    configure();
+    const mode = privateMode();
+    const controller = await signIn();
+    controller.expectOne('/api/settings').flush({ privacy: 'Off' });
+
+    mode.choose('blur');
+    mode.choose('sample');
+    const first = controller.expectOne({ method: 'PUT', url: '/api/settings/privacy' });
+    expect(first.request.body).toEqual({ mode: 'Blur' });
+    first.flush(null);
+
+    expect(controller.expectOne({ method: 'PUT', url: '/api/settings/privacy' }).request.body).toEqual({
+      mode: 'Sample',
+    });
+  });
+
   it('shows amounts and quantities times one factor and keeps unit prices', () => {
     vi.spyOn(Math, 'random').mockReturnValue(0);
     configure();

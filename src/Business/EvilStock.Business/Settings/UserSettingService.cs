@@ -6,7 +6,9 @@ internal sealed class UserSettingService(IUserSettingStore store) : IUserSetting
 {
     public async Task<UserSettingsItem> GetSettings(CancellationToken token)
     {
-        return new UserSettingsItem { Privacy = await store.Read(UserSettingKeys.Privacy, token) };
+        var privacy = await store.Find(UserSettingKeys.Privacy, token);
+
+        return new UserSettingsItem { Privacy = privacy?.Value };
     }
 
     public async Task SavePrivacy(PrivacySave request, CancellationToken token)

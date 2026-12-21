@@ -1,4 +1,5 @@
 import { DOCUMENT, Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
+import { EMPTY, Subject, catchError, concatMap } from 'rxjs';
 import { SettingsService } from '../../api/generated/settings/settings.service';
 import { PrivacyMode as StoredMode } from '../../api/generated/model';
 import { Session } from '../../auth/session';
@@ -39,6 +40,7 @@ export class PrivateMode {
 
   private readonly current = signal<PrivacyMode>('off');
   private readonly scale = signal<number | undefined>(undefined);
+  private readonly saves = new Subject<PrivacyMode>();
   private loadedFor: string | undefined;
   private choices = 0;
 
@@ -47,6 +49,10 @@ export class PrivateMode {
 
   constructor() {
     blockable(() => this.storage?.removeItem(formerScaleKey));
+    // One save at a time, so the server keeps the last choice.
+    this.saves
+      .pipe(concatMap((mode) => this.settings.savePrivacy({ mode: toStored[mode] }).pipe(catchError(() => EMPTY))))
+      .subscribe();
     this.apply(this.storedMode());
 
     effect(() => {
@@ -76,16 +82,18 @@ export class PrivateMode {
     if (mode === this.current()) return;
     this.choices++;
     this.apply(mode);
-    this.settings.savePrivacy({ mode: toStored[mode] }).subscribe({ error: ignore });
+    this.saves.next(mode);
   }
 
-  /** A choice made meanwhile wins over the loaded mode. */
+  /** A choice made meanwhile wins over the loaded mode; a user who never saved one takes the device's. */
   private load(email: string): void {
     this.loadedFor = email;
     const choices = this.choices;
     this.settings.getSettings().subscribe({
       next: (settings) => {
-        if (choices === this.choices) this.apply(fromStored[settings.privacy]);
+        if (choices !== this.choices) return;
+        if (settings.privacy) this.apply(fromStored[settings.privacy]);
+        else if (this.current() !== 'off') this.saves.next(this.current());
       },
       error: ignore,
     });
