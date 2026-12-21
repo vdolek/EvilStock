@@ -13,7 +13,7 @@ public class ProjectionReturnTests
     public void ThePriorWeighsTheAssumptionsOfTheKindsByTheirValues()
     {
         // Three quarters in a fund at 7 %, a quarter in cash at 3 %; a sold stock has no weight.
-        var expected = ProjectionReturn.Of(Basis, ProjectionModel.Prior, [new KindValue(AssetKind.Fund, 750), new KindValue(AssetKind.Currency, 250), new KindValue(AssetKind.Stock, 0)]);
+        var expected = ProjectionReturn.Of(Basis, ProjectionModel.Prior, [new KindValue(AssetKind.Fund, 750), new KindValue(AssetKind.Currency, 250), new KindValue(AssetKind.Stock, 0)], ProjectionAssumptions.Default);
 
         using (Assert.EnterMultipleScope())
         {
@@ -23,9 +23,9 @@ public class ProjectionReturnTests
     }
 
     [Test]
-    public void ASelectionWithoutValueAssumesSevenPercent()
+    public void ASelectionWithoutValueTakesTheFundsAssumption()
     {
-        var expected = ProjectionReturn.Of(Basis, ProjectionModel.Prior, [new KindValue(AssetKind.Currency, -100)]);
+        var expected = ProjectionReturn.Of(Basis, ProjectionModel.Prior, [new KindValue(AssetKind.Currency, -100)], ProjectionAssumptions.Default);
 
         using (Assert.EnterMultipleScope())
         {
@@ -37,7 +37,7 @@ public class ProjectionReturnTests
     [Test]
     public void TenYearsOfHistoryWeighAsMuchAsThePrior()
     {
-        var expected = ProjectionReturn.Of(Basis, ProjectionModel.Anchored, [new KindValue(AssetKind.Crypto, 1)]);
+        var expected = ProjectionReturn.Of(Basis, ProjectionModel.Anchored, [new KindValue(AssetKind.Crypto, 1)], ProjectionAssumptions.Default);
 
         using (Assert.EnterMultipleScope())
         {
@@ -50,7 +50,7 @@ public class ProjectionReturnTests
     [Test]
     public void TheHistoryModelTakesTheHistorysMean()
     {
-        var expected = ProjectionReturn.Of(Basis, ProjectionModel.History, [new KindValue(AssetKind.Crypto, 1)]);
+        var expected = ProjectionReturn.Of(Basis, ProjectionModel.History, [new KindValue(AssetKind.Crypto, 1)], ProjectionAssumptions.Default);
 
         using (Assert.EnterMultipleScope())
         {
@@ -62,12 +62,27 @@ public class ProjectionReturnTests
     [Test]
     public void ThePriorModelLeavesTheHistorysMeanOut()
     {
-        var expected = ProjectionReturn.Of(Basis, ProjectionModel.Prior, [new KindValue(AssetKind.Crypto, 1)]);
+        var expected = ProjectionReturn.Of(Basis, ProjectionModel.Prior, [new KindValue(AssetKind.Crypto, 1)], ProjectionAssumptions.Default);
 
         using (Assert.EnterMultipleScope())
         {
             Assert.That(expected.AnnualReturn, Is.EqualTo(0.07).Within(Tolerance));
             Assert.That(expected.Deviation, Is.EqualTo(0.70 / Math.Sqrt(12)).Within(Tolerance), "the prior alone takes the prior's volatility");
+        }
+    }
+
+    [Test]
+    public void TheUsersAssumptionsSetThePriorAndTheWeightOfTheHistory()
+    {
+        var assumptions = ProjectionAssumptions.Default with { Stock = new KindAssumption(0.10, 0.25), PriorMonths = 40 };
+
+        var expected = ProjectionReturn.Of(Basis, ProjectionModel.Anchored, [new KindValue(AssetKind.Stock, 1)], assumptions);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(expected.PriorAnnualReturn, Is.EqualTo(0.10).Within(Tolerance));
+            Assert.That(expected.PriorAnnualVolatility, Is.EqualTo(0.25).Within(Tolerance));
+            Assert.That(expected.HistoryWeight, Is.EqualTo(0.75).Within(Tolerance), "120 months of history against 40 of the prior");
         }
     }
 }

@@ -19,7 +19,7 @@ vzhled, komponenty a soukromý režim [SDD-002](sdd-002-vzhled.md).
 
 Aplikace má Přehled, Transakce, Analýzy, Import a Nastavení, v tomto pořadí i v dolním menu na
 mobilu. Přehled je úvodní stránka. Analýzy mají podstránky Alokace, Projekce, Srovnání, Příjmy a Daně. Import má podstránky Stav zdrojů, Portu, Trading 212, Revolut, Trezor, Zaměstnanecké akcie, Ceny a kurzy a Přesuny.
-Nastavení má podstránky Štítky, Připojení, Adresy peněženky a Účet.
+Nastavení má podstránky Štítky, Připojení, Adresy peněženky, Předpoklady projekce a Účet.
 
 Zdroj v navigaci nese tečku svého stavu: zelenou v pořádku, žlutou při varování nebo starých
 datech, červenou po selhání posledního běhu. Přesuny nesou počet nespárovaných přesunů.
@@ -321,6 +321,13 @@ Seznam ukazuje síť, adresu, účet, čas a výsledek posledního čtení každ
 přidává v modalu: účet Trezor, nebo nový zadáním názvu, síť a adresa, u Bitcoinu veřejný klíč
 účtu. Adresu, která síti neodpovídá nebo už zadaná je, modal odmítne s důvodem. Adresa jde
 smazat; smazání se potvrzuje v modalu a transakce nemaže.
+
+### Nastavení: předpoklady projekce
+
+Stránka ukazuje pro každý druh aktiv roční výnos a volatilitu v procentech s výchozí hodnotou
+pod polem a počet měsíců historie, které váží jako předpoklad, s váhou deseti let historie.
+Uložit uloží vše najednou; pole mimo meze uložení zastaví s důvodem. Obnovit výchozí vrátí
+výchozí hodnoty. Výpočet je v [SDD-009](sdd-009-projekce.md).
 
 ### Nastavení: účet
 

@@ -1,0 +1,152 @@
+<app-page-header
+  heading="Předpoklady projekce"
+  icon="trending-up"
+  subtitle="Dlouhodobé předpoklady, ze kterých projekce počítá výnos a kolísání. Platí jen pro váš účet."
+  [subpage]="true"
+/>
+
+@switch (notice()) {
+  @case ('saved') {
+    <app-alert class="notice" tone="success">Předpoklady jsou uložené, projekce z nich počítá.</app-alert>
+  }
+  @case ('reset') {
+    <app-alert class="notice" tone="success">Předpoklady jsou zase výchozí.</app-alert>
+  }
+  @case ('failed') {
+    <app-alert class="notice" tone="error">Předpoklady se nepodařilo uložit. Zkuste to znovu.</app-alert>
+  }
+}
+
+@if (loaded.error()) {
+  <app-alert tone="error">
+    Předpoklady se nepodařilo načíst.
+    <button appButton type="button" icon="refresh" variant="ghost" [small]="true" (click)="loaded.reload()">
+      Zkusit znovu
+    </button>
+  </app-alert>
+} @else if (!loaded.hasValue()) {
+  <app-spinner [block]="true" text="Načítám předpoklady…" />
+} @else {
+  <form [formRoot]="form">
+    <app-columns>
+      <app-card
+        main
+        heading="Druhy aktiv"
+        icon="chart-donut"
+        subtitle="Nominální roční výnos a volatilita každého druhu. Předpoklad výběru je jejich průměr vážený dnešní hodnotou."
+      >
+        <div class="kinds">
+          @for (kind of kinds; track kind.key) {
+            @let fields = form[kind.key];
+            <div class="kind">
+              <strong class="kind-name">{{ kind.name }}</strong>
+              <app-field
+                [for]="kind.key + '-return'"
+                label="Roční výnos"
+                [hint]="'Výchozí ' + defaults()?.[kind.key]?.annualReturn + ' %'"
+                [error]="
+                  fields.annualReturn().touched() && fields.annualReturn().invalid()
+                    ? fields.annualReturn().errors()[0]?.message
+                    : undefined
+                "
+              >
+                <app-input-frame icon="percentage">
+                  <input
+                    class="numeric"
+                    type="text"
+                    inputmode="decimal"
+                    autocomplete="off"
+                    [id]="kind.key + '-return'"
+                    [attr.aria-label]="'Roční výnos: ' + kind.name"
+                    [formField]="fields.annualReturn"
+                    [attr.aria-invalid]="fields.annualReturn().touched() && fields.annualReturn().invalid()"
+                    [attr.aria-describedby]="kind.key + '-return-message'"
+                  />
+                  <span inputEnd class="unit">%</span>
+                </app-input-frame>
+              </app-field>
+              <app-field
+                [for]="kind.key + '-volatility'"
+                label="Volatilita"
+                [hint]="'Výchozí ' + defaults()?.[kind.key]?.annualVolatility + ' %'"
+                [error]="
+                  fields.annualVolatility().touched() && fields.annualVolatility().invalid()
+                    ? fields.annualVolatility().errors()[0]?.message
+                    : undefined
+                "
+              >
+                <app-input-frame icon="activity">
+                  <input
+                    class="numeric"
+                    type="text"
+                    inputmode="decimal"
+                    autocomplete="off"
+                    [id]="kind.key + '-volatility'"
+                    [attr.aria-label]="'Volatilita: ' + kind.name"
+                    [formField]="fields.annualVolatility"
+                    [attr.aria-invalid]="fields.annualVolatility().touched() && fields.annualVolatility().invalid()"
+                    [attr.aria-describedby]="kind.key + '-volatility-message'"
+                  />
+                  <span inputEnd class="unit">%</span>
+                </app-input-frame>
+              </app-field>
+            </div>
+          }
+        </div>
+      </app-card>
+
+      <app-card side heading="Váha historie" icon="scale" subtitle="Platí pro výnos Ukotvený.">
+        <app-field
+          for="prior-months"
+          label="Měsíce historie, které váží jako předpoklad"
+          [hint]="
+            'Výchozí ' +
+            defaults()?.priorMonths +
+            '.' +
+            (tenYearsWeight() === undefined ? '' : ' Deset let historie pak váží ' + tenYearsWeight() + ' %.')
+          "
+          [error]="
+            form.priorMonths().touched() && form.priorMonths().invalid()
+              ? form.priorMonths().errors()[0]?.message
+              : undefined
+          "
+        >
+          <app-input-frame icon="calendar-month">
+            <input
+              id="prior-months"
+              class="numeric"
+              type="text"
+              inputmode="numeric"
+              autocomplete="off"
+              aria-describedby="prior-months-message"
+              [formField]="form.priorMonths"
+              [attr.aria-invalid]="form.priorMonths().touched() && form.priorMonths().invalid()"
+            />
+            <span inputEnd class="unit">měs.</span>
+          </app-input-frame>
+        </app-field>
+        <p class="explain">
+          Váha historie je počet jejích měsíců děleno (ten počet + toto číslo). Menší číslo věří víc historii, větší
+          dlouhodobému předpokladu.
+        </p>
+      </app-card>
+    </app-columns>
+
+    <div class="actions">
+      <button appButton type="submit" variant="primary" icon="device-floppy" [busy]="form().submitting()">
+        Uložit
+      </button>
+      <button
+        appButton
+        type="button"
+        variant="ghost"
+        icon="arrow-back-up"
+        [busy]="resetting()"
+        [disabled]="resetting() || form().submitting()"
+        (click)="reset()"
+      >
+        Obnovit výchozí
+      </button>
+    </div>
+  </form>
+}

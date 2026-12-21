@@ -155,6 +155,12 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/settings/address-settings').then((m) => m.AddressSettings),
       },
       {
+        path: 'settings/projection',
+        title: 'Předpoklady projekce · EvilStock',
+        data: { back: '/settings', heading: 'Předpoklady projekce' } satisfies PageData,
+        loadComponent: () => import('./pages/settings/projection-assumptions').then((m) => m.ProjectionAssumptions),
+      },
+      {
         path: 'settings/account',
         title: 'Účet · EvilStock',
         data: { back: '/settings', heading: 'Účet' } satisfies PageData,

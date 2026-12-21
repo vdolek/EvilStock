@@ -183,6 +183,15 @@
                 </app-card>
 
                 <app-card heading="Z čeho projekce vychází" icon="math-function" [subtitle]="basisSubtitle()">
+                  <a
+                    cardActions
+                    appButton
+                    variant="ghost"
+                    icon="arrow-right"
+                    [small]="true"
+                    routerLink="/settings/projection"
+                    >Upravit předpoklady</a
+                  >
                   <dl class="basis" [class.anchored]="model() === 'anchored'">
                     <div>
                       <dt>Historie</dt>

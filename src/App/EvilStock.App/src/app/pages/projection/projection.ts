@@ -1,3 +1,4 @@
+import { RouterLink } from '@angular/router';
 import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import { getProjectionResource } from '../../api/generated';
 import type { ProjectionItem } from '../../api/generated/model';
@@ -81,6 +82,7 @@ export function formatMonths(months: number): string {
 @Component({
   selector: 'app-projection',
   imports: [
+    RouterLink,
     ChartLegend,
     LegendItem,
     Alert,
@@ -264,11 +266,11 @@ export class Projection {
     annualReturn: 'Střední roční výnos z měsíčních časově vážených výnosů celých měsíců historie.',
     volatility: 'Jak moc měsíční výnosy historie kolísají, přepočteno na rok.',
     priorVolatility:
-      'Předpokládaná roční volatilita podle druhů aktiv výběru vážených dnešní hodnotou: ETF a fondy 16 %, akcie 30 %, krypto 70 %, hotovost 0 %.',
+      'Předpokládaná roční volatilita podle druhů aktiv výběru vážených dnešní hodnotou. Předpoklady druhů jsou v Nastavení › Předpoklady projekce.',
     prior:
-      'Dlouhodobý roční výnos podle druhů aktiv výběru vážených dnešní hodnotou: ETF a fondy 7 %, akcie 7 %, krypto 7 %, hotovost 3 %.',
+      'Dlouhodobý roční výnos podle druhů aktiv výběru vážených dnešní hodnotou. Předpoklady druhů jsou v Nastavení › Předpoklady projekce.',
     weight:
-      'Jak moc projekce věří historii: měsíce historie děleno (měsíce historie + 120). Deset let historie má váhu 50 %, zbytek připadne dlouhodobému předpokladu.',
+      'Jak moc projekce věří historii: měsíce historie děleno (měsíce historie + měsíce předpokladu z Nastavení › Předpoklady projekce, výchozí 120). Zbytek připadne dlouhodobému předpokladu.',
     expected:
       'Vážený průměr ročního výnosu historie a dlouhodobého předpokladu podle váhy historie. Z něj projekce vychází.',
     trend: 'O kolik za rok rostou měsíční vklady podle přímky proložené vklady celých měsíců historie.',
