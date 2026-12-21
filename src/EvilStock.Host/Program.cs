@@ -214,6 +214,11 @@ if (!generatingOpenApi)
 if (hosting.BehindReverseProxy)
     app.UseForwardedHeaders();
 
+// Static assets come compressed at build time.
+app.UseWhen(
+    static context => context.Request.Path.StartsWithSegments(RequestLoggingMiddleware.ApiPath, StringComparison.OrdinalIgnoreCase),
+    static branch => branch.UseResponseCompression());
+
 // Outside the exception handler, so a failed request logs the status the handler answered with.
 app.UseWhen(
     static context => context.Request.Path.StartsWithSegments(RequestLoggingMiddleware.ApiPath, StringComparison.OrdinalIgnoreCase),
