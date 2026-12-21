@@ -65,7 +65,7 @@ internal sealed class PriceDownloadService(
 
             // Trading 212 books a new split, and compares its pieces once its assets have prices; it reads the saved run.
             if (this.splitsChanged)
-                trading212Downloads.Request();
+                trading212Downloads.Request(userId: null);
 
             return new PriceDownloadItem { Skipped = false, Sources = [cnbRun, csuRun, yahooRun] };
         }

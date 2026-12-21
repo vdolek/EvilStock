@@ -48,7 +48,7 @@ internal sealed class ImportRunRecorder(ApplicationDbContext dbContext, IUserCon
             .Where(run => run.Id == importRunId)
             .ExecuteUpdateAsync(setters => setters.SetProperty(static run => run.Finished, clock.GetUtcNow().UtcDateTime), CancellationToken.None);
 
-        priceDownloads.Request();
+        priceDownloads.Request(userId: null);
     }
 
     public async Task Fail(DataSource source, Guid? accountId, DateTime started, string error, CancellationToken token)

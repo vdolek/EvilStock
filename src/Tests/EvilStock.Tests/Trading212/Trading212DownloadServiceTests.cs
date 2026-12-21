@@ -434,7 +434,8 @@ public class Trading212DownloadServiceTests
 
         var service = new Trading212DownloadService(
             context,
-            new PostgresDistributedLock(context),
+            TestUserContext.Default(),
+            new PostgresDistributedLock(context, TestUserContext.Default()),
             this.client,
             new Trading212Store(context, this.client, options, Options.Create(new DownloadOptions()), runs),
             new Trading212DownloadSignal(),

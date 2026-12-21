@@ -62,7 +62,7 @@ internal sealed class SourceKeyService(
         var outcome = await this.Save(KeySource.Trading212, secret, token);
 
         if (outcome == SourceKeySaveOutcome.Saved)
-            trading212Downloads.Request();
+            trading212Downloads.Request(userContext.UserId);
 
         return outcome;
     }

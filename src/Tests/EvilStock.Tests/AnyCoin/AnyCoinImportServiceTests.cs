@@ -168,7 +168,7 @@ public class AnyCoinImportServiceTests
         await using var context = TestDatabase.CreateContext(this.connectionString);
         var service = new AnyCoinImportService(
             context,
-            new PostgresDistributedLock(context),
+            new PostgresDistributedLock(context, TestUserContext.Default()),
             new AnyCoinPurchasePairing(context),
             new ImportRunRecorder(context, TestUserContext.Default(), new PriceDownloadSignal(), TimeProvider.System),
             TimeProvider.System,
@@ -185,7 +185,7 @@ public class AnyCoinImportServiceTests
         await using var context = TestDatabase.CreateContext(this.connectionString);
         var service = new TrezorImportService(
             context,
-            new PostgresDistributedLock(context),
+            new PostgresDistributedLock(context, TestUserContext.Default()),
             new TrezorLedger(context),
             new CryptoTransferPairing(context),
             new AnyCoinPurchasePairing(context),

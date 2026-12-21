@@ -26,7 +26,7 @@ public class DownloadWorkerTests
         var signal = new PriceDownloadSignal();
         var worker = new RecordingWorker(provider.GetRequiredService<IServiceScopeFactory>(), signal);
 
-        signal.Request();
+        signal.Request(userId: null);
         await worker.StartAsync(CancellationToken.None);
         await worker.Done.Task.WaitAsync(TimeSpan.FromSeconds(30));
         await worker.StopAsync(CancellationToken.None);

@@ -146,7 +146,7 @@ public class TrezorImportServiceTests
 
         return new TrezorImportService(
             context,
-            new PostgresDistributedLock(context),
+            new PostgresDistributedLock(context, TestUserContext.Default()),
             new TrezorLedger(context),
             new CryptoTransferPairing(context),
             new AnyCoinPurchasePairing(context),
@@ -168,7 +168,7 @@ public class TrezorImportServiceTests
         await using var context = TestDatabase.CreateContext(this.connectionString);
         var service = new RevolutImportService(
             context,
-            new PostgresDistributedLock(context),
+            new PostgresDistributedLock(context, TestUserContext.Default()),
             new CryptoTransferPairing(context),
             new ImportRunRecorder(context, TestUserContext.Default(), new PriceDownloadSignal(), TimeProvider.System),
             TimeProvider.System,

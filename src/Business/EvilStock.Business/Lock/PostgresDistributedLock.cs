@@ -1,15 +1,20 @@
+using System.Buffers.Binary;
 using EvilBrains.EvilStock.Data;
+using EvilBrains.EvilStock.Domain.Users;
 using Microsoft.EntityFrameworkCore;
 
 namespace EvilBrains.EvilStock.Business.Lock;
 
 /// <summary>
-/// A PostgreSQL advisory lock keyed by the application and the <see cref="LockName"/>.
+/// A PostgreSQL advisory lock keyed by the <see cref="LockName"/> and by the application, or by the current user for a
+/// download, which reads only that user's sources.
 /// </summary>
-internal sealed class PostgresDistributedLock(ApplicationDbContext dbContext) : IDistributedLock
+internal sealed class PostgresDistributedLock(ApplicationDbContext dbContext, IUserContext userContext) : IDistributedLock
 {
     // "EvSt"
     private const int ApplicationKey = 0x45765374;
+
+    private static readonly LockName[] PerUser = [LockName.Trading212Download, LockName.WalletDownload];
 
     public async Task<IHeldLock?> TryAcquire(LockName name, CancellationToken token)
     {
@@ -21,11 +26,13 @@ internal sealed class PostgresDistributedLock(ApplicationDbContext dbContext) : 
         try
         {
             // Not cancelled between taking the lock and reading the answer, so a taken lock always gets its handle.
+            var space = this.Space(name);
+
             locked = await dbContext.Database
-                .SqlQuery<bool>($"SELECT pg_try_advisory_lock({ApplicationKey}, {(int)name}) AS \"Value\"")
+                .SqlQuery<bool>($"SELECT pg_try_advisory_lock({space}, {(int)name}) AS \"Value\"")
                 .SingleAsync(CancellationToken.None);
 
-            return locked ? new PostgresLockHandle(dbContext, ApplicationKey, (int)name) : null;
+            return locked ? new PostgresLockHandle(dbContext, space, (int)name) : null;
         }
         finally
         {
@@ -39,6 +46,26 @@ internal sealed class PostgresDistributedLock(ApplicationDbContext dbContext) : 
         if (dbContext.Database.CurrentTransaction is null)
             throw new InvalidOperationException("A transaction lock needs a transaction.");
 
-        await dbContext.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock({ApplicationKey}, {(int)name})", token);
+        var space = this.Space(name);
+
+        await dbContext.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock({space}, {(int)name})", token);
+    }
+
+    /// <summary>
+    /// The first key: the application's, or one of the user's for a download, so a download of one user does not skip
+    /// another's.
+    /// </summary>
+    private int Space(LockName name)
+    {
+        if (!PerUser.Contains(name))
+            return ApplicationKey;
+
+        var bytes = userContext.UserId.ToByteArray();
+        var space = 0;
+
+        for (var offset = 0; offset < bytes.Length; offset += sizeof(int))
+            space ^= BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(offset));
+
+        return space;
     }
 }

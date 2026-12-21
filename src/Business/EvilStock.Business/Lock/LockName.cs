@@ -18,4 +18,9 @@ internal enum LockName
     ShareEntry,
 
     WalletDownload,
+
+    /// <summary>
+    /// The save of a Trading 212 download, which adds assets every user shares.
+    /// </summary>
+    Trading212Save,
 }

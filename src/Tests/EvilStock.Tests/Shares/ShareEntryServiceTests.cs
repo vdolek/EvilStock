@@ -176,7 +176,7 @@ public class ShareEntryServiceTests
     private async Task<T> Run<T>(Func<ShareEntryService, Task<T>> action)
     {
         await using var context = TestDatabase.CreateContext(this.connectionString);
-        var service = new ShareEntryService(context, new PostgresDistributedLock(context), new PriceDownloadSignal(), this.clock);
+        var service = new ShareEntryService(context, new PostgresDistributedLock(context, TestUserContext.Default()), new PriceDownloadSignal(), this.clock);
 
         return await action(service);
     }

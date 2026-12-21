@@ -613,6 +613,6 @@ public class AuthServiceTests
             Seed = new() { Email = Email, Password = Password },
         };
 
-        return new AuthService(context, new PostgresDistributedLock(context), Options.Create(options), this.clock, NullLogger<AuthService>.Instance);
+        return new AuthService(context, new PostgresDistributedLock(context, TestUserContext.Default()), Options.Create(options), this.clock, NullLogger<AuthService>.Instance);
     }
 }

@@ -292,7 +292,7 @@ public class PriceDownloadServiceTests
     public async Task ADownloadWhileAnotherRunsIsSkipped()
     {
         await using var other = TestDatabase.CreateContext(this.connectionString);
-        await using var held = await new PostgresDistributedLock(other).TryAcquire(LockName.PriceDownload, CancellationToken.None);
+        await using var held = await new PostgresDistributedLock(other, TestUserContext.Default()).TryAcquire(LockName.PriceDownload, CancellationToken.None);
 
         var item = await this.Download();
 
@@ -347,7 +347,7 @@ public class PriceDownloadServiceTests
         {
             Assert.That(item.Sources.Single(static source => source.Source == DataSource.Yahoo).Warnings, Is.EqualTo([$"{FundSymbol}: dělení akcií 2026-03-11 v poměru 2"]));
             Assert.That(new { split.AssetId, split.Day, split.Ratio }, Is.EqualTo(new { AssetId = this.fundId, Day = Today, Ratio = 2m }));
-            Assert.That(this.trading212Downloads.Running, Is.True, "a new split asks for a Trading 212 download");
+            Assert.That(this.trading212Downloads.IsRunning(TestUserContext.DefaultUserId), Is.True, "a new split asks for a Trading 212 download");
         }
     }
 
@@ -358,7 +358,7 @@ public class PriceDownloadServiceTests
 
         await this.Download();
 
-        var firstPrices = this.trading212Downloads.Running;
+        var firstPrices = this.trading212Downloads.IsRunning(TestUserContext.DefaultUserId);
 
         this.trading212Downloads = new Trading212DownloadSignal();
 
@@ -367,7 +367,7 @@ public class PriceDownloadServiceTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(firstPrices, Is.True, "the first prices of an asset ask for a Trading 212 download");
-            Assert.That(this.trading212Downloads.Running, Is.False, "only a new split or the first prices ask for a Trading 212 download");
+            Assert.That(this.trading212Downloads.IsRunning(TestUserContext.DefaultUserId), Is.False, "only a new split or the first prices ask for a Trading 212 download");
         }
     }
 
@@ -707,6 +707,8 @@ public class PriceDownloadServiceTests
     {
         var benchmarks = new BenchmarkDownloader(context, this.cnb, this.csu, this.yahoo);
 
-        return new PriceDownloadService(context, new PostgresDistributedLock(context), this.cnb, this.yahoo, benchmarks, this.trading212Downloads, Options.Create(new DownloadOptions()), this.clock, NullLogger<PriceDownloadService>.Instance);
+        var locks = new PostgresDistributedLock(context, new TestUserContext());
+
+        return new PriceDownloadService(context, locks, this.cnb, this.yahoo, benchmarks, this.trading212Downloads, Options.Create(new DownloadOptions()), this.clock, NullLogger<PriceDownloadService>.Instance);
     }
 }
