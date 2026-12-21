@@ -47,6 +47,9 @@ const basis: ProjectionBasisItem = {
   shortHistory: false,
   annualReturn: 0.065,
   annualVolatility: 0.127,
+  priorAnnualReturn: 0.07,
+  historyWeight: 0.221,
+  expectedAnnualReturn: 0.0689,
   averageMonthlyDeposit: 30_000,
   depositTrendAnnual: 4_000,
 };
