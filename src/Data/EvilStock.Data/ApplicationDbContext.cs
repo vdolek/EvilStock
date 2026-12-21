@@ -19,6 +19,8 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
 
     public DbSet<ImportRun> ImportRuns => this.Set<ImportRun>();
 
+    public DbSet<KnownDevice> KnownDevices => this.Set<KnownDevice>();
+
     public DbSet<LoginFailure> LoginFailures => this.Set<LoginFailure>();
 
     public DbSet<Portfolio> Portfolios => this.Set<Portfolio>();

@@ -112,6 +112,90 @@ public class AuthServiceTests
     }
 
     [Test]
+    public async Task AKnownDeviceSignsInPastTheEMailsCeilingButNotPastItsClientsLockout()
+    {
+        var device = ((AuthSession)(await this.Login(Password)).Value!).KnownDevice;
+
+        for (var attempt = 0; attempt < 8; attempt++)
+            await this.Login("wrong-password-123", Numbered(attempt));
+
+        var stranger = await this.Login(Password, Numbered(200));
+        var known = (AuthSession)(await this.Login(Password, Client with { KnownDevice = device })).Value!;
+        var replayed = await this.Login(Password, Numbered(201) with { KnownDevice = device });
+
+        for (var attempt = 0; attempt < 5; attempt++)
+            await this.Login("wrong-password-123", Client with { KnownDevice = known.KnownDevice });
+
+        var lockedClient = await this.Login(Password, Client with { KnownDevice = known.KnownDevice });
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(stranger.Value, Is.EqualTo(LoginFailure.LockedOut), "the ceiling holds for a browser without the device");
+            Assert.That(known.KnownDevice, Is.Not.Null.And.Not.EqualTo(device), "a sign-in replaces the device it presented");
+            Assert.That(replayed.Value, Is.EqualTo(LoginFailure.LockedOut), "a replaced device no longer skips the ceiling");
+            Assert.That(lockedClient.Value, Is.EqualTo(LoginFailure.LockedOut), "a known device stays under its client's lockout");
+        }
+    }
+
+    [Test]
+    public async Task AKnownDeviceIsLockedOutFromEveryAddressAfterFiveFailures()
+    {
+        var device = ((AuthSession)(await this.Login(Password)).Value!).KnownDevice;
+
+        for (var attempt = 0; attempt < 5; attempt++)
+            await this.Login("wrong-password-123", Numbered(attempt) with { KnownDevice = device });
+
+        var fresh = await this.Login(Password, Numbered(100) with { KnownDevice = device });
+        var without = await this.Login(Password, Numbered(101));
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(fresh.Value, Is.EqualTo(LoginFailure.LockedOut), "a leaked device cookie guesses no faster from many addresses");
+            Assert.That(without.Value, Is.TypeOf<AuthSession>(), "the device's lockout leaves other browsers alone");
+        }
+    }
+
+    [Test]
+    public async Task OnlyTheNewestTenDevicesStayKnown()
+    {
+        var first = ((AuthSession)(await this.Login(Password)).Value!).KnownDevice;
+
+        for (var signIn = 0; signIn < 10; signIn++)
+        {
+            this.clock.Offset = TimeSpan.FromSeconds(signIn + 1);
+            await this.Login(Password);
+        }
+
+        for (var attempt = 0; attempt < 8; attempt++)
+            await this.Login("wrong-password-123", Numbered(attempt));
+
+        var oldest = await this.Login(Password, Numbered(100) with { KnownDevice = first });
+
+        Assert.That(oldest.Value, Is.EqualTo(LoginFailure.LockedOut), "the eleventh sign-in forgets the oldest device");
+    }
+
+    [Test]
+    public async Task APasswordChangeForgetsEveryOtherKnownDevice()
+    {
+        var current = (AuthSession)(await this.Login(Password)).Value!;
+        var other = (AuthSession)(await this.Login(Password, OtherClient)).Value!;
+
+        await this.ChangePassword(await this.SessionId(current.RefreshToken), Password, "a-new-password-1", Client with { KnownDevice = current.KnownDevice });
+
+        for (var attempt = 0; attempt < 8; attempt++)
+            await this.Login("wrong-password-123", Numbered(attempt));
+
+        var kept = await this.Login("a-new-password-1", Client with { KnownDevice = current.KnownDevice });
+        var forgotten = await this.Login("a-new-password-1", OtherClient with { KnownDevice = other.KnownDevice });
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(kept.Value, Is.TypeOf<AuthSession>(), "the browser that changed the password stays known");
+            Assert.That(forgotten.Value, Is.EqualTo(LoginFailure.LockedOut), "every other device is forgotten");
+        }
+    }
+
+    [Test]
     public async Task AttemptsOfALockedOutClientDoNotCountTowardsTheEMailsCeiling()
     {
         for (var attempt = 0; attempt < 10; attempt++)

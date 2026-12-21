@@ -21,7 +21,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261219102917_DeletedRunRawRecords";
+    public override string LastMigrationId => "20261219105731_KnownDevices";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -247,6 +247,38 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("AccountId");
 
                 b.ToTable("ImportRuns");
+            });
+
+        modelBuilder.Entity("EvilBrains.EvilStock.Data.Entities.KnownDevice", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<DateTime>("Created")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("timestamp with time zone")
+                    .HasDefaultValueSql("now()");
+
+                b.Property<DateTime>("Expires")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("TokenHash")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid");
+
+                b.HasKey("Id");
+
+                b.HasIndex("TokenHash")
+                    .IsUnique();
+
+                b.HasIndex("UserId");
+
+                b.ToTable("KnownDevices");
             });
 
         modelBuilder.Entity("EvilBrains.EvilStock.Data.Entities.LoginFailure", b =>
@@ -717,6 +749,17 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("AccountId");
 
                 b.Navigation("Account");
+            });
+
+        modelBuilder.Entity("EvilBrains.EvilStock.Data.Entities.KnownDevice", b =>
+            {
+                b.HasOne("EvilBrains.EvilStock.Data.Entities.User", "User")
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("User");
             });
 
         modelBuilder.Entity("EvilBrains.EvilStock.Data.Entities.Portfolio", b =>

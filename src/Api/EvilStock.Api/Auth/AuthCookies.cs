@@ -4,13 +4,18 @@ using Microsoft.Net.Http.Headers;
 namespace EvilBrains.EvilStock.Api.Auth;
 
 /// <summary>
-/// Both tokens live in HttpOnly <c>__Host-</c> cookies, so page script never sees them.
+/// The tokens live in HttpOnly <c>__Host-</c> cookies, so page script never sees them.
 /// </summary>
 public static class AuthCookies
 {
     public const string Access = "__Host-evilstock-access";
 
     public const string Refresh = "__Host-evilstock-refresh";
+
+    /// <summary>
+    /// Outlives a sign-out: it says the browser signed in before, not that it is signed in.
+    /// </summary>
+    public const string KnownDevice = "__Host-evilstock-device";
 
     /// <summary>
     /// Reads a cookie by its exact name. <c>Request.Cookies</c> ignores case, so a sibling subdomain could plant

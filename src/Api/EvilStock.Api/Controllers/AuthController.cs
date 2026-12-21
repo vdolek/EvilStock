@@ -152,7 +152,12 @@ public class AuthController : ControllerBase
     {
         var userAgent = this.Request.Headers.UserAgent.ToString();
 
-        return new() { IpAddress = this.HttpContext.Connection.RemoteIpAddress?.ToString(), UserAgent = userAgent.Length == 0 ? null : userAgent };
+        return new()
+        {
+            IpAddress = this.HttpContext.Connection.RemoteIpAddress?.ToString(),
+            UserAgent = userAgent.Length == 0 ? null : userAgent,
+            KnownDevice = AuthCookies.Read(this.Request, AuthCookies.KnownDevice),
+        };
     }
 
     private void SetCookies(AuthSession session, TimeProvider timeProvider)
@@ -162,5 +167,8 @@ public class AuthController : ControllerBase
 
         this.Response.Cookies.Append(AuthCookies.Access, session.AccessToken, AuthCookies.Options(session.AccessTokenExpires - now));
         this.Response.Cookies.Append(AuthCookies.Refresh, session.RefreshToken, AuthCookies.Options(session.RefreshTokenExpires - now));
+
+        if (session is { KnownDevice: { } device, KnownDeviceExpires: { } expires })
+            this.Response.Cookies.Append(AuthCookies.KnownDevice, device, AuthCookies.Options(expires - now));
     }
 }
