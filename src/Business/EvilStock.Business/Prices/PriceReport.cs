@@ -10,6 +10,8 @@ internal sealed class PriceReport
 {
     private readonly List<AssetWarning> assetWarnings = [];
 
+    private readonly List<YearWarning> yearWarnings = [];
+
     private readonly Dictionary<Guid, int> assetRows = [];
 
     private readonly HashSet<Guid> pricedAssets = [];
@@ -38,6 +40,14 @@ internal sealed class PriceReport
         this.assetWarnings.Add(new AssetWarning(assetId, text));
     }
 
+    /// <summary>
+    /// A warning about a year of rates, seen by the users whose transactions reach it.
+    /// </summary>
+    public void WarnYear(int year, string text)
+    {
+        this.yearWarnings.Add(new YearWarning(year, text));
+    }
+
     public void AddRows(Guid assetId, int rows)
     {
         this.assetRows[assetId] = this.assetRows.GetValueOrDefault(assetId) + rows;
@@ -49,14 +59,14 @@ internal sealed class PriceReport
     }
 
     /// <summary>
-    /// The result a user sees: the general part and the assets the user holds or no user holds.
+    /// The result a user sees.
     /// </summary>
-    public PriceDownloadSourceItem For(DataSource source, Func<Guid, bool> shown, IReadOnlyCollection<Guid> sourceAssets)
+    public PriceDownloadSourceItem For(DataSource source, PriceViewer viewer, IReadOnlyCollection<Guid> sourceAssets)
     {
-        var warnings = this.Warnings(shown);
-        var newRows = this.GeneralRows + this.assetRows.Where(rows => shown(rows.Key)).Sum(static rows => rows.Value);
-        var succeeded = this.CountsAssets && sourceAssets.Any(shown)
-            ? this.pricedAssets.Count(shown)
+        var warnings = this.Warnings(viewer);
+        var newRows = this.GeneralRows + this.assetRows.Where(rows => viewer.ShowsAsset(rows.Key)).Sum(static rows => rows.Value);
+        var succeeded = this.CountsAssets && sourceAssets.Any(viewer.ShowsAsset)
+            ? this.pricedAssets.Count(viewer.ShowsAsset)
             : this.GeneralSucceeded;
 
         var outcome = (warnings.Count, this.Error) switch
@@ -79,12 +89,17 @@ internal sealed class PriceReport
     /// <summary>
     /// The warnings a user sees, without the error.
     /// </summary>
-    public List<string> Warnings(Func<Guid, bool> shown)
+    public List<string> Warnings(PriceViewer viewer)
     {
-        return this.General
-            .Concat(this.assetWarnings.Where(warning => shown(warning.AssetId)).Select(static warning => warning.Text))
+        return this.yearWarnings
+            .Where(warning => viewer.ShowsYear(warning.Year))
+            .Select(static warning => warning.Text)
+            .Concat(this.General)
+            .Concat(this.assetWarnings.Where(warning => viewer.ShowsAsset(warning.AssetId)).Select(static warning => warning.Text))
             .ToList();
     }
 
     private sealed record AssetWarning(Guid AssetId, string Text);
+
+    private sealed record YearWarning(int Year, string Text);
 }

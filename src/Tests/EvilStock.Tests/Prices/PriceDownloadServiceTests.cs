@@ -633,15 +633,31 @@ public class PriceDownloadServiceTests
             await context.SaveChangesAsync();
         }
 
-        this.yahoo.Failures["OTHER"] = new HttpRequestException("Too Many Requests", inner: null, HttpStatusCode.TooManyRequests);
-
         var user = TestUserContext.Default();
+
+        await using (var context = TestDatabase.CreateContext(connection, user))
+        {
+            context.Transactions.Add(new Transaction
+            {
+                Portfolio = new Portfolio { Name = "Old", Account = new Account { Platform = Platform.Portu, Name = "Old" } },
+                Day = new DateOnly(2015, 6, 1),
+                Kind = TransactionKind.Deposit,
+                Entries = [new Entry { AssetId = Asset.EurId, Quantity = 10 }],
+            });
+            await context.SaveChangesAsync();
+        }
+
+        this.yahoo.Failures["OTHER"] = new HttpRequestException("Too Many Requests", inner: null, HttpStatusCode.TooManyRequests);
+        this.cnb.FailingYears.Add(2015);
+
         await using var userContext = TestDatabase.CreateContext(connection, user);
         var item = await this.Service(userContext, user).DownloadPrices(PriceDownloadTrigger.Manual, CancellationToken.None);
 
         await using var otherContext = TestDatabase.CreateContext(connection, other);
         var ownRun = await userContext.ImportRuns.SingleAsync(static run => run.Source == DataSource.Yahoo);
         var otherRun = await otherContext.ImportRuns.SingleAsync(static run => run.Source == DataSource.Yahoo);
+        var ownCnbRun = await userContext.ImportRuns.SingleAsync(static run => run.Source == DataSource.Cnb);
+        var otherCnbRun = await otherContext.ImportRuns.SingleAsync(static run => run.Source == DataSource.Cnb);
 
         using (Assert.EnterMultipleScope())
         {
@@ -650,6 +666,8 @@ public class PriceDownloadServiceTests
             Assert.That(ownRun.Outcome, Is.EqualTo(ImportOutcome.Succeeded));
             Assert.That(otherRun.Warnings, Is.EqualTo("OTHER: HttpRequestException"));
             Assert.That(otherRun.Outcome, Is.EqualTo(ImportOutcome.Failed), "no asset of the other user was priced");
+            Assert.That(ownCnbRun.Warnings, Does.Contain("ČNB, rok 2015"));
+            Assert.That(otherCnbRun.Warnings ?? "", Does.Not.Contain("2015"), "a year before the user's first transaction is not theirs");
         }
     }
 

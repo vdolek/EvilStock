@@ -48,4 +48,28 @@ public static class PriceTargets
             .OrderBy(static target => target.PriceSymbol ?? target.Symbol, StringComparer.Ordinal)
             .ToList();
     }
+
+    /// <summary>
+    /// The users who need each asset priced: the holders of an asset and of every asset quoted in it.
+    /// </summary>
+    public static Dictionary<Guid, HashSet<Guid>> Holders(IReadOnlyList<AssetHolder> holders, IReadOnlyList<PricedAsset> assets)
+    {
+        var assetsById = assets.ToDictionary(static asset => asset.Id);
+        var needed = new Dictionary<Guid, HashSet<Guid>>();
+
+        foreach (var holder in holders)
+        {
+            Guid? assetId = holder.AssetId;
+
+            for (var depth = 0; depth < MaxQuoteDepth && assetId is { } current; depth++, assetId = assetsById[current].QuoteAssetId)
+            {
+                if (needed.TryGetValue(current, out var users))
+                    users.Add(holder.UserId);
+                else
+                    needed[current] = [holder.UserId];
+            }
+        }
+
+        return needed;
+    }
 }

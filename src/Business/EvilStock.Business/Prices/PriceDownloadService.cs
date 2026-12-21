@@ -168,7 +168,12 @@ internal sealed class PriceDownloadService(
             .Select(static group => new StoredPriceRange(group.Key, group.Min(static price => price.Day), group.Max(static price => price.Day)))
             .ToListAsync(token);
 
-        var assets = await dbContext.Assets
+        return PriceTargets.List(firstDays, stored, await this.ListPricedAssets(token));
+    }
+
+    private async Task<List<PricedAsset>> ListPricedAssets(CancellationToken token)
+    {
+        return await dbContext.Assets
             .Select(static asset => new PricedAsset(
                 asset.Id,
                 asset.QuoteAssetId,
@@ -178,12 +183,10 @@ internal sealed class PriceDownloadService(
                 asset.Isin,
                 asset.QuoteAsset == null ? null : asset.QuoteAsset.Symbol))
             .ToListAsync(token);
-
-        return PriceTargets.List(firstDays, stored, assets);
     }
 
     /// <summary>
-    /// Who sees which asset: a user the assets they hold and those no user holds.
+    /// Who sees what: every user, the users who need each asset and the first day of each user.
     /// </summary>
     private async Task<PriceAudience> ListAudience(CancellationToken token)
     {
@@ -198,11 +201,15 @@ internal sealed class PriceDownloadService(
             .Distinct()
             .ToListAsync(token);
 
+        var firstDays = await Owned(dbContext.Transactions, allUsers: true)
+            .GroupBy(static transaction => transaction.UserId)
+            .Select(static group => new UserFirstDay(group.Key, group.Min(static transaction => transaction.Day)))
+            .ToListAsync(token);
+
         return new PriceAudience(
             userIds,
-            holders
-                .GroupBy(static holder => holder.AssetId)
-                .ToDictionary(static group => group.Key, static group => group.Select(static holder => holder.UserId).ToHashSet()));
+            PriceTargets.Holders(holders, await this.ListPricedAssets(token)),
+            firstDays.ToDictionary(static first => first.UserId, static first => first.Day));
     }
 
     private static List<Guid> SourceAssets(List<PriceTarget> targets, PriceSource source)
@@ -238,38 +245,48 @@ internal sealed class PriceDownloadService(
             report.Error = exception.GetType().Name;
         }
 
-        var finished = clock.GetUtcNow().UtcDateTime;
+        await this.SaveRuns(run, report, audience, token);
 
-        foreach (var userId in audience.UserIds)
-            await this.SaveRun(run, report, audience.Shown(userId), userId, finished, token);
-
-        var all = report.For(run.Source, PriceAudience.Everything, run.Assets);
+        var all = report.For(run.Source, PriceViewer.Everything, run.Assets);
 
         span?.SetTag("new_rows", all.NewRows);
         logger.LogInformation("Prices from {Source} downloaded with {Outcome}: {NewRows} new rows, {WarningCount} warnings", run.Source, all.Outcome, all.NewRows, all.Warnings.Count);
 
-        return userContext.UserIdOrDefault is { } current ? report.For(run.Source, audience.Shown(current), run.Assets) : all;
+        return userContext.UserIdOrDefault is { } current ? report.For(run.Source, audience.Viewer(current), run.Assets) : all;
     }
 
-    private async Task SaveRun(PriceRun run, PriceReport report, Func<Guid, bool> shown, Guid userId, DateTime finished, CancellationToken token)
+    /// <summary>
+    /// Leaves the run with every user at once.
+    /// </summary>
+    private async Task SaveRuns(PriceRun run, PriceReport report, PriceAudience audience, CancellationToken token)
     {
-        var item = report.For(run.Source, shown, run.Assets);
-        var joined = string.Join('\n', report.Warnings(shown));
+        var finished = clock.GetUtcNow().UtcDateTime;
 
-        using var user = userContext.Enter(userId);
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(token);
 
-        dbContext.ImportRuns.Add(new ImportRun
+        foreach (var userId in audience.UserIds)
         {
-            Source = run.Source,
-            Started = run.Started,
-            Finished = finished,
-            Outcome = item.Outcome,
-            NewRows = item.NewRows,
-            Error = report.Error,
-            Warnings = joined.Length == 0 ? null : joined[..Math.Min(joined.Length, ImportRun.WarningsMaxLength - 1)],
-        });
+            var viewer = audience.Viewer(userId);
+            var item = report.For(run.Source, viewer, run.Assets);
+            var joined = string.Join('\n', report.Warnings(viewer));
 
-        await dbContext.SaveChangesAsync(token);
+            using var user = userContext.Enter(userId);
+
+            dbContext.ImportRuns.Add(new ImportRun
+            {
+                Source = run.Source,
+                Started = run.Started,
+                Finished = finished,
+                Outcome = item.Outcome,
+                NewRows = item.NewRows,
+                Error = report.Error,
+                Warnings = joined.Length == 0 ? null : joined[..Math.Min(joined.Length, ImportRun.WarningsMaxLength - 1)],
+            });
+
+            await dbContext.SaveChangesAsync(token);
+        }
+
+        await transaction.CommitAsync(token);
     }
 
     private async Task DownloadCnb(List<PriceTarget> targets, DateOnly today, PriceReport report, CancellationToken token)
@@ -292,7 +309,7 @@ internal sealed class PriceDownloadService(
             }
             catch (Exception exception) when (SourceFailures.Is(exception))
             {
-                report.General.Add(string.Create(CultureInfo.InvariantCulture, $"ČNB, rok {year}: {exception.GetType().Name}"));
+                report.WarnYear(year, string.Create(CultureInfo.InvariantCulture, $"ČNB, rok {year}: {exception.GetType().Name}"));
                 failedYears.Add(year);
             }
         }
@@ -527,7 +544,7 @@ internal sealed class PriceDownloadService(
 
     private sealed record PriceRun(DataSource Source, DateTime Started, bool CountsAssets, List<Guid> Assets);
 
-    private sealed record AssetHolder(Guid AssetId, Guid UserId);
+    private sealed record UserFirstDay(Guid UserId, DateOnly Day);
 
     private static IQueryable<T> Owned<T>(IQueryable<T> rows, bool allUsers)
         where T : class
