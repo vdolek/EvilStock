@@ -8,11 +8,11 @@
     <span class="value numeric" appPrivate>{{ formatMoney(report().estimate) }}</span>
     <span class="detail">daň a pojistné celkem · sazba {{ report().taxRate }} %</span>
     @if (segments().length > 0) {
-      <div class="bar" aria-hidden="true">
+      <svg class="bar" viewBox="0 0 100 1" preserveAspectRatio="none" aria-hidden="true">
         @for (segment of segments(); track segment.key) {
-          <span class="segment" [class]="'part-' + segment.key" [style.--share]="segment.share"></span>
+          <rect [class]="'part-' + segment.key" [attr.x]="segment.x" [attr.width]="segment.width" y="0" height="1" />
         }
-      </div>
+      </svg>
     }
     @if (comparison(); as comparison) {
       <span class="comparison" appPrivate>{{ comparison }}</span>

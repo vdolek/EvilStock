@@ -1,24 +1,25 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
 import type { TaxReportItem } from '../../api/generated/model';
-import { formatMoney, formatShare, formatTaxRate } from '../../ui/format';
+import { formatMoney, formatTaxRate } from '../../ui/format';
 import { Help } from '../../ui/help/help';
 import { Icon } from '../../ui/icon/icon';
-import type { IconName } from '../../ui/icon/icons';
 import { Private } from '../../ui/private/private';
+import { PrivateMode } from '../../ui/private/private-mode';
 
 /** One part of the year's tax: its base, the rate it is taxed at and the tax, with the credit where there is one. */
 interface TaxPart {
   key: string;
   name: string;
   law: string;
-  icon: IconName;
-  tone: string;
   base: number;
   rate: string;
   tax: number;
   credit?: number;
   note?: string;
 }
+
+/** The gap between two segments of the bar, in hundredths of its width. */
+const barGap = 0.6;
 
 export const taxTotalHelp =
   'Součet daně ze všech částí roku podle zvoleného kurzu a sazby. U zaměstnaneckých akcií je v něm i sociální a zdravotní pojistné. Slevy na dani, zálohy a daň z ostatních příjmů aplikace nezná.';
@@ -33,6 +34,8 @@ export const taxTotalHelp =
 export class TaxTotal {
   readonly report = input.required<TaxReportItem>();
   readonly comparison = input('');
+
+  private readonly privateMode = inject(PrivateMode);
 
   protected readonly help = taxTotalHelp;
   protected readonly formatMoney = formatMoney;
@@ -49,8 +52,6 @@ export class TaxTotal {
         key: 'securities',
         name: 'Cenné papíry',
         law: '§ 10',
-        icon: 'chart-candle',
-        tone: 'tone-warning',
         base: report.securities.base,
         rate,
         tax: report.securities.tax,
@@ -59,8 +60,6 @@ export class TaxTotal {
         key: 'crypto',
         name: 'Kryptoaktiva',
         law: '§ 10',
-        icon: 'currency-bitcoin',
-        tone: 'tone-gain',
         base: report.crypto.base,
         rate,
         tax: report.crypto.tax,
@@ -71,8 +70,6 @@ export class TaxTotal {
         key: 'rewards',
         name: 'Odměny kryptoaktiv',
         law: '§ 10',
-        icon: 'award',
-        tone: 'tone-gain',
         base: rewards.base,
         rate,
         tax: rewards.tax,
@@ -83,8 +80,6 @@ export class TaxTotal {
         key: 'foreign',
         name: 'Dividendy a úroky',
         law: '§ 8 · samostatný základ',
-        icon: 'gift',
-        tone: 'tone-info',
         base: report.foreign.gross,
         rate: '15\u00a0%',
         tax: report.foreign.toPay,
@@ -94,8 +89,6 @@ export class TaxTotal {
         key: 'shares',
         name: 'Zaměstnanecké akcie',
         law: '§ 7 · daň a pojistné',
-        icon: 'briefcase',
-        tone: 'tone-accent',
         base: report.shares.income,
         rate: report.shares.income > 0 ? formatTaxRate(report.shares.tax / report.shares.income) : '–',
         tax: report.shares.tax,
@@ -104,12 +97,18 @@ export class TaxTotal {
     return parts;
   });
 
-  /** The share of each part in the sum, for the bar; parts with no tax leave no segment. */
+  /** Each part's segment of the bar in hundredths of its width; no tax, no segment, and blurred there is no bar. */
   protected readonly segments = computed(() => {
     const total = this.report().estimate;
-    if (total <= 0) return [];
-    return this.parts()
-      .filter((part) => part.tax > 0)
-      .map((part) => ({ ...part, share: part.tax / total, label: formatShare(part.tax / total) }));
+    if (total <= 0 || this.privateMode.mode() === 'blur') return [];
+    const parts = this.parts().filter((part) => part.tax > 0);
+    const room = 100 - barGap * (parts.length - 1);
+    let x = 0;
+    return parts.map((part) => {
+      const width = (room * part.tax) / total;
+      const segment = { key: part.key, x, width };
+      x += width + barGap;
+      return segment;
+    });
   });
 }
