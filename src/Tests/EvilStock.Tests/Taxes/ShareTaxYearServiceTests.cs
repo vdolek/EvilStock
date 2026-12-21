@@ -119,7 +119,7 @@ public class ShareTaxYearServiceTests
     private async Task Vest(Guid accountId, string day, int quantity)
     {
         await using var context = TestDatabase.CreateContext(this.connectionString);
-        var shares = new ShareEntryService(context, new PostgresDistributedLock(context), new PriceDownloadSignal(), this.clock);
+        var shares = new ShareEntryService(context, new PostgresDistributedLock(context, TestUserContext.Default()), new PriceDownloadSignal(), this.clock);
 
         await shares.AddVesting(accountId, new ShareVestingCreate { Day = DateOnly.Parse(day, CultureInfo.InvariantCulture), Quantity = quantity }, CancellationToken.None);
     }

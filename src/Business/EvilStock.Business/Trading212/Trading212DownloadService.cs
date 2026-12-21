@@ -12,6 +12,7 @@ using EvilBrains.EvilStock.Data;
 using EvilBrains.EvilStock.Domain.Investments;
 using EvilBrains.EvilStock.Domain.SourceKeys;
 using EvilBrains.EvilStock.Domain.Trading212;
+using EvilBrains.EvilStock.Domain.Users;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -20,6 +21,7 @@ namespace EvilBrains.EvilStock.Business.Trading212;
 
 internal sealed class Trading212DownloadService(
     ApplicationDbContext dbContext,
+    IUserContext userContext,
     IDistributedLock locks,
     ITrading212Client client,
     ITrading212Store store,
@@ -51,7 +53,7 @@ internal sealed class Trading212DownloadService(
     {
         using var span = Spans.Source.StartActivity("Trading 212 download");
 
-        signal.MarkRunning(value: true);
+        signal.MarkRunning(userContext.UserIdOrDefault, value: true);
 
         try
         {
@@ -65,7 +67,7 @@ internal sealed class Trading212DownloadService(
         }
         finally
         {
-            signal.MarkRunning(value: false);
+            signal.MarkRunning(userContext.UserIdOrDefault, value: false);
         }
     }
 
@@ -74,7 +76,7 @@ internal sealed class Trading212DownloadService(
         if (!await this.IsConfigured(token))
             return Trading212DownloadRequestOutcome.NotConfigured;
 
-        signal.Request();
+        signal.Request(userContext.UserId);
 
         return Trading212DownloadRequestOutcome.Requested;
     }
@@ -96,7 +98,7 @@ internal sealed class Trading212DownloadService(
             Configured = configured,
             LastRun = lastRun,
             NextDownload = configured ? lastRun?.Started + settings.Interval : null,
-            Running = signal.Running,
+            Running = signal.IsRunning(userContext.UserIdOrDefault),
         };
     }
 

@@ -36,7 +36,7 @@ public class TaxReportServiceTests
 
         await using (var context = TestDatabase.CreateContext(this.connectionString))
         {
-            var shares = new ShareEntryService(context, new PostgresDistributedLock(context), new PriceDownloadSignal(), this.clock);
+            var shares = new ShareEntryService(context, new PostgresDistributedLock(context, TestUserContext.Default()), new PriceDownloadSignal(), this.clock);
             await shares.AddVesting(accountId, new ShareVestingCreate { Day = new DateOnly(2025, 3, 10), Quantity = 10 }, CancellationToken.None);
             await shares.AddSale(accountId, new ShareSaleCreate { Day = new DateOnly(2026, 2, 10), Quantity = 10, PricePerShare = 60, Fee = 5 }, CancellationToken.None);
             context.ShareTaxYears.Add(new ShareTaxYear { Id = Guid.CreateVersion7(), AccountId = accountId, Year = 2025, Method = ShareTaxMethod.Custom, IncomeTaxRate = 40 });

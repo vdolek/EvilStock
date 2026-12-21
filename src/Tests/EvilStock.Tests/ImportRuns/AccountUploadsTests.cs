@@ -18,7 +18,7 @@ public class AccountUploadsTests
     public async Task AnAccountDeletedWhileTheUploadWaitedEndsTheTransaction()
     {
         await using var context = TestDatabase.CreateContext(this.connectionString);
-        var locks = new PostgresDistributedLock(context);
+        var locks = new PostgresDistributedLock(context, TestUserContext.Default());
 
         var missing = await AccountUploads.BeginLocked(context, locks, LockName.PortuImport, Guid.CreateVersion7(), CancellationToken.None);
 

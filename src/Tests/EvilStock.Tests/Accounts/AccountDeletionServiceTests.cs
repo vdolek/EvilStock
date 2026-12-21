@@ -118,7 +118,7 @@ public class AccountDeletionServiceTests
 
         return new AccountDeletionService(
             context,
-            new PostgresDistributedLock(context),
+            new PostgresDistributedLock(context, TestUserContext.Default()),
             new PortuTransferPairing(context),
             new CryptoTransferPairing(context),
             new AnyCoinPurchasePairing(context),
@@ -130,7 +130,7 @@ public class AccountDeletionServiceTests
         var context = this.CreateContext();
         var service = new PortuImportService(
             context,
-            new PostgresDistributedLock(context),
+            new PostgresDistributedLock(context, TestUserContext.Default()),
             new PortuTransferPairing(context),
             new ImportRunRecorder(context, TestUserContext.Default(), new PriceDownloadSignal(), TimeProvider.System),
             TimeProvider.System,

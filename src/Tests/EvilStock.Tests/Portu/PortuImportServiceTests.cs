@@ -240,11 +240,11 @@ public class PortuImportServiceTests
 
         await this.Import(accountId, Deposit);
 
-        var added = await this.signal.Wait(TimeSpan.FromSeconds(1), TimeProvider.System, CancellationToken.None);
+        var added = (await this.signal.Wait(TimeSpan.FromSeconds(1), TimeProvider.System, CancellationToken.None)).Any;
 
         await this.Import(accountId, Deposit);
 
-        var known = await this.signal.Wait(TimeSpan.FromMilliseconds(100), TimeProvider.System, CancellationToken.None);
+        var known = (await this.signal.Wait(TimeSpan.FromMilliseconds(100), TimeProvider.System, CancellationToken.None)).Any;
 
         using (Assert.EnterMultipleScope())
         {
@@ -264,7 +264,7 @@ public class PortuImportServiceTests
 
         return new PortuImportService(
             context,
-            new PostgresDistributedLock(context),
+            new PostgresDistributedLock(context, TestUserContext.Default()),
             new PortuTransferPairing(context),
             new ImportRunRecorder(context, TestUserContext.Default(), this.signal, TimeProvider.System),
             TimeProvider.System,

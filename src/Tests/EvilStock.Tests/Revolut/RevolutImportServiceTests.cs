@@ -202,7 +202,7 @@ public class RevolutImportServiceTests
 
         return new RevolutImportService(
             context,
-            new PostgresDistributedLock(context),
+            new PostgresDistributedLock(context, TestUserContext.Default()),
             new CryptoTransferPairing(context),
             new ImportRunRecorder(context, TestUserContext.Default(), new PriceDownloadSignal(), TimeProvider.System),
             TimeProvider.System,

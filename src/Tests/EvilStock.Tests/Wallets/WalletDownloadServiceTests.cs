@@ -262,7 +262,8 @@ public class WalletDownloadServiceTests
         await using var context = TestDatabase.CreateContext(this.connectionString);
         var service = new WalletDownloadService(
             context,
-            new PostgresDistributedLock(context),
+            TestUserContext.Default(),
+            new PostgresDistributedLock(context, TestUserContext.Default()),
             readers,
             new TrezorLedger(context),
             new CryptoTransferPairing(context),
@@ -282,7 +283,7 @@ public class WalletDownloadServiceTests
         await using var context = TestDatabase.CreateContext(this.connectionString);
         var service = new TrezorImportService(
             context,
-            new PostgresDistributedLock(context),
+            new PostgresDistributedLock(context, TestUserContext.Default()),
             new TrezorLedger(context),
             new CryptoTransferPairing(context),
             new AnyCoinPurchasePairing(context),

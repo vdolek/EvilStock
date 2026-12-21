@@ -8,7 +8,7 @@ using Microsoft.Extensions.Logging;
 namespace EvilBrains.EvilStock.Business.Downloads;
 
 /// <summary>
-/// Checks every minute whether a scheduled download is due, and runs one at once when asked. Every instance runs it,
+/// Checks every minute whether a scheduled download is due, and runs one at once for whoever asked. Every instance runs it,
 /// the database lock lets one download.
 /// </summary>
 internal abstract class DownloadWorker<TDownloads>(IServiceScopeFactory scopes, IDownloadSignal signal, TimeProvider clock, ILogger logger)
@@ -38,19 +38,19 @@ internal abstract class DownloadWorker<TDownloads>(IServiceScopeFactory scopes, 
         if (!this.Enabled)
             return;
 
-        var requested = await signal.Wait(StartDelay, clock, stoppingToken);
+        var requests = await signal.Wait(StartDelay, clock, stoppingToken);
 
         while (!stoppingToken.IsCancellationRequested)
         {
             var failed = false;
 
             foreach (var userId in await this.ListUsers(stoppingToken))
-                failed |= !await this.TryDownload(userId, requested, stoppingToken);
+                failed |= !await this.TryDownload(userId, requests.Includes(userId), stoppingToken);
 
             if (failed)
                 await Task.Delay(this.FailureDelay, clock, stoppingToken);
 
-            requested = await signal.Wait(CheckInterval, clock, stoppingToken);
+            requests = await signal.Wait(CheckInterval, clock, stoppingToken);
         }
     }
 

@@ -13,6 +13,7 @@ using EvilBrains.EvilStock.Data.Entities;
 using EvilBrains.EvilStock.Domain.Investments;
 using EvilBrains.EvilStock.Domain.Portu;
 using EvilBrains.EvilStock.Domain.Trezor;
+using EvilBrains.EvilStock.Domain.Users;
 using EvilBrains.EvilStock.Domain.Wallets;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -26,6 +27,7 @@ namespace EvilBrains.EvilStock.Business.Wallets;
 /// </summary>
 internal sealed class WalletDownloadService(
     ApplicationDbContext dbContext,
+    IUserContext userContext,
     IDistributedLock locks,
     IEnumerable<IWalletReader> readers,
     ITrezorLedger ledger,
@@ -53,7 +55,7 @@ internal sealed class WalletDownloadService(
     {
         using var span = Spans.Source.StartActivity("Wallet download");
 
-        signal.MarkRunning(value: true);
+        signal.MarkRunning(userContext.UserIdOrDefault, value: true);
 
         try
         {
@@ -74,7 +76,7 @@ internal sealed class WalletDownloadService(
         }
         finally
         {
-            signal.MarkRunning(value: false);
+            signal.MarkRunning(userContext.UserIdOrDefault, value: false);
         }
     }
 
@@ -83,7 +85,7 @@ internal sealed class WalletDownloadService(
         if (!await dbContext.WalletAddresses.AnyAsync(token))
             return WalletDownloadRequestOutcome.NoAddresses;
 
-        signal.Request();
+        signal.Request(userContext.UserId);
 
         return WalletDownloadRequestOutcome.Requested;
     }
@@ -108,7 +110,7 @@ internal sealed class WalletDownloadService(
             Networks = networks.Count,
             LastRun = lastRun,
             NextDownload = networks.Count > 0 ? lastRun?.Started + options.Value.Interval : null,
-            Running = signal.Running,
+            Running = signal.IsRunning(userContext.UserIdOrDefault),
         };
     }
 
