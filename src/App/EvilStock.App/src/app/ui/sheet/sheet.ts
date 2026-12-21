@@ -1,5 +1,6 @@
 import { Component, ElementRef, afterRenderEffect, input, model, viewChild } from '@angular/core';
 import { Button } from '../button/button';
+import { DragClose } from './drag-close';
 import { Icon } from '../icon/icon';
 import { IconName } from '../icon/icons';
 
@@ -11,17 +12,19 @@ let nextSheetId = 0;
  */
 @Component({
   selector: 'app-sheet',
-  imports: [Button, Icon],
+  imports: [Button, DragClose, Icon],
   template: `
     <div class="backdrop" aria-hidden="true" (click)="open.set(false)"></div>
     <section
       #panel
+      appDragClose
       class="panel"
       tabindex="-1"
       [attr.role]="open() ? 'dialog' : 'region'"
       [attr.aria-modal]="open() || null"
       [attr.aria-labelledby]="headingId"
       (keydown.escape)="escape($event)"
+      (dragClosed)="open.set(false)"
     >
       <span class="sheet-grip" aria-hidden="true"></span>
       <header>

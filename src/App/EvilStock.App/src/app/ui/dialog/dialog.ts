@@ -1,5 +1,6 @@
 import { Component, ElementRef, effect, input, model, viewChild } from '@angular/core';
 import { Button } from '../button/button';
+import { DragClose } from '../sheet/drag-close';
 import { Icon } from '../icon/icon';
 import { IconName } from '../icon/icons';
 
@@ -11,14 +12,17 @@ let nextDialogId = 0;
  */
 @Component({
   selector: 'app-dialog',
-  imports: [Button, Icon],
+  imports: [Button, DragClose, Icon],
   template: `
     <dialog
       #dialog
+      appDragClose
+      [dragEnabled]="!busy()"
       [attr.aria-labelledby]="headingId"
       [attr.aria-busy]="busy() || null"
       (cancel)="cancelled($event)"
       (close)="closed()"
+      (dragClosed)="open.set(false)"
     >
       <span class="sheet-grip" aria-hidden="true"></span>
       <header>
