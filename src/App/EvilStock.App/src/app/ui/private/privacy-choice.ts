@@ -19,7 +19,7 @@ const hints: Record<PrivacyMode, string> = {
   off: 'Částky jsou vidět.',
   blur: 'Rozmaže částky, množství mincí a kusy akcií; procenta zůstanou.',
   sample:
-    'Místo skutečných částek a množství ukáže náhodné, při každém zapnutí jiné. Aritmetika mezi nimi sedí ' +
+    'Místo skutečných částek a množství ukáže náhodné, při každém načtení jiné. Aritmetika mezi nimi sedí ' +
     'a ceny za kus zůstanou skutečné.',
 };
 
@@ -35,7 +35,7 @@ const hints: Record<PrivacyMode, string> = {
       (valueChange)="privateMode.choose($event)"
     />
     @if (hint()) {
-      <p class="hint">{{ hintText() }} Pamatuje si ho toto zařízení.</p>
+      <p class="hint">{{ hintText() }} Platí na všech vašich zařízeních.</p>
     }`,
   styleUrl: './privacy-choice.css',
 })

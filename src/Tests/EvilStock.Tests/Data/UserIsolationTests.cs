@@ -155,6 +155,7 @@ public class UserIsolationTests
         context.WalletAddresses.Add(new WalletAddress { Account = account, Network = WalletNetwork.Bitcoin, Address = "bc1qexample" });
         context.ShareTaxYears.Add(new ShareTaxYear { Account = account, Year = 2026, Method = ShareTaxMethod.Business });
         context.SourceKeys.Add(new SourceKey { Source = KeySource.Trading212, Secret = Ciphertext, Hint = "…01", Saved = started });
+        context.UserSettings.Add(new UserSetting { Name = "privacy", Value = "\"Blur\"" });
 
         await context.SaveChangesAsync();
 
@@ -178,6 +179,7 @@ public class UserIsolationTests
             await context.WalletAddresses.CountAsync(),
             await context.ShareTaxYears.CountAsync(),
             await context.SourceKeys.CountAsync(),
+            await context.UserSettings.CountAsync(),
         ];
 
         return counts;

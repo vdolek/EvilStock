@@ -54,6 +54,8 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
 
     public DbSet<User> Users => this.Set<User>();
 
+    public DbSet<UserSetting> UserSettings => this.Set<UserSetting>();
+
     public DbSet<WalletAddress> WalletAddresses => this.Set<WalletAddress>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)

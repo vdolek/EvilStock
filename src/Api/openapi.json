@@ -1498,6 +1498,60 @@
         }
       }
     },
+    "/api/settings": {
+      "get": {
+        "tags": [
+          "Settings"
+        ],
+        "summary": "Every setting of the user.",
+        "operationId": "GetSettings",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserSettingsItem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/settings/privacy": {
+      "put": {
+        "tags": [
+          "Settings"
+        ],
+        "operationId": "SavePrivacy",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrivacySave"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/accounts/{accountId}/share-entries": {
       "get": {
         "tags": [
@@ -6116,6 +6170,24 @@
           }
         }
       },
+      "PrivacyMode": {
+        "enum": [
+          "Off",
+          "Blur",
+          "Sample"
+        ]
+      },
+      "PrivacySave": {
+        "required": [
+          "mode"
+        ],
+        "type": "object",
+        "properties": {
+          "mode": {
+            "$ref": "#/components/schemas/PrivacyMode"
+          }
+        }
+      },
       "ProblemDetails": {
         "type": "object",
         "properties": {
@@ -8449,6 +8521,26 @@
         },
         "description": "A transfer whose other side has not been brought yet."
       },
+      "UserSettingsItem": {
+        "required": [
+          "privacy"
+        ],
+        "type": "object",
+        "properties": {
+          "privacy": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "None until the user saves one; the frontend then keeps the mode the device remembers.",
+                "$ref": "#/components/schemas/PrivacyMode"
+              }
+            ]
+          }
+        },
+        "description": "The settings of the user."
+      },
       "ValidationProblemDetails": {
         "type": "object",
         "properties": {
@@ -8634,6 +8726,9 @@
     },
     {
       "name": "RevolutImports"
+    },
+    {
+      "name": "Settings"
     },
     {
       "name": "ShareEntries"

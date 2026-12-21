@@ -146,8 +146,9 @@ načítání nahradí.
 ### Soukromý režim
 
 Soukromý režim má tři stavy: Vypnuto, Rozmazat a Upravit. Volí se přepínačem v levém panelu,
-na mobilu ikonou v horní liště, která otevře panel s volbou, a v Nastavení. Zařízení si ho
-pamatuje.
+na mobilu ikonou v horní liště, která otevře panel s volbou, a v Nastavení. Stav je nastavení
+uživatele a platí na všech jeho zařízeních; dokud ho uživatel neuloží, platí stav, který si
+pamatuje zařízení, a uloží se jako jeho.
 
 Rozmazat rozmaže všechny částky, množství mincí a počty kusů akcií, včetně osy a popisku grafu
 a polí formuláře, která je nesou. Procenta, podíly, počty transakcí, data a názvy zůstávají
@@ -155,7 +156,7 @@ a polí formuláře, která je nesou. Procenta, podíly, počty transakcí, data
 
 Upravit ukáže místo skutečných částek, množství mincí a počtů kusů ukázkové: všechny jsou
 vynásobené jedním náhodným číslem od 0,3 do 3, mimo rozmezí 0,75 až 1,33. Číslo se vylosuje
-při každém zapnutí a platí až do vypnutí. Součty, zisky a procenta proto sedí; ceny za kus,
+při každém načtení aplikace a při každém zapnutí; nikam se neukládá. Součty, zisky a procenta proto sedí; ceny za kus,
 procenta, podíly, počty transakcí, data a názvy jsou skutečné. Nahoře na každé stránce je
 banner „Ukázkové částky“ s tlačítkem Vypnout; jak se částky upravují, neříká. Ruční zápis
 zaměstnaneckých akcií je v tomto stavu zakázaný.
@@ -203,6 +204,7 @@ a bez lišty prohlížeče. Offline režim nemá; bez spojení se serverem nefun
   částky jako dva stavy; rozvržení stránky se nemění.
 - Ukázkové částky: jeden násobek pro vše / jiný pro každé portfolio. Platí jeden násobek;
   poměry mezi portfolii zůstávají skutečné.
+- Kde platí soukromý režim: na zařízení / u uživatele. Platí u uživatele; násobek se neukládá.
 - Kalendář: prohlížeče / vlastní / knihovna. Platí knihovna cally uvnitř komponenty aplikace;
   vzhled zůstává vlastní.
 - Zvýraznění hledaného textu: knihovna / vlastní. Platí vlastní.
