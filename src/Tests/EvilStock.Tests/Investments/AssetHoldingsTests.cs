@@ -108,6 +108,38 @@ public class AssetHoldingsTests
     }
 
     [Test]
+    public void ARangeAfterTheSelectionsFirstDayTakesATransferAcrossItAtTheValueOfItsDay()
+    {
+        var transferOut = Transaction(Other, "2026-01-07", TransactionKind.TransferOut, (Fund, -10), (Czk, -500));
+        var transferIn = Transaction(Main, "2026-01-07", TransactionKind.TransferIn, (Fund, 10), (Czk, 500)) with { TransferOutTransactionId = transferOut.Id };
+        HistoryPrice[] prices = [Price(Fund, "2026-01-05", 100), Price(Fund, "2026-01-07", 150), Price(Fund, "2026-01-09", 160)];
+        HistoryTransaction[] transactions =
+        [
+            Transaction(Other, "2026-01-05", TransactionKind.Deposit, (Czk, 1500)),
+            Buy(Other, "2026-01-05", Fund, 10, 1000),
+            Transaction(Main, "2026-01-05", TransactionKind.Deposit, (Czk, 50)),
+            transferOut,
+            transferIn,
+        ];
+
+        decimal? Profit(Guid portfolioId, Guid assetId, string? from)
+        {
+            return Calculate(prices, transactions, [portfolioId], from, "2026-01-09").Assets.Single(holding => holding.Asset.Id == assetId).Profit;
+        }
+
+        var days = AssetHistory.Calculate(Assets, prices, transactions, new HashSet<Guid> { Main }, "isin-IE0000000001", new DateOnly(2026, 1, 6), new DateOnly(2026, 1, 9));
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(Profit(Main, Fund, "2026-01-06"), Is.EqualTo(10m * (160 - 150)), "the transfer in counts at the value of its day");
+            Assert.That(Profit(Other, Fund, "2026-01-06"), Is.EqualTo(10m * (150 - 100)), "the transfer out counts at the value of its day");
+            Assert.That(Profit(Main, Fund, from: null), Is.EqualTo(10m * (160 - 100)), "a range from the selection's first day keeps the cost");
+            Assert.That(Profit(Main, Czk, "2026-01-06"), Is.Zero, "cash carries no profit");
+            Assert.That(days.Days[^1].Profit, Is.EqualTo(days.Holding!.Profit), "the days end at the asset's profit");
+        }
+    }
+
+    [Test]
     public void AnAssetSoldBeforeTheRangeIsLeftOut()
     {
         var set = Calculate(

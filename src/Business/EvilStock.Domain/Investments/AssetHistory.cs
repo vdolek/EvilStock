@@ -48,10 +48,10 @@ public static class AssetHistory
             this.start = this.Current();
         }
 
-        public void Booked(DateOnly day, List<BookedTransaction> booked)
+        public void Booked(DateOnly day, List<BookedTransaction> booked, IReadOnlyDictionary<(int Portfolio, int Asset), decimal>? carried)
         {
             var now = this.Current();
-            var profit = now.Unrealized - this.start.Unrealized + now.Realized - this.start.Realized + now.Income - this.start.Income;
+            var profit = now.Unrealized - this.start.Unrealized + now.Realized - this.start.Realized + now.Income - this.start.Income - this.Carried(carried);
 
             this.Rows.Add(new AssetDay(day, now.Price, now.Quantity, now.Quantity > 0 ? now.Cost / now.Quantity : null, now.Value, profit));
 
@@ -67,6 +67,11 @@ public static class AssetHistory
                     this.Trades.Add(new AssetTrade(day, row.PortfolioId, row.Kind, Math.Abs(quantity), amount / Math.Abs(quantity), amount, row.Realized));
                 }
             }
+        }
+
+        private decimal Carried(IReadOnlyDictionary<(int Portfolio, int Asset), decimal>? carried)
+        {
+            return carried is null ? 0 : this.portfolios.Sum(portfolio => this.assets.Sum(asset => carried.GetValueOrDefault((portfolio, asset))));
         }
 
         public decimal SelectionValue()
