@@ -76,6 +76,23 @@ public class ProjectionServiceTests
         }
     }
 
+    [Test]
+    public async Task TheAnchoredReturnLeansOnTheAssumptionOfTheSelectionsKinds()
+    {
+        // Cash only: three months of no return against the 3 % assumed of cash.
+        var item = await this.Projection([this.cashPortfolioId], tagIds: null, from: null, ProjectionModel.Anchored);
+        const double weight = 3 / 123d;
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(item.Basis?.PriorAnnualReturn, Is.EqualTo(0.03).Within(1e-9));
+            Assert.That(item.Basis?.HistoryWeight, Is.EqualTo(weight).Within(1e-9));
+            Assert.That(item.Basis?.ExpectedAnnualReturn, Is.EqualTo(Math.Pow(1.03, 1 - weight) - 1).Within(1e-9));
+            Assert.That(item.Basis?.AnnualReturn, Is.Zero.Within(1e-9), "the history's return stays its own");
+            Assert.That(item.Months[0].Realistic.Value, Is.GreaterThan(3500), "the projection grows by the anchored return");
+        }
+    }
+
     private static Transaction Deposit(Portfolio portfolio, DateOnly day, decimal amount)
     {
         return new Transaction
@@ -87,12 +104,12 @@ public class ProjectionServiceTests
         };
     }
 
-    private async Task<ProjectionItem> Projection(Guid[]? portfolioIds, Guid[]? tagIds, DateOnly? from)
+    private async Task<ProjectionItem> Projection(Guid[]? portfolioIds, Guid[]? tagIds, DateOnly? from, ProjectionModel model = ProjectionModel.History)
     {
         await using var context = TestDatabase.CreateContext(this.connectionString);
         var service = new ProjectionService(context, Clock);
 
-        var result = await service.GetProjection(new SelectionQuery(portfolioIds, tagIds, Untagged: false, AllTags: false), from, To, DepositMode.Average, CancellationToken.None);
+        var result = await service.GetProjection(new SelectionQuery(portfolioIds, tagIds, Untagged: false, AllTags: false), from, To, DepositMode.Average, model, CancellationToken.None);
 
         return (ProjectionItem)result.Value;
     }

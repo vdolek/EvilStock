@@ -11,12 +11,14 @@ public static class Projection
     private const int Seed = 1;
 
     /// <summary>
-    /// The steps from today's <paramref name="value"/> and <paramref name="invested"/> amount. A step's return and
+    /// The steps from today's <paramref name="value"/> and <paramref name="invested"/> amount with the
+    /// <paramref name="meanLogReturn"/> of a month and the basis's deviation. A step's return and
     /// deposit scale by its fraction of the month; all paths draw a step before the next one, so a later end keeps the
     /// earlier steps.
     /// </summary>
     public static IReadOnlyList<ProjectedMonth> Simulate(
         ProjectionBasis basis,
+        double meanLogReturn,
         decimal value,
         decimal invested,
         IReadOnlyList<ProjectionStep> steps,
@@ -33,7 +35,7 @@ public static class Projection
         foreach (var step in steps)
         {
             var deposit = basis.MonthlyDeposit(mode, step.Day) * step.Fraction;
-            var drift = basis.MeanLogReturn * step.Fraction;
+            var drift = meanLogReturn * step.Fraction;
             var spread = basis.Deviation * Math.Sqrt(step.Fraction);
             var losses = 0;
 

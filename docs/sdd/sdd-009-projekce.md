@@ -19,7 +19,7 @@ se odhad počítá, část od dneška do konce období je projekce. Předvolby j
 +10 let a +20 let; začínají první transakcí výběru a končí posledním dnem měsíce za 5, 10 nebo
 20 let od dneška. Výchozí je +10 let. Vlastní období se vybírá stejným kalendářem jako na
 Přehledu a povolí měsíce v budoucnu. Konec období je po dnešku a nejvýš 30 let od dneška.
-Období a volba vkladů jsou součástí adresy.
+Období, volba vkladů a volba výnosu jsou součástí adresy.
 
 ### Historie
 
@@ -31,8 +31,18 @@ stránka nad projekcí varuje, že je odhad nejistý.
 
 ### Model
 
-Hodnota se vyvíjí jako geometrický Brownův pohyb. Střední měsíční logaritmický výnos je průměr
-měsíčních výnosů historie, volatilita jejich výběrová směrodatná odchylka. Simulace projde
+Hodnota se vyvíjí jako geometrický Brownův pohyb. Volatilita je výběrová směrodatná odchylka
+měsíčních logaritmických výnosů historie. Střední měsíční logaritmický výnos určuje volba Výnos:
+
+- Ukotvený: vážený průměr výnosu historie a dlouhodobého předpokladu. Váha historie je
+  n / (n + 120), kde n je počet celých měsíců historie; deset let historie váží stejně jako
+  předpoklad. Výchozí volba.
+- Jen historie: průměr měsíčních výnosů historie.
+
+Dlouhodobý předpoklad je průměr měsíčních logaritmických výnosů předpokladů druhů aktiv
+vážený dnešní hodnotou výběru v každém druhu. Předpoklady jsou nominální roční výnosy: ETF
+a fondy 7 %, Akcie 7 %, Krypto 7 %, Hotovost 3 %. Výběr bez kladné dnešní hodnoty má předpoklad
+7 %. Nejistota odhadu průměru do simulace nevstupuje. Simulace projde
 10 000 cest po koncích měsíců od dneška do konce období; zbytek aktuálního a neúplný poslední
 měsíc mají výnos i vklad v poměru dnů. Cesta začíná dnešní hodnotou výběru a neklesne pod nulu.
 Simulace má pevné semínko, takže stejná data dají stejná čísla.
@@ -56,10 +66,12 @@ a ziskem, Investováno a Pravděpodobnost ztráty, každá s nápovědou s defin
 skutečnou hodnotu a investovanou částku do dneška, svislou čáru Dnes, od ní pás mezi 10. a 90.
 percentilem, tři čárkované scénáře a tečkované Investováno. Ukazatel nad budoucím měsícem ukáže tři
 scénáře, vloženo a pravděpodobnost ztráty. Nad grafem je přepínač Další vklady s popisem
-měsíčního vkladu.
+měsíčního vkladu a pod ním přepínač Výnos s ročním výnosem projekce a podílem historie
+a předpokladu.
 
-Karta Z čeho projekce vychází ukazuje délku a rozsah historie, roční výnos (medián), roční
-volatilitu, průměrný měsíční vklad a trend vkladů za rok. Tabulka Po letech má řádek za konec
+Karta Z čeho projekce vychází ukazuje délku a rozsah historie, roční výnos historie, roční
+volatilitu, průměrný měsíční vklad a trend vkladů za rok; u Ukotveného navíc dlouhodobý
+předpoklad, váhu historie a roční výnos projekce. Tabulka Po letech má řádek za konec
 každého roku a konec období: vloženo, hodnota a zisk ve třech scénářích a pravděpodobnost
 ztráty. Na mobilu tabulka ukazuje jeden scénář podle přepínače, výchozí Realistický.
 
@@ -74,6 +86,10 @@ S méně než 2 celými měsíci historie stránka místo projekce řekne, že h
 - Výnosy: denní / měsíční. Platí měsíční.
 - Vklady: vklady − výběry / jen vklady. Platí jen vklady.
 - Krátká historie: projekci skrýt / ukázat s varováním. Platí ukázat s varováním pod 12 měsíců.
+- Střední výnos: jen z historie / ukotvený k předpokladu druhů aktiv. Platí obojí s přepínačem,
+  výchozí ukotvený; krátká historie jinak promítá náhodu let do desetiletí.
+- Nejistota průměru v simulaci: ano / ne. Platí ne; u krátké historie krypta by nafoukla
+  optimistický scénář o řády.
 
 ## Dopady
 

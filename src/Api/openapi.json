@@ -1335,7 +1335,7 @@
         "tags": [
           "Projection"
         ],
-        "summary": "The projection of the selection, chosen as by the investment history, from today to to with\nthe deposits; its history starts at from, or at the selection's first\ntransaction without it.",
+        "summary": "The projection of the selection, chosen as by the investment history, from today to to with\nthe deposits and the mean return of the model, anchored without it; its\nhistory starts at from, or at the selection's first transaction without it.",
         "operationId": "GetProjection",
         "parameters": [
           {
@@ -1397,6 +1397,13 @@
             "required": true,
             "schema": {
               "$ref": "#/components/schemas/DepositMode"
+            }
+          },
+          {
+            "name": "model",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/ProjectionModel"
             }
           }
         ],
@@ -6153,6 +6160,9 @@
           "shortHistory",
           "annualReturn",
           "annualVolatility",
+          "priorAnnualReturn",
+          "historyWeight",
+          "expectedAnnualReturn",
           "averageMonthlyDeposit",
           "depositTrendAnnual"
         ],
@@ -6181,6 +6191,18 @@
             "type": "number",
             "format": "double"
           },
+          "priorAnnualReturn": {
+            "type": "number",
+            "format": "double"
+          },
+          "historyWeight": {
+            "type": "number",
+            "format": "double"
+          },
+          "expectedAnnualReturn": {
+            "type": "number",
+            "format": "double"
+          },
           "averageMonthlyDeposit": {
             "type": "number",
             "format": "double"
@@ -6190,7 +6212,7 @@
             "format": "double"
           }
         },
-        "description": "The whole months of history the projection comes from, from `From` to `To`; `ShortHistory` below twelve\nof them. Returns as fractions, deposits in CZK."
+        "description": "The whole months of history the projection comes from, from `From` to `To`; `ShortHistory` below twelve\nof them. Returns as fractions, deposits in CZK. `AnnualReturn` is the history's, `PriorAnnualReturn` the\nassumption of the selection's asset kinds, `HistoryWeight` the history's share against it and\n`ExpectedAnnualReturn` the return the projection simulates."
       },
       "ProjectionHistoryItem": {
         "required": [
@@ -6249,6 +6271,12 @@
             ]
           }
         }
+      },
+      "ProjectionModel": {
+        "enum": [
+          "Anchored",
+          "History"
+        ]
       },
       "ProjectionMonthItem": {
         "required": [

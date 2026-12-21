@@ -15,8 +15,8 @@ public class ProjectionController : ControllerBase
 {
     /// <summary>
     /// The projection of the selection, chosen as by the investment history, from today to <paramref name="to"/> with
-    /// the <paramref name="deposits"/>; its history starts at <paramref name="from"/>, or at the selection's first
-    /// transaction without it.
+    /// the <paramref name="deposits"/> and the mean return of the <paramref name="model"/>, anchored without it; its
+    /// history starts at <paramref name="from"/>, or at the selection's first transaction without it.
     /// </summary>
     [HttpGet("")]
     [ProducesResponseType(StatusCodes.Status200OK)]
@@ -30,9 +30,10 @@ public class ProjectionController : ControllerBase
         [FromQuery] DateOnly? from,
         [FromQuery][BindRequired] DateOnly to,
         [FromQuery][BindRequired] DepositMode deposits,
+        [FromQuery] ProjectionModel? model,
         CancellationToken token)
     {
-        var result = await projection.GetProjection(new SelectionQuery(portfolioIds, tagIds, untagged, allTags), from, to, deposits, token);
+        var result = await projection.GetProjection(new SelectionQuery(portfolioIds, tagIds, untagged, allTags), from, to, deposits, model ?? ProjectionModel.Anchored, token);
 
         if (result is ProjectionItem item)
             return this.Ok(item);
