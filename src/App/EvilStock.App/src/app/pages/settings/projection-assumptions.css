@@ -53,3 +53,7 @@
     flex-direction: column;
   }
 }
+
+input.numeric {
+  text-align: right;
+}
