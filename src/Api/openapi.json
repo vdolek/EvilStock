@@ -1552,6 +1552,52 @@
         }
       }
     },
+    "/api/settings/projection": {
+      "put": {
+        "tags": [
+          "Settings"
+        ],
+        "summary": "Saves the assumptions the projection's prior comes from.",
+        "operationId": "SaveProjection",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectionAssumptionsItem"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Settings"
+        ],
+        "summary": "Returns the projection assumptions to their defaults.",
+        "operationId": "ResetProjection",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
     "/api/accounts/{accountId}/share-entries": {
       "get": {
         "tags": [
@@ -5724,6 +5770,28 @@
         ],
         "description": "A service the application reads with a key the user sets."
       },
+      "KindAssumptionItem": {
+        "required": [
+          "annualReturn",
+          "annualVolatility"
+        ],
+        "type": "object",
+        "properties": {
+          "annualReturn": {
+            "maximum": 0.5,
+            "minimum": -0.5,
+            "type": "number",
+            "format": "double"
+          },
+          "annualVolatility": {
+            "maximum": 2,
+            "minimum": 0,
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "description": "The assumed nominal annual return and volatility of an asset kind, as fractions."
+      },
       "LoginRequest": {
         "required": [
           "email",
@@ -6223,6 +6291,37 @@
             ]
           }
         }
+      },
+      "ProjectionAssumptionsItem": {
+        "required": [
+          "currency",
+          "fund",
+          "stock",
+          "crypto",
+          "priorMonths"
+        ],
+        "type": "object",
+        "properties": {
+          "currency": {
+            "$ref": "#/components/schemas/KindAssumptionItem"
+          },
+          "fund": {
+            "$ref": "#/components/schemas/KindAssumptionItem"
+          },
+          "stock": {
+            "$ref": "#/components/schemas/KindAssumptionItem"
+          },
+          "crypto": {
+            "$ref": "#/components/schemas/KindAssumptionItem"
+          },
+          "priorMonths": {
+            "maximum": 600,
+            "minimum": 1,
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "description": "The prior of a projection: the assumption of each asset kind and the months of history that weigh as much as it."
       },
       "ProjectionBasisItem": {
         "required": [
@@ -8523,7 +8622,9 @@
       },
       "UserSettingsItem": {
         "required": [
-          "privacy"
+          "privacy",
+          "projection",
+          "projectionDefault"
         ],
         "type": "object",
         "properties": {
@@ -8537,6 +8638,13 @@
                 "$ref": "#/components/schemas/PrivacyMode"
               }
             ]
+          },
+          "projection": {
+            "$ref": "#/components/schemas/ProjectionAssumptionsItem"
+          },
+          "projectionDefault": {
+            "description": "What ProjectionAssumptionsItem UserSettingsItem.Projection returns to on a reset.",
+            "$ref": "#/components/schemas/ProjectionAssumptionsItem"
           }
         },
         "description": "The settings of the user."

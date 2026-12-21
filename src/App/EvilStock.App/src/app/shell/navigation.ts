@@ -119,6 +119,12 @@ export const settingsPages: readonly LinkListItem[] = [
     label: 'Adresy peněženky',
     description: 'Veřejné adresy, ze kterých se stahuje Trezor',
   },
+  {
+    link: '/settings/projection',
+    icon: 'trending-up',
+    label: 'Projekce',
+    description: 'Předpoklady výnosu a volatility druhů aktiv',
+  },
   { link: '/settings/account', icon: 'user-circle', label: 'Účet', description: 'Přihlášení a heslo' },
 ];
 

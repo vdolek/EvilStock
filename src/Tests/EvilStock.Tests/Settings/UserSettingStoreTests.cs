@@ -1,5 +1,6 @@
 using EvilBrains.EvilStock.Business.Settings;
 using EvilBrains.EvilStock.Data.Entities;
+using EvilBrains.EvilStock.Domain.Projections;
 using EvilBrains.EvilStock.Domain.Settings;
 using EvilBrains.EvilStock.Tests.Data;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -64,6 +65,20 @@ public class UserSettingStoreTests
             Assert.That(await this.Read(first), Is.EqualTo(UserSettingKeys.Privacy.Default));
             Assert.That(await this.Read(second), Is.EqualTo(PrivacyMode.Blur));
         }
+    }
+
+    [Test]
+    public async Task TheProjectionAssumptionsComeBackAsSaved()
+    {
+        var (user, _, _) = await this.AddUsers();
+        var assumptions = ProjectionAssumptions.Default with { Crypto = new KindAssumption(-0.05, 1.2), PriorMonths = 36 };
+
+        await this.Run(user, async (store, token) => await store.Write(UserSettingKeys.Projection, assumptions, token));
+
+        await using var context = TestDatabase.CreateContext(this.connectionString, user);
+        var read = await new UserSettingStore(context, user, NullLogger<UserSettingStore>.Instance).Read(UserSettingKeys.Projection, CancellationToken.None);
+
+        Assert.That(read, Is.EqualTo(assumptions));
     }
 
     private async Task<PrivacyMode> Read(TestUserContext user)

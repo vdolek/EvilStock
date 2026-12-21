@@ -1,5 +1,6 @@
 using EvilBrains.EvilStock.Api.Contract.Projections;
 using EvilBrains.EvilStock.Business.Investments;
+using EvilBrains.EvilStock.Business.Settings;
 using EvilBrains.EvilStock.Business.Tracing;
 using EvilBrains.EvilStock.Data;
 using EvilBrains.EvilStock.Domain.Investments;
@@ -7,7 +8,7 @@ using EvilBrains.EvilStock.Domain.Projections;
 
 namespace EvilBrains.EvilStock.Business.Projections;
 
-internal sealed class ProjectionService(ApplicationDbContext dbContext, TimeProvider clock) : IProjectionService
+internal sealed class ProjectionService(ApplicationDbContext dbContext, IUserSettingStore settings, TimeProvider clock) : IProjectionService
 {
     public const int MaxYears = 30;
 
@@ -37,7 +38,8 @@ internal sealed class ProjectionService(ApplicationDbContext dbContext, TimeProv
         var inputs = await HistoryInputs.Load(dbContext, today, token);
         var history = Calculate(inputs, selection.PortfolioIds, from, today);
         var basis = ProjectionBasis.Calculate(history);
-        var expected = basis is null ? null : ProjectionReturn.Of(basis, model, Kinds(inputs, selection.PortfolioIds, today));
+        var assumptions = await settings.Read(UserSettingKeys.Projection, token);
+        var expected = basis is null ? null : ProjectionReturn.Of(basis, model, Kinds(inputs, selection.PortfolioIds, today), assumptions);
         var last = history.Days[^1];
         var months = basis is null || expected is null ? [] : Simulate(basis, expected, last, ProjectionSteps.Between(today, to), deposits);
 

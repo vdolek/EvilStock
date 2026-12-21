@@ -1,11 +1,13 @@
 using EvilBrains.EvilStock.Api.Contract.Projections;
 using EvilBrains.EvilStock.Business.Investments;
 using EvilBrains.EvilStock.Business.Projections;
+using EvilBrains.EvilStock.Business.Settings;
 using EvilBrains.EvilStock.Data.Entities;
 using EvilBrains.EvilStock.Domain.Investments;
 using EvilBrains.EvilStock.Domain.Projections;
 using EvilBrains.EvilStock.Tests.Data;
 using EvilBrains.EvilStock.Tests.Prices;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace EvilBrains.EvilStock.Tests.Projections;
 
@@ -107,7 +109,7 @@ public class ProjectionServiceTests
     private async Task<ProjectionItem> Projection(Guid[]? portfolioIds, Guid[]? tagIds, DateOnly? from, ProjectionModel model = ProjectionModel.History)
     {
         await using var context = TestDatabase.CreateContext(this.connectionString);
-        var service = new ProjectionService(context, Clock);
+        var service = new ProjectionService(context, new UserSettingStore(context, TestUserContext.Default(), NullLogger<UserSettingStore>.Instance), Clock);
 
         var result = await service.GetProjection(new SelectionQuery(portfolioIds, tagIds, Untagged: false, AllTags: false), from, To, DepositMode.Average, model, CancellationToken.None);
 
