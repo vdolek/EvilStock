@@ -122,7 +122,7 @@ export const settingsPages: readonly LinkListItem[] = [
   {
     link: '/settings/projection',
     icon: 'trending-up',
-    label: 'Projekce',
+    label: 'Předpoklady projekce',
     description: 'Předpoklady výnosu a volatility druhů aktiv',
   },
   { link: '/settings/account', icon: 'user-circle', label: 'Účet', description: 'Přihlášení a heslo' },

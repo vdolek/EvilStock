@@ -266,11 +266,11 @@ export class Projection {
     annualReturn: 'Střední roční výnos z měsíčních časově vážených výnosů celých měsíců historie.',
     volatility: 'Jak moc měsíční výnosy historie kolísají, přepočteno na rok.',
     priorVolatility:
-      'Předpokládaná roční volatilita podle druhů aktiv výběru vážených dnešní hodnotou. Předpoklady druhů jsou v Nastavení › Projekce.',
+      'Předpokládaná roční volatilita podle druhů aktiv výběru vážených dnešní hodnotou. Předpoklady druhů jsou v Nastavení › Předpoklady projekce.',
     prior:
-      'Dlouhodobý roční výnos podle druhů aktiv výběru vážených dnešní hodnotou. Předpoklady druhů jsou v Nastavení › Projekce.',
+      'Dlouhodobý roční výnos podle druhů aktiv výběru vážených dnešní hodnotou. Předpoklady druhů jsou v Nastavení › Předpoklady projekce.',
     weight:
-      'Jak moc projekce věří historii: měsíce historie děleno (měsíce historie + měsíce předpokladu z Nastavení › Projekce, výchozí 120). Zbytek připadne dlouhodobému předpokladu.',
+      'Jak moc projekce věří historii: měsíce historie děleno (měsíce historie + měsíce předpokladu z Nastavení › Předpoklady projekce, výchozí 120). Zbytek připadne dlouhodobému předpokladu.',
     expected:
       'Vážený průměr ročního výnosu historie a dlouhodobého předpokladu podle váhy historie. Z něj projekce vychází.',
     trend: 'O kolik za rok rostou měsíční vklady podle přímky proložené vklady celých měsíců historie.',

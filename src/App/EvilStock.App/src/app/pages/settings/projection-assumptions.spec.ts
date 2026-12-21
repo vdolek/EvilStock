@@ -53,7 +53,7 @@ describe('ProjectionAssumptions', () => {
   it('renders the saved assumptions in percent beside the defaults', async () => {
     await setup();
 
-    expect(screen.getByRole('heading', { level: 1, name: 'Projekce' })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 1, name: 'Předpoklady projekce' })).toBeTruthy();
     expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Roční výnos: Akcie' }).value).toBe('8,5');
     expect(screen.getByText('Výchozí 120. Deset let historie pak váží 50 %.')).toBeTruthy();
   });

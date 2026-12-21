@@ -49,7 +49,7 @@ vážený dnešní hodnotou výběru v každém druhu. Předpoklady jsou nominá
 ETF a fondy 7 %, Akcie 7 %, Krypto 7 %, Hotovost 3 %. Volatilita předpokladu je průměr ročních
 volatilit druhů vážený stejně, výchozí ETF a fondy 16 %, Akcie 30 %, Krypto 70 %, Hotovost 0 %.
 
-Každý uživatel si předpoklady druhů a m nastaví v Nastavení › Projekce; dokud je nezmění, platí
+Každý uživatel si předpoklady druhů a m nastaví v Nastavení › Předpoklady projekce; dokud je nezmění, platí
 výchozí. Výnos smí být od −50 do 50 %, volatilita od 0 do 200 %, m od 1 do 600 měsíců. Výběr
 bez kladné dnešní hodnoty má předpoklad ETF a fondů. Nejistota odhadu průměru do simulace
 nevstupuje. Simulace projde
@@ -81,7 +81,7 @@ měsíčního vkladu a pod ním přepínač Výnos (Jen předpoklad, Ukotvený, 
 výnosem projekce a podílem historie
 a předpokladu.
 
-Karta Z čeho projekce vychází má odkaz Upravit předpoklady do Nastavení › Projekce a ukazuje délku a rozsah historie, roční výnos historie, roční
+Karta Z čeho projekce vychází má odkaz Upravit předpoklady do Nastavení › Předpoklady projekce a ukazuje délku a rozsah historie, roční výnos historie, roční
 volatilitu, průměrný měsíční vklad a trend vkladů za rok; u Ukotveného navíc dlouhodobý
 předpoklad, váhu historie a roční výnos projekce; u Jen předpokladu navíc dlouhodobý předpoklad
 a volatilitu předpokladu místo volatility historie. Tabulka Po letech má řádek za konec

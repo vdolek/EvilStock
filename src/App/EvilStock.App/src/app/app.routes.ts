@@ -157,7 +157,7 @@ export const routes: Routes = [
       {
         path: 'settings/projection',
         title: 'Předpoklady projekce · EvilStock',
-        data: { back: '/settings', heading: 'Projekce' } satisfies PageData,
+        data: { back: '/settings', heading: 'Předpoklady projekce' } satisfies PageData,
         loadComponent: () => import('./pages/settings/projection-assumptions').then((m) => m.ProjectionAssumptions),
       },
       {
