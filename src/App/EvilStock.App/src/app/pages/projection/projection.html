@@ -43,7 +43,7 @@
           @if (data.basis; as basis) {
             <app-busy-overlay class="body" [busy]="projection.isLoading()" text="Přepočítávám projekci…" [fill]="true">
               <div class="result">
-                @if (basis.shortHistory) {
+                @if (basis.shortHistory && model() !== 'prior') {
                   <app-alert tone="warning">
                     <p>
                       Historie má jen <strong>{{ formatMonths(basis.months) }}</strong>. Výnos a volatilita z tak

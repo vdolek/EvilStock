@@ -173,6 +173,14 @@ describe('Projection', () => {
     );
   });
 
+  it('does not warn about a short history the prior alone leaves out', async () => {
+    await setup('/?model=prior');
+    await respond(projection({ basis: { ...basis, months: 4, shortHistory: true } }));
+
+    expect(await screen.findByRole('table', { name: 'Po letech' })).toBeTruthy();
+    expect(screen.queryByText(/krátkého období/)).toBeNull();
+  });
+
   it('says the history is too short without a basis', async () => {
     await setup();
     await respond(projection({ months: [], basis: null }));

@@ -27,7 +27,7 @@ Historie se dělí na kalendářní měsíce. Do odhadu vstupují jen celé měs
 měsíc bývají neúplné. Z každého celého měsíce se bere logaritmus časově váženého výnosu
 a součet vkladů. Výběry a přesuny přes hranici výběru do vkladů nevstupují; budoucí výběry se
 nepředvídají. Projekce potřebuje aspoň 2 celé měsíce; s historií kratší než 12 celých měsíců
-stránka nad projekcí varuje, že je odhad nejistý.
+stránka nad projekcí varuje, že je odhad nejistý, kromě volby Jen předpoklad.
 
 ### Model
 
