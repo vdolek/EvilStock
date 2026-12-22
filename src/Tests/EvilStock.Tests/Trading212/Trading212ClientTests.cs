@@ -88,7 +88,7 @@ public class Trading212ClientTests
     }
 
     [Test]
-    public async Task APageOfMoreItemsThanAskedForIsRefused()
+    public async Task APageOfMoreItemsThanAskedForIsReadWhole()
     {
         await using var provider = this.CreateProvider();
         var client = provider.GetRequiredService<ITrading212Client>();
@@ -96,7 +96,9 @@ public class Trading212ClientTests
 
         this.handler.Responses.Enqueue(FakeHandler.Json($$"""{"items":[{{items}}],"nextPagePath":null}"""));
 
-        Assert.That(async () => await client.GetHistoryPage("orders", nextPagePath: null, CancellationToken.None), Throws.InstanceOf<FormatException>(), "a page holds at most the 50 items asked for");
+        var page = await client.GetHistoryPage("orders", nextPagePath: null, CancellationToken.None);
+
+        Assert.That(page.Items, Has.Count.EqualTo(51), "Trading 212 may answer with more items than the limit");
     }
 
     [Test]

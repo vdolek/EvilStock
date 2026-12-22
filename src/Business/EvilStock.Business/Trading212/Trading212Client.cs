@@ -18,6 +18,7 @@ internal sealed class Trading212Client(HttpClient http, ISourceKeyStore keys, Ti
 {
     private const string HistoryPath = "/api/v0/equity/history/";
 
+    // The limit is asked for, not promised: an answer may hold more items.
     private const int PageSize = 50;
 
     // A longer reset than any limit of the API is no limit to wait for.
@@ -69,16 +70,6 @@ internal sealed class Trading212Client(HttpClient http, ISourceKeyStore keys, Ti
     }
 
     public async Task<Trading212Page<JsonElement>> GetHistoryPage(string kind, string? nextPagePath, CancellationToken token)
-    {
-        var page = await this.ReadHistoryPage(kind, nextPagePath, token);
-
-        if (page.Items.Count > PageSize)
-            throw new FormatException("A history page holds more items than asked for.");
-
-        return page;
-    }
-
-    private async Task<Trading212Page<JsonElement>> ReadHistoryPage(string kind, string? nextPagePath, CancellationToken token)
     {
         var path = HistoryPath + kind;
 
