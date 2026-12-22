@@ -167,7 +167,7 @@ Na desktopu je vlevo panel s logem, navigací, přepínačem soukromého režimu
 uživatelem a odhlášením. Navigace má Přehled, Transakce a skupiny Analýzy, Import a Nastavení
 s podstránkami; položka může nést tečku stavu nebo počet. Každá analýza má v panelu nápovědu
 s definicí, stejnou jako vedle nadpisu své stránky.
-Mimo produkci stojí pod logem varovný odznak s názvem prostředí.
+Mimo produkci stojí vedle loga varovný odznak s názvem prostředí, bez ikony.
 Obsah je vpravo od panelu, vystředěný a nejvýš 1560 px široký, na Přehledu 1760 px.
 
 Pod šířkou 640 px se zmenší nadpis stránky, tlačítko formuláře se roztáhne přes celou šířku
