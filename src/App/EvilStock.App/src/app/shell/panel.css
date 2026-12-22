@@ -23,6 +23,11 @@
   color: var(--color-text);
 }
 
+.environment {
+  align-self: flex-start;
+  margin: 0 var(--space-2) var(--space-3);
+}
+
 .mark {
   width: var(--brand-mark-size);
   height: var(--brand-mark-size);

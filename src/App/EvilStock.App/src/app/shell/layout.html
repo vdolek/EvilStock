@@ -22,6 +22,9 @@
       EvilStock
     </a>
   }
+  @if (environment.warning(); as name) {
+    <app-badge class="environment" tone="warning"><span class="visually-hidden">Prostředí: </span>{{ name }}</app-badge>
+  }
   <button
     appButton
     class="privacy"

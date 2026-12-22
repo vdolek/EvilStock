@@ -123,7 +123,15 @@
     color: var(--color-accent-text);
   }
 
+  .environment {
+    flex: none;
+  }
+
   .top-title {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     font-size: var(--font-size-control);
     font-weight: var(--font-weight-semibold);
   }
