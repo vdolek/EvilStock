@@ -167,6 +167,7 @@ Na desktopu je vlevo panel s logem, navigací, přepínačem soukromého režimu
 uživatelem a odhlášením. Navigace má Přehled, Transakce a skupiny Analýzy, Import a Nastavení
 s podstránkami; položka může nést tečku stavu nebo počet. Každá analýza má v panelu nápovědu
 s definicí, stejnou jako vedle nadpisu své stránky.
+Mimo produkci stojí vedle loga varovný odznak s názvem prostředí, bez ikony.
 Obsah je vpravo od panelu, vystředěný a nejvýš 1560 px široký, na Přehledu 1760 px.
 
 Pod šířkou 640 px se zmenší nadpis stránky, tlačítko formuláře se roztáhne přes celou šířku
@@ -175,7 +176,8 @@ a řádek seznamu se zalomí do více řádků; seznam se nikdy neposouvá do st
 Na mobilu panel není. Hlavní navigace je lišta u spodního okraje: Přehled, Transakce, Analýzy,
 Import a Nastavení vedle sebe, každá s ikonou a krátkým popiskem, aktivní v barvě akcentu.
 Analýzy, Import a Nastavení otevřou seznam svých podstránek; podstránka má v horní liště šipku zpět a svůj název. Horní
-lišta jinak nese logo a ikonu soukromého režimu.
+lišta jinak nese logo a ikonu soukromého režimu. Mimo produkci v ní na každé stránce stojí
+varovný odznak s názvem prostředí; dlouhý název podstránky se kvůli němu zkrátí.
 
 Aplikace se dá nainstalovat do telefonu i počítače jako samostatná aplikace s vlastní ikonou
 a bez lišty prohlížeče. Offline režim nemá; bez spojení se serverem nefunguje.

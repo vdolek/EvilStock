@@ -1,7 +1,14 @@
-<a class="brand" routerLink="/">
-  <img class="mark" src="icon.svg" alt="" width="30" height="30" />
-  EvilStock
-</a>
+<div class="head">
+  <a class="brand" routerLink="/">
+    <img class="mark" src="icon.svg" alt="" width="30" height="30" />
+    EvilStock
+  </a>
+  @if (environment.warning(); as name) {
+    <app-badge class="environment" tone="warning" [icon]="null"
+      ><span class="visually-hidden">Prostředí: </span>{{ name }}</app-badge
+    >
+  }
+</div>
 <nav class="panel-nav" aria-label="Hlavní navigace">
   <a
     routerLink="/"

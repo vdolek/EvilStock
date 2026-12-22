@@ -26,8 +26,11 @@ const toneIcons: Record<BadgeTone, IconName | undefined> = {
 })
 export class Badge {
   readonly tone = input.required<BadgeTone>();
-  /** Replaces the tone's icon. */
-  readonly icon = input<IconName>();
+  /** Replaces the tone's icon; `null` leaves it out. */
+  readonly icon = input<IconName | null>();
 
-  protected readonly shownIcon = computed(() => this.icon() ?? toneIcons[this.tone()]);
+  protected readonly shownIcon = computed(() => {
+    const icon = this.icon();
+    return icon === undefined ? toneIcons[this.tone()] : icon;
+  });
 }

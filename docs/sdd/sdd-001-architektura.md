@@ -1,7 +1,7 @@
 # SDD-001 — Architektura
 
 - **Stav:** platí
-- **Související SDD:** —
+- **Související SDD:** [002](sdd-002-vzhled.md), [006](sdd-006-zdroje-dat.md)
 
 ## Rozsah
 
@@ -81,6 +81,13 @@ v `appsettings.json` a přepisují se proměnnými prostředí s prefixem `EvilB
 Secrets, včetně connection stringu nasazení, přicházejí jen z proměnných prostředí. Výjimkou
 jsou klíče zdrojů dat podle [SDD-006](sdd-006-zdroje-dat.md): zadává je uživatel a v databázi
 jsou zašifrované klíčem z proměnné prostředí. Repozitář nenese žádný secret.
+
+### Prostředí
+
+Aplikace běží v prostředí Production, Staging nebo Development; určuje ho `ASPNETCORE_ENVIRONMENT`
+a bez něj platí Production. Staging se chová jako Production, Development je jen pro vývoj. Mimo
+Production aplikace prostředí ukazuje podle [SDD-002](sdd-002-vzhled.md). Název prostředí nesou
+všechny exportované logy a trasy.
 
 ### Více instancí
 

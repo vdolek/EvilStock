@@ -884,6 +884,26 @@
         }
       }
     },
+    "/api/environment": {
+      "get": {
+        "tags": [
+          "Environment"
+        ],
+        "operationId": "GetEnvironment",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvironmentItem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/import-runs": {
       "get": {
         "tags": [
@@ -4836,6 +4856,23 @@
           "Trend"
         ],
         "description": "The monthly deposit a projection adds: none, the average of the history, or the trend of the history."
+      },
+      "EnvironmentItem": {
+        "required": [
+          "name",
+          "isProduction"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "`Production`, `Staging` or `Development`."
+          },
+          "isProduction": {
+            "type": "boolean"
+          }
+        },
+        "description": "The environment the application runs in."
       },
       "ExchangeCandidateItem": {
         "required": [
@@ -8813,6 +8850,9 @@
     },
     {
       "name": "BenchmarkComparison"
+    },
+    {
+      "name": "Environment"
     },
     {
       "name": "ImportRuns"

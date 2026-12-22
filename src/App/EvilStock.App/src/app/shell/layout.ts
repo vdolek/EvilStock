@@ -12,6 +12,7 @@ import {
 import { filter, map } from 'rxjs';
 import { SignOut } from '../auth/sign-out';
 import { Alert } from '../ui/alert/alert';
+import { Badge } from '../ui/badge/badge';
 import { Button } from '../ui/button/button';
 import { Icon } from '../ui/icon/icon';
 import { PrivateMode } from '../ui/private/private-mode';
@@ -22,15 +23,17 @@ import { InvestmentLinks, pageActive } from '../investments/investment-links';
 import { SourceStatuses } from '../investments/source-statuses';
 import { analysisPages, type PageData } from './navigation';
 import { Panel } from './panel';
+import { RunningEnvironment } from './running-environment';
 
 @Component({
   selector: 'app-layout',
-  imports: [Alert, Button, Icon, Panel, PrivacyChoice, RouterLink, RouterLinkActive, RouterOutlet, Sheet],
+  imports: [Alert, Badge, Button, Icon, Panel, PrivacyChoice, RouterLink, RouterLinkActive, RouterOutlet, Sheet],
   templateUrl: './layout.html',
   styleUrl: './layout.css',
 })
 export class Layout {
   protected readonly signOut = inject(SignOut);
+  protected readonly environment = inject(RunningEnvironment);
   protected readonly privateMode = inject(PrivateMode);
   protected readonly privacy = computed(() => privacyChoices[this.privateMode.mode()]);
   protected readonly privacyOpen = signal(false);

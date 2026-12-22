@@ -149,6 +149,14 @@ describe('Layout', () => {
     expect(await screen.findByRole('img', { name: '3 nespárované přesuny', hidden: true })).toBeTruthy();
   });
 
+  it('warns of an environment other than production in the panel and in the top bar', async () => {
+    const { controller } = await setup();
+
+    controller.expectOne('/api/environment').flush({ name: 'Staging', isProduction: false });
+
+    expect(await screen.findAllByText('Staging')).toHaveLength(2);
+  });
+
   it('stays signed in and says so when the sign-out fails', async () => {
     const { controller, session } = await setup();
 
