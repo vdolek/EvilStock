@@ -35,8 +35,10 @@ internal sealed class Trading212DownloadService(
     // A Pie's order fills its instruments within minutes; a younger fill waits, so the order is never split.
     private static readonly TimeSpan SettleTime = TimeSpan.FromMinutes(15);
 
-    // 50 000 items of a kind, far beyond any account's history; a source that pages on is broken.
+    // Far beyond any account's history of a kind; a source that goes on is broken.
     private const int MaxPages = 1_000;
+
+    private const int MaxItems = 50_000;
 
     // Every page of the three kinds at the API's six requests a minute.
     private static readonly TimeSpan ReadDeadline = TimeSpan.FromHours(9);
@@ -226,6 +228,7 @@ internal sealed class Trading212DownloadService(
         var items = new List<Trading212Item<T>>();
         var visited = new HashSet<string>(StringComparer.Ordinal);
         string? next = null;
+        var read = 0;
 
         do
         {
@@ -233,6 +236,12 @@ internal sealed class Trading212DownloadService(
                 throw new FormatException($"The {kind} history pages on without end.");
 
             var page = await client.GetHistoryPage(kind, next, token);
+
+            read += page.Items.Count;
+
+            if (read > MaxItems)
+                throw new FormatException($"The {kind} history holds too many items.");
+
             var anyKeyed = false;
             var anyNew = false;
 

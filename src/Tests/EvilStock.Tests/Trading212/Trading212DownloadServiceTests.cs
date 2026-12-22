@@ -365,6 +365,22 @@ public class Trading212DownloadServiceTests
     }
 
     [Test]
+    public async Task AHistoryOfTooManyItemsFailsTheRun()
+    {
+        var transaction = new Trading212CashTransaction("x1", "DEPOSIT", 1, "CZK", new DateTimeOffset(2026, 3, 5, 9, 0, 0, TimeSpan.Zero));
+
+        this.client.PageSize = 25_001;
+        this.client.Histories["transactions"].AddRange(Enumerable.Repeat(transaction, 50_002));
+
+        await this.Download();
+
+        await using var context = TestDatabase.CreateContext(this.connectionString);
+        var run = await context.ImportRuns.SingleAsync();
+
+        Assert.That(run.Error, Is.EqualTo(nameof(FormatException)), "the items of a history are bounded across its pages");
+    }
+
+    [Test]
     public async Task EveryDownloadRepeatsTheWarningOfAnItemNotStored()
     {
         this.client.PageSize = 1;
