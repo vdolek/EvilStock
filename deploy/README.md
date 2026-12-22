@@ -38,7 +38,7 @@ The provenance statement is stored on GitHub, not in the registry. Verify with `
 
 Settings come from `appsettings.json`, overridden by environment variables with the prefix `EvilBrains__EvilStock__` (`:` becomes `__`). Secrets come only from the environment.
 
-- `ASPNETCORE_ENVIRONMENT` (top-level key, default `Production`) — `Production`, `Staging` or `Development`. Outside `Production` the application shows the name to a signed-in user. `Staging` otherwise behaves as `Production`; `Development` is for local runs only, it maps Scalar and runs without HSTS.
+- `ASPNETCORE_ENVIRONMENT` (top-level key, default `Production`) — `Production`, `Staging` or `Development`. Outside `Production` the application shows the name to a signed-in user. `Staging` otherwise behaves as `Production`; `Development` is for local runs only, it maps Scalar, runs without HSTS and lets EF Core log parameter values.
 
 - `ConnectionString` (no default) — PostgreSQL 18 or later. The role creates the tables on the first start.
 - `Database__MigrateOnStartup` (default `true`) — apply pending migrations before serving.
@@ -102,7 +102,7 @@ OTEL_EXPORTER_OTLP_HEADERS=X-Seq-ApiKey=<key>
 
 The database is not part of the stack — `EVILSTOCK_CONNECTION_STRING` points at an existing PostgreSQL.
 
-`EVILSTOCK_ENVIRONMENT` is the environment, `Production` unless set; a staging stack sets `Staging`.
+`EVILSTOCK_ENVIRONMENT` is the environment, `Production` unless set; a staging stack sets `Staging` and, on the Docker host of another stack, a `COMPOSE_PROJECT_NAME` of its own such as `evilstock-staging`, without which it replaces that stack.
 
 The service is published over plain HTTP for a reverse proxy that terminates TLS, so it sets `BehindReverseProxy=true` and `HttpsRedirection=false`. `EVILSTOCK_HOST` is the public host name; the stack sets `AllowedHosts` to it and `localhost`, which the container health check calls. The port is published on every interface (`EVILSTOCK_PORT` picks the host port) for a proxy on another machine. `EVILSTOCK_PROXY_NETWORK` (required) is the single `KnownProxyNetworks` entry: the range the proxy connects from, such as its address with `/32`. Forwarded headers from any other address are ignored, so a caller that reaches the port directly sees its own address and scheme. A wrong range makes the application see the proxy as the client. Everything that reaches the port reaches the service over plain HTTP; Docker's published ports bypass `ufw` and `firewalld`, so only a `DOCKER-USER` rule limits them to the proxy. The `OTEL_EXPORTER_OTLP_*` variables pass through to the container.
 
