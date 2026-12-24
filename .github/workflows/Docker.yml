@@ -121,35 +121,3 @@ jobs:
           subject-name: ${{ env.IMAGE }}
           subject-digest: ${{ steps.build.outputs.digest }}
           push-to-registry: false
-
-  # Renovate in docker-home deploys the image; ticking the checkbox of its dashboard runs it now
-  trigger-renovate:
-    name: Trigger Renovate
-    needs: build-and-push
-    if: github.event_name == 'release' || github.ref == 'refs/heads/master'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions: {}
-    # The image is already published, and Renovate finds it on its next scheduled run anyway
-    continue-on-error: true
-
-    steps:
-      - name: Tick the Dependency Dashboard checkbox
-        env:
-          # Fine-grained token limited to the issues of docker-home
-          GH_TOKEN: ${{ secrets.RENOVATE_TRIGGER_TOKEN }}
-          REPO: vdolek/docker-home
-        run: |
-          if [ -z "$GH_TOKEN" ]; then
-            echo "::warning::RENOVATE_TRIGGER_TOKEN is not set, Renovate finds the image on its next scheduled run"
-            exit 0
-          fi
-          dashboard=$(gh api "repos/$REPO/issues?state=open&creator=renovate%5Bbot%5D&per_page=100" \
-            --jq '[.[] | select(.title == "Dependency Dashboard")][0].number // empty')
-          if [ -z "$dashboard" ]; then
-            echo "::error::Dependency Dashboard not found"
-            exit 1
-          fi
-          gh api "repos/$REPO/issues/$dashboard" --jq .body > dashboard.md
-          sed -i 's/^\( *- \)\[ \] <!-- manual job -->/\1[x] <!-- manual job -->/' dashboard.md
-          gh api --method PATCH "repos/$REPO/issues/$dashboard" --field body=@dashboard.md --silent
