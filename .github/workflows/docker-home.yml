@@ -30,14 +30,14 @@ jobs:
       - name: Start update-app
         env:
           # Fine-grained token limited to the actions of docker-home
-          GH_TOKEN: ${{ secrets.RENOVATE_TRIGGER_TOKEN }}
+          GH_TOKEN: ${{ secrets.DOCKER_HOME_TOKEN }}
           APP: evilstock
           # The branch of a release run is its tag
           TAG: ${{ github.event.workflow_run.event == 'release' && github.event.workflow_run.head_branch || '' }}
           VERSION: ${{ inputs.version || 'edge' }}
         run: |
           if [ -z "$GH_TOKEN" ]; then
-            echo "::error::RENOVATE_TRIGGER_TOKEN is not set"
+            echo "::error::DOCKER_HOME_TOKEN is not set"
             exit 1
           fi
           if [ -n "$TAG" ]; then
