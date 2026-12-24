@@ -1,0 +1,47 @@
+name: Update docker-home
+
+# The update-app workflow in docker-home deploys the published image: edge to staging, a release to production
+on:
+  workflow_run:
+    workflows:
+      - Docker
+    types:
+      - completed
+  workflow_dispatch:
+    inputs:
+      version:
+        description: edge or a released version without the leading v
+        default: edge
+
+permissions: {}
+
+jobs:
+  update:
+    name: Update docker-home
+    # Only an image from master or a release is deployed
+    if: >-
+      github.event_name == 'workflow_dispatch'
+        || (github.event.workflow_run.conclusion == 'success'
+          && (github.event.workflow_run.event == 'release' || github.event.workflow_run.head_branch == 'master'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Start update-app
+        env:
+          # Fine-grained token limited to the actions of docker-home
+          GH_TOKEN: ${{ secrets.DOCKER_HOME_TOKEN }}
+          APP: evilstock
+          # The branch of a release run is its tag
+          TAG: ${{ github.event.workflow_run.event == 'release' && github.event.workflow_run.head_branch || '' }}
+          VERSION: ${{ inputs.version || 'edge' }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::DOCKER_HOME_TOKEN is not set"
+            exit 1
+          fi
+          if [ -n "$TAG" ]; then
+            VERSION=${TAG#v}
+          fi
+          gh api --method POST repos/vdolek/docker-home/actions/workflows/update-app.yml/dispatches \
+            --raw-field ref=master --raw-field "inputs[app]=$APP" --raw-field "inputs[version]=$VERSION"
