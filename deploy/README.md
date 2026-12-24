@@ -18,7 +18,7 @@ The host runs from publish output only: the static asset manifest with the compr
 
 `.github/workflows/Docker.yml` calls `CI.yml` as a reusable workflow and only builds if it passes, so nothing is published from a commit that fails lint, build or tests.
 
-After it publishes an image from `master` or a release, `.github/workflows/renovate-trigger.yml` starts Renovate in `docker-home`, which updates the running instance. It needs the secret `RENOVATE_TRIGGER_TOKEN`, a fine-grained token with *Issues: Read and write* on `docker-home` only; when it is missing or expired, the workflow fails and Renovate picks the image up on its own schedule.
+After it publishes an image from `master` or a release, `.github/workflows/docker-home.yml` starts the `update-app` workflow in `docker-home`, which deploys `edge` to staging and a release to production. It needs the secret `RENOVATE_TRIGGER_TOKEN`, a fine-grained token with *Actions: Read and write* on `docker-home` only; when it is missing or expired, the workflow fails and Renovate deploys the image later.
 
 | Trigger | Tags |
 | --- | --- |
