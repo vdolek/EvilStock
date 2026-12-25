@@ -60,7 +60,7 @@ Prvek, který se na stránkách opakuje, je komponenta, ne kopie stylu.
 - `app-input-frame` — rámeček pole s volitelnou ikonou na začátku a volitelným tlačítkem na konci.
 - `app-date-input` — pole dne ve tvaru 9. 12. 2026 bez ohledu na jazyk prohlížeče; tlačítko
   s kalendářem otevře `app-calendar`. Na desktopu ho otevře i kliknutí do pole, ve kterém jde
-  dál psát.
+  dál psát; psaní kalendář zavře.
 - `app-date-range-input` — jedno pole se dny Od a Do a tlačítkem, které otevře kalendář pro
   výběr období s přepínačem Měsíce a Dny; kliknutí do pole ho otevře jako u `app-date-input`. Otevře se v Měsících (`app-month-calendar`), ve Dnech
   (`app-calendar`) jen u období, které nezačíná prvním a nekončí posledním dnem měsíce. Chybu

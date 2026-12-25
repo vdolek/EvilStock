@@ -30,7 +30,7 @@ const units: readonly SegmentedOption<Unit>[] = [
 /**
  * One field with the days Od and Do, written and shown as `9. 12. 2026`, whose button opens a calendar for a range
  * between `min` and `max`: `app-month-calendar`, or `app-calendar` when the range is not whole months or the user
- * switches to days. On a desktop a click into an input opens it too and leaves the focus there, and Enter closes it.
+ * switches to days. On a desktop a click into an input opens it too and leaves the focus there, and typing closes it.
  * On a desktop the second click in the calendar applies the range; on a phone the calendar rises from the bottom edge
  * and applies it on Použít. A typed day that is not one emits an empty string. `error` shows in a bubble under the
  * field.

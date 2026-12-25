@@ -29,6 +29,9 @@ export class CalendarLayer {
   private readonly layer = viewChild.required<ElementRef<HTMLElement>>('layer');
   private readonly panel = viewChild<ElementRef<HTMLElement>>('panel');
 
+  /** The input clicked into keeps the focus for typing. */
+  private fromInput = false;
+
   constructor() {
     // The calendar lies in the top layer, above a modal dialog and out of its overflow, so the page does not move.
     afterRenderEffect((onCleanup) => {
@@ -38,9 +41,7 @@ export class CalendarLayer {
       const opener = this.opener();
       const layer = this.layer().nativeElement;
       layer.showPopover();
-      // An input clicked into keeps the focus for typing.
-      const focused = layer.ownerDocument.activeElement;
-      if (!anchor.contains(focused) || opener.contains(focused)) panel.focus();
+      if (!this.fromInput) panel.focus();
       // The layer is the element that floats; the panel inside it scrolls when the viewport is too short.
       const stop = autoUpdate(anchor, layer, () => {
         void computePosition(anchor, layer, {
@@ -74,13 +75,16 @@ export class CalendarLayer {
 
   /** The opener toggles the layer here, so that its state is current before the parent renders again. */
   toggle(): void {
+    this.fromInput = false;
     this.open.set(!this.open());
   }
 
   /** A click into the input opens the calendar beside it; the sheet of a phone would cover the input and its keyboard. */
   openFromInput(): void {
     const sheet = getComputedStyle(this.layer().nativeElement).getPropertyValue('--calendar-sheet').trim() === '1';
-    if (!sheet) this.open.set(true);
+    if (sheet || this.open()) return;
+    this.fromInput = true;
+    this.open.set(true);
   }
 
   /** Escape closes the calendar alone, not a dialog around the field. */

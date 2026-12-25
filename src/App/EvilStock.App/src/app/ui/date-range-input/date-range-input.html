@@ -10,8 +10,8 @@
       [value]="fromText()"
       [attr.aria-invalid]="!!error() || null"
       [attr.aria-describedby]="error() ? errorId : null"
-      (click)="openFromInput(layer)"
-      (keydown.enter)="open.set(false)"
+      (click)="fromField.value === fromText() && openFromInput(layer)"
+      (input)="open.set(false)"
       (change)="typedFrom(fromField.value)"
     />
   </label>
@@ -27,8 +27,8 @@
       [value]="toText()"
       [attr.aria-invalid]="!!error() || null"
       [attr.aria-describedby]="error() ? errorId : null"
-      (click)="openFromInput(layer)"
-      (keydown.enter)="open.set(false)"
+      (click)="toField.value === toText() && openFromInput(layer)"
+      (input)="open.set(false)"
       (change)="typedTo(toField.value)"
     />
   </label>

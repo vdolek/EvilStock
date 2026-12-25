@@ -12,8 +12,8 @@
     [value]="text()"
     [attr.aria-invalid]="invalid() || null"
     [attr.aria-describedby]="describedBy() ?? null"
-    (click)="layer.openFromInput()"
-    (keydown.enter)="open.set(false)"
+    (click)="field.value === text() && layer.openFromInput()"
+    (input)="open.set(false)"
     (change)="typed(field.value)"
   />
   <button
