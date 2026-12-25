@@ -14,9 +14,6 @@ internal sealed class TaxReportService(ApplicationDbContext dbContext, TimeProvi
     // A sale of employee shares carries its fee in a fee transaction keyed by the sale's id and this suffix.
     private const string FeeSuffix = ":fee";
 
-    // A Trading 212 portfolio of one stock outside the pies.
-    private const string StockPrefix = "stock:";
-
     private static readonly int[] TaxRates = [15, DefaultTaxRate];
 
     public async Task<TaxReportResult> GetTaxReport(int? year, TaxRateKind? rate, int? taxRate, CancellationToken token)
@@ -36,7 +33,7 @@ internal sealed class TaxReportService(ApplicationDbContext dbContext, TimeProvi
             .Select(static account => new AccountRow(account.Id, account.Name, account.Platform))
             .ToDictionaryAsync(static account => account.Id, token);
         var portfolios = await dbContext.Portfolios
-            .Select(static portfolio => new PortfolioRow(portfolio.Id, portfolio.AccountId, portfolio.ExternalId))
+            .Select(static portfolio => new PortfolioRow(portfolio.Id, portfolio.AccountId))
             .ToListAsync(token);
         var transactions = await this.WithShareSaleFees(inputs.Transactions, token);
         var lots = TaxLots.Calculate(inputs.Assets, inputs.Prices, transactions, portfolios.ToDictionary(static portfolio => portfolio.Id, static portfolio => portfolio.AccountId), today);
@@ -47,7 +44,7 @@ internal sealed class TaxReportService(ApplicationDbContext dbContext, TimeProvi
             new TaxRates(inputs.Assets, inputs.Prices, today),
             inputs.Assets,
             transactions,
-            portfolios.Select(portfolio => TaxPortfolio(portfolio, accounts[portfolio.AccountId].Platform)).ToArray(),
+            portfolios.Select(portfolio => new TaxPortfolio(portfolio.Id, portfolio.AccountId, accounts[portfolio.AccountId].Platform)).ToArray(),
             shareRates);
         var assets = inputs.Assets.ToDictionary(static asset => asset.Id);
         var incomeTaxRate = (taxRate ?? DefaultTaxRate) / 100m;
@@ -85,14 +82,6 @@ internal sealed class TaxReportService(ApplicationDbContext dbContext, TimeProvi
         var first = transactions.Count == 0 ? today.Year : Math.Min(transactions.Min(static transaction => transaction.Day.Year), today.Year);
 
         return Enumerable.Range(first, today.Year - first + 1).Reverse().ToList();
-    }
-
-    private static TaxPortfolio TaxPortfolio(PortfolioRow portfolio, Platform platform)
-    {
-        var automatic = platform == Platform.Portu
-            || (platform == Platform.Trading212 && portfolio.ExternalId is { } externalId && !externalId.StartsWith(StockPrefix, StringComparison.Ordinal));
-
-        return new TaxPortfolio(portfolio.Id, portfolio.AccountId, platform, automatic);
     }
 
     private static TaxRateOption Option(TaxReportSet report, TaxRateKind better)
@@ -315,7 +304,7 @@ internal sealed class TaxReportService(ApplicationDbContext dbContext, TimeProvi
 
     private sealed record AccountRow(Guid Id, string Name, Platform Platform);
 
-    private sealed record PortfolioRow(Guid Id, Guid AccountId, string? ExternalId);
+    private sealed record PortfolioRow(Guid Id, Guid AccountId);
 
     private sealed record FeeRow(string DedupeKey, decimal Quantity);
 }

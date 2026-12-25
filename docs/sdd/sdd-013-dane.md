@@ -145,8 +145,7 @@ prodej zaměstnaneckých akcií je zahraniční, když ISIN aktiva nezačíná C
 Lišta: rok, kurz s označením výhodnějšího a nápovědou, sazba daně 15
 nebo 23 % (výchozí 23 %) a stažení Plný přehled (PDF), Pro úřad (PDF), XLSX a CSV. Pod ní
 upozornění: nespárovaný příchod nebo odchod kryptoaktiva (odchod se bere jako odchod bez příjmu;
-šlo-li o platbu, je to prodej), automatický prodej v Pie nebo v Portu, chybějící cena dne, příjem
-bez hrubé částky, předběžný jednotný kurz.
+šlo-li o platbu, je to prodej), chybějící cena dne, příjem bez hrubé částky, předběžný jednotný kurz.
 
 Hlavní dlaždice Daňová povinnost za rok: daň a pojistné celkem při zvoleném kurzu a sazbě, podíl
 částí, odhad obou kurzů a tabulka částí se základem daně, sazbou a daní (cenné papíry, kryptoaktiva,

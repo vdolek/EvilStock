@@ -33,7 +33,7 @@ public static class TaxReport
         var rewards = Rewards(input, converter, taxRate);
 
         warnings.AddRange(LotWarnings(input));
-        warnings.AddRange(SaleWarnings(input, securities, crypto));
+        warnings.AddRange(StablecoinWarnings(input, crypto));
         warnings.AddRange(converter.Missing.Select(static currencyId => new TaxReportWarning(TaxReportWarningKind.MissingRate, AssetId: currencyId)));
 
         if (rate == TaxRateKind.Uniform && converter.Provisional(input.Year))
@@ -147,24 +147,13 @@ public static class TaxReport
     }
 
     /// <summary>
-    /// Automatic portfolios that sold in the year, and coins that look like stablecoins and are not on the list.
+    /// Coins sold in the year or still held that look like stablecoins and are not on the list.
     /// </summary>
-    private static IEnumerable<TaxReportWarning> SaleWarnings(TaxReportInput input, TaxSection securities, TaxSection crypto)
+    private static IEnumerable<TaxReportWarning> StablecoinWarnings(TaxReportInput input, TaxSection crypto)
     {
-        var automatic = input.Portfolios
-            .Where(static portfolio => portfolio.Automatic)
-            .Select(static portfolio => portfolio.PortfolioId)
-            .ToHashSet();
         var symbols = input.Assets.ToDictionary(static asset => asset.Id, static asset => asset.Symbol);
 
-        var automaticSales = securities.Sales
-            .Concat(crypto.Sales)
-            .Where(sale => automatic.Contains(sale.PortfolioId))
-            .Select(static sale => sale.AccountId)
-            .Distinct()
-            .Select(static accountId => new TaxReportWarning(TaxReportWarningKind.AutomaticSale, AccountId: accountId));
-
-        var stablecoins = crypto.Sales
+        return crypto.Sales
             .Select(static sale => sale.AssetId)
             .Concat(input.Lots.Open
                 .Where(lot => input.Assets.Any(asset => asset.Id == lot.AssetId && asset.Kind == AssetKind.Crypto))
@@ -172,8 +161,6 @@ public static class TaxReport
             .Distinct()
             .Where(assetId => EmoneyTokens.LooksLikeOne(symbols[assetId]))
             .Select(static assetId => new TaxReportWarning(TaxReportWarningKind.UnknownStablecoin, AssetId: assetId));
-
-        return automaticSales.Concat(stablecoins);
     }
 
     /// <summary>

@@ -96,10 +96,6 @@ const warningTexts: Record<TaxReportWarningKind, { tone: AlertTone; text: string
     tone: 'info',
     text: 'Jednotný kurz je předběžný, dokud ČNB nevyhlásí kurz posledního dne prosince.',
   },
-  AutomaticSale: {
-    tone: 'info',
-    text: 'Platforma prodala automaticky, ne na pokyn. Daňově je to běžný prodej.',
-  },
   UnknownStablecoin: {
     tone: 'warning',
     text: 'Kryptoaktivum vypadá jako stablecoin, ale není v seznamu elektronických peněžních tokenů. Počítá se jako ostatní kryptoaktiva.',

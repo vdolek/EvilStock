@@ -85,7 +85,7 @@ function report(changes: Partial<TaxReportItem> = {}): TaxReportItem {
       { line: 'OtherIncome', attachment: 2, row: '207', value: 120_000 },
     ],
     warnings: [
-      { kind: 'AutomaticSale', symbol: 'VWCE', accountName: 'Invest', day: '2026-02-14' },
+      { kind: 'MissingLots', symbol: 'VWCE', accountName: 'Invest', day: '2026-02-14' },
       { kind: 'ProvisionalRate' },
     ],
     estimate: 2_900,
