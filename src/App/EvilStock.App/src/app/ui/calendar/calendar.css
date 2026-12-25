@@ -8,7 +8,6 @@
   --day-font-size: var(--font-size-label);
   --calendar-accent: var(--color-accent);
   --calendar-on-accent: var(--color-on-accent);
-  --band-join: calc((var(--cell-width) - var(--day-size)) / 2 + var(--border-width));
 }
 
 header {
@@ -117,12 +116,15 @@ calendar-month::part(today) {
 }
 
 calendar-month::part(selected),
-calendar-month::part(selected):hover:enabled,
 calendar-month::part(selected):focus-visible {
   background: var(--color-accent);
   color: var(--color-on-accent);
   font-weight: var(--font-weight-semibold);
   box-shadow: none;
+}
+
+calendar-month::part(selected):hover:enabled {
+  background: var(--color-accent-strong);
 }
 
 calendar-month::part(button):disabled {

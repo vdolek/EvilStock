@@ -73,7 +73,19 @@
   width: var(--control-height-small);
 }
 
+/* A button at the end of an input's frame keeps the same distance from its three edges. */
+.button.icon-only.in-field {
+  width: var(--segment-height);
+  min-height: var(--segment-height);
+  border-radius: var(--radius-small);
+}
+
 @media (max-width: 40rem) {
+  .button.icon-only.in-field {
+    width: var(--control-height-small);
+    min-height: var(--control-height-small);
+  }
+
   /* An action of a page's toolbar row is a full-size target on a phone. */
   .button.icon-only.page-action {
     width: var(--control-height);

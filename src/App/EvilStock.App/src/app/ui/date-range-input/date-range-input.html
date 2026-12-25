@@ -10,6 +10,8 @@
       [value]="fromText()"
       [attr.aria-invalid]="!!error() || null"
       [attr.aria-describedby]="error() ? errorId : null"
+      (click)="openFromInput(layer)"
+      (keydown.enter)="open.set(false)"
       (change)="typedFrom(fromField.value)"
     />
   </label>
@@ -25,12 +27,14 @@
       [value]="toText()"
       [attr.aria-invalid]="!!error() || null"
       [attr.aria-describedby]="error() ? errorId : null"
+      (click)="openFromInput(layer)"
+      (keydown.enter)="open.set(false)"
       (change)="typedTo(toField.value)"
     />
   </label>
   <button
     #opener
-    class="opener"
+    class="opener in-field"
     appButton
     type="button"
     variant="ghost"

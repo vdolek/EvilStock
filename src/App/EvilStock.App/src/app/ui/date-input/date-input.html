@@ -12,11 +12,14 @@
     [value]="text()"
     [attr.aria-invalid]="invalid() || null"
     [attr.aria-describedby]="describedBy() ?? null"
+    (click)="layer.openFromInput()"
+    (keydown.enter)="open.set(false)"
     (change)="typed(field.value)"
   />
   <button
     #opener
     inputEnd
+    class="in-field"
     appButton
     type="button"
     variant="ghost"

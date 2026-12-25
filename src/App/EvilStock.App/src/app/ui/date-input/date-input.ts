@@ -23,9 +23,10 @@ export function parseDay(text: string): string | undefined {
 
 /**
  * A day field written and shown as `9. 12. 2026` whatever the browser's language; its button opens `app-calendar`,
- * limited to `min` and `max`, floating under the field on a desktop and rising from the bottom edge on a phone. It
- * emits the API's form, or an empty string for text that is not a day. With `inputId` it is a form field of full
- * height inside an `app-field`.
+ * limited to `min` and `max`, floating under the field on a desktop and rising from the bottom edge on a phone. On a
+ * desktop a click into the input opens it too and leaves the focus there; Enter closes it. The field emits the API's
+ * form, or an empty string for text that is not a day. With `inputId` it is a form field of full height inside an
+ * `app-field`.
  */
 @Component({
   selector: 'app-date-input',
