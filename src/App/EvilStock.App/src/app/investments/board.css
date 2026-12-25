@@ -6,6 +6,15 @@
   container-type: inline-size;
 }
 
+.page > app-alert {
+  margin-block: var(--alert-margin);
+}
+
+.page > app-alert + app-alert,
+.page > app-price-download-alerts:not(:empty) + app-alert {
+  margin-top: 0;
+}
+
 /*
  * The selection panel and the overview beside it. Where the overview would get less than its least usable width,
  * the panel stands above it across the whole width.
