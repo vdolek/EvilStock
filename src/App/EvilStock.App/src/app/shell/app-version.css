@@ -1,0 +1,53 @@
+/* On a desktop in the corner of the window over the content of every page. */
+button {
+  position: fixed;
+  right: max(var(--space-2), env(safe-area-inset-right));
+  bottom: max(var(--space-2), env(safe-area-inset-bottom));
+  padding: var(--space-1);
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-tight);
+  color: var(--color-text-subtle);
+  cursor: pointer;
+}
+
+button:hover {
+  color: var(--color-text);
+}
+
+app-dialog {
+  --dialog-width: var(--build-dialog-width);
+}
+
+dl {
+  display: grid;
+  grid-template-columns: var(--build-label-width) minmax(0, 1fr);
+  gap: var(--space-2) var(--space-3);
+  margin: 0;
+}
+
+dt {
+  color: var(--color-text-muted);
+}
+
+dd {
+  margin: 0;
+  color: var(--color-text);
+}
+
+/* On a phone the last line of the overview. */
+@media (max-width: 40rem) {
+  button {
+    display: none;
+  }
+
+  :host(.on-overview) button {
+    position: static;
+    display: block;
+    min-height: var(--control-height-large);
+    margin-left: auto;
+    padding: 0;
+  }
+}

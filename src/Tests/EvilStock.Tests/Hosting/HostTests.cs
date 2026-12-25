@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Net;
+using EvilBrains.EvilStock.Api.Contract.Hosting;
 using EvilBrains.EvilStock.Tests.Data;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
@@ -79,6 +80,14 @@ public class HostTests
         using var response = await this.client.GetAsync(new Uri("/health/live", UriKind.Relative));
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+    }
+
+    [Test]
+    public async Task TheVersionIsAnsweredToASignedOutCaller()
+    {
+        var version = await this.client.GetFromJsonAsync<VersionItem>(new Uri("/version", UriKind.Relative));
+
+        Assert.That(version?.Version, Is.EqualTo("0.0.0"), "a build without a version is 0.0.0");
     }
 
     [Test]

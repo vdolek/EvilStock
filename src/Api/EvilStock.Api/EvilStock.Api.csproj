@@ -17,4 +17,10 @@
     <ProjectReference Include="..\..\Business\EvilStock.Domain\EvilStock.Domain.csproj" />
   </ItemGroup>
 
+  <!-- Read by BuildVersion; the image build passes the dates. -->
+  <ItemGroup>
+    <AssemblyMetadata Include="CommittedAt" Value="$(SourceDate)" Condition="'$(SourceDate)' != ''" />
+    <AssemblyMetadata Include="BuiltAt" Value="$(BuildDate)" Condition="'$(BuildDate)' != ''" />
+  </ItemGroup>
+
 </Project>

@@ -246,6 +246,8 @@
   --grid-size: 3rem;
   --input-min-width: 16rem;
   --dialog-width: 32rem;
+  --build-dialog-width: 25rem;
+  --build-label-width: 7.5rem;
   --calendar-arrow-size: 2rem;
   --calendar-cell-width: 2.5rem;
   --calendar-day-size: 2.25rem;

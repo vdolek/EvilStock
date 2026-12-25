@@ -3,19 +3,23 @@ import { Button } from '../button/button';
 import { DragClose } from '../sheet/drag-close';
 import { Icon } from '../icon/icon';
 import { IconName } from '../icon/icons';
+import { BackdropClose } from './backdrop-close';
 
 let nextDialogId = 0;
 
 /**
- * A modal native `dialog` shown while `open`: an icon, a heading and `[dialogSubtitle]`, the content, and
- * `[dialogActions]` at the bottom. Escape and the close button close it, except while `busy`.
+ * A modal native `dialog` shown while `open`: an icon or a logo, a heading and `[dialogSubtitle]`, the content, and
+ * `[dialogActions]` at the bottom, if any. Escape and the close button close it, except while `busy`.
  */
 @Component({
   selector: 'app-dialog',
-  imports: [Button, DragClose, Icon],
+  imports: [BackdropClose, Button, DragClose, Icon],
   template: `
     <dialog
       #dialog
+      appBackdropClose
+      [backdropEnabled]="dismissible() && !busy()"
+      (backdropClosed)="open.set(false)"
       appDragClose
       [dragEnabled]="!busy()"
       [attr.aria-labelledby]="headingId"
@@ -26,7 +30,11 @@ let nextDialogId = 0;
     >
       <span class="sheet-grip" aria-hidden="true"></span>
       <header>
-        <span class="mark" [class.danger]="danger()"><app-icon [name]="icon()" /></span>
+        @if (icon(); as icon) {
+          <span class="mark" [class.danger]="danger()"><app-icon [name]="icon" /></span>
+        } @else {
+          <img class="logo" [src]="logo()" alt="" />
+        }
         <div class="titles">
           <h2 [id]="headingId">{{ heading() }}</h2>
           <p class="subtitle"><ng-content select="[dialogSubtitle]" /></p>
@@ -51,7 +59,11 @@ let nextDialogId = 0;
 })
 export class Dialog {
   readonly heading = input.required<string>();
-  readonly icon = input.required<IconName>();
+  readonly icon = input<IconName>();
+  /** The address of a picture in place of the icon. */
+  readonly logo = input<string>();
+  /** A click outside closes the dialog too. */
+  readonly dismissible = input(false);
   /** The icon in the tone of a step that removes something. */
   readonly danger = input(false);
   readonly open = model(false);

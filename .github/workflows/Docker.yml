@@ -51,6 +51,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # The version counts the commits since the last release tag
+          fetch-depth: 0
 
       # Buildx is needed for the GitHub Actions build cache
       - name: Set up Docker Buildx
@@ -83,17 +85,24 @@ jobs:
             org.opencontainers.image.licenses=LicenseRef-Proprietary
             org.opencontainers.image.vendor=Martin Volek
 
-      # The release tag is the assembly version; anything else is unversioned
-      - name: Resolve assembly version
-        id: version
-        env:
-          EVENT_NAME: ${{ github.event_name }}
+      # A release is versioned by its tag, any other build as <last release>-edge.<commits since>
+      - name: Resolve build info
+        id: info
         run: |
-          if [ "$EVENT_NAME" = "release" ]; then
-            echo "value=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_EVENT_NAME" = "release" ]; then
+            version=${GITHUB_REF_NAME#v}
           else
-            echo "value=0.0.0" >> "$GITHUB_OUTPUT"
+            # v1.2.3-4-gabcdef0 becomes 1.2.3-edge.4
+            described=$(git describe --tags --long --match 'v*')
+            described=${described#v}
+            described=${described%-g*}
+            version=${described%-*}-edge.${described##*-}
           fi
+          {
+            echo "version=$version"
+            echo "source-date=$(TZ=UTC git show --no-patch --date=format-local:%Y-%m-%dT%H:%M:%SZ --format=%cd)"
+            echo "build-date=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Build and push
         id: build
@@ -104,8 +113,10 @@ jobs:
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           build-args: |
-            VERSION=${{ steps.version.outputs.value }}
+            VERSION=${{ steps.info.outputs.version }}
             SOURCE_REVISION=${{ github.sha }}
+            SOURCE_DATE=${{ steps.info.outputs.source-date }}
+            BUILD_DATE=${{ steps.info.outputs.build-date }}
           # A release builds without the shared cache, which any workflow of the repository can write; the weekly
           # build reads none, so no cached layer keeps an old package.
           pull: true

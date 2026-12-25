@@ -77,11 +77,16 @@
 
 @media (max-width: 40rem) {
   :host {
-    display: block;
+    display: flex;
+    flex-direction: column;
   }
 
   .panel {
     display: none;
+  }
+
+  .content {
+    width: 100%;
   }
 
   .top {
@@ -194,7 +199,12 @@
     color: var(--color-accent-text);
   }
 
+  /* The version stands at the bottom edge under a page shorter than the window. */
   .main {
+    display: grid;
+    flex: 1;
+    grid-template-rows: 1fr auto;
+    grid-template-columns: minmax(0, 1fr);
     padding: var(--gap-page) max(var(--page-edge), env(safe-area-inset-right))
       calc(var(--tab-height) + var(--space-8) + env(safe-area-inset-bottom))
       max(var(--page-edge), env(safe-area-inset-left));
