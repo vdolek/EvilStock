@@ -26,6 +26,14 @@ import { PriceDownload, priceDownloadLimitNote } from './price-download';
     :host {
       display: contents;
     }
+
+    app-alert {
+      margin-block: var(--alert-margin);
+    }
+
+    app-alert + app-alert {
+      margin-top: 0;
+    }
   `,
 })
 export class PriceDownloadAlerts {

@@ -4,3 +4,11 @@
   flex-direction: column;
   gap: var(--gap-page);
 }
+
+:host > app-alert {
+  margin-block: var(--alert-margin);
+}
+
+:host > app-alert + app-alert {
+  margin-top: 0;
+}

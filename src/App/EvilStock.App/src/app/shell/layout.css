@@ -60,19 +60,18 @@
   max-width: var(--content-width-wide);
 }
 
-.sample-banner {
-  margin-bottom: var(--space-6);
+.content > app-alert {
+  margin-bottom: var(--gap-alert);
+}
+
+.content > app-alert:first-child {
+  margin-top: calc(var(--gap-alert) - var(--space-6));
 }
 
 /* The button keeps the height of a line of text, so the icon stays level with it. */
 .sample-banner [appButton],
 .load-failed [appButton] {
   margin-block: calc((var(--font-size-label) * var(--line-height) - var(--control-height-small)) / 2);
-}
-
-.sign-out-failed,
-.load-failed {
-  margin-bottom: var(--space-6);
 }
 
 @media (max-width: 40rem) {
@@ -87,6 +86,10 @@
 
   .content {
     width: 100%;
+  }
+
+  .content > app-alert:first-child {
+    margin-top: 0;
   }
 
   .top {

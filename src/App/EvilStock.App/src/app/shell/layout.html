@@ -45,9 +45,7 @@
 <main class="main">
   <div class="content" [class.wide]="page().wide">
     @if (signOut.failed()) {
-      <app-alert class="sign-out-failed" tone="error"
-        >Odhlášení se nepodařilo, zůstáváte přihlášeni. Zkuste to znovu.</app-alert
-      >
+      <app-alert tone="error">Odhlášení se nepodařilo, zůstáváte přihlášeni. Zkuste to znovu.</app-alert>
     }
     @if (failedUrl(); as url) {
       <app-alert class="load-failed" tone="error">

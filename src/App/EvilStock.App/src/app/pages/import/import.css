@@ -4,6 +4,14 @@
   gap: var(--gap-page);
 }
 
+:host > app-alert {
+  margin-block: var(--alert-margin);
+}
+
+:host > app-alert + app-alert {
+  margin-top: 0;
+}
+
 .tiles {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

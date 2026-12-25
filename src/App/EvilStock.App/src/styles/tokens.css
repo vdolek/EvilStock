@@ -140,6 +140,9 @@
   --gap-page: var(--space-5);
   --gap-cards: var(--space-4);
   --gap-tiles: var(--space-3);
+  /* Around an alert between a page's blocks, and the margin that brings the page's gap down to it. */
+  --gap-alert: var(--space-3);
+  --alert-margin: calc(var(--gap-alert) - var(--gap-page));
   --card-padding: var(--space-5);
   --tile-padding: var(--space-5);
   --page-edge: var(--space-8);
@@ -266,6 +269,7 @@
     --gap-page: var(--space-2);
     --gap-cards: var(--space-2);
     --gap-tiles: var(--space-2);
+    --gap-alert: var(--gap-page);
     --card-padding: var(--space-3);
     --tile-padding: var(--space-2) var(--space-3);
     --page-edge: var(--space-2);
