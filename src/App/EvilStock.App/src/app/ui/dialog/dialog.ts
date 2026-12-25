@@ -3,6 +3,7 @@ import { Button } from '../button/button';
 import { DragClose } from '../sheet/drag-close';
 import { Icon } from '../icon/icon';
 import { IconName } from '../icon/icons';
+import { BackdropClose } from './backdrop-close';
 
 let nextDialogId = 0;
 
@@ -12,15 +13,17 @@ let nextDialogId = 0;
  */
 @Component({
   selector: 'app-dialog',
-  imports: [Button, DragClose, Icon],
+  imports: [BackdropClose, Button, DragClose, Icon],
   template: `
     <dialog
       #dialog
+      appBackdropClose
+      [backdropEnabled]="dismissible() && !busy()"
+      (backdropClosed)="open.set(false)"
       appDragClose
       [dragEnabled]="!busy()"
       [attr.aria-labelledby]="headingId"
       [attr.aria-busy]="busy() || null"
-      [attr.closedby]="dismissible() ? 'any' : null"
       (cancel)="cancelled($event)"
       (close)="closed()"
       (dragClosed)="open.set(false)"
