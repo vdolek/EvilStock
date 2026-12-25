@@ -41,8 +41,6 @@
 <app-sheet class="privacy-sheet" heading="Soukromý režim" [icon]="privacy().icon" [(open)]="privacyOpen">
   <app-privacy-choice [hint]="true" />
 </app-sheet>
-<!-- Outside the panel, which a narrow window hides with everything in it. -->
-<app-build-dialog />
 
 <main class="main">
   <div class="content" [class.wide]="page().wide">
@@ -70,6 +68,8 @@
     }
     <router-outlet />
   </div>
+  <!-- Outside the panel, which a narrow window hides with everything in it. -->
+  <app-build-dialog />
 </main>
 
 <nav class="tabs" aria-label="Hlavní navigace">
