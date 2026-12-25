@@ -490,7 +490,7 @@ public class TaxReportTests
         var lots = new TaxLotSet([.. disposals], [], grants is null ? [] : [.. grants], rewards is null ? [] : [.. rewards], [], []);
         var rates = new TaxRates(Assets, prices ?? FlatRates, Day("2026-12-31"));
         var shareRates = shareRate is { } known ? new Dictionary<Guid, decimal> { [Account] = known } : [];
-        var input = new TaxReportInput(year, lots, rates, Assets, history, [new TaxPortfolio(Portfolio, Account, platform, Automatic: false)], shareRates);
+        var input = new TaxReportInput(year, lots, rates, Assets, history, [new TaxPortfolio(Portfolio, Account, platform)], shareRates);
 
         return TaxReport.Calculate(input, rate, 0.23m);
     }

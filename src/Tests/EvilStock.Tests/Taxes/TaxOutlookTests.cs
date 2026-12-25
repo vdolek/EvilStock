@@ -156,7 +156,7 @@ public class TaxOutlookTests
             rates,
             Assets,
             [],
-            [new TaxPortfolio(Portfolio, Account, platform, Automatic: false)],
+            [new TaxPortfolio(Portfolio, Account, platform)],
             new Dictionary<Guid, decimal> { [Account] = 0.4m });
 
         return TaxOutlook.Calculate(input, TaxReport.Calculate(input, TaxRateKind.Daily, 0.23m), Today);

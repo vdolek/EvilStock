@@ -42,11 +42,6 @@ public enum TaxReportWarningKind
     ProvisionalRate,
 
     /// <summary>
-    /// An automatic portfolio sold in the year.
-    /// </summary>
-    AutomaticSale,
-
-    /// <summary>
     /// A coin looks like a stablecoin and is not on the list of e-money tokens.
     /// </summary>
     UnknownStablecoin,
