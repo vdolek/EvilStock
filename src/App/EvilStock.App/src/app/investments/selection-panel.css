@@ -6,6 +6,7 @@
   border: var(--border-width) solid var(--color-border);
   border-radius: var(--radius-card);
   background: var(--color-surface);
+  overflow: clip;
 }
 
 header {
@@ -133,6 +134,11 @@ li .numeric {
   border-radius: 0;
 }
 
+/* The panel clips what reaches over its edge. */
+.row:focus-visible {
+  outline-offset: calc(-1 * var(--focus-width));
+}
+
 .footer {
   border-top: var(--border-width) solid var(--color-divider);
 }
@@ -148,6 +154,7 @@ li .numeric {
   :host {
     border: 0;
     background: none;
+    overflow: visible;
   }
 
   header,
