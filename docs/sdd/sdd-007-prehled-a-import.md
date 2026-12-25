@@ -96,16 +96,16 @@ doplňkových čísel, název období s jeho prvním a posledním dnem a vpravo 
 odděluje svislá čára a každá nese tooltip s názvem hodnoty. Den pod ukazatelem nebo prstem ukáže své
 datum a hodnoty pohledu. Pohled je součástí adresy.
 
-V pohledu Hodnota přepínač Přičíst výběry přičte k hodnotě odchozí toky za období a k investované
-částce investovanou částku, která s nimi odešla; skutečná hodnota zůstává slabou čarou. Velké číslo
-a dlaždice ukazují dál skutečné hodnoty, přičtená částka je třetí částí pilulky. Přepínač je vypnutý
-a je součástí adresy. Pod grafem Hodnota leží pruh se značkami odchozích toků; blízké značky se
-slijí do jedné s počtem. Značka pod ukazatelem, s fokusem klávesnice nebo po dotyku ukáže den,
-portfolio a částku, u spárovaného přesunu cílové portfolio; kliknutí myší na značku více dní
-přiblíží jejich úsek. Tažením myší v grafu se vybere úsek dní, ve Vkladech úsek aspoň dvou měsíců;
-po puštění se období přepne na Vlastní s vybraným Od a Do. Klávesa Esc tažení zruší. Po přiblížení
-stojí u rozsahu dní tlačítko Zpět s názvem období, které bylo zvoleno před přiblížením, a vrátí ho.
-Dotykem se úsek nevybírá.
+V pohledu Hodnota přepínač Přičíst výběry přičte k hodnotě v grafu i ve velkém čísle odchozí toky za
+období a k investované částce investovanou částku, která s nimi odešla; skutečná hodnota zůstává
+slabou čarou. Dlaždice ukazují dál skutečné hodnoty, přičtená částka je třetí částí pilulky.
+Přepínač je vypnutý a je součástí adresy. Pod grafem Hodnota leží pruh se značkami odchozích toků;
+blízké značky se slijí do jedné s počtem. Značka pod ukazatelem, s fokusem klávesnice nebo po dotyku
+ukáže den, portfolio a částku, u spárovaného přesunu cílové portfolio; kliknutí myší na značku více
+dní přiblíží jejich úsek. Tažením myší v grafu se vybere úsek dní, ve Vkladech úsek aspoň dvou
+měsíců; po puštění se období přepne na Vlastní s vybraným Od a Do. Klávesa Esc tažení zruší. Po
+přiblížení stojí u rozsahu dní tlačítko Zpět s názvem období, které bylo zvoleno před přiblížením, a
+vrátí ho. Dotykem se úsek nevybírá.
 
 V pohledu Vklady má každý měsíc období sloupec příchozích toků nahoru a odchozích toků dolů;
 měsíc, který období zabírá jen zčásti, je šrafovaný. Čárkovaná čára ukazuje průměrný vklad za
