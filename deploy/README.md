@@ -32,7 +32,7 @@ The weekly build brings the security updates of the base images to `edge` only; 
 
 A manual run from another branch gets its branch name because an empty tag list pushes nothing and leaves the provenance attestation without a digest to sign.
 
-The release tag also becomes the assembly version, through the `VERSION` build argument; `SOURCE_REVISION` carries the commit. Anything else builds as `0.0.0`.
+The release tag also becomes the assembly version, through the `VERSION` build argument; any other published build is `<last release>-edge.<commits since>`. `SOURCE_REVISION` and `SOURCE_DATE` carry the commit and its date, `BUILD_DATE` the date of the build. A build without the arguments is `0.0.0`. `GET /version` answers with all four, to anyone.
 
 The provenance statement is stored on GitHub, not in the registry. Verify with `gh attestation verify oci://ghcr.io/vdolek/evilstock --repo vdolek/EvilStock`.
 

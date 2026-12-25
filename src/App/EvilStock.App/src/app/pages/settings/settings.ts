@@ -1,5 +1,6 @@
 import { Component, inject } from '@angular/core';
 import { SignOut } from '../../auth/sign-out';
+import { AppVersion } from '../../shell/app-version';
 import { settingsPages } from '../../shell/navigation';
 import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
@@ -9,7 +10,7 @@ import { PrivacyChoice } from '../../ui/private/privacy-choice';
 
 @Component({
   selector: 'app-settings',
-  imports: [Button, Card, LinkList, PageHeader, PrivacyChoice],
+  imports: [AppVersion, Button, Card, LinkList, PageHeader, PrivacyChoice],
   template: `
     <app-page-header heading="Nastavení" icon="settings" subtitle="Štítky, připojení, adresy peněženky a účet" />
     <app-link-list label="Nastavení" [items]="pages" />
@@ -30,6 +31,7 @@ import { PrivacyChoice } from '../../ui/private/privacy-choice';
     >
       Odhlásit
     </button>
+    <app-version />
   `,
   styleUrls: ['../page.css', './settings.css'],
 })

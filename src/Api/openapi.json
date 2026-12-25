@@ -5,6 +5,26 @@
     "version": "1.0.0"
   },
   "paths": {
+    "/version": {
+      "get": {
+        "tags": [
+          "Version"
+        ],
+        "operationId": "GetVersion",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VersionItem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/accounts": {
       "get": {
         "tags": [
@@ -8731,6 +8751,39 @@
           }
         }
       },
+      "VersionItem": {
+        "required": [
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string"
+          },
+          "commit": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The full hash; null where the build ran outside a repository."
+          },
+          "committedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "builtAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        },
+        "description": "The build the application comes from. A local build knows no dates."
+      },
       "WalletAddressCreate": {
         "required": [
           "network",
@@ -8913,6 +8966,9 @@
     },
     {
       "name": "TrezorImports"
+    },
+    {
+      "name": "Version"
     },
     {
       "name": "WalletAddresses"

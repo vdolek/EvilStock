@@ -147,6 +147,12 @@ public static class Bootstrap
             })
             .AllowAnonymous();
 
+        // Anonymous, so a deployment is checked without an account.
+        endpoints.MapGet("/version", static () => BuildVersion.Current)
+            .WithName("GetVersion")
+            .WithTags("Version")
+            .AllowAnonymous();
+
         return endpoints;
     }
 

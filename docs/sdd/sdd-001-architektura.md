@@ -15,7 +15,7 @@ nasazení.
 ### Běhový model
 
 Jedna aplikace, jeden proces. `EvilStock.Host` obsluhuje `/api/**` jako REST API,
-`/health/live` a `/health/ready` jako sondy a na každé jiné cestě vrací `index.html` frontendu.
+`/health/live` a `/health/ready` jako sondy, `/version` jako údaje o sestavení a na každé jiné cestě vrací `index.html` frontendu.
 Frontend je jednostránková aplikace v Angularu: běží v prohlížeči a se serverem mluví jen přes
 API, ze stejného originu.
 
@@ -88,6 +88,13 @@ Aplikace běží v prostředí Production, Staging nebo Development; určuje ho 
 a bez něj platí Production. Staging se chová jako Production, Development je jen pro vývoj. Mimo
 Production aplikace prostředí ukazuje podle [SDD-002](sdd-002-vzhled.md). Název prostředí nesou
 všechny exportované logy a trasy.
+
+### Verze
+
+`/version` vrací komukoli verzi, commit, jeho datum a datum sestavení. Release nese verzi svého
+tagu, jiné publikované sestavení poslední release a počet commitů od něj, například
+`1.2.3-edge.4`; místní sestavení je `0.0.0` a data nezná. Aplikace údaje ukazuje podle
+[SDD-002](sdd-002-vzhled.md).
 
 ### Více instancí
 

@@ -168,6 +168,8 @@ uživatelem a odhlášením. Navigace má Přehled, Transakce a skupiny Analýzy
 s podstránkami; položka může nést tečku stavu nebo počet. Každá analýza má v panelu nápovědu
 s definicí, stejnou jako vedle nadpisu své stránky.
 Mimo produkci stojí vedle loga varovný odznak s názvem prostředí, bez ikony.
+Dole v panelu, na mobilu dole v Nastavení, je drobným písmem verze aplikace; otevře okno s verzí,
+commitem, jeho datem a datem sestavení.
 Obsah je vpravo od panelu, vystředěný a nejvýš 1560 px široký, na Přehledu 1760 px.
 
 Pod šířkou 640 px se zmenší nadpis stránky, tlačítko formuláře se roztáhne přes celou šířku

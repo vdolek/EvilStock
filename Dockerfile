@@ -40,13 +40,17 @@ COPY --from=app /source/src/EvilStock.Host/wwwroot/ ./EvilStock.Host/wwwroot/
 
 ARG VERSION=0.0.0
 ARG SOURCE_REVISION=
+ARG SOURCE_DATE=
+ARG BUILD_DATE=
 RUN dotnet publish EvilStock.Host/EvilStock.Host.csproj \
         --configuration Release \
         --no-restore \
         --output /app \
         -p:OpenApiGenerateDocuments=false \
         -p:Version=${VERSION} \
-        -p:SourceRevisionId=${SOURCE_REVISION}
+        -p:SourceRevisionId=${SOURCE_REVISION} \
+        -p:SourceDate=${SOURCE_DATE} \
+        -p:BuildDate=${BUILD_DATE}
 
 FROM mcr.microsoft.com/dotnet/aspnet:${DOTNET_VERSION}-alpine AS final
 

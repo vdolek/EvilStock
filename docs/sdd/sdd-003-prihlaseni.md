@@ -28,8 +28,8 @@ která nedrží nikdo.
 
 ### Přihlášení
 
-Bez přihlášení je dostupná jen přihlašovací stránka, přihlášení, jeho obnova, odhlášení a kontroly
-stavu. Kdo otevře jinou stránku,
+Bez přihlášení je dostupná jen přihlašovací stránka, přihlášení, jeho obnova, odhlášení, kontroly
+stavu a verze aplikace. Kdo otevře jinou stránku,
 dostane přihlašovací stránku a po přihlášení se vrátí na stránku, kterou otevřel.
 
 Chybný e-mail i chybné heslo dostanou stejnou odpověď: „Nesprávný e-mail nebo heslo.“ Po pěti
