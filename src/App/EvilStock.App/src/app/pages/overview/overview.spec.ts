@@ -642,6 +642,9 @@ describe('Overview', () => {
         .getAllByRole('listitem')
         .map((line) => line.textContent.trim());
 
+    const card = within(await screen.findByRole('region', { name: 'Vývoj' }));
+    expect(card.getByText('80 000 Kč')).toBeTruthy();
+
     await user.click(await screen.findByRole('switch', { name: 'Přičíst výběry' }));
 
     await waitFor(() => {
@@ -652,6 +655,8 @@ describe('Overview', () => {
       'Skutečná hodnota: 100000 80000',
       'Investováno + výběry: 90000 95000',
     ]);
+    expect(card.getByText('110 000 Kč')).toBeTruthy();
+    expect(card.queryByText('80 000 Kč')).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Zisk' }));
     await waitFor(() => {
       expect(screen.queryByRole('switch', { name: 'Přičíst výběry' })).toBeNull();

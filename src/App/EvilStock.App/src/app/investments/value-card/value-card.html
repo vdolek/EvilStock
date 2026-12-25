@@ -19,7 +19,9 @@
   <div class="figure">
     @switch (view()) {
       @case ('value') {
-        <p class="value numeric" appPrivate>{{ lastDay ? formatMoney(lastDay.value) : '–' }}</p>
+        <p class="value numeric" appPrivate>
+          {{ lastDay ? formatMoney(addOutflows() ? lastDay.value + lastDay.outflows : lastDay.value) : '–' }}
+        </p>
         <span class="pill">
           <app-trend
             appPrivate
@@ -33,7 +35,7 @@
             [text]="formatPercent(period.timeWeightedReturn)"
           />
           @if (addOutflows() && lastDay) {
-            <span class="added-part" appTooltip="Výběry za období přičtené do grafu"
+            <span class="added-part" appTooltip="Výběry za období přičtené k hodnotě"
               >přičteno <span class="added numeric" appPrivate>{{ formatMoney(lastDay.outflows) }}</span></span
             >
           }

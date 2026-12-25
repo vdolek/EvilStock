@@ -85,9 +85,10 @@ const chartLabels: Record<ChartView, string> = {
 };
 
 /**
- * The chart of the period in one of its views with the view's number at the end day: the value with its profit and
- * return, the profit, the time-weighted return, or the deposits and withdrawals by month with the average deposit per
- * month. The profit and the return count from the period's first day.
+ * The chart of the period in one of its views with the view's number at the end day: the value, on request with the
+ * withdrawals added back, with its profit and return, the profit, the time-weighted return, or the deposits and
+ * withdrawals by month with the average deposit per month. The profit and the return count from the period's first
+ * day.
  */
 @Component({
   selector: 'app-value-card',
@@ -273,7 +274,7 @@ export class ValueCard {
   protected readonly viewName = computed(() => viewNames[this.view()]);
   protected readonly viewOptions = viewOptions;
   protected readonly outflowsHelp =
-    'Čára hodnoty se zvedne o vše, co od začátku období odešlo z výběru (výběry a převody do portfolií mimo výběr), čára investované částky o investovanou částku, která s tím odešla. Výběr pak v grafu neudělá propad a zisk zůstane stejný. Velké číslo a dlaždice ukazují dál skutečnou hodnotu.';
+    'Velké číslo a čára hodnoty se zvednou o vše, co od začátku období odešlo z výběru (výběry a převody do portfolií mimo výběr), čára investované částky o investovanou částku, která s tím odešla. Výběr pak v grafu neudělá propad a zisk zůstane stejný. Skutečná hodnota zůstává v grafu slabou čarou a dlaždice se nemění.';
   protected readonly backLabels = zoomBackLabels;
 
   protected readonly formatDay = formatDay;
