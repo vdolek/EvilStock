@@ -23,34 +23,48 @@ calendar-range::part(months) {
   width: calc(2 * var(--calendar-arrow-size));
 }
 
-/* A day inside the range lies on a band that joins its neighbours across the gaps between the days. */
+/* The days fill their cells, so a week of the range is one shape, rounded only where the range, the week or the month
+   starts and ends. */
+calendar-range calendar-month::part(button) {
+  inline-size: 100%;
+  min-inline-size: var(--day-size);
+}
+
 calendar-month::part(range-inner),
-calendar-month::part(range-inner):hover:enabled,
 calendar-month::part(range-inner):focus-visible {
-  border-radius: 0;
   background: var(--color-range-band);
   color: var(--color-text);
   font-weight: normal;
-  box-shadow:
-    calc(-1 * var(--band-join)) 0 0 0 var(--color-range-band),
-    var(--band-join) 0 0 0 var(--color-range-band);
+}
+
+calendar-month::part(range-inner):hover:enabled {
+  background: var(--color-range-band-hover);
+  color: var(--color-text);
+  font-weight: normal;
 }
 
 calendar-month::part(range-inner today) {
-  box-shadow:
-    inset 0 0 0 var(--mark-spread) var(--color-accent-text),
-    calc(-1 * var(--band-join)) 0 0 0 var(--color-range-band),
-    var(--band-join) 0 0 0 var(--color-range-band);
+  box-shadow: inset 0 0 0 var(--mark-spread) var(--color-accent-text);
 }
 
-calendar-month::part(range-inner day-1) {
-  border-radius: var(--radius-pill) 0 0 var(--radius-pill);
-  box-shadow: var(--band-join) 0 0 0 var(--color-range-band);
+calendar-month::part(range-inner),
+calendar-month::part(range-start),
+calendar-month::part(range-end) {
+  border-radius: 0;
 }
 
-calendar-month::part(range-inner day-7) {
-  border-radius: 0 var(--radius-pill) var(--radius-pill) 0;
-  box-shadow: calc(-1 * var(--band-join)) 0 0 0 var(--color-range-band);
+calendar-month::part(selected day-1),
+calendar-month::part(selected month-start),
+calendar-month::part(range-start) {
+  border-start-start-radius: var(--radius-control);
+  border-end-start-radius: var(--radius-control);
+}
+
+calendar-month::part(selected day-7),
+calendar-month::part(selected month-end),
+calendar-month::part(range-end) {
+  border-start-end-radius: var(--radius-control);
+  border-end-end-radius: var(--radius-control);
 }
 
 .hint {

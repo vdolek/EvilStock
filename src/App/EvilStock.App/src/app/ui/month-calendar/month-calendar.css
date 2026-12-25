@@ -56,7 +56,7 @@
 }
 
 button {
-  width: calc(100% - var(--space-2));
+  width: 100%;
   height: 100%;
   padding: 0;
   border: 0;
@@ -83,11 +83,19 @@ button.current {
 }
 
 button[aria-pressed='true'],
-button[aria-pressed='true']:hover:enabled {
+.cell.from button,
+.cell.to button {
   background: var(--color-accent);
   color: var(--color-on-accent);
   font-weight: var(--font-weight-semibold);
   box-shadow: none;
+}
+
+button[aria-pressed='true']:hover:enabled,
+.cell.from button:hover:enabled,
+.cell.to button:hover:enabled {
+  background: var(--color-accent-strong);
+  color: var(--color-on-accent);
 }
 
 button:disabled {
@@ -95,29 +103,35 @@ button:disabled {
   cursor: default;
 }
 
-/* The band of the range joins the months across the gaps of a row and rounds at its ends. */
-.cell.inside {
-  background: var(--color-range-band);
-}
-
+/* A row of the range is one shape, rounded only where the range or the row starts and ends. */
 .cell.inside button {
+  border-radius: 0;
+  background: var(--color-range-band);
   color: var(--color-text);
 }
 
-.cell.inside:nth-child(3n + 1) {
-  border-radius: var(--radius-pill) 0 0 var(--radius-pill);
+.cell.inside button:hover:enabled {
+  background: var(--color-range-band-hover);
 }
 
-.cell.inside:nth-child(3n) {
-  border-radius: 0 var(--radius-pill) var(--radius-pill) 0;
+.cell.from:not(:nth-child(3n)) button {
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
 }
 
-.cell.from:not(:nth-child(3n)) {
-  background: linear-gradient(90deg, transparent 50%, var(--color-range-band) 50%);
+.cell.to:not(:nth-child(3n + 1)) button {
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
 }
 
-.cell.to:not(:nth-child(3n + 1)) {
-  background: linear-gradient(90deg, var(--color-range-band) 50%, transparent 50%);
+.cell.inside:nth-child(3n + 1) button {
+  border-start-start-radius: var(--radius-control);
+  border-end-start-radius: var(--radius-control);
+}
+
+.cell.inside:nth-child(3n) button {
+  border-start-end-radius: var(--radius-control);
+  border-end-end-radius: var(--radius-control);
 }
 
 footer {

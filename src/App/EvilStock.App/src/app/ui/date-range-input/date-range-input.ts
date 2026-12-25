@@ -30,9 +30,10 @@ const units: readonly SegmentedOption<Unit>[] = [
 /**
  * One field with the days Od and Do, written and shown as `9. 12. 2026`, whose button opens a calendar for a range
  * between `min` and `max`: `app-month-calendar`, or `app-calendar` when the range is not whole months or the user
- * switches to days. On a desktop the second click in the calendar applies the range; on a phone the calendar
- * rises from the bottom edge and applies it on Použít. A typed day that is not one emits an empty string. `error`
- * shows in a bubble under the field.
+ * switches to days. On a desktop a click into an input opens it too and leaves the focus there, and typing closes it.
+ * On a desktop the second click in the calendar applies the range; on a phone the calendar rises from the bottom edge
+ * and applies it on Použít. A typed day that is not one emits an empty string. `error` shows in a bubble under the
+ * field.
  */
 @Component({
   selector: 'app-date-range-input',
@@ -84,11 +85,21 @@ export class DateRangeInput {
   }
 
   protected toggle(layer: CalendarLayer): void {
+    this.prepare();
+    layer.toggle();
+  }
+
+  protected openFromInput(layer: CalendarLayer): void {
+    if (this.open()) return;
+    this.prepare();
+    layer.openFromInput();
+  }
+
+  private prepare(): void {
     this.draft.set(undefined);
     const range = { from: this.from(), to: this.to() };
     this.unit.set(!range.from || !range.to || wholeMonths(range, this.min(), this.max()) ? 'months' : 'days');
     this.readMonths();
-    layer.toggle();
   }
 
   protected switchUnit(unit: Unit): void {

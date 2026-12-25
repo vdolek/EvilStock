@@ -165,6 +165,7 @@ input[aria-invalid='true'] {
   .frame .opener {
     width: var(--control-height);
     min-height: var(--control-height);
+    border-radius: var(--radius-control);
     border-color: var(--color-border-strong);
     background: var(--color-surface-raised);
     color: var(--color-text);

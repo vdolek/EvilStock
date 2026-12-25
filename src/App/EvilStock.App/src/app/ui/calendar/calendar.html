@@ -84,6 +84,7 @@
       [max]="maxDay() ?? ''"
       [today]="today"
       [focusedDate]="rangeFocused()"
+      [getDayParts]="monthEdges"
       (focusday)="focusDay($event)"
       (rangestart)="startRange($event)"
       (change)="choose($event)"

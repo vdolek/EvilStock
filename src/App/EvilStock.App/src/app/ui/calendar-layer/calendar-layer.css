@@ -38,6 +38,7 @@ header {
 
 @media (max-width: 40rem) {
   .layer {
+    --calendar-sheet: 1;
     inset: 0;
     width: auto;
     height: auto;

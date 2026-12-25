@@ -15,6 +15,14 @@ function eventDay(event: Event): string | undefined {
     : undefined;
 }
 
+/** The parts of a day that starts or ends its month, which cally names by a day in UTC. */
+function monthEdges(day: Date): string {
+  if (day.getUTCDate() === 1) return 'month-start';
+  const next = new Date(day);
+  next.setUTCDate(next.getUTCDate() + 1);
+  return next.getUTCDate() === 1 ? 'month-end' : '';
+}
+
 /**
  * A month of days from Monday, with today marked, that chooses a day between `min` and `max`; days go in and out in
  * the API's form, `2026-12-08`. The arrows move by a month and by a year; the keyboard moves as cally's grid does. In
@@ -53,6 +61,7 @@ export class Calendar {
   protected readonly month = computed(() => this.monthText(this.focused()));
   protected readonly todayAllowed = computed(() => clampDay(this.today, this.minDay(), this.maxDay()) === this.today);
   protected readonly formatDay = formatDay;
+  protected readonly monthEdges = monthEdges;
 
   /** The range shown: the inputs' until two clicks choose another. */
   protected readonly chosen = linkedSignal<DayRange | undefined>(() => {

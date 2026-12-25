@@ -7,6 +7,7 @@ import { Button } from '../button/button';
   imports: [Button],
   template: `<button
     appButton
+    class="in-field"
     type="button"
     variant="ghost"
     aria-label="Zobrazit heslo"

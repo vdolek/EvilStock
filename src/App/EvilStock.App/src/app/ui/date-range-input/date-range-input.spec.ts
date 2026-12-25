@@ -29,6 +29,26 @@ describe('DateRangeInput', () => {
     expect(changed).toHaveBeenLastCalledWith({ from: '2026-11-03', to: '' });
   });
 
+  it('opens the calendar by a click into an input, which keeps the focus, and typing closes it', async () => {
+    const changed = await setup();
+    const user = userEvent.setup();
+    const from = screen.getByRole('textbox', { name: 'Od' });
+    const to = screen.getByRole('textbox', { name: 'Do' });
+    const calendar = () => screen.queryByRole('dialog', { hidden: true });
+
+    await user.click(from);
+    expect(calendar()).not.toBeNull();
+    expect(document.activeElement).toBe(from);
+    await user.click(to);
+    expect(calendar(), 'the other input is a part of the field').not.toBeNull();
+
+    await user.clear(to);
+    await user.type(to, '5. 12. 2026');
+    expect(calendar(), 'a click into text not yet applied opens nothing').toBeNull();
+    await user.tab();
+    expect(changed).toHaveBeenLastCalledWith({ from: '2026-11-03', to: '2026-12-05' });
+  });
+
   it('opens on months for a range of whole months and applies two clicks', async () => {
     const changed = await setup('2026-09-01', '2026-12-15');
     const user = userEvent.setup();
