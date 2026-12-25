@@ -60,6 +60,22 @@ describe('Layout', () => {
     amountScale.set(1);
   });
 
+  it('opens the commit of the build from the version, in a dialog outside the panel a narrow window hides', async () => {
+    const { controller } = await setup();
+    controller.expectOne('/version').flush({
+      version: '1.2.3',
+      commit: '0123456789abcdef0123456789abcdef01234567',
+      committedAt: '2026-12-08T10:15:00Z',
+      builtAt: '2026-12-08T10:20:00Z',
+    });
+
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Verze 1.2.3' }));
+
+    const dialog = await screen.findByRole('dialog', { name: 'O aplikaci' });
+    expect(within(dialog).getByText('0123456')).toBeTruthy();
+    expect(dialog.closest('app-panel')).toBeNull();
+  });
+
   it('signs out and opens the sign-in page', async () => {
     const { controller, session } = await setup();
 

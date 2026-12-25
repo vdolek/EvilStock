@@ -21,13 +21,26 @@ import { Sheet } from '../ui/sheet/sheet';
 import { BackTrail } from '../investments/back-trail';
 import { InvestmentLinks, pageActive } from '../investments/investment-links';
 import { SourceStatuses } from '../investments/source-statuses';
+import { BuildDialog } from './build-dialog';
 import { analysisPages, type PageData } from './navigation';
 import { Panel } from './panel';
 import { RunningEnvironment } from './running-environment';
 
 @Component({
   selector: 'app-layout',
-  imports: [Alert, Badge, Button, Icon, Panel, PrivacyChoice, RouterLink, RouterLinkActive, RouterOutlet, Sheet],
+  imports: [
+    Alert,
+    Badge,
+    BuildDialog,
+    Button,
+    Icon,
+    Panel,
+    PrivacyChoice,
+    RouterLink,
+    RouterLinkActive,
+    RouterOutlet,
+    Sheet,
+  ],
   templateUrl: './layout.html',
   styleUrl: './layout.css',
 })

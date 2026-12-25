@@ -1,20 +1,29 @@
-import { Component, computed, signal } from '@angular/core';
-import { getVersionResource } from '../api/generated/version/version.resource';
+import { Component, inject } from '@angular/core';
 import { Button } from '../ui/button/button';
-import { Dialog } from '../ui/dialog/dialog';
-import { formatDateTime } from '../ui/format';
+import { BuildDetails } from './build-details';
 
-/** The version of the application; a press opens the commit and the dates of its build. */
+/** The version of the application; a press opens the layout's dialog about the build. */
 @Component({
   selector: 'app-version',
-  imports: [Button, Dialog],
-  templateUrl: './app-version.html',
+  imports: [Button],
+  template: `
+    @if (details.build(); as build) {
+      <button
+        appButton
+        class="version"
+        type="button"
+        variant="ghost"
+        icon="info-circle"
+        aria-haspopup="dialog"
+        [small]="true"
+        (click)="details.open.set(true)"
+      >
+        Verze {{ build.version }}
+      </button>
+    }
+  `,
   styleUrl: './app-version.css',
 })
 export class AppVersion {
-  private readonly resource = getVersionResource();
-
-  protected readonly build = computed(() => (this.resource.hasValue() ? this.resource.value() : undefined));
-  protected readonly open = signal(false);
-  protected readonly formatDateTime = formatDateTime;
+  protected readonly details = inject(BuildDetails);
 }
