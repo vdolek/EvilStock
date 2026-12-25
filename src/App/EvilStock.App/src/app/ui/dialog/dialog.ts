@@ -7,8 +7,8 @@ import { IconName } from '../icon/icons';
 let nextDialogId = 0;
 
 /**
- * A modal native `dialog` shown while `open`: an icon, a heading and `[dialogSubtitle]`, the content, and
- * `[dialogActions]` at the bottom. Escape and the close button close it, except while `busy`.
+ * A modal native `dialog` shown while `open`: an icon or a logo, a heading and `[dialogSubtitle]`, the content, and
+ * `[dialogActions]` at the bottom, if any. Escape and the close button close it, except while `busy`.
  */
 @Component({
   selector: 'app-dialog',
@@ -20,13 +20,18 @@ let nextDialogId = 0;
       [dragEnabled]="!busy()"
       [attr.aria-labelledby]="headingId"
       [attr.aria-busy]="busy() || null"
+      [attr.closedby]="dismissible() ? 'any' : null"
       (cancel)="cancelled($event)"
       (close)="closed()"
       (dragClosed)="open.set(false)"
     >
       <span class="sheet-grip" aria-hidden="true"></span>
       <header>
-        <span class="mark" [class.danger]="danger()"><app-icon [name]="icon()" /></span>
+        @if (icon(); as icon) {
+          <span class="mark" [class.danger]="danger()"><app-icon [name]="icon" /></span>
+        } @else {
+          <img class="logo" [src]="logo()" alt="" />
+        }
         <div class="titles">
           <h2 [id]="headingId">{{ heading() }}</h2>
           <p class="subtitle"><ng-content select="[dialogSubtitle]" /></p>
@@ -51,7 +56,11 @@ let nextDialogId = 0;
 })
 export class Dialog {
   readonly heading = input.required<string>();
-  readonly icon = input.required<IconName>();
+  readonly icon = input<IconName>();
+  /** The address of a picture in place of the icon. */
+  readonly logo = input<string>();
+  /** A click outside closes the dialog too. */
+  readonly dismissible = input(false);
   /** The icon in the tone of a step that removes something. */
   readonly danger = input(false);
   readonly open = model(false);

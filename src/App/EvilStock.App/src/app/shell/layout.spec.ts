@@ -60,7 +60,7 @@ describe('Layout', () => {
     amountScale.set(1);
   });
 
-  it('opens the commit of the build from the version, in a dialog outside the panel a narrow window hides', async () => {
+  it('opens the commit of the build from the version', async () => {
     const { controller } = await setup();
     controller.expectOne('/version').flush({
       version: '1.2.3',
@@ -71,9 +71,8 @@ describe('Layout', () => {
 
     await userEvent.setup().click(await screen.findByRole('button', { name: 'Verze 1.2.3' }));
 
-    const dialog = await screen.findByRole('dialog', { name: 'O aplikaci' });
+    const dialog = await screen.findByRole('dialog', { name: 'EvilStock' });
     expect(within(dialog).getByText('0123456')).toBeTruthy();
-    expect(dialog.closest('app-panel')).toBeNull();
   });
 
   it('signs out and opens the sign-in page', async () => {

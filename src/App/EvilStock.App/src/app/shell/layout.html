@@ -68,8 +68,7 @@
     }
     <router-outlet />
   </div>
-  <!-- Outside the panel, which a narrow window hides with everything in it. -->
-  <app-build-dialog />
+  <app-version [class.on-overview]="onOverview()" />
 </main>
 
 <nav class="tabs" aria-label="Hlavní navigace">

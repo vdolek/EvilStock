@@ -8,6 +8,7 @@ import {
   RouterLink,
   RouterLinkActive,
   RouterOutlet,
+  isActive,
 } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { SignOut } from '../auth/sign-out';
@@ -21,7 +22,7 @@ import { Sheet } from '../ui/sheet/sheet';
 import { BackTrail } from '../investments/back-trail';
 import { InvestmentLinks, pageActive } from '../investments/investment-links';
 import { SourceStatuses } from '../investments/source-statuses';
-import { BuildDialog } from './build-dialog';
+import { AppVersion } from './app-version';
 import { analysisPages, type PageData } from './navigation';
 import { Panel } from './panel';
 import { RunningEnvironment } from './running-environment';
@@ -30,8 +31,8 @@ import { RunningEnvironment } from './running-environment';
   selector: 'app-layout',
   imports: [
     Alert,
+    AppVersion,
     Badge,
-    BuildDialog,
     Button,
     Icon,
     Panel,
@@ -72,6 +73,9 @@ export class Layout {
     ),
     { initialValue: null },
   );
+
+  /** Přehled is shown, the only page with the version on a phone. */
+  protected readonly onOverview = isActive('/', this.router, pageActive);
 
   /** The page a detail or an unknown address counts under in the mobile bar: where its back arrow leads. */
   protected readonly under = computed(() => {

@@ -94,7 +94,7 @@ Prvek, který se na stránkách opakuje, je komponenta, ne kopie stylu.
   je zaškrtnutý, částečně zaškrtnutý nebo prázdný. Hledání ho zúží a nalezený text zvýrazní.
 - `app-highlight` — text se zvýrazněnou částí, která odpovídá hledání; nerozlišuje velká a malá
   písmena ani háčky a čárky.
-- `app-dialog` — modal nad stránkou s ikonou, nadpisem, obsahem a akcemi v patě. Zavře ho
+- `app-dialog` — modal nad stránkou s ikonou nebo logem, nadpisem, obsahem a případnými akcemi v patě. Zavře ho
   tlačítko, klávesa Esc i klepnutí mimo; běžící akce zavření blokuje. Na mobilu vyjede od
   spodního okraje přes celou šířku.
 - `app-popover` — plovoucí panel ukotvený k tlačítku, které ho otevírá.
@@ -168,7 +168,8 @@ uživatelem a odhlášením. Navigace má Přehled, Transakce a skupiny Analýzy
 s podstránkami; položka může nést tečku stavu nebo počet. Každá analýza má v panelu nápovědu
 s definicí, stejnou jako vedle nadpisu své stránky.
 Mimo produkci stojí vedle loga varovný odznak s názvem prostředí, bez ikony.
-Dole v panelu, na mobilu dole v Nastavení, je drobným písmem verze aplikace; otevře okno s verzí,
+V pravém dolním rohu okna je nad obsahem každé stránky drobným tlumeným textem bez ikony verze
+aplikace, na mobilu jen vpravo na konci Přehledu. Otevře okno s logem, názvem a verzí v záhlaví,
 commitem, jeho datem a datem sestavení.
 Obsah je vpravo od panelu, vystředěný a nejvýš 1560 px široký, na Přehledu 1760 px.
 

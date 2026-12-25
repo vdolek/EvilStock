@@ -11,14 +11,13 @@ import { PrivacyChoice, privacyChoices } from '../ui/private/privacy-choice';
 import { SourceState, stateLabels } from '../investments/source-state';
 import { SourceStatuses, unpairedLabel } from '../investments/source-statuses';
 import { InvestmentLinks, pageActive } from '../investments/investment-links';
-import { AppVersion } from './app-version';
 import { analysisPages, importPages, settingsPages, transfersPage } from './navigation';
 import { RunningEnvironment } from './running-environment';
 
 /** The desktop side panel: logo, navigation, the private mode, the signed-in user and the sign-out. */
 @Component({
   selector: 'app-panel',
-  imports: [AppVersion, Badge, Button, Help, Icon, PrivacyChoice, RouterLink, RouterLinkActive],
+  imports: [Badge, Button, Help, Icon, PrivacyChoice, RouterLink, RouterLinkActive],
   templateUrl: './panel.html',
   styleUrl: './panel.css',
 })

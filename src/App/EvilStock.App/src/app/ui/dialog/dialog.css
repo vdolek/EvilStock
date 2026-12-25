@@ -42,6 +42,11 @@ header {
   color: var(--color-loss);
 }
 
+.logo {
+  width: var(--brand-mark-size-large);
+  height: var(--brand-mark-size-large);
+}
+
 .titles {
   display: flex;
   flex: 1;
@@ -81,6 +86,10 @@ footer {
   border-top: var(--border-width) solid var(--color-border);
 }
 
+footer:empty {
+  display: none;
+}
+
 /* A phone shows a dialog as a sheet from the bottom edge: the body scrolls, the footer stays. */
 @media (max-width: 40rem) {
   dialog {
@@ -109,6 +118,10 @@ footer {
   .body {
     padding-right: var(--sheet-edge-right);
     padding-left: var(--sheet-edge-left);
+  }
+
+  .body:has(+ footer:empty) {
+    padding-bottom: var(--sheet-edge-bottom);
   }
 
   footer {
