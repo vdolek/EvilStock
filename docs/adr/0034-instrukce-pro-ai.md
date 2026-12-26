@@ -3,7 +3,7 @@
 - **Stav:** Platí
 - **Datum rozhodnutí:** 2026-12-07
 - **Oblast:** Práce s AI
-- **Důvod:** odvozený
+- **Důvod:** potvrzený vlastníkem
 
 ## Kontext
 
@@ -15,8 +15,8 @@ paměti té předchozí: dodrží jen to, co mu repozitář na začátku řekne.
 
 - `CLAUDE.md` nese jen mapu řešení, příkazy a odkazy na podrobnosti.
 - Pravidla jsou v `.claude/rules/`, soubor na oblast. Načítají se sama: pravidla o instrukcích,
-  psaní, GitHubu a testech vždy, pravidla kódu podle cest v hlavičce `paths:`, když agent čte
-  soubor z jejich oblasti.
+  psaní, GitHubu, postupu práce a testech vždy, pravidla kódu podle cest v hlavičce `paths:`,
+  když agent čte soubor z jejich oblasti.
 - Pravidlo říká, co dělat, a končí. Neříká, proč vzniklo, kde se vynucuje ani čím je lepší.
   Nenese stav, postup ani historii.
 - Pravidlo žije v jednom souboru; ostatní na něj odkazují. Importy `@path` se nepoužívají.
@@ -35,7 +35,7 @@ Pravidla o instrukcích nese [instructions.md](../../.claude/rules/instructions.
 
 ## Zvažované alternativy
 
-Repozitář žádnou alternativu ani důvod nezapisuje. Odvozeno:
+Repozitář alternativu ani důvod jinde nezapisuje. Důvody potvrdil vlastník:
 
 - Jeden dlouhý `CLAUDE.md`: načítá se celý při každé práci. Dělení podle cest drží v kontextu
   agenta jen pravidla oblasti, na které pracuje.
@@ -49,11 +49,12 @@ Repozitář žádnou alternativu ani důvod nezapisuje. Odvozeno:
 - Proč pravidlo platí, z něj vyčíst nejde; odpověď je v ADR nebo v pull requestu, který ho
   zavedl.
 - Pravidlo vázané na cesty agent nevidí, dokud soubor z oblasti neotevře.
-- Součet se od založení zvedl z 352 na 370 řádků, třikrát a pokaždé s pravidlem logování
+- Součet se od založení zvedl z 352 na 382 řádků: třikrát s pravidlem logování
   ([#117](https://github.com/vdolek/EvilStock/pull/117),
   [#118](https://github.com/vdolek/EvilStock/pull/118),
-  [#120](https://github.com/vdolek/EvilStock/pull/120)); druhé a třetí zvednutí bylo za růst
-  existujícího souboru.
+  [#120](https://github.com/vdolek/EvilStock/pull/120)) a jednou s pravidly postupu práce
+  a security review ([#342](https://github.com/vdolek/EvilStock/pull/342)). Za růst existujícího
+  souboru se zvedl třikrát, naposledy na pokyn vlastníka.
 - Co nástroj vynutí sám, v instrukcích být nemusí ([ADR-0025](0025-analyzatory-a-format.md)).
 
 ## Zdroje
@@ -67,4 +68,5 @@ Repozitář žádnou alternativu ani důvod nezapisuje. Odvozeno:
   [#18](https://github.com/vdolek/EvilStock/pull/18),
   [#117](https://github.com/vdolek/EvilStock/pull/117),
   [#118](https://github.com/vdolek/EvilStock/pull/118),
-  [#120](https://github.com/vdolek/EvilStock/pull/120)
+  [#120](https://github.com/vdolek/EvilStock/pull/120),
+  [#342](https://github.com/vdolek/EvilStock/pull/342)

@@ -20,8 +20,8 @@ do něj dostával až s jeho dalším plánovaným během.
   ([ADR-0032](0032-opentelemetry.md)).
 - Po publikaci image spustí workflow tohoto repozitáře nasazení v repozitáři, který nasazení
   spravuje: `edge` jde do Stagingu, release do Production.
-- Schválením je vydání release. Nasazení do Production po něm běží samo, bez dalšího
-  potvrzení.
+- Release vydává vlastník, když chce nasadit do Production. Vydání je schválením; nasazení po
+  něm běží samo, bez dalšího potvrzení.
 - Workflow k tomu potřebuje token omezený na spouštění workflow v onom repozitáři.
 
 Podrobnosti nese [SDD-001](../sdd/sdd-001-architektura.md), Prostředí, a
@@ -35,7 +35,8 @@ Podrobnosti nese [SDD-001](../sdd/sdd-001-architektura.md), Prostředí, a
   ([#334](https://github.com/vdolek/EvilStock/pull/334)).
 - Další schválení před nasazením do Production: neplatí. Vlastník bere vydání release jako
   schválení a nasazení po něm chce automaticky.
-- Proč je vedle Production i Staging, repozitář nezapisuje.
+- Jen Production: neplatí. Staging je proto, aby se nové funkce zkoušely na oddělených datech
+  a nezasahovalo se do produkčních, která se skutečně používají (potvrdil vlastník).
 
 ## Důsledky
 

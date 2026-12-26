@@ -22,8 +22,9 @@ prostředí nasazení.
 - Uložený klíč aplikace nikdy nevrací; ukáže jen, že je nastaven, a poslední tři znaky. Před
   uložením ho ověří u služby.
 - Z proměnných prostředí se klíče zdrojů nečtou; host se s nimi odmítne spustit.
-- Stejně je šifrovaný veřejný klíč účtu Bitcoinu
-  ([ADR-0016](0016-penezenka-z-verejnych-adres.md)).
+- Stejným klíčem je šifrovaný veřejný klíč účtu Bitcoinu
+  ([ADR-0016](0016-penezenka-z-verejnych-adres.md)). Bez šifrovacího klíče nasazení se uloží
+  nezašifrovaný a zašifruje se při prvním startu s klíčem.
 
 Pravidla nese [SDD-001](../sdd/sdd-001-architektura.md), Konfigurace,
 [SDD-006](../sdd/sdd-006-zdroje-dat.md), Klíče zdrojů, a
@@ -33,9 +34,9 @@ Pravidla nese [SDD-001](../sdd/sdd-001-architektura.md), Konfigurace,
 
 - Klíče zdrojů jako tajemství nasazení (SDD-006, Rozhodnutí): platí databáze; klíč se mění bez
   nového nasazení a v nasazení zůstává jen šifrovací klíč.
-- Šifrovat adresy všech sítí: šifrovaný je jen veřejný klíč Bitcoinu; adresy ostatních sítí
-  zůstávají čitelné ([#306](https://github.com/vdolek/EvilStock/pull/306)). Důvod pull request
-  neuvádí.
+- Šifrovat adresy všech sítí: neplatí. Šifrovaný je jen veřejný klíč Bitcoinu; adresy
+  ostatních sítí zůstávají čitelné ([#306](https://github.com/vdolek/EvilStock/pull/306)). Je to
+  záměr vlastníka; důvod pull request neuvádí.
 
 ## Důsledky
 

@@ -43,9 +43,9 @@ SDD-003, sekce Rozhodnutí:
 
 - Zapomenuté heslo aplikace neobnoví; řeší ho ten, kdo má přístup k databázi nebo nasazení.
 - Dalšího uživatele nejde založit z aplikace.
-- Bezpečnost přihlášení je vlastní kód. Pull request, který ho zavedl, prošel vedle code
-  review dvěma security review ([#6](https://github.com/vdolek/EvilStock/pull/6)); pravidlo
-  repozitáře vyžaduje jen code review ([ADR-0036](0036-vetev-pull-request-a-review.md)).
+- Bezpečnost přihlášení je vlastní kód. Jeho změna prochází vedle code review i security
+  review ([ADR-0036](0036-vetev-pull-request-a-review.md)); pull request, který přihlášení
+  zavedl, prošel dvěma ([#6](https://github.com/vdolek/EvilStock/pull/6)).
 - Podpisový klíč tokenů je tajemství nasazení a všechny instance mají stejný
   ([ADR-0023](0023-tajemstvi-a-klice-zdroju.md)).
 - Limity pokusů na adresu počítá každá instance zvlášť; zamčení e-mailu pro adresu je společné

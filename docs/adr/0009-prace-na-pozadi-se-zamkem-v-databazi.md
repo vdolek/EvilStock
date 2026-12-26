@@ -3,7 +3,7 @@
 - **Stav:** Platí
 - **Datum rozhodnutí:** 2026-12-09
 - **Oblast:** Architektura
-- **Důvod:** odvozený
+- **Důvod:** potvrzený vlastníkem
 
 ## Kontext
 
@@ -23,9 +23,9 @@ může běžet víc ([ADR-0008](0008-stav-jen-v-postgresql.md)) a stahovat smí 
 
 ## Zvažované alternativy
 
-- Knihovna pro úlohy na pozadí (SDD-006, Rozhodnutí): platí vlastní služba. Důvod SDD neuvádí.
-- Odvozeno: plánem je jen interval a jediný sdílený stav je databáze, takže zámek i čas posledního
-  běhu stačí vést v ní bez další závislosti.
+- Knihovna pro úlohy na pozadí (SDD-006, Rozhodnutí): platí vlastní služba. Důvod SDD neuvádí;
+  potvrdil ho vlastník: plánem je jen interval a jediný sdílený stav je databáze, takže zámek
+  i čas posledního běhu stačí vést v ní bez další závislosti.
 
 ## Důsledky
 

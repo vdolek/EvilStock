@@ -3,7 +3,7 @@
 - **Stav:** Platí
 - **Datum rozhodnutí:** 2026-12-07
 - **Oblast:** Testování a kvalita
-- **Důvod:** odvozený
+- **Důvod:** potvrzený vlastníkem
 
 ## Kontext
 
@@ -34,7 +34,7 @@ Pravidla nese [tests.md](../../.claude/rules/tests.md), nástroje
 
 ## Zvažované alternativy
 
-Repozitář žádnou alternativu ani důvod nezapisuje. Odvozeno:
+Repozitář alternativu ani důvod jinde nezapisuje. Důvody potvrdil vlastník:
 
 - Falešný `DbContext` nebo databáze v paměti: neověří dotaz, omezení, výčet ani zámek
   PostgreSQL, na kterých logika stojí.

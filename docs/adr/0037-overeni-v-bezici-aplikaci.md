@@ -24,7 +24,8 @@ nehlídají vzhled ([ADR-0024](0024-co-se-testuje.md)); doložit ho má pull req
   i mobilní velikosti. Data na snímcích jsou smyšlená.
 - Snímky nejsou v diffu. Žijí na osiřelé větvi `docs/images` pod číslem pull requestu a popis
   na ně odkazuje adresou připnutou na commit.
-- Návrhy obrazovek se kreslí mimo repozitář; repozitář předlohy nenese.
+- Návrhy obrazovek se kreslí mimo repozitář; repozitář předlohy nenese
+  ([ADR-0041](0041-plan-navrh-a-rada-pull-requestu.md)).
 
 Postup nese skill [run-app](../../.claude/skills/run-app/SKILL.md)
 a [docs/visual-proof.md](../visual-proof.md).

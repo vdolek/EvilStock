@@ -42,7 +42,7 @@ SDD-006, sekce Rozhodnutí, a pull requesty:
 ## Důsledky
 
 - Veřejný klíč Bitcoinu ukazuje celou historii účtu; aplikaci neopouští a v databázi je
-  šifrovaný ([ADR-0023](0023-tajemstvi-a-klice-zdroju.md)).
+  šifrovaný, když má nasazení šifrovací klíč ([ADR-0023](0023-tajemstvi-a-klice-zdroju.md)).
 - Adresy a klíče jsou v cestě požadavků; trasy je maskují
   ([ADR-0033](0033-co-se-loguje.md)).
 - Ethereum a BNB Smart Chain sdílejí jeden klíč a limit bezplatného tarifu; požadavky jsou

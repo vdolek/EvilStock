@@ -3,7 +3,7 @@
 - **Stav:** Platí
 - **Datum rozhodnutí:** 2026-12-07
 - **Oblast:** Testování a kvalita
-- **Důvod:** odvozený
+- **Důvod:** potvrzený vlastníkem
 
 ## Kontext
 
@@ -27,8 +27,8 @@ v textu agent dodrží, jen když ho načte; nástroj selže vždy.
 
 ## Zvažované alternativy
 
-Repozitář žádnou alternativu ani důvod nezapisuje. Odvozeno: konvenci, kterou vynutí nástroj,
-nemusí nést instrukce ani ji hlídat review; délka instrukcí má strop
+Repozitář alternativu ani důvod jinde nezapisuje. Důvod potvrdil vlastník: konvenci, kterou
+vynutí nástroj, nemusí nést instrukce ani ji hlídat review; délka instrukcí má strop
 ([ADR-0034](0034-instrukce-pro-ai.md)).
 
 ## Důsledky

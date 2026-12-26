@@ -3,7 +3,7 @@
 - **Stav:** Platí
 - **Datum rozhodnutí:** 2026-12-07
 - **Oblast:** CI, verze a závislosti
-- **Důvod:** odvozený
+- **Důvod:** potvrzený vlastníkem
 
 ## Kontext
 
@@ -35,9 +35,9 @@ v CI a v image.
 - Automatické sloučení aktualizací: zapsané není; pull requesty Dependabotu slučuje vlastník
   jako každé jiné ([ADR-0036](0036-vetev-pull-request-a-review.md)).
 
-Proč jsou verze připnuté a proč nová verze čeká sedm dní, repozitář neříká. Odvozeno: místní
-sestavení, CI a image mají dát totéž a čerstvě vydaná verze má čas ukázat chybu nebo
-podvržený balíček, než se sem dostane.
+Proč jsou verze připnuté a proč nová verze čeká sedm dní, repozitář jinde neříká. Důvod
+potvrdil vlastník: místní sestavení, CI a image mají dát totéž a čerstvě vydaná verze má čas
+ukázat chybu nebo podvržený balíček, než se sem dostane.
 
 ## Důsledky
 

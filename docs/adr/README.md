@@ -72,5 +72,6 @@ Práce s AI · Dokumentace a pravidla repozitáře
 | [0036](0036-vetev-pull-request-a-review.md) | Každá změna jde pull requestem, který projde code review, a slučuje jen vlastník | Práce s AI | 2026-12-07 |
 | [0037](0037-overeni-v-bezici-aplikaci.md) | Agent změnu ověřuje ve spuštěné aplikaci a změněná obrazovka nese snímky | Práce s AI | 2026-12-07 |
 | [0038](0038-urovne-dokumentace.md) | Dokumentace má úrovně a každá věc stojí na jednom místě | Dokumentace a pravidla repozitáře | 2026-12-07 |
-| [0039](0039-jazyk-a-styl-textu.md) | Repozitář je anglicky, produkt a jeho návrh česky a text je co nejkratší | Dokumentace a pravidla repozitáře | 2026-12-07 |
+| [0039](0039-jazyk-a-styl-textu.md) | Texty jsou česky, anglicky jen kód a instrukce pro AI, a text je co nejkratší | Dokumentace a pravidla repozitáře | 2026-12-07 |
 | [0040](0040-verejny-repozitar.md) | Repozitář je veřejný, kód proprietární a skutečná data do něj nepatří | Dokumentace a pravidla repozitáře | 2026-12-09 |
+| [0041](0041-plan-navrh-a-rada-pull-requestu.md) | Větší změna má předem schválený plán a návrh a jde řadou navazujících pull requestů | Práce s AI | 2026-12-26 |

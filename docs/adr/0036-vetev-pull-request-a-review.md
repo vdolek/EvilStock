@@ -3,7 +3,7 @@
 - **Stav:** Platí
 - **Datum rozhodnutí:** 2026-12-07
 - **Oblast:** Práce s AI
-- **Důvod:** odvozený
+- **Důvod:** potvrzený vlastníkem
 
 ## Kontext
 
@@ -14,6 +14,8 @@ do `master`. Z `master` vzniká image, který se sám nasazuje
 ## Rozhodnutí
 
 - Do `master` se nepushuje. Práce jde pull requestem z větve.
+- Větev `master` chrání nastavení repozitáře: sloučení vyžaduje schválení vlastníka kódu,
+  uzavřené konverzace a úspěšnou CI; smazat ji ani přepsat její historii nejde.
 - Každá logická jednotka, která stojí sama, je commit a každý commit se hned pushuje.
 - Pull request je jedno téma a otevírá se rovnou k review. Tělo vyplňuje šablonu: shrnutí,
   změny, rizika, snímky; nejvýš 1500 znaků. Název a popis odpovídají diffu.
@@ -21,8 +23,10 @@ do `master`. Z `master` vzniká image, který se sám nasazuje
   ([ADR-0024](0024-co-se-testuje.md)). Dokumentace se mění v commitu kódu.
 - Změněná obrazovka nese snímky desktopu i mobilu
   ([ADR-0037](0037-overeni-v-bezici-aplikaci.md)).
-- Pull request, který mění chování, jde k vlastníkovi až po `/code-review`. Nálezy se opraví
-  předem a komentář podle šablony zapíše, co review změnilo.
+- Pull request, který mění chování, jde k vlastníkovi až po `/code-review`. Ten, který se
+  dotýká přihlášení, oddělení dat uživatelů, tajemství, nahraných souborů nebo vnějšího zdroje,
+  i po `/security-review`. Nálezy se opraví předem a komentář podle šablony zapíše, co review
+  změnilo.
 - Komentář čeká na odpověď, jen když ho napsal vlastník.
 - Agent nikdy neslučuje a neuzavírá konverzaci v review. Obojí dělá vlastník.
 - Úplnou branou je CI ([ADR-0026](0026-jedna-sada-kontrol.md)).
@@ -33,22 +37,23 @@ Pravidla nese [github.md](../../.claude/rules/github.md); jazyk a styl
 
 ## Zvažované alternativy
 
-Repozitář žádnou alternativu ani důvod nezapisuje. Odvozeno:
+Repozitář alternativu ani důvod jinde nezapisuje. Důvody potvrdil vlastník:
 
 - Push přímo do `master`: změna by se nasadila dřív, než ji vlastník uvidí.
 - Review až u vlastníka: vlastník by četl i chyby, které najde nástroj.
 - Slučování agentem po zelené CI: rozhodnutí o tom, co platí, by přešlo z vlastníka na agenta.
 
-Security review pravidlo nevyžaduje. Pull requesty, které mění přihlášení nebo přijímají cizí
-soubory, ho přesto uvádějí (například [#6](https://github.com/vdolek/EvilStock/pull/6)
-a [#43](https://github.com/vdolek/EvilStock/pull/43)).
+Security review pravidlo do [#342](https://github.com/vdolek/EvilStock/pull/342) nevyžadovalo.
+Pull requesty, které měnily přihlášení nebo přijímaly cizí soubory, ho přesto uváděly (například
+[#6](https://github.com/vdolek/EvilStock/pull/6) a
+[#43](https://github.com/vdolek/EvilStock/pull/43)).
 
 ## Důsledky
 
 - Nic se nesloučí bez vlastníka; jeho čas určuje, jak rychle se práce dostává do `master`.
 - Code review před vlastníkem dělá také agent. Lidské schválení je jedno, vlastníkovo.
-- Větší práce se dělí do řady pull requestů, kde každý míří na větev předchozího. Pravidlo to
-  nepředepisuje.
+- Větší práce se dělí do řady pull requestů, kde každý míří na větev předchozího
+  ([ADR-0041](0041-plan-navrh-a-rada-pull-requestu.md)).
 - Stopu každé změny nese pull request: popis, rizika, snímky a záznam review.
 - Agent nereaguje na komentáře botů; řídí ho jen komentář vlastníka.
 
@@ -64,4 +69,5 @@ a [#43](https://github.com/vdolek/EvilStock/pull/43)).
   [#6](https://github.com/vdolek/EvilStock/pull/6),
   [#13](https://github.com/vdolek/EvilStock/pull/13),
   [#43](https://github.com/vdolek/EvilStock/pull/43),
-  [#125](https://github.com/vdolek/EvilStock/pull/125)
+  [#125](https://github.com/vdolek/EvilStock/pull/125),
+  [#342](https://github.com/vdolek/EvilStock/pull/342)

@@ -35,7 +35,9 @@ SDD-002, sekce Rozhodnutí:
   zůstává na pěti položkách.
 - Obsah přes celé okno: platí strop šířky; na širokém monitoru zůstává obsah uprostřed.
 
-Offline režim jako alternativu repozitář nezapisuje; SDD-002 jen říká, že ho aplikace nemá.
+Instalace je proto, aby vlastník mohl aplikaci v telefonu používat jako aplikaci (potvrdil
+vlastník). Offline režim jako alternativu repozitář nezapisuje; SDD-002 jen říká, že ho aplikace
+nemá.
 
 ## Důsledky
 

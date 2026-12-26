@@ -3,7 +3,7 @@
 - **Stav:** Platí
 - **Datum rozhodnutí:** 2026-12-07
 - **Oblast:** Práce s AI
-- **Důvod:** odvozený
+- **Důvod:** potvrzený vlastníkem
 
 ## Kontext
 
@@ -33,9 +33,9 @@ Pravidla nese [instructions.md](../../.claude/rules/instructions.md),
 - SDD jen na žádost vlastníka: platilo do
   [#137](https://github.com/vdolek/EvilStock/pull/137). Od něj kód, který se od SDD liší, SDD
   ve stejném commitu upraví, místo aby byl otázkou na vlastníka.
-- Agent upravuje instrukce volně, nebo je hlídá jen review: repozitář nezapisuje. Odvozeno:
-  agent by si pravidlo mohl přizpůsobit kódu, který právě napsal; hook úpravu zastaví dřív, než
-  vznikne, a nespoléhá na to, že si jí vlastník v diffu všimne.
+- Agent upravuje instrukce volně, nebo je hlídá jen review: repozitář jinde nezapisuje. Důvod
+  potvrdil vlastník: agent by si pravidlo mohl přizpůsobit kódu, který právě napsal; hook úpravu
+  zastaví dřív, než vznikne, a nespoléhá na to, že si jí vlastník v diffu všimne.
 
 ## Důsledky
 

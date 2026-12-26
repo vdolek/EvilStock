@@ -3,7 +3,7 @@
 - **Stav:** Platí
 - **Datum rozhodnutí:** 2026-12-09
 - **Oblast:** Data
-- **Důvod:** odvozený
+- **Důvod:** potvrzený vlastníkem
 
 ## Kontext
 
@@ -27,7 +27,7 @@ Pravidla nese SDD-006, Nahrání souboru, a
 ## Zvažované alternativy
 
 - Uložit z chybného souboru, co jde (SDD-006, Rozhodnutí): platí odmítnout celý. Důvod SDD
-  neuvádí; odvozeno: částečně uložený soubor nejde odlišit od úplného.
+  neuvádí; potvrdil ho vlastník: částečně uložený soubor nejde odlišit od úplného.
 - Smazat kterýkoli běh (SDD-007, Rozhodnutí): platí poslední, protože starší nahrání drží
   i řádky, které pozdější soubor přeskočil jako známé.
 - Smazaný běh z historie odstranit (SDD-007, Rozhodnutí): platí, že zůstane jako smazaný.

@@ -3,7 +3,7 @@
 - **Stav:** Platí
 - **Datum rozhodnutí:** 2026-12-25
 - **Oblast:** CI, verze a závislosti
-- **Důvod:** odvozený
+- **Důvod:** potvrzený vlastníkem
 
 ## Kontext
 
@@ -27,7 +27,7 @@ Pravidla nese [SDD-001](../sdd/sdd-001-architektura.md), Verze,
 
 ## Zvažované alternativy
 
-Repozitář žádnou alternativu ani důvod nezapisuje. Odvozeno:
+Repozitář alternativu ani důvod jinde nezapisuje. Důvody potvrdil vlastník:
 
 - Verze v souboru repozitáře: každý release by byl commit navíc a pull requesty by se o soubor
   přely.
@@ -37,7 +37,8 @@ Repozitář žádnou alternativu ani důvod nezapisuje. Odvozeno:
 
 - Release je jen tag a GitHub Release; žádný commit se kvůli verzi nedělá.
 - Verzi běžícího sestavení zná každý, kdo se k aplikaci dostane.
-- Kdy se zvedá která část verze, zapsané není.
+- Release vydává vlastník, když chce nasadit do Production
+  ([ADR-0031](0031-automaticke-nasazeni.md)). Kdy se zvedá která část verze, zapsané není.
 - Sestavení mimo workflow verzi nezná.
 
 ## Zdroje

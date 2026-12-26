@@ -3,7 +3,7 @@
 - **Stav:** Platí
 - **Datum rozhodnutí:** 2026-12-07
 - **Oblast:** Dokumentace a pravidla repozitáře
-- **Důvod:** odvozený
+- **Důvod:** potvrzený vlastníkem
 
 ## Kontext
 
@@ -40,8 +40,9 @@ a [docs/sdd/README.md](../sdd/README.md).
   viz [ADR-0035](0035-instrukce-drzi-vlastnik.md).
 - Důvody přímo v SDD a pravidlech: neplatí; SDD i pravidla mají říkat, co platí, a důvod nese
   ADR ([ADR-0001](0001-zaznam-rozhodnuti.md)).
-- Jiné členění ani důvod zásady jednoho místa repozitář nezapisuje. Odvozeno: text na dvou
-  místech se rozejde a text, který opisuje kód, zastará s jeho první změnou.
+- Jiné členění ani důvod zásady jednoho místa repozitář jinde nezapisuje. Důvod potvrdil
+  vlastník: text na dvou místech se rozejde a text, který opisuje kód, zastará s jeho první
+  změnou.
 
 ## Důsledky
 
