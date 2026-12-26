@@ -1,15 +1,15 @@
 ---
-name: Bug
-about: Something behaves differently than it should
+name: Chyba
+about: Něco se chová jinak, než má
 labels: bug
 ---
 
-<!-- At most 800 characters. No real holdings, amounts, account numbers or wallet
-addresses. -->
+<!-- Nejvýš 800 znaků. Žádné skutečné držení, částky, čísla účtů ani adresy
+peněženek. -->
 
-## Steps to reproduce
+## Kroky k zopakování
 1.
 
-## Expected behaviour
+## Očekávané chování
 
-## Actual behaviour
+## Skutečné chování

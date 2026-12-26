@@ -1,16 +1,16 @@
-<!-- Whole body at most 1500 characters. Comments are instructions and stay out of the body. -->
+<!-- Celé tělo má nejvýš 1500 znaků. Komentáře jsou pokyny a do těla nepatří. -->
 
-## Summary
-<!-- One or two sentences. State the assumption where one was made. -->
+## Shrnutí
+<!-- Jedna nebo dvě věty. Kde vznikl předpoklad, uveďte ho. -->
 
-## Changes
-<!-- One bullet per change. -->
+## Změny
+<!-- Jedna odrážka na změnu. -->
 -
 
-<!-- Add "## Risks" where the change carries one. -->
+<!-- Kde změna nese riziko, přidejte „## Rizika“. -->
 
-## Screenshots
-<!-- The block push-pr-images.sh printed (docs/visual-proof.md). Remove this section where no screen changed. -->
+## Snímky
+<!-- Blok, který vypsal push-pr-images.sh (docs/visual-proof.md). Kde se žádná obrazovka nezměnila, sekci odstraňte. -->
 
-<!-- Remove where there is no issue. -->
+<!-- Kde není issue, odstraňte. -->
 Closes #

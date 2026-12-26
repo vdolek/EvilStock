@@ -23,7 +23,7 @@ poslat kdokoli.
 - `/health/*` se na HTTPS nepřesměrovává.
 - Aplikace odpovídá jen na vyjmenované názvy hostitele.
 
-Podrobnosti nese [deploy/README.md](../../deploy/README.md), Reverse proxy a Compose stack.
+Podrobnosti nese [deploy/README.md](../../deploy/README.md), Reverzní proxy a Stack Compose.
 
 ## Zvažované alternativy
 

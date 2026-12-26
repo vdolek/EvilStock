@@ -40,8 +40,6 @@ Pravidla nese [writing.md](../../.claude/rules/writing.md).
 ## Důsledky
 
 - Commity a pull requesty do [#342](https://github.com/vdolek/EvilStock/pull/342) zůstávají anglicky.
-- Dokument nebo šablona psaná anglicky před [#342](https://github.com/vdolek/EvilStock/pull/342)
-  pravidlu neodpovídá, dokud se nepřeloží.
 - Anglický text v dokumentaci jsou jen názvy z kódu, příkazy a ustálené termíny.
 - Český text v kódu jsou jen řetězce rozhraní; druhý jazyk by znamenal projít každou šablonu.
 - Krátký text nenese důvody; ty jsou v ADR ([ADR-0038](0038-urovne-dokumentace.md)).

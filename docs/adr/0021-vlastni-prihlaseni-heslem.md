@@ -25,7 +25,7 @@ kdo aplikaci nasazuje ([ADR-0002](0002-osobni-evidence-investic.md)).
   z mnoha adres; známý prohlížeč ho obejde.
 
 Pravidla a čísla nese [SDD-003](../sdd/sdd-003-prihlaseni.md), nastavení
-[deploy/README.md](../../deploy/README.md), Configuration.
+[deploy/README.md](../../deploy/README.md), Konfigurace.
 
 ## Zvažované alternativy
 

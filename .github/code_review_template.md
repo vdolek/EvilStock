@@ -1,4 +1,4 @@
-<!-- What the review changed, or that it changed nothing. Nothing else. -->
+<!-- Co review změnilo, nebo že nezměnilo nic. Nic dalšího. -->
 
 ## Code Review
 -

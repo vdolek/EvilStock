@@ -1,14 +1,14 @@
 ---
-name: Feature
-about: Something the application should do
+name: Funkce
+about: Něco, co má aplikace umět
 labels: enhancement
 ---
 
-<!-- At most 800 characters. No real holdings, amounts, account numbers or wallet
-addresses. -->
+<!-- Nejvýš 800 znaků. Žádné skutečné držení, částky, čísla účtů ani adresy
+peněženek. -->
 
-## Goal
-<!-- What to build. -->
+## Cíl
+<!-- Co postavit. -->
 
-## Definition of done
+## Hotovo, když
 -

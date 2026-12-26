@@ -24,7 +24,7 @@ a stav drží jen databáze mimo aplikaci ([ADR-0008](0008-stav-jen-v-postgresql
 - `edge` se každý týden sestaví znovu bez mezipaměti kvůli opravám základních image.
 - Každý publikovaný image má osvědčení o původu sestavení uložené na GitHubu.
 
-Podrobnosti nese [deploy/README.md](../../deploy/README.md), Image a Registry tags.
+Podrobnosti nese [deploy/README.md](../../deploy/README.md), Image a Značky v registru.
 
 ## Zvažované alternativy
 
