@@ -1,7 +1,7 @@
 #!/bin/bash
 # Puts a pull request's screenshots on the docs/images orphan branch under pull-request/<number>/
 # and prints the markdown image block for the body's Screenshots section on stdout, one line per
-# image sorted by file name, pinned to the pushed commit.
+# image sorted by file name, addressed through the branch.
 #
 #   .github/scripts/push-pr-images.sh <pull-request-number> <directory>
 #
@@ -56,7 +56,7 @@ for (( attempt = 1; ; attempt++ )); do
     if push_error=$(git -C "$root" push --quiet "$REMOTE" "$sha:refs/heads/$BRANCH" 2>&1); then
         for image in "${images[@]}"; do
             name=$(basename "$image" .png)
-            echo "![$name](https://raw.githubusercontent.com/$owner_repo/$sha/pull-request/$PULL_REQUEST/$name.png)"
+            echo "![$name](https://raw.githubusercontent.com/$owner_repo/refs/heads/$BRANCH/pull-request/$PULL_REQUEST/$name.png)"
         done
         exit 0
     fi

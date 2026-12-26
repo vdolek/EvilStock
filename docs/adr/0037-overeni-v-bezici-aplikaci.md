@@ -23,7 +23,7 @@ nehlídají vzhled ([ADR-0024](0024-co-se-testuje.md)); doložit ho má pull req
 - Pull request, který mění obrazovku, nese snímky každé změněné obrazovky v desktopové
   i mobilní velikosti. Data na snímcích jsou smyšlená.
 - Snímky nejsou v diffu. Žijí na osiřelé větvi `docs/images` pod číslem pull requestu a popis
-  na ně odkazuje adresou připnutou na commit.
+  na ně odkazuje adresou vedenou přes větev.
 - Návrhy obrazovek se kreslí mimo repozitář; repozitář předlohy nenese
   ([ADR-0041](0041-plan-navrh-a-rada-pull-requestu.md)).
 
@@ -36,6 +36,8 @@ a [docs/visual-proof.md](../visual-proof.md).
   si port vzal první, takže souběžná ověření by si překážela (skill `run-app`).
 - Snímky na vedlejší větvi každého pull requestu: do
   [#125](https://github.com/vdolek/EvilStock/pull/125); platí jedna větev `docs/images`.
+- Adresa snímku připnutá na commit: do [#347](https://github.com/vdolek/EvilStock/pull/347); platí
+  adresa přes větev. Rozhodl vlastník; důvod neuvedl.
 - Statické HTML předlohy obrazovek v repozitáři: do
   [#148](https://github.com/vdolek/EvilStock/pull/148); návrhy se kreslí mimo repozitář
   a pull request nese snímky.
@@ -47,7 +49,8 @@ a [docs/visual-proof.md](../visual-proof.md).
 - Hook obchází omezení sítě kontejneru (SDK bere z image, Docker přes zrcadlo); změna těch
   omezení ho může rozbít.
 - Větev `docs/images` roste s každým pull requestem a nikdy se neslučuje.
-- Snímek dokládá stav v okamžiku pořízení; po další úpravě se pořizuje znovu.
+- Snímek dokládá stav v okamžiku pořízení; po další úpravě se pořizuje znovu. Nový push
+  souboru téhož jména obrázek v popisu vymění, popis se nemění a dřívější podoba v něm není.
 
 ## Zdroje
 
@@ -60,4 +63,5 @@ a [docs/visual-proof.md](../visual-proof.md).
   [push-pr-images.sh](../../.github/scripts/push-pr-images.sh)
 - PR [#1](https://github.com/vdolek/EvilStock/pull/1),
   [#125](https://github.com/vdolek/EvilStock/pull/125),
-  [#148](https://github.com/vdolek/EvilStock/pull/148)
+  [#148](https://github.com/vdolek/EvilStock/pull/148),
+  [#347](https://github.com/vdolek/EvilStock/pull/347)
