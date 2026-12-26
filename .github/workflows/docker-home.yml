@@ -5,6 +5,7 @@ on:
   workflow_run:
     workflows:
       - Docker
+      - Weekly edge
     types:
       - completed
   workflow_dispatch:
