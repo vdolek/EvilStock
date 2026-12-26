@@ -12,7 +12,9 @@
   `docs/visual-proof.md`. Title and description match the diff.
 - An issue fills its matching `.github/ISSUE_TEMPLATE/` file; its front matter is title and labels.
 - The full gate is CI on GitHub; locally runs `dotnet r ci` or the check of the change.
-- A pull request that changes behaviour goes to the owner only reviewed with `/code-review`.
-  Findings are fixed first; a comment filling `.github/code_review_template.md` records it.
+- A pull request that changes behaviour goes to the owner only reviewed with `/code-review`; one
+  that touches authentication, the isolation of users' data, secrets, uploaded files or an
+  external source also with `/security-review`. Findings are fixed first; a comment filling
+  `.github/code_review_template.md` records it.
 - Never merge and never resolve a review conversation. The owner does both.
 - No real holdings, amounts, account numbers or wallet addresses anywhere; examples are synthetic.
