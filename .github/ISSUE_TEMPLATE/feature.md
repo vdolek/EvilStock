@@ -4,8 +4,8 @@ about: Something the application should do
 labels: enhancement
 ---
 
-<!-- English, then Czech below the separator; each part at most 800 characters. No real holdings,
-amounts, account numbers or wallet addresses. -->
+<!-- English first, then the same in Czech below the separator; each part at most 800 characters.
+No secret and no real personal data. -->
 
 ## Goal
 <!-- What to build. -->

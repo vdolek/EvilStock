@@ -23,6 +23,9 @@ App → (HTTP) → Api → Business → Data ← Data.Migrations
   `ApplicationDbContext` directly; there is no repository per entity.
 - Entities are schema only. A pure rule is a static class in `EvilStock.Domain` with no
   `DbContext` in sight.
+- A project with services registers them in its `Bootstrap.cs` through `AddEvilStock…`, and
+  maps its endpoints through `MapEvilStock…`; `Program.cs` calls them.
+- A private record may nest in its class. Returns and properties hold no tuple.
 - A business write that can fail answers with an outcome enum, alone or as a case of its result
   union; the action maps every member.
 

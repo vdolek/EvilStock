@@ -20,14 +20,16 @@ repozitář ([ADR-0037](0037-overeni-v-bezici-aplikaci.md)).
 - Funkce nebo větší změna má nejdřív plán. Plán jde vlastníkovi se všemi otázkami najednou
   a implementace začíná po jeho souhlasu.
 - Plán a implementaci dělají různé modely.
-- Nová nebo změněná obrazovka se nejdřív nakreslí mimo repozitář a staví se, až vlastník návrh
+- Nová nebo změněná obrazovka se nejdřív nakreslí mimo repozitář, v desktopové i mobilní
+  velikosti, a staví se, až vlastník návrh
   schválí.
 - Větší změna je řada pull requestů; každý míří na větev předchozího. Oprava patří do větve
-  pull requestu, kterého se týká, a do větví nad ní se dostane sloučením.
+  pull requestu, kterého se týká; jak, určuje [ADR-0043](0043-opravy-v-puvodnich-commitech.md).
 - Security review ([ADR-0036](0036-vetev-pull-request-a-review.md)) běží nad celou řadou
   jednou, když je řada hotová.
 
-Pravidla nese [workflow.md](../../.claude/rules/workflow.md).
+Pravidla nese [workflow.md](../../.claude/rules/workflow.md),
+[screens.md](../../.claude/rules/screens.md) a [github.md](../../.claude/rules/github.md).
 
 ## Zvažované alternativy
 
@@ -46,7 +48,7 @@ Odvozeno:
 
 - Větší změna začíná později: čeká na souhlas vlastníka s plánem a s návrhem.
 - Plán ani návrh obrazovky repozitář nenese; nese až výsledek: kód, SDD a ADR.
-- Řada se slučuje odspodu. Oprava v nižším pull requestu se slučuje do všech větví nad ním.
+- Řada se slučuje odspodu.
 - Které modely plán a implementaci dělají, pravidlo neurčuje.
 - Kdy je změna větší, je na úsudku agenta; malá změna jde rovnou pull requestem.
 

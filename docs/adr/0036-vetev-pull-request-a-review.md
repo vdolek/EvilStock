@@ -24,9 +24,10 @@ do `master`. Z `master` vzniká image, který se sám nasazuje
   ([ADR-0024](0024-co-se-testuje.md)). Dokumentace se mění v commitu kódu.
 - Změněná obrazovka nese snímky desktopu i mobilu
   ([ADR-0037](0037-overeni-v-bezici-aplikaci.md)).
-- Pull request, který mění chování, jde k vlastníkovi až po `/code-review`. Ten, který se
-  dotýká přihlášení, oddělení dat uživatelů, tajemství, nahraných souborů nebo vnějšího zdroje,
-  i po `/security-review`. Nálezy se opraví předem a komentář podle šablony zapíše, co review
+- Pull request, který mění chování, jde k vlastníkovi až po `/code-review high`, přepracování po
+  `/code-review medium` nad vlastním diffem. Ten, který se dotýká přihlášení, oddělení dat
+  uživatelů, tajemství, nahraných souborů, vnějšího zdroje, workflow, skriptu, hooku, image nebo
+  nasazení, i po `/security-review`. Nálezy se opraví předem a komentář podle šablony zapíše, co review
   změnilo.
 - Komentář čeká na odpověď, jen když ho napsal vlastník.
 - Na koho pull request čeká, ukazuje štítek
@@ -35,7 +36,8 @@ do `master`. Z `master` vzniká image, který se sám nasazuje
 - Úplnou branou je CI ([ADR-0026](0026-jedna-sada-kontrol.md)).
 - Issue vyplňuje svou šablonu.
 
-Pravidla nese [github.md](../../.claude/rules/github.md); jazyk a styl
+Pravidla nese [github.md](../../.claude/rules/github.md), citlivé oblasti aplikace
+[CLAUDE.md](../../CLAUDE.md); jazyk a styl
 [ADR-0039](0039-jazyk-a-styl-textu.md).
 
 ## Zvažované alternativy

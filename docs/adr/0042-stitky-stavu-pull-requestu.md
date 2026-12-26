@@ -17,6 +17,8 @@ nebo čeká na vlastníka.
   - `agent-in-progress`: pracuje na něm agent,
   - `agent-done`: čeká na vlastníka,
   - `waiting-for-agent`: čeká na agenta.
+- Issue, na kterém agent pracuje, nese tentýž štítek, dokud nevznikne pull request; pak ho nese
+  pull request. Issue, které skončí bez pull requestu, dostane `agent-done`.
 - `ci-failed` stojí vedle stavu a říká, že poslední dokončený běh CI neprošel.
 - Agent štítek přidává, když práci začíná a když ji končí. Ostatní udržuje workflow
   `pr-state.yml`:
@@ -24,17 +26,22 @@ nebo čeká na vlastníka.
 | Událost | Změna |
 | --- | --- |
 | Pull request se otevře bez štítku stavu | `agent-in-progress` |
-| Přibude štítek stavu | zůstane naposledy přidaný, ostatní štítky stavu zmizí |
+| Přibude štítek stavu | zůstane ten, který agent nebo vlastník přidali naposled; `agent-done` ustoupí pozdějšímu `waiting-for-agent` od workflow |
 | Přibude komentář se záznamem code review a CI není červené | `agent-done` |
 | Vlastník okomentuje pull request, na kterém agent nepracuje | `waiting-for-agent` |
 | CI neprojde | `ci-failed` a komentář s odkazem na běh; z `agent-done` se stane `waiting-for-agent` |
 | CI projde | `ci-failed` zmizí |
 | Pull request se zavře | zmizí štítek stavu i `ci-failed` |
+| Vlastník okomentuje issue s `agent-done` | `waiting-for-agent` |
+| Issue se zavře | zmizí štítek stavu |
+| Issue, které štítek stavu mělo a agent na něm nepracuje, se znovu otevře | `waiting-for-agent` |
 
+- První štítek dává issue agent nebo vlastník. Issue, které štítek stavu nikdy nemělo, se workflow
+  nedotkne.
 - Pull requesty Dependabotu štítek stavu nemají, `ci-failed` dostávají. Pull requesty z forků
   nemají žádný.
 - Workflow běží na `pull_request`, větev nestahuje a jeho token smí jen zapisovat do pull
-  requestů.
+  requestů a issues.
 
 Pravidlo pro agenta nese [github.md](../../.claude/rules/github.md).
 
@@ -43,6 +50,7 @@ Pravidlo pro agenta nese [github.md](../../.claude/rules/github.md).
 - Spouštět workflow na `pull_request_target`, který má právo zápisu i u Dependabotu a forků:
   GitHub ho ve veřejných repozitářích od 2026-12-02 ve výchozím nastavení
   [blokuje](https://github.blog/changelog/2026-12-02-github-actions-will-block-pull-request-target-by-default-in-affected-public-repo/).
+- Štítky jen na pull requestech: platilo při zavedení. Vlastník je chce i na issues.
 - Koncept (draft) místo štítků: repozitář nezapisuje. Odvozeno: rozliší jen dva stavy a pull
   request se podle pravidla otevírá rovnou k review.
 - Štítky jen v rukou agenta: repozitář nezapisuje. Odvozeno: přerušená práce by nechala štítek,

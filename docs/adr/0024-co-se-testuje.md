@@ -27,9 +27,10 @@ a na jeho typech, omezeních a zámcích ([ADR-0008](0008-stav-jen-v-postgresql.
 - Playwright pokrývá jen to, co ukáže až publikovaný host: CSP, návrat na `index.html`, tok
   přes stránky. Běží v desktopovém a mobilním projektu.
 - Změna chování v kategorii, kterou pravidlo jmenuje, nese test
-  ([github.md](../../.claude/rules/github.md)).
+  ([tests.md](../../.claude/rules/tests.md)).
 
-Pravidla nese [tests.md](../../.claude/rules/tests.md), nástroje
+Pravidla nese [tests.md](../../.claude/rules/tests.md)
+a [test-tools.md](../../.claude/rules/test-tools.md), nástroje
 [SDD-001](../sdd/sdd-001-architektura.md), Technologie.
 
 ## Zvažované alternativy
@@ -52,7 +53,7 @@ Repozitář alternativu ani důvod jinde nezapisuje. Důvody potvrdil vlastník:
 ## Zdroje
 
 - [.claude/rules/tests.md](../../.claude/rules/tests.md),
-  [.claude/rules/github.md](../../.claude/rules/github.md),
+  [.claude/rules/test-tools.md](../../.claude/rules/test-tools.md),
   [SDD-001](../sdd/sdd-001-architektura.md)
 - [LayerTests.cs](../../src/Tests/EvilStock.Tests/Architecture/LayerTests.cs),
   [TestDatabase.cs](../../src/Tests/EvilStock.Tests/Data/TestDatabase.cs),

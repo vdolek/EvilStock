@@ -15,7 +15,7 @@ paměti té předchozí: dodrží jen to, co mu repozitář na začátku řekne.
 
 - `CLAUDE.md` nese jen mapu řešení, příkazy a odkazy na podrobnosti.
 - Pravidla jsou v `.claude/rules/`, soubor na oblast. Načítají se sama: pravidla o instrukcích,
-  psaní, GitHubu, postupu práce a testech vždy, pravidla kódu podle cest v hlavičce `paths:`,
+  psaní, GitHubu, postupu práce, obrazovkách a testech vždy, pravidla kódu podle cest v hlavičce `paths:`,
   když agent čte soubor z jejich oblasti.
 - Pravidlo říká, co dělat, a končí. Neříká, proč vzniklo, kde se vynucuje ani čím je lepší.
   Nenese stav, postup ani historii.
@@ -55,7 +55,8 @@ Repozitář alternativu ani důvod jinde nezapisuje. Důvody potvrdil vlastník:
   [#120](https://github.com/vdolek/EvilStock/pull/120)), jednou s pravidly postupu práce
   a security review ([#342](https://github.com/vdolek/EvilStock/pull/342)) na pokyn vlastníka
   a jednou s pravidlem o štítcích ([#343](https://github.com/vdolek/EvilStock/pull/343)).
-  Za růst existujícího souboru se zvedl čtyřikrát.
+  Za růst existujícího souboru se zvedl čtyřikrát. Na 427 řádků ho 2026-12-26 zvedla pravidla,
+  která vlastník schválil najednou.
 - Co nástroj vynutí sám, v instrukcích být nemusí ([ADR-0025](0025-analyzatory-a-format.md)).
 
 ## Zdroje
