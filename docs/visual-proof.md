@@ -17,3 +17,6 @@ osiřelé větvi `docs/images` pod `pull-request/<číslo>/`.
 
 5. Vypsané řádky vložte beze změny pod `## Snímky`; nic jiného v té sekci není. Každá adresa
    odpovídá 200 a každý řádek se vykreslí jako obrázek; jinak se tělo zapíše znovu.
+
+Adresy míří na větev `docs/images`, ne na commit. Nový push souboru téhož jména obrázek v popisu
+vymění a popis se nemění.
