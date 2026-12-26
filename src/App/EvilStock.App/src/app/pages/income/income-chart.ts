@@ -109,7 +109,7 @@ export class IncomeChart {
   protected readonly formatDay = computed(() => {
     const titles = new Map(
       this.state.view() === 'years'
-        ? this.years().map((year) => [`${String(year.year)}-01-01`, yearLabel(year).replace('\n', ' ')])
+        ? this.years().map((year) => [`${String(year.year)}-01-01`, yearLabel(year).replaceAll('\n', ' ')])
         : this.months().map((month) => [month.from, monthTitle(month) + (month.forecast ? ' · odhad' : '')]),
     );
     return (day: string) => titles.get(day) ?? day;
