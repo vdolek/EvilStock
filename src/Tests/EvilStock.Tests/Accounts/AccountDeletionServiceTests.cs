@@ -121,8 +121,7 @@ public class AccountDeletionServiceTests
             new PostgresDistributedLock(context, TestUserContext.Default()),
             new PortuTransferPairing(context),
             new CryptoTransferPairing(context),
-            new AnyCoinPurchasePairing(context),
-            NullLogger<AccountDeletionService>.Instance);
+            new AnyCoinPurchasePairing(context));
     }
 
     private async Task Import(Guid accountId, params string[] rows)

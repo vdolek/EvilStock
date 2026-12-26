@@ -4,11 +4,11 @@ using EvilBrains.EvilStock.Business.AnyCoin;
 using EvilBrains.EvilStock.Business.Crypto;
 using EvilBrains.EvilStock.Business.Lock;
 using EvilBrains.EvilStock.Business.Portu;
+using EvilBrains.EvilStock.Business.Tracing;
 using EvilBrains.EvilStock.Data;
 using EvilBrains.EvilStock.Data.Entities;
 using EvilBrains.EvilStock.Domain.Investments;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 
 namespace EvilBrains.EvilStock.Business.Accounts;
 
@@ -17,8 +17,7 @@ internal sealed class AccountDeletionService(
     IDistributedLock locks,
     IPortuTransferPairing pairing,
     ICryptoTransferPairing cryptoPairing,
-    IAnyCoinPurchasePairing purchasePairing,
-    ILogger<AccountDeletionService> logger) : IAccountDeletionService
+    IAnyCoinPurchasePairing purchasePairing) : IAccountDeletionService
 {
     public async Task<AccountDeletionResult> PreviewAccountDelete(Guid accountId, CancellationToken token)
     {
@@ -50,6 +49,8 @@ internal sealed class AccountDeletionService(
 
     public async Task<AccountFailure?> DeleteAccount(Guid accountId, CancellationToken token)
     {
+        using var span = Spans.Source.StartActivity("Delete account");
+
         await using var transaction = await dbContext.Database.BeginTransactionAsync(token);
 
         var platform = await dbContext.Accounts
@@ -99,11 +100,8 @@ internal sealed class AccountDeletionService(
         await purchasePairing.Pair(accountId: null, token);
         await transaction.CommitAsync(token);
 
-        logger.LogInformation(
-            "Account {AccountId} was deleted with {Transactions} transactions and {ImportRuns} import runs",
-            accountId,
-            transactions,
-            runs);
+        span?.SetTag("transactions", transactions);
+        span?.SetTag("import_runs", runs);
 
         return null;
     }
