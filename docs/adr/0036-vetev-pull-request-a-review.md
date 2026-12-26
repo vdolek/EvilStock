@@ -18,7 +18,8 @@ do `master`. Z `master` vzniká image, který se sám nasazuje
   uzavřené konverzace a úspěšnou CI; smazat ji ani přepsat její historii nejde.
 - Každá logická jednotka, která stojí sama, je commit a každý commit se hned pushuje.
 - Pull request je jedno téma a otevírá se rovnou k review. Tělo vyplňuje šablonu: shrnutí,
-  změny, rizika, snímky; nejvýš 1500 znaků. Název a popis odpovídají diffu.
+  změny, rizika, snímky; každá jazyková část má nejvýš 1500 znaků. Název a popis odpovídají
+  diffu.
 - Změna chování v kategorii, kterou jmenuje pravidlo testů, nese test
   ([ADR-0024](0024-co-se-testuje.md)). Dokumentace se mění v commitu kódu.
 - Změněná obrazovka nese snímky desktopu i mobilu
@@ -70,4 +71,5 @@ Pull requesty, které měnily přihlášení nebo přijímaly cizí soubory, ho 
   [#13](https://github.com/vdolek/EvilStock/pull/13),
   [#43](https://github.com/vdolek/EvilStock/pull/43),
   [#125](https://github.com/vdolek/EvilStock/pull/125),
-  [#342](https://github.com/vdolek/EvilStock/pull/342)
+  [#342](https://github.com/vdolek/EvilStock/pull/342),
+  [#346](https://github.com/vdolek/EvilStock/pull/346)

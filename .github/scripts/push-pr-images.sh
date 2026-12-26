@@ -1,6 +1,6 @@
 #!/bin/bash
 # Puts a pull request's screenshots on the docs/images orphan branch under pull-request/<number>/
-# and prints the markdown image block for the body's Snímky section on stdout, one line per
+# and prints the markdown image block for the body's Screenshots section on stdout, one line per
 # image sorted by file name, addressed through the branch.
 #
 #   .github/scripts/push-pr-images.sh <pull-request-number> <directory>

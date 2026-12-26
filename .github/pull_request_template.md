@@ -1,16 +1,28 @@
-<!-- Celé tělo má nejvýš 1500 znaků. Komentáře jsou pokyny a do těla nepatří. -->
+<!-- English, then Czech below the separator; each part at most 1500 characters. Comments are instructions and stay out of the body. -->
 
-## Shrnutí
-<!-- Jedna nebo dvě věty. Kde vznikl předpoklad, uveďte ho. -->
+## Summary
+<!-- One or two sentences. State the assumption where one was made. -->
 
-## Změny
-<!-- Jedna odrážka na změnu. -->
+## Changes
+<!-- One bullet per change. -->
 -
 
-<!-- Kde změna nese riziko, přidejte „## Rizika“. -->
+<!-- Add "## Risks" where the change carries one. -->
 
-## Snímky
-<!-- Blok, který vypsal push-pr-images.sh (docs/visual-proof.md). Kde se žádná obrazovka nezměnila, sekci odstraňte. -->
+## Screenshots
+<!-- The block push-pr-images.sh printed (docs/visual-proof.md). Remove this section where no screen changed. -->
 
-<!-- Kde není issue, odstraňte. -->
+<!-- Remove where there is no issue. -->
 Closes #
+
+---
+
+<!-- The Czech title as the heading, then the same sections in Czech, without the screenshots and the issue. -->
+#
+
+## Shrnutí
+
+## Změny
+-
+
+<!-- "## Rizika" where the English part has "## Risks". -->
