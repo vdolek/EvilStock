@@ -40,3 +40,4 @@ s AI žádné SDD nemají.
 
 - [CLAUDE.md](../../CLAUDE.md), [README](README.md), [0000-sablona.md](0000-sablona.md)
 - [docs/sdd/README.md](../sdd/README.md), [.claude/rules/writing.md](../../.claude/rules/writing.md)
+- PR [#342](https://github.com/vdolek/EvilStock/pull/342)
