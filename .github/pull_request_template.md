@@ -1,4 +1,4 @@
-<!-- English, then Czech below the separator; each part at most 1500 characters. Comments are instructions and stay out of the body. -->
+<!-- English first, then the same in Czech below the separator. Each part at most 1500 characters. Comments are instructions and stay out of the body. The title is English. -->
 
 ## Summary
 <!-- One or two sentences. State the assumption where one was made. -->
@@ -10,7 +10,7 @@
 <!-- Add "## Risks" where the change carries one. -->
 
 ## Screenshots
-<!-- The block push-pr-images.sh printed (docs/visual-proof.md). Remove this section where no screen changed. -->
+<!-- The image block the script printed, only here, not in the Czech part. Remove this section where no screen changed. -->
 
 <!-- Remove where there is no issue. -->
 Closes #
