@@ -1,7 +1,7 @@
 # SDD — návrhové dokumenty
 
-SDD (software design document) závazně popisuje jednu oblast návrhu EvilStock.
-`../product/vision.md` říká, co se staví; SDD říká jak.
+SDD (software design document) závazně popisuje jednu oblast návrhu EvilStock: co aplikace
+dělá a jak se chová. Proč se tak rozhodlo, říká [ADR](../adr/README.md).
 
 ## Konvence
 

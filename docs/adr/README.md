@@ -1,8 +1,8 @@
 # ADR — záznamy rozhodnutí
 
 ADR (architecture decision record) zapisuje jedno významné rozhodnutí o EvilStock: co platí,
-proč a z čeho se vybíralo. [Vize](../product/vision.md) říká, co se staví,
-[SDD](../sdd/README.md) jak se oblast chová; ADR na ně odkazuje a jejich text neopakuje.
+proč a z čeho se vybíralo. [SDD](../sdd/README.md) říká, co aplikace dělá a jak se oblast
+chová; ADR na ně odkazuje a jejich text neopakuje.
 
 ## Konvence
 
@@ -68,7 +68,7 @@ Práce s AI · Dokumentace a pravidla repozitáře
 | [0032](0032-opentelemetry.md) | Logy a trasy jdou přes OpenTelemetry a jejich export zapíná proměnná prostředí | Telemetrie | 2026-12-07 |
 | [0033](0033-co-se-loguje.md) | Loguje se jeden záznam na požadavek API a výsledky, nikdy obsah | Telemetrie | 2026-12-15 |
 | [0034](0034-instrukce-pro-ai.md) | Instrukce pro AI jsou krátká pravidla po oblastech se stropem délky | Práce s AI | 2026-12-07 |
-| [0035](0035-instrukce-drzi-vlastnik.md) | Instrukce a vizi mění jen vlastník a nejasnost je otázka na něj | Práce s AI | 2026-12-07 |
+| [0035](0035-instrukce-drzi-vlastnik.md) | Instrukce mění jen vlastník a nejasnost je otázka na něj | Práce s AI | 2026-12-07 |
 | [0036](0036-vetev-pull-request-a-review.md) | Každá změna jde pull requestem, který projde code review, a slučuje jen vlastník | Práce s AI | 2026-12-07 |
 | [0037](0037-overeni-v-bezici-aplikaci.md) | Agent změnu ověřuje ve spuštěné aplikaci a změněná obrazovka nese snímky | Práce s AI | 2026-12-07 |
 | [0038](0038-urovne-dokumentace.md) | Dokumentace má úrovně a každá věc stojí na jednom místě | Dokumentace a pravidla repozitáře | 2026-12-07 |

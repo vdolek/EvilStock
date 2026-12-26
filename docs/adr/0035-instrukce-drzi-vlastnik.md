@@ -1,4 +1,4 @@
-# ADR-0035: Instrukce a vizi mění jen vlastník a nejasnost je otázka na něj
+# ADR-0035: Instrukce mění jen vlastník a nejasnost je otázka na něj
 
 - **Stav:** Platí
 - **Datum rozhodnutí:** 2026-12-07
@@ -8,11 +8,11 @@
 ## Kontext
 
 Instrukce určují, co agent smí a jak pracuje ([ADR-0034](0034-instrukce-pro-ai.md)). Tentýž
-agent má nástroje, kterými je může přepsat. Vize říká, co se staví.
+agent má nástroje, kterými je může přepsat.
 
 ## Rozhodnutí
 
-- `CLAUDE.md`, `.claude/**` a vizi mění agent jen na výslovnou žádost vlastníka.
+- `CLAUDE.md` a `.claude/**` mění agent jen na výslovnou žádost vlastníka.
 - Úprava má postup: založit soubor `.claude/allow-meta-edits`, upravit, soubor smazat. Soubor
   je v `.gitignore`.
 - Hook před každým zápisem do těchto cest ověří, že soubor existuje, a jinak zápis odmítne

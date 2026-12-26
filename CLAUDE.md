@@ -1,7 +1,7 @@
 # EvilStock
 
-A personal application that tracks assets over time — stocks, funds, accounts;
-`docs/product/vision.md` is the product it is built towards.
+A personal application that tracks assets over time — stocks, funds, accounts; `docs/sdd/` is
+its binding design, `docs/adr/` the decisions behind it.
 
 .NET 11, PostgreSQL 18, Angular 22. `src/global.json` pins the
 SDK; `.claude/hooks/session-start.sh` takes the image tag from it. The frontend needs Node.js per
@@ -21,9 +21,8 @@ the business services, `Business/EvilStock.Domain` the dependency-free shared ke
 `EvilStock.Host/wwwroot`.
 
 The rules are in `.claude/rules/` and load themselves — always, or when a file in their area is
-read. Detail sits next to what it describes: `docs/product/vision.md`, `docs/sdd/`,
-`deploy/README.md` and the `run-app` skill. A new or changed significant decision is an ADR in
-`docs/adr/`, in the same pull request.
+read. Detail sits next to what it describes: `docs/sdd/`, `deploy/README.md` and the `run-app`
+skill. A new or changed significant decision is an ADR in `docs/adr/`, in the same pull request.
 
 ## Commands
 

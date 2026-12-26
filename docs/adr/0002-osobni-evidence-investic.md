@@ -7,15 +7,15 @@
 
 ## Kontext
 
-Aplikaci staví a používá její vlastník pro vlastní majetek. [Vize](../product/vision.md) ji
-popisuje jako osobní aplikaci pro sledování majetku v čase.
+Aplikaci staví a používá její vlastník pro vlastní majetek: sleduje, jak se majetek vyvíjí
+v čase.
 
 ## Rozhodnutí
 
-- Aplikace eviduje investice: akcie, fondy, kryptoměny a zaměstnanecké akcie na platformách,
-  které jmenuje vize. Platformy zná předem ([SDD-004](../sdd/sdd-004-evidence-investic.md));
-  nový zdroj je změna kódu.
-- Běžné a spořicí účty neeviduje; vize je vede jako otevřenou otázku.
+- Aplikace eviduje investice: akcie, fondy, kryptoměny a zaměstnanecké akcie na platformách
+  Portu, Trading 212 a Revolut a v peněžence Trezor. Platformy zná předem
+  ([SDD-004](../sdd/sdd-004-evidence-investic.md)); nový zdroj je změna kódu.
+- Běžné a spořicí účty neeviduje; kdy přibudou, rozhodnuto není.
 - Uživatele zakládá jen konfigurace při startu, dokud databáze žádného nemá. Registrace, obnova
   hesla ani správa uživatelů v aplikaci nejsou ([SDD-003](../sdd/sdd-003-prihlaseni.md)).
 - Rozhraní je česky, bez vrstvy překladů ([ADR-0039](0039-jazyk-a-styl-textu.md)).
@@ -32,11 +32,13 @@ popisuje jako osobní aplikaci pro sledování majetku v čase.
 - Zdroje dat, texty a výchozí hodnoty míří na jednoho vlastníka a jeho platformy.
 - Dalšího uživatele aplikace založit neumí, i když data uživatelů odděluje.
 - Zapomenuté heslo aplikace neobnoví.
+- Jak projekce započítá budoucí přidělení zaměstnaneckých akcií, rozhodnuto není
+  ([SDD-009](../sdd/sdd-009-projekce.md)).
 
 ## Zdroje
 
-- [docs/product/vision.md](../product/vision.md)
-- [SDD-003](../sdd/sdd-003-prihlaseni.md), [SDD-004](../sdd/sdd-004-evidence-investic.md)
+- [SDD-003](../sdd/sdd-003-prihlaseni.md), [SDD-004](../sdd/sdd-004-evidence-investic.md),
+  [SDD-009](../sdd/sdd-009-projekce.md)
 - PR [#6](https://github.com/vdolek/EvilStock/pull/6),
   [#11](https://github.com/vdolek/EvilStock/pull/11),
   [#323](https://github.com/vdolek/EvilStock/pull/323)
