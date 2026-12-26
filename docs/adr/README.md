@@ -22,7 +22,8 @@ chová; ADR na ně odkazuje a jejich text neopakuje.
   - `doložený` — stojí v repozitáři nebo v popisu pull requestu;
   - `potvrzený vlastníkem` — rozhodl nebo potvrdil vlastník a repozitář důvod nenese;
   - `odvozený` — není zapsaný nikde; ADR ho odvozuje a označuje slovem „Odvozeno“.
-- Zdroje jsou soubory repozitáře a pull requesty. Příklady jsou smyšlené.
+- Zdroje jsou soubory repozitáře a pull requesty; vnější odkaz jen na veřejnou dokumentaci,
+  o kterou se rozhodnutí opírá. Příklady jsou smyšlené.
 
 ## Oblasti
 

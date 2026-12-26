@@ -49,7 +49,7 @@ Repozitář alternativu ani důvod jinde nezapisuje. Důvody potvrdil vlastník:
 - Proč pravidlo platí, z něj vyčíst nejde; odpověď je v ADR nebo v pull requestu, který ho
   zavedl.
 - Pravidlo vázané na cesty agent nevidí, dokud soubor z oblasti neotevře.
-- Součet se od založení zvedl z 352 na 382 řádků: třikrát s pravidlem logování
+- Strop součtu byl při založení 352 řádků. Zvedl se třikrát s pravidlem logování
   ([#117](https://github.com/vdolek/EvilStock/pull/117),
   [#118](https://github.com/vdolek/EvilStock/pull/118),
   [#120](https://github.com/vdolek/EvilStock/pull/120)) a jednou s pravidly postupu práce
