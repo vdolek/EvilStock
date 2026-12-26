@@ -30,6 +30,9 @@ Pravidla nese [instructions.md](../../.claude/rules/instructions.md),
 
 ## Zvažované alternativy
 
+- Vize mezi soubory, které mění jen vlastník: do
+  [#345](https://github.com/vdolek/EvilStock/pull/345), který vizi smazal
+  ([ADR-0038](0038-urovne-dokumentace.md)).
 - SDD jen na žádost vlastníka: platilo do
   [#137](https://github.com/vdolek/EvilStock/pull/137). Od něj kód, který se od SDD liší, SDD
   ve stejném commitu upraví, místo aby byl otázkou na vlastníka.
@@ -56,4 +59,5 @@ Pravidla nese [instructions.md](../../.claude/rules/instructions.md),
   [settings.json](../../.claude/settings.json)
 - PR [#1](https://github.com/vdolek/EvilStock/pull/1),
   [#13](https://github.com/vdolek/EvilStock/pull/13),
-  [#137](https://github.com/vdolek/EvilStock/pull/137)
+  [#137](https://github.com/vdolek/EvilStock/pull/137),
+  [#345](https://github.com/vdolek/EvilStock/pull/345)

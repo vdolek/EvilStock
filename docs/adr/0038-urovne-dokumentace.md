@@ -35,6 +35,9 @@ a [docs/sdd/README.md](../sdd/README.md).
 
 ## Zvažované alternativy
 
+- Vize jako úroveň nad SDD: platila do [#345](https://github.com/vdolek/EvilStock/pull/345).
+  Vlastník ji nechal smazat; důvod neuvedl. Co aplikace dělá, říkají SDD, rozsah produktu
+  a jeho otevřené otázky [ADR-0002](0002-osobni-evidence-investic.md).
 - SDD mění jen vlastník: platilo do [#137](https://github.com/vdolek/EvilStock/pull/137);
   viz [ADR-0035](0035-instrukce-drzi-vlastnik.md).
 - Důvody přímo v SDD a pravidlech: neplatí; SDD i pravidla mají říkat, co platí, a důvod nese
@@ -57,4 +60,5 @@ a [docs/sdd/README.md](../sdd/README.md).
   [.claude/rules/writing.md](../../.claude/rules/writing.md),
   [.claude/rules/github.md](../../.claude/rules/github.md)
 - PR [#1](https://github.com/vdolek/EvilStock/pull/1),
-  [#137](https://github.com/vdolek/EvilStock/pull/137)
+  [#137](https://github.com/vdolek/EvilStock/pull/137),
+  [#345](https://github.com/vdolek/EvilStock/pull/345)
