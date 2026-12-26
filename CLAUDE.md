@@ -22,7 +22,15 @@ the business services, `Business/EvilStock.Domain` the dependency-free shared ke
 
 The rules are in `.claude/rules/` and load themselves — always, or when a file in their area is
 read. Detail sits next to what it describes: `docs/sdd/`, `deploy/README.md` and the `run-app`
-skill. A new or changed significant decision is an ADR in `docs/adr/`, in the same pull request.
+skill.
+
+## Project rules
+
+- `/security-review` (`github.md`) also covers authentication, the isolation of users' data,
+  uploaded files and an external source.
+- Real data that must never appear here: holdings, amounts, account numbers and wallet addresses.
+- `add` and `commit` go in one call.
+- A pwsh script sets `Set-StrictMode` and `$ErrorActionPreference`.
 
 ## Commands
 

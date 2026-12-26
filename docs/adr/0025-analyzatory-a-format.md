@@ -23,7 +23,8 @@ v textu agent dodrží, jen když ho načte; nástroj selže vždy.
 - Pravidlo analyzátoru, které odporuje konvenci repozitáře, se vypíná v `.editorconfig`, ne
   v kódu; tak je vypnuté IDE0305 ([#242](https://github.com/vdolek/EvilStock/pull/242))
   a RCS1161 ([#173](https://github.com/vdolek/EvilStock/pull/173)).
-- Konvence, kterou nástroj nehlídá, stojí v [code.md](../../.claude/rules/code.md).
+- Konvence, kterou nástroj nehlídá, stojí v [code.md](../../.claude/rules/code.md)
+  a [csharp.md](../../.claude/rules/csharp.md).
 
 ## Zvažované alternativy
 

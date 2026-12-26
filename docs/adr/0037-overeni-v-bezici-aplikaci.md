@@ -56,7 +56,7 @@ a [docs/visual-proof.md](../visual-proof.md).
 
 - [.claude/skills/run-app/SKILL.md](../../.claude/skills/run-app/SKILL.md),
   [docs/visual-proof.md](../visual-proof.md),
-  [.claude/rules/github.md](../../.claude/rules/github.md)
+  [.claude/rules/screens.md](../../.claude/rules/screens.md)
 - [session-start.sh](../../.claude/hooks/session-start.sh),
   [Start-EvilStock.ps1](../../.claude/skills/run-app/Start-EvilStock.ps1),
   [launch.json](../../.claude/launch.json),

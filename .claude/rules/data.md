@@ -10,8 +10,6 @@ paths:
   `DateOnly` mapped to `date`.
 - A string always has a maximum length; a `jsonb` column has none.
 - An enum is a PostgreSQL enum type; the type and its values keep the C# names.
-- A convention is configured over the whole model in `ApplicationDbContext`, never property by
-  property.
 - Tables and columns keep EF Core's default names.
 - An index only where a query the code issues needs it; a unique index stands as a constraint.
 - Reads and writes go through the entity's typed `DbSet`, an upsert (`INSERT … ON CONFLICT`)

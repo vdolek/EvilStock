@@ -13,15 +13,15 @@ agent má nástroje, kterými je může přepsat.
 ## Rozhodnutí
 
 - `CLAUDE.md` a `.claude/**` mění agent jen na výslovnou žádost vlastníka.
-- Úprava má postup: založit soubor `.claude/allow-meta-edits`, upravit, soubor smazat. Soubor
+- Úprava má postup, který říká hook: založit soubor `.claude/allow-meta-edits`, upravit, soubor smazat. Soubor
   je v `.gitignore`.
 - Hook před každým zápisem do těchto cest ověří, že soubor existuje, a jinak zápis odmítne
   s návodem.
 - Kód, který odporuje instrukci, je otázka na vlastníka, nikdy úprava instrukce.
 - Co je nejasné, je otázka na vlastníka, položená dřív, než práce, které se týká, pokračuje.
 - SDD mění agent sám, ve stejném commitu jako kód ([ADR-0038](0038-urovne-dokumentace.md)).
-- Vlastník rozhoduje předem o destruktivní migraci, změně bezpečnostních hlaviček, přepsání
-  něčeho, co funguje, a závislosti, která není aktivně spravovaná a široce používaná.
+- Vlastník rozhoduje předem o destruktivní migraci, změně přihlášení a bezpečnostních hlaviček,
+  přepsání něčeho, co funguje, a závislosti, která není aktivně spravovaná a široce používaná.
 - Slučuje a konverzace v review uzavírá jen vlastník
   ([ADR-0036](0036-vetev-pull-request-a-review.md)).
 
