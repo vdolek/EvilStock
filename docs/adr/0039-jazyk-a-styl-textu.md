@@ -45,8 +45,8 @@ a historii Gitu chce mít anglicky a to, co čte každý den, kvůli pohodlí i 
 ## Důsledky
 
 - Pull requesty před [#342](https://github.com/vdolek/EvilStock/pull/342) mají popis jen anglicky.
-- Každý zápis na GitHub se píše dvakrát a obě části říkají totéž.
-- Dokument psaný anglicky a šablona bez české části pravidlu neodpovídají, dokud se neupraví.
+- Každý zápis na GitHub se píše dvakrát a obě části říkají totéž. Šablony pull requestu, issue
+  a záznamu review nesou obě části a limit délky platí pro každou zvlášť.
 - Anglický text v dokumentaci jsou jen názvy z kódu, příkazy a ustálené termíny.
 - Český text v kódu jsou jen řetězce rozhraní; druhý jazyk by znamenal projít každou šablonu.
 - Krátký text nenese důvody; ty jsou v ADR ([ADR-0038](0038-urovne-dokumentace.md)).
@@ -54,7 +54,11 @@ a historii Gitu chce mít anglicky a to, co čte každý den, kvůli pohodlí i 
 ## Zdroje
 
 - [.claude/rules/writing.md](../../.claude/rules/writing.md),
-  [docs/sdd/README.md](../sdd/README.md), [CLAUDE.md](../../CLAUDE.md)
+  [docs/sdd/README.md](../sdd/README.md), [CLAUDE.md](../../CLAUDE.md),
+  [pull_request_template.md](../../.github/pull_request_template.md),
+  [code_review_template.md](../../.github/code_review_template.md),
+  [ISSUE_TEMPLATE](../../.github/ISSUE_TEMPLATE/)
 - PR [#1](https://github.com/vdolek/EvilStock/pull/1),
   [#299](https://github.com/vdolek/EvilStock/pull/299),
-  [#342](https://github.com/vdolek/EvilStock/pull/342)
+  [#342](https://github.com/vdolek/EvilStock/pull/342),
+  [#346](https://github.com/vdolek/EvilStock/pull/346)

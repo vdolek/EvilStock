@@ -24,7 +24,7 @@ telemetrie míří.
 - Metriky se neexportují.
 - Frontend telemetrii neposílá.
 
-Podrobnosti nese [deploy/README.md](../../deploy/README.md), Telemetry, a
+Podrobnosti nese [deploy/README.md](../../deploy/README.md), Telemetrie, a
 [api.md](../../.claude/rules/api.md), Secrets and logging.
 
 ## Zvažované alternativy

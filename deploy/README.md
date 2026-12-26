@@ -1,96 +1,96 @@
-# Deployment
+# Nasazení
 
-The application runs as a single container image published to `ghcr.io/vdolek/evilstock`. All state
-lives in PostgreSQL, which is not part of the image.
+Aplikace běží jako jeden kontejnerový image publikovaný do `ghcr.io/vdolek/evilstock`. Všechen stav
+je v PostgreSQL, který součástí image není.
 
 ## Image
 
-Built from the repository root `Dockerfile`; the build context is the root and the solution lives in `src/`. `.dockerignore` excludes everything outside `src/` except `LICENSE.txt`.
+Sestavuje se z `Dockerfile` v kořeni repozitáře; kontextem sestavení je kořen a řešení leží v `src/`. `.dockerignore` vylučuje vše mimo `src/` kromě `LICENSE.txt`.
 
-- `node:26-alpine` installs the pnpm version `packageManager` names, generates the API client from `src/Api/openapi.json` and builds the Angular app into `src/EvilStock.Host/wwwroot`. It runs no lint and no tests; CI does.
-- `sdk:11.0` restores and publishes `EvilStock.Host` with `OpenApiGenerateDocuments=false`, taking `wwwroot` from the Node stage.
-- `aspnet:11.0-alpine` runs it as the image's non-root user on port 8080, with ICU and `tzdata` added and globalization not invariant. Entry point `EvilBrains.EvilStock.Host.dll` — `src/Directory.Build.props` renames the assembly.
-- `HEALTHCHECK` calls `/health/live` through busybox `wget`.
+- `node:26-alpine` nainstaluje verzi pnpm, kterou jmenuje `packageManager`, vygeneruje klienta API z `src/Api/openapi.json` a sestaví aplikaci v Angularu do `src/EvilStock.Host/wwwroot`. Lint ani testy nespouští; ty běží v CI.
+- `sdk:11.0` obnoví závislosti a publikuje `EvilStock.Host` s `OpenApiGenerateDocuments=false`; `wwwroot` bere z fáze Node.
+- `aspnet:11.0-alpine` ho spouští pod neprivilegovaným uživatelem image na portu 8080, s přidaným ICU a `tzdata` a bez invariantní globalizace. Vstupním bodem je `EvilBrains.EvilStock.Host.dll` — assembly přejmenovává `src/Directory.Build.props`.
+- `HEALTHCHECK` volá `/health/live` přes `wget` z busyboxu.
 
-The host runs from publish output only: the static asset manifest with the compressed variants is produced by `dotnet publish`.
+Host běží jen z výstupu publikace: manifest statických souborů s komprimovanými variantami vytváří `dotnet publish`.
 
-## Registry tags
+## Značky v registru
 
-`.github/workflows/Docker.yml` calls `CI.yml` as a reusable workflow and only builds if it passes, so nothing is published from a commit that fails lint, build or tests.
+`.github/workflows/Docker.yml` volá `CI.yml` jako znovupoužitelný workflow a sestavuje, jen když projde, takže z commitu, který neprojde lintem, sestavením nebo testy, se nic nepublikuje.
 
-After it publishes an image from `master` or a release, `.github/workflows/docker-home.yml` starts the `update-app` workflow in `docker-home`, which deploys `edge` to staging and a release to production. It needs the secret `DOCKER_HOME_TOKEN`, a fine-grained token with *Actions: Read and write* on `docker-home` only; when it is missing or expired, the workflow fails and the image stays undeployed until the workflow runs again, after the next published image or started by hand with the version.
+Po publikaci image z `master` nebo z release spustí `.github/workflows/docker-home.yml` workflow `update-app` v `docker-home`, který nasadí `edge` do stagingu a release do produkce. Potřebuje tajemství `DOCKER_HOME_TOKEN`, fine-grained token s oprávněním *Actions: Read and write* jen pro `docker-home`; když chybí nebo vypršel, workflow selže a image zůstane nenasazený, dokud workflow neproběhne znovu, po dalším publikovaném image nebo ručním spuštěním s verzí.
 
-| Trigger | Tags |
+| Spouštěč | Značky |
 | --- | --- |
-| Push to `master` | `edge`, `master-<sha>` |
-| Weekly, Monday 03:17 UTC, from `master` without the build cache | `edge` |
-| Published release `v1.2.3` | `1.2.3`, `1.2`, `1`, `latest` |
-| Published prerelease | the version only, never `latest` |
-| Manual run from another branch | the branch name |
+| Push do `master` | `edge`, `master-<sha>` |
+| Týdně, v pondělí 03:17 UTC, z `master` bez cache sestavení | `edge` |
+| Publikovaný release `v1.2.3` | `1.2.3`, `1.2`, `1`, `latest` |
+| Publikovaný prerelease | jen verze, nikdy `latest` |
+| Ruční spuštění z jiné větve | název větve |
 
-The weekly build brings the security updates of the base images to `edge` only; `latest` gets them with the next release.
+Týdenní sestavení přináší bezpečnostní aktualizace základních image jen do `edge`; `latest` je dostane s dalším release.
 
-A manual run from another branch gets its branch name because an empty tag list pushes nothing and leaves the provenance attestation without a digest to sign.
+Ruční spuštění z jiné větve dostane název větve, protože prázdný seznam značek nic nepushne a atestace původu by zůstala bez digestu, který má podepsat.
 
-The release tag also becomes the assembly version, through the `VERSION` build argument; any other published build is `<last release>-edge.<commits since>`. `SOURCE_REVISION` and `SOURCE_DATE` carry the commit and its date, `BUILD_DATE` the date of the build. A build without the arguments is `0.0.0`. `GET /version` answers with all four, to anyone.
+Značka release se přes argument sestavení `VERSION` stává i verzí assembly; každé jiné publikované sestavení je `<poslední release>-edge.<počet commitů od něj>`. `SOURCE_REVISION` a `SOURCE_DATE` nesou commit a jeho datum, `BUILD_DATE` datum sestavení. Sestavení bez argumentů je `0.0.0`. `GET /version` vrací všechny čtyři údaje, komukoli.
 
-The provenance statement is stored on GitHub, not in the registry. Verify with `gh attestation verify oci://ghcr.io/vdolek/evilstock --repo vdolek/EvilStock`.
+Prohlášení o původu je uložené na GitHubu, ne v registru. Ověří ho `gh attestation verify oci://ghcr.io/vdolek/evilstock --repo vdolek/EvilStock`.
 
-## Configuration
+## Konfigurace
 
-Settings come from `appsettings.json`, overridden by environment variables with the prefix `EvilBrains__EvilStock__` (`:` becomes `__`). Secrets come only from the environment.
+Nastavení je v `appsettings.json` a přepisují ho proměnné prostředí s předponou `EvilBrains__EvilStock__` (z `:` se stává `__`). Tajemství přicházejí jen z prostředí.
 
-- `ASPNETCORE_ENVIRONMENT` (top-level key, default `Production`) — `Production`, `Staging` or `Development`. Outside `Production` the application shows the name to a signed-in user. `Staging` otherwise behaves as `Production`; `Development` is for local runs only, it maps Scalar, runs without HSTS and lets EF Core log parameter values.
+- `ASPNETCORE_ENVIRONMENT` (klíč nejvyšší úrovně, výchozí `Production`) — `Production`, `Staging` nebo `Development`. Mimo `Production` aplikace název prostředí ukazuje přihlášenému uživateli. `Staging` se jinak chová jako `Production`; `Development` je jen pro místní běh: mapuje Scalar, běží bez HSTS a dovolí EF Core logovat hodnoty parametrů.
 
-- `ConnectionString` (no default) — PostgreSQL 18 or later. The role creates the tables on the first start.
-- `Database__MigrateOnStartup` (default `true`) — apply pending migrations before serving.
-- `Hosting__BehindReverseProxy`, `Hosting__KnownProxyNetworks`, `Hosting__HttpsRedirection` — below.
-- `AllowedHosts` (top-level key, default `*`) — the hosts the application answers to; any other gets 400.
-- `Auth__Jwt__Key` (no default, secret) — at least 32 characters; signs the access tokens. Every replica uses the same key; after a change each session renews its access token on its next request.
-- `Auth__Seed__Email`, `Auth__Seed__Password` (no default) — the user created at start while the database holds none. The password has 12 to 128 characters. An existing user is never changed; the password changes in the application.
-- `Auth__Jwt__AccessTokenExpiration`, `Auth__RefreshToken__*`, `Auth__Lockout__*` — the sign-in lifetimes and the lockout; `appsettings.json` holds the defaults.
-- `Downloads__Enabled` (default `true`), `Downloads__Interval` (default `01:00:00`, a minute to an hour) — the background download of rates and prices. Every replica checks each minute, from a minute after the start, and downloads once the last download of any replica or a manual one started an interval ago; a PostgreSQL session advisory lock lets one download at a time. A connection pooler in front of PostgreSQL runs in session mode.
+- `ConnectionString` (bez výchozí hodnoty) — PostgreSQL 18 nebo novější. Role při prvním startu vytvoří tabulky.
+- `Database__MigrateOnStartup` (výchozí `true`) — před obsluhou požadavků aplikuje čekající migrace.
+- `Hosting__BehindReverseProxy`, `Hosting__KnownProxyNetworks`, `Hosting__HttpsRedirection` — níže.
+- `AllowedHosts` (klíč nejvyšší úrovně, výchozí `*`) — hostitelé, na které aplikace odpovídá; každý jiný dostane 400.
+- `Auth__Jwt__Key` (bez výchozí hodnoty, tajemství) — nejméně 32 znaků; podepisuje přístupové tokeny. Všechny instance mají stejný klíč; po jeho změně si každé přihlášení obnoví přístupový token při svém dalším požadavku.
+- `Auth__Seed__Email`, `Auth__Seed__Password` (bez výchozí hodnoty) — uživatel, kterého start založí, dokud databáze žádného nemá. Heslo má 12 až 128 znaků. Existující uživatel se nikdy nemění; heslo se mění v aplikaci.
+- `Auth__Jwt__AccessTokenExpiration`, `Auth__RefreshToken__*`, `Auth__Lockout__*` — doby platnosti přihlášení a zamykání; výchozí hodnoty nese `appsettings.json`.
+- `Downloads__Enabled` (výchozí `true`), `Downloads__Interval` (výchozí `01:00:00`, minuta až hodina) — stahování kurzů a cen na pozadí. Každá instance kontroluje každou minutu, poprvé minutu po startu, a stahuje, jakmile od začátku posledního stažení kterékoli instance nebo ručního stažení uplynul interval; advisory lock relace PostgreSQL pustí vždy jen jedno stažení. Pooler spojení před PostgreSQL běží v režimu session.
 
-- `SourceKeys__EncryptionKey` (no default, secret) — 32 bytes in Base64 (`openssl rand -base64 32`); encrypts the Trading 212 and NodeReal keys, which are set in the app under Nastavení → Připojení and stored in the database. Every replica uses the same key. Without it no key is saved and neither source is read; after a change the saved keys cannot be read and are set again. The host refuses to start while `Trading212__ApiKey`, `Trading212__ApiSecret` or `Wallets__NodeRealApiKey` is still set.
-- The Trading 212 key of the Invest account needs only the read permissions `account`, `history:orders`, `history:dividends`, `history:transactions`, `metadata`, `portfolio` and `pies:read`, never `orders:execute` or `pies:write`, and is restricted to the server's IP address. It is created in the Trading 212 app under Settings → API (Beta).
-- `Trading212__BaseUrl` (default `https://live.trading212.com/`, or `https://demo.trading212.com/`), `Trading212__AccountName` (default `Invest`), `Trading212__CashPortfolioName` (default `Hotovost`), `Trading212__Interval` (default `01:00:00`, 15 minutes to a day) — the account and portfolio names the download creates, and how often it runs. Every replica checks each minute and downloads once the last run started an interval ago, under its own advisory lock; a manual download starts within a minute.
-- The NodeReal key, set in Nastavení → Připojení, reads the Ethereum and BNB Smart Chain addresses of the wallet download; without it the download skips both networks with a warning. Requests to NodeReal are at least two seconds apart, within the free plan.
+- `SourceKeys__EncryptionKey` (bez výchozí hodnoty, tajemství) — 32 bajtů v Base64 (`openssl rand -base64 32`); šifruje klíče Trading 212 a NodeReal, které se zadávají v aplikaci v Nastavení → Připojení a ukládají se do databáze. Všechny instance mají stejný klíč. Bez něj se žádný klíč neuloží a ani jeden zdroj se nečte; po jeho změně uložené klíče nejdou přečíst a zadávají se znovu. Host se odmítne spustit, dokud je nastavená `Trading212__ApiKey`, `Trading212__ApiSecret` nebo `Wallets__NodeRealApiKey`.
+- Klíč Trading 212 k účtu Invest potřebuje jen oprávnění ke čtení `account`, `history:orders`, `history:dividends`, `history:transactions`, `metadata`, `portfolio` a `pies:read`, nikdy `orders:execute` ani `pies:write`, a je omezený na IP adresu serveru. Vytváří se v aplikaci Trading 212 v Settings → API (Beta).
+- `Trading212__BaseUrl` (výchozí `https://live.trading212.com/`, nebo `https://demo.trading212.com/`), `Trading212__AccountName` (výchozí `Invest`), `Trading212__CashPortfolioName` (výchozí `Hotovost`), `Trading212__Interval` (výchozí `01:00:00`, 15 minut až den) — názvy účtu a portfolia, které stažení zakládá, a jak často běží. Každá instance kontroluje každou minutu a stahuje, jakmile od začátku posledního běhu uplynul interval, pod vlastním advisory lockem; ruční stažení začne do minuty.
+- Klíč NodeReal, zadaný v Nastavení → Připojení, čte při stahování peněženek adresy sítí Ethereum a BNB Smart Chain; bez něj stažení obě sítě s varováním přeskočí. Požadavky na NodeReal jsou nejméně dvě sekundy od sebe, v mezích bezplatného tarifu.
 
-## Outbound access
+## Odchozí spojení
 
-The container reaches `https://api.cnb.cz` for exchange rates, `https://www.cnb.cz` for the repo rate, `https://data.csu.gov.cz` for the consumer price index, `https://query1.finance.yahoo.com` for prices, `https://live.trading212.com` for the Trading 212 account, and for the wallet download `https://blockstream.info` (Bitcoin), `https://api.mainnet-beta.solana.com` (Solana), `https://xrplcluster.com` (XRP), `https://eth-mainnet.nodereal.io` (Ethereum) and `https://bsc-mainnet.nodereal.io` (BNB Smart Chain).
+Kontejner se připojuje k `https://api.cnb.cz` pro kurzy, `https://www.cnb.cz` pro repo sazbu, `https://data.csu.gov.cz` pro index spotřebitelských cen, `https://query1.finance.yahoo.com` pro ceny, `https://live.trading212.com` pro účet Trading 212 a při stahování peněženek k `https://blockstream.info` (Bitcoin), `https://api.mainnet-beta.solana.com` (Solana), `https://xrplcluster.com` (XRP), `https://eth-mainnet.nodereal.io` (Ethereum) a `https://bsc-mainnet.nodereal.io` (BNB Smart Chain).
 
-## Reverse proxy
+## Reverzní proxy
 
-Three keys under `EvilBrains:EvilStock:Hosting` adapt the pipeline to what sits in front of it:
+Tři klíče pod `EvilBrains:EvilStock:Hosting` přizpůsobují pipeline tomu, co stojí před aplikací:
 
-- `BehindReverseProxy` (default `false`) calls `UseForwardedHeaders` first, honouring `X-Forwarded-For` and `X-Forwarded-Proto`, with `KnownProxies` cleared, `KnownIPNetworks` set to `KnownProxyNetworks` and `ForwardLimit = 1`. It needs `KnownProxyNetworks`; without it the host does not start.
-- `KnownProxyNetworks` (default empty) lists CIDR ranges, such as `10.244.0.0/16`. With `BehindReverseProxy` on, forwarded headers are honoured only from an address in them. As environment variables its entries are `EvilBrains__EvilStock__Hosting__KnownProxyNetworks__0`, `__1` and so on; a single value without an index stops the host at startup, as does a malformed range.
-- `HttpsRedirection` (default `true`) turns `UseHttpsRedirection` off where something in front already redirects. `/health/*` is excluded from redirection either way.
+- `BehindReverseProxy` (výchozí `false`) volá jako první `UseForwardedHeaders`, které respektuje `X-Forwarded-For` a `X-Forwarded-Proto`, s vyprázdněným `KnownProxies`, s `KnownIPNetworks` nastaveným na `KnownProxyNetworks` a s `ForwardLimit = 1`. Potřebuje `KnownProxyNetworks`; bez něj host nenastartuje.
+- `KnownProxyNetworks` (výchozí prázdné) vyjmenovává rozsahy CIDR, například `10.244.0.0/16`. Se zapnutým `BehindReverseProxy` se přeposlané hlavičky respektují jen z adresy v nich. Jako proměnné prostředí jsou jeho položky `EvilBrains__EvilStock__Hosting__KnownProxyNetworks__0`, `__1` a tak dál; jediná hodnota bez indexu zastaví host při startu, stejně jako chybně zapsaný rozsah.
+- `HttpsRedirection` (výchozí `true`) vypíná `UseHttpsRedirection` tam, kde přesměrovává už něco před aplikací. `/health/*` je z přesměrování vyňaté v obou případech.
 
-The proxy forwards the original `Host` header; `AllowedHosts` lists it. It sets `X-Forwarded-For` to the address of the connection it received, or appends that address as the last entry, and overwrites `X-Forwarded-Proto`; the host takes only the last entry, so a value the caller sent never names the client.
+Proxy přeposílá původní hlavičku `Host`; `AllowedHosts` ji vyjmenovává. `X-Forwarded-For` nastaví na adresu spojení, které přijala, nebo tu adresu připojí jako poslední položku, a `X-Forwarded-Proto` přepíše; host bere jen poslední položku, takže hodnota, kterou poslal volající, klienta nikdy neurčí.
 
-## Health endpoints
+## Sondy
 
-- `/health/live` checks nothing but the process. It answers only after the startup migrations finish.
-- `/health/ready` checks the database connection.
+- `/health/live` kontroluje jen proces. Odpovídá až po dokončení migrací při startu.
+- `/health/ready` kontroluje spojení s databází.
 
-Both answer `200` when healthy and `503` otherwise, over plain HTTP. A probe sends `Host: localhost` or another host in `AllowedHosts`.
+Obě odpovídají `200`, když je vše v pořádku, a jinak `503`, přes prosté HTTP. Sonda posílá `Host: localhost` nebo jiného hostitele z `AllowedHosts`.
 
-## Several replicas
+## Více instancí
 
-The host keeps no state of its own, so any number of replicas can run behind one proxy against one database.
+Host nedrží žádný vlastní stav, takže za jednou proxy může proti jedné databázi běžet libovolný počet instancí.
 
-- Every replica migrates on startup. EF Core holds a database lock while migrating; replicas starting together wait for each other, and the later ones find nothing to apply.
-- The alternative is `Database__MigrateOnStartup=false` on every replica and a separate rollout step that applies the idempotent `database.sql` CI publishes as an artifact (`dotnet r generate-sql-script` builds the same file locally).
-- The limits on sign-in attempts per client address (an IPv4 address or an IPv6 /64) are counted in each replica, so N replicas allow N times the attempts; the lockout of an e-mail for a client address is shared through the database.
-- Startup and liveness probes call `/health/live`, so the startup probe allows the slowest migration. Readiness calls `/health/ready`.
+- Každá instance migruje při startu. EF Core drží při migraci zámek v databázi; instance, které startují zároveň, na sebe počkají a ty pozdější už nemají co aplikovat.
+- Druhou možností je `Database__MigrateOnStartup=false` na každé instanci a samostatný krok nasazení, který aplikuje idempotentní `database.sql`, publikovaný v CI jako artefakt (`dotnet r generate-sql-script` sestaví týž soubor místně).
+- Limity pokusů o přihlášení na adresu klienta (adresa IPv4 nebo IPv6 /64) počítá každá instance zvlášť, takže N instancí dovolí N-krát víc pokusů; zamčení e-mailu pro adresu klienta je společné přes databázi.
+- Sondy startup a liveness volají `/health/live`, takže startup sonda počítá s nejpomalejší migrací. Readiness volá `/health/ready`.
 
-## Telemetry
+## Telemetrie
 
-Logs go to the console always: JSON outside `Development`. Logs and traces are exported over OTLP only when `OTEL_EXPORTER_OTLP_ENDPOINT` is set; every exporter setting comes from the standard `OTEL_*` variables. Requests to `/api/**` are traced and logged one entry each; a background download is traced from its start. The service name is `evilstock`; `deployment.environment.name` of every exported log and trace carries the ASP.NET Core environment; the console prints it once, at start.
+Logy jdou vždy na konzoli: mimo `Development` jako JSON. Logy a trasy se exportují přes OTLP, jen když je nastavená `OTEL_EXPORTER_OTLP_ENDPOINT`; každé nastavení exportéru přichází ze standardních proměnných `OTEL_*`. Požadavky na `/api/**` se trasují a logují jedním záznamem; stahování na pozadí se trasuje od svého začátku. Název služby je `evilstock`; `deployment.environment.name` každého exportovaného logu a trasy nese prostředí ASP.NET Core; konzole ho vypíše jednou, při startu.
 
-For Seq:
+Pro Seq:
 
 ```
 OTEL_EXPORTER_OTLP_ENDPOINT=https://<seq>/ingest/otlp
@@ -98,45 +98,45 @@ OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf
 OTEL_EXPORTER_OTLP_HEADERS=X-Seq-ApiKey=<key>
 ```
 
-## Compose stack
+## Stack Compose
 
-`docker-compose.yml` runs the application; `.env` next to it (gitignored, `.env.example` documents the keys) holds the variables.
+`docker-compose.yml` spouští aplikaci; proměnné drží `.env` vedle něj (je v `.gitignore`, klíče dokumentuje `.env.example`).
 
-The database is not part of the stack — `EVILSTOCK_CONNECTION_STRING` points at an existing PostgreSQL.
+Databáze součástí stacku není — `EVILSTOCK_CONNECTION_STRING` míří na existující PostgreSQL.
 
-`EVILSTOCK_ENVIRONMENT` is the environment, `Production` unless set; a staging stack sets `Staging` and, on the Docker host of another stack, a `COMPOSE_PROJECT_NAME` of its own such as `evilstock-staging`, without which it replaces that stack.
+`EVILSTOCK_ENVIRONMENT` je prostředí, bez nastavení `Production`; stack stagingu nastaví `Staging` a na Docker hostu, kde běží jiný stack, i vlastní `COMPOSE_PROJECT_NAME`, například `evilstock-staging`, bez kterého ten stack nahradí.
 
-The service is published over plain HTTP for a reverse proxy that terminates TLS, so it sets `BehindReverseProxy=true` and `HttpsRedirection=false`. `EVILSTOCK_HOST` is the public host name; the stack sets `AllowedHosts` to it and `localhost`, which the container health check calls. The port is published on every interface (`EVILSTOCK_PORT` picks the host port) for a proxy on another machine. `EVILSTOCK_PROXY_NETWORK` (required) is the single `KnownProxyNetworks` entry: the range the proxy connects from, such as its address with `/32`. Forwarded headers from any other address are ignored, so a caller that reaches the port directly sees its own address and scheme. A wrong range makes the application see the proxy as the client. Everything that reaches the port reaches the service over plain HTTP; Docker's published ports bypass `ufw` and `firewalld`, so only a `DOCKER-USER` rule limits them to the proxy. The `OTEL_EXPORTER_OTLP_*` variables pass through to the container.
+Služba je publikovaná přes prosté HTTP pro reverzní proxy, která ukončuje TLS, a proto nastavuje `BehindReverseProxy=true` a `HttpsRedirection=false`. `EVILSTOCK_HOST` je veřejné jméno hostitele; stack nastaví `AllowedHosts` na něj a na `localhost`, který volá health check kontejneru. Port je publikovaný na všech rozhraních (`EVILSTOCK_PORT` volí port hostitele) pro proxy na jiném stroji. `EVILSTOCK_PROXY_NETWORK` (povinná) je jediná položka `KnownProxyNetworks`: rozsah, ze kterého se proxy připojuje, například její adresa s `/32`. Přeposlané hlavičky z každé jiné adresy se ignorují, takže volající, který se k portu dostane přímo, vidí vlastní adresu a schéma. Se špatným rozsahem aplikace vidí jako klienta proxy. Vše, co se dostane k portu, se dostane ke službě přes prosté HTTP; publikované porty Dockeru obcházejí `ufw` i `firewalld`, takže je na proxy omezí jen pravidlo v `DOCKER-USER`. Proměnné `OTEL_EXPORTER_OTLP_*` se předávají do kontejneru.
 
 ```
-cp .env.example .env   # then fill in the host name, the proxy range and the connection string
+cp .env.example .env   # pak doplňte jméno hostitele, rozsah proxy a připojovací řetězec
 docker compose up -d
 ```
 
-## Local application stack
+## Místní stack aplikace
 
-`docker-compose.local.yml` (project name `evilstock-local`) builds the image from the repository and runs its own PostgreSQL next to it. `dotnet r run-docker` from `src/` is the whole command.
+`docker-compose.local.yml` (název projektu `evilstock-local`) sestaví image z repozitáře a spustí vedle něj vlastní PostgreSQL. Celý příkaz je `dotnet r run-docker` ze složky `src/`.
 
 ```
 docker compose -f deploy/docker-compose.local.yml up --build
 ```
 
-The application answers on `http://localhost:8080` (`EVILSTOCK_PORT` picks another host port). It runs as `Development`, which maps Scalar at `/scalar`, over plain HTTP with `HttpsRedirection` off. The image holds no `appsettings.Development.json`; the stack mounts it from `src/EvilStock.Host/`. The database publishes no port and keeps its data directory in a `tmpfs`: constant credentials, and the data dies with the container.
+Aplikace odpovídá na `http://localhost:8080` (`EVILSTOCK_PORT` volí jiný port hostitele). Běží jako `Development`, které mapuje Scalar na `/scalar`, přes prosté HTTP s vypnutým `HttpsRedirection`. Image žádný `appsettings.Development.json` nenese; stack ho připojuje ze `src/EvilStock.Host/`. Databáze nepublikuje žádný port a datový adresář má v `tmpfs`: přihlašovací údaje jsou konstantní a data zaniknou s kontejnerem.
 
-## Local development database
+## Místní vývojová databáze
 
-`docker-compose.dev.yml` is a separate stack (project name `evilstock-dev`) that runs PostgreSQL only, on `127.0.0.1:5433` with the credentials `src/EvilStock.Host/appsettings.Development.json` already points at. It is for development and the e2e tests, never for a deployment: the password is a constant and the data directory is a `tmpfs`, so `down` wipes the data.
+`docker-compose.dev.yml` je samostatný stack (název projektu `evilstock-dev`), který spouští jen PostgreSQL, na `127.0.0.1:5433` s údaji, na které už míří `src/EvilStock.Host/appsettings.Development.json`. Je pro vývoj a e2e testy, nikdy pro nasazení: heslo je konstanta a datový adresář je `tmpfs`, takže `down` data smaže.
 
 ```
 docker compose -f deploy/docker-compose.dev.yml up -d --wait
 ```
 
-`--wait` returns once the health check passes.
+`--wait` skončí, jakmile projde health check.
 
-The `telemetry` profile adds the Aspire Dashboard as a local OTLP sink, UI on `http://localhost:18888`, OTLP on `127.0.0.1:4317` (gRPC) and `4318` (HTTP):
+Profil `telemetry` přidá Aspire Dashboard jako místního příjemce OTLP, rozhraní na `http://localhost:18888`, OTLP na `127.0.0.1:4317` (gRPC) a `4318` (HTTP):
 
 ```
 docker compose -f deploy/docker-compose.dev.yml --profile telemetry up -d --wait
 ```
 
-The host exports to it when started with `OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4317`.
+Host do něj exportuje, když se spustí s `OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4317`.

@@ -25,7 +25,7 @@ do něj dostával až s jeho dalším plánovaným během.
 - Workflow k tomu potřebuje token omezený na spouštění workflow v onom repozitáři.
 
 Podrobnosti nese [SDD-001](../sdd/sdd-001-architektura.md), Prostředí, a
-[deploy/README.md](../../deploy/README.md), Registry tags a Compose stack.
+[deploy/README.md](../../deploy/README.md), Značky v registru a Stack Compose.
 
 ## Zvažované alternativy
 

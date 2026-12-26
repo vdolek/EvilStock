@@ -26,7 +26,7 @@ denní cenu každého aktiva a kurz jeho měny. Aplikace je osobní
 
 Pravidla nese [SDD-005](../sdd/sdd-005-ukazatele.md), Ocenění, a
 [SDD-006](../sdd/sdd-006-zdroje-dat.md), Ceny a kurzy. Hostitele, na které kontejner
-přistupuje, vyjmenovává [deploy/README.md](../../deploy/README.md), Outbound access.
+přistupuje, vyjmenovává [deploy/README.md](../../deploy/README.md), Odchozí spojení.
 
 ## Zvažované alternativy
 

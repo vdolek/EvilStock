@@ -28,7 +28,7 @@ prostředí nasazení.
 
 Pravidla nese [SDD-001](../sdd/sdd-001-architektura.md), Konfigurace,
 [SDD-006](../sdd/sdd-006-zdroje-dat.md), Klíče zdrojů, a
-[deploy/README.md](../../deploy/README.md), Configuration.
+[deploy/README.md](../../deploy/README.md), Konfigurace.
 
 ## Zvažované alternativy
 

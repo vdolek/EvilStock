@@ -19,7 +19,7 @@ proxy.
   současně na sebe počkají. `/health/live` odpovídá až po migracích.
 
 Podrobnosti nese [SDD-001](../sdd/sdd-001-architektura.md), Více instancí, a
-[deploy/README.md](../../deploy/README.md), Several replicas.
+[deploy/README.md](../../deploy/README.md), Více instancí.
 
 ## Zvažované alternativy
 

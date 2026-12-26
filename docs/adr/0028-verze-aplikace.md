@@ -23,7 +23,7 @@ aplikace nešlo poznat, které sestavení běží.
 
 Pravidla nese [SDD-001](../sdd/sdd-001-architektura.md), Verze,
 [SDD-002](../sdd/sdd-002-vzhled.md), Desktop a mobil, a
-[deploy/README.md](../../deploy/README.md), Registry tags.
+[deploy/README.md](../../deploy/README.md), Značky v registru.
 
 ## Zvažované alternativy
 

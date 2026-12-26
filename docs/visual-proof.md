@@ -1,19 +1,19 @@
-# Visual proof
+# Vizuální doklad
 
-A pull request that changes a screen carries screenshots of every changed screen, each at the
-desktop size (1440×900) and the mobile size (390×844). The images never enter the diff: they live on
-the `docs/images` orphan branch under `pull-request/<number>/`.
+Pull request, který mění obrazovku, nese snímky každé změněné obrazovky, každý v desktopové
+velikosti (1440×900) a v mobilní velikosti (390×844). Obrázky se nikdy nedostanou do diffu: žijí na
+osiřelé větvi `docs/images` pod `pull-request/<číslo>/`.
 
-1. Start the app with the `run-app` skill and sign in with the seed of
+1. Spusťte aplikaci skillem `run-app` a přihlaste se uživatelem ze seedu v
    `appsettings.Development.json`.
-2. Take the screenshots with Playwright's Chromium into one directory, one `<screen>-desktop.png`
-   and one `<screen>-mobile.png` per screen. Data on them is synthetic.
-3. Open the pull request, its body without images.
-4. From the repository root, push the images and print the Screenshots block:
+2. Pořiďte snímky Chromiem z Playwrightu do jednoho adresáře, na každou obrazovku jeden
+   `<obrazovka>-desktop.png` a jeden `<obrazovka>-mobile.png`. Data na nich jsou smyšlená.
+3. Otevřete pull request, tělo bez obrázků.
+4. Z kořene repozitáře obrázky pushněte a vypište blok snímků:
 
    ```
-   .github/scripts/push-pr-images.sh <number> <directory>
+   .github/scripts/push-pr-images.sh <číslo> <adresář>
    ```
 
-5. Paste the printed lines verbatim under `## Screenshots`, nothing else in that section. Every URL
-   answers 200 and every line renders as an image; otherwise the body is written again.
+5. Vypsané řádky vložte beze změny pod `## Screenshots`; nic jiného v té sekci není. Každá adresa
+   odpovídá 200 a každý řádek se vykreslí jako obrázek; jinak se tělo zapíše znovu.

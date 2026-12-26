@@ -23,7 +23,7 @@ je ruční. Aplikace má data stahovat sama ([ADR-0004](0004-zdroje-dat-bez-napo
   ([ADR-0012](0012-import-surove-radky-a-klic-proti-zdvojeni.md)).
 
 Pravidla nese [SDD-006](../sdd/sdd-006-zdroje-dat.md), Trezor; hostitele
-[deploy/README.md](../../deploy/README.md), Outbound access.
+[deploy/README.md](../../deploy/README.md), Odchozí spojení.
 
 ## Zvažované alternativy
 
