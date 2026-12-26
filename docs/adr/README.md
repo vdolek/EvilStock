@@ -88,3 +88,7 @@ vybíralo. Co už říká jiný dokument nebo pravidlo, neopisuje a odkazuje na 
 | [0041](0041-plan-navrh-a-rada-pull-requestu.md) | Větší změna má předem schválený plán a návrh a jde řadou navazujících pull requestů | Práce s AI | 2026-12-26 | Platí |
 | [0042](0042-stitky-stavu-pull-requestu.md) | Stav pull requestu agenta nese jeden štítek a udržuje ho workflow | Práce s AI | 2026-12-26 | Platí |
 | [0043](0043-opravy-v-puvodnich-commitech.md) | Opravy z review patří do původních commitů a větve nad nimi se přeskládají | Práce s AI | 2026-12-26 | Platí |
+| [0044](0044-github-hlida-zranitelnosti-a-tajemstvi.md) | Zranitelnosti a uniklá tajemství hlídá GitHub | Bezpečnost a přihlášení | 2026-12-26 | Platí |
+| [0045](0045-vymena-klicu-a-tokenu.md) | Klíče a tokeny se mění jen při podezření na únik nebo při vypršení | Bezpečnost a přihlášení | 2026-12-26 | Platí |
+| [0046](0046-podporovane-prohlizece.md) | Podporují se poslední verze Chrome, Edge a Safari a přístupnost se neřeší | Frontend a UI | 2026-12-26 | Platí |
+| [0047](0047-bez-dohledu-a-navratu-verze.md) | Dohled, upozornění ani návrat ke starší verzi po migraci se zatím neřeší | Nasazení a provoz | 2026-12-26 | Platí |

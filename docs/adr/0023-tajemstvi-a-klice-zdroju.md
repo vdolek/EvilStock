@@ -44,7 +44,7 @@ Pravidla nese [SDD-001](../sdd/sdd-001-architektura.md), Konfigurace,
 - Všechny instance mají stejný šifrovací klíč i podpisový klíč tokenů.
 - Bez šifrovacího klíče klíč zdroje uložit nejde a zdroj se nestahuje.
 - Záloha databáze bez šifrovacího klíče klíče zdrojů neobnoví.
-- Postup výměny šifrovacího klíče zapsaný není.
+- Kdy se tajemství mění, určuje [ADR-0045](0045-vymena-klicu-a-tokenu.md).
 
 ## Zdroje
 

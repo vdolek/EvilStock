@@ -56,6 +56,50 @@ Nastavení je v `appsettings.json` a přepisují ho proměnné prostředí s př
 - `Trading212__BaseUrl` (výchozí `https://live.trading212.com/`, nebo `https://demo.trading212.com/`), `Trading212__AccountName` (výchozí `Invest`), `Trading212__CashPortfolioName` (výchozí `Hotovost`), `Trading212__Interval` (výchozí `01:00:00`, 15 minut až den) — názvy účtu a portfolia, které stažení zakládá, a jak často běží. Každá instance kontroluje každou minutu a stahuje, jakmile od začátku posledního běhu uplynul interval, pod vlastním advisory lockem; ruční stažení začne do minuty.
 - Klíč NodeReal, zadaný v Nastavení → Připojení, čte při stahování peněženek adresy sítí Ethereum a BNB Smart Chain; bez něj stažení obě sítě s varováním přeskočí. Požadavky na NodeReal jsou nejméně dvě sekundy od sebe, v mezích bezplatného tarifu.
 
+## Výměna klíčů a tokenů
+
+Klíč se mění při podezření na únik nebo při vypršení ([ADR-0045](../docs/adr/0045-vymena-klicu-a-tokenu.md)). Po úniku se starý nejdřív zneplatní, i když se tím zdroj do zadání nového zastaví; při vypršení se nejdřív nasadí nový. Proměnnou prostředí načte až nový start (`docker compose up -d`) a všechny instance ji mění najednou.
+
+### Šifrovací klíč zdrojů
+
+`EVILSTOCK_SOURCE_KEYS_ENCRYPTION_KEY`. Aplikace uložené klíče na nový nepřešifruje. Po výměně nejdou přečíst klíče Trading 212 a NodeReal ani veřejný klíč Bitcoinu, u každého uživatele, a přestane se stahovat Trading 212, Ethereum, BNB Smart Chain a Bitcoin. Stažené transakce a ostatní data zůstanou.
+
+1. Připravte si klíč i tajný klíč Trading 212, klíč NodeReal a veřejný klíč účtu Bitcoin. Klíče Trading 212 a NodeReal aplikace neukáže, veřejný klíč Bitcoinu po výměně také ne.
+2. Po úniku nejdřív vytvořte nové klíče Trading 212 a NodeReal a staré u služeb zrušte: starý šifrovací klíč je otevře v každé záloze databáze. Veřejný klíč Bitcoinu zrušit nejde.
+3. Vytvořte nový šifrovací klíč (`openssl rand -base64 32`), nastavte ho a aplikaci spusťte znovu. Hodnota, která není 32 bajtů v Base64, start zastaví.
+4. V Nastavení → Připojení zadejte přes *Změnit klíč* oba klíče znovu.
+5. V Nastavení → Adresy peněženky smažte nečitelný řádek Bitcoinu a veřejný klíč přidejte znovu. Dokud nečitelný řádek zůstává, Bitcoin se u toho účtu nečte, ani když je nový klíč přidaný. Další stažení přečte celou historii a známé transakce nezdvojí.
+
+Než se klíče zadají znovu, vrátí návrat k původnímu šifrovacímu klíči vše do původního stavu.
+
+### Podpisový klíč tokenů
+
+`EVILSTOCK_JWT_KEY`. Nastavte nový (`openssl rand -base64 48`) a aplikaci spusťte znovu. Přístupové tokeny přestanou platit a prohlížeč si při dalším požadavku vyzvedne nový; přihlášení ani uložená data se neztratí. Instance s různými klíči si tokeny navzájem odmítají.
+
+### Heslo databáze
+
+Součást `EVILSTOCK_CONNECTION_STRING`. Změňte heslo role v PostgreSQL (`\password <role>` v `psql`), upravte připojovací řetězec a aplikaci spusťte znovu. Mezi změnou hesla a startem nejde otevřít nové spojení s databází: požadavky mohou selhávat a `/health/ready` vracet `503`.
+
+### Klíč Trading 212
+
+V Trading 212 vytvořte nový klíč se stejnými oprávněními a omezením na IP adresu, zadejte ho v Nastavení → Připojení přes *Změnit klíč* a starý zrušte. Aplikace nový klíč před uložením ověří. S neplatným klíčem se účet nestahuje.
+
+### Klíč NodeReal
+
+Stejně: nový klíč na webu NodeReal, *Změnit klíč*, zrušit starý. S neplatným klíčem se nestahuje Ethereum a BNB Smart Chain; ostatní sítě ano.
+
+### `DOCKER_HOME_TOKEN`
+
+Vytvořte nový fine-grained token se stejným oprávněním, uložte ho v Settings → Secrets and variables → Actions a starý zrušte. S neplatným tokenem se image publikuje, ale nenasadí. Image, který mezitím nasazený nebyl, nasadí ruční spuštění workflow *Update docker-home* s verzí.
+
+### Klíč telemetrie
+
+Součást `OTEL_EXPORTER_OTLP_HEADERS`. Vytvořte nový klíč u příjemce, nastavte ho, aplikaci spusťte znovu a starý zrušte. S neplatným klíčem se logy a trasy neexportují; logy zůstávají na konzoli a aplikace běží dál.
+
+### Přihlašovací heslo
+
+Mění se v aplikaci v Nastavení → Účet a ukončí přihlášení na ostatních zařízeních. Změna `EVILSTOCK_SEED_PASSWORD` se existujícího uživatele netýká.
+
 ## Odchozí spojení
 
 Kontejner se připojuje k `https://api.cnb.cz` pro kurzy, `https://www.cnb.cz` pro repo sazbu, `https://data.csu.gov.cz` pro index spotřebitelských cen, `https://query1.finance.yahoo.com` pro ceny, `https://live.trading212.com` pro účet Trading 212 a při stahování peněženek k `https://blockstream.info` (Bitcoin), `https://api.mainnet-beta.solana.com` (Solana), `https://xrplcluster.com` (XRP), `https://eth-mainnet.nodereal.io` (Ethereum) a `https://bsc-mainnet.nodereal.io` (BNB Smart Chain).
