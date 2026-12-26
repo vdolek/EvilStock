@@ -21,7 +21,9 @@ a stav drží jen databáze mimo aplikaci ([ADR-0008](0008-stav-jen-v-postgresql
 - Image nese `HEALTHCHECK` na `/health/live`.
 - Každý commit v `master` publikuje značku `edge` a `master-<sha>`. Release publikuje svou
   verzi a `latest`; prerelease jen verzi.
-- `edge` se každý týden sestaví znovu bez mezipaměti kvůli opravám základních image.
+- `edge` se každý týden sestaví znovu bez mezipaměti kvůli opravám základních image. Dělá to
+  `weekly-edge.yml`, které volá `Docker.yml`. Sestavení z jedné větve čekají ve frontě, takže se
+  žádné neztratí a starší commit nepřepíše novější `edge`.
 - Každý publikovaný image má osvědčení o původu sestavení uložené na GitHubu.
 
 Podrobnosti nese [deploy/README.md](../../deploy/README.md), Image a Značky v registru.
@@ -32,12 +34,15 @@ Podrobnosti nese [deploy/README.md](../../deploy/README.md), Image a Značky v r
   release ([#310](https://github.com/vdolek/EvilStock/pull/310), Risks).
 - Release sestavený se sdílenou mezipamětí: neplatí; do ní může zapsat každý workflow
   repozitáře ([#263](https://github.com/vdolek/EvilStock/pull/263), komentář v `Docker.yml`).
+- Týdenní plán přímo v `Docker.yml`: GitHub vypne workflow s plánem po 60 dnech bez aktivity
+  v repozitáři; s ním by přestala vycházet i vydání.
 - Jiný tvar vydání repozitář nezapisuje.
 
 ## Důsledky
 
 - Nasazení je jeden kontejner a jeho proměnné prostředí.
-- `edge` nese opravy základních image nejvýš týden staré; `latest` jen tak staré jako poslední
+- `edge` nese opravy základních image nejvýš týden staré, pokud se týdenní sestavení po 60 dnech
+  bez aktivity nezastavilo; `latest` jen tak staré jako poslední
   release.
 - Běhový image na Alpine nemá ICU ani časová pásma; image je přidává, protože bez nich se
   každé porovnání podle jazyka tiše změní na ordinální (komentář v `Dockerfile`).
@@ -47,6 +52,7 @@ Podrobnosti nese [deploy/README.md](../../deploy/README.md), Image a Značky v r
 
 - [deploy/README.md](../../deploy/README.md)
 - [Dockerfile](../../Dockerfile), [Docker.yml](../../.github/workflows/Docker.yml),
+  [weekly-edge.yml](../../.github/workflows/weekly-edge.yml),
   [docker-compose.yml](../../deploy/docker-compose.yml)
 - PR [#1](https://github.com/vdolek/EvilStock/pull/1),
   [#263](https://github.com/vdolek/EvilStock/pull/263),

@@ -1,0 +1,26 @@
+name: Weekly edge
+
+# Rebuilds edge without the cache, which picks up the security updates of the base images and the
+# system packages. The schedule stands apart from Docker.yml, because GitHub disables a workflow with
+# a schedule after 60 days without activity in the repository and releases have to keep publishing.
+on:
+  schedule:
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  docker:
+    name: Docker
+    uses: ./.github/workflows/Docker.yml
+    # A called workflow cannot hold more than its caller grants; Docker.yml narrows it for each job
+    permissions:
+      contents: read
+      actions: read
+      checks: write
+      packages: write
+      attestations: write
+      id-token: write
+    with:
+      clean: true
