@@ -52,9 +52,10 @@ Repozitář alternativu ani důvod jinde nezapisuje. Důvody potvrdil vlastník:
 - Strop součtu byl při založení 352 řádků. Zvedl se třikrát s pravidlem logování
   ([#117](https://github.com/vdolek/EvilStock/pull/117),
   [#118](https://github.com/vdolek/EvilStock/pull/118),
-  [#120](https://github.com/vdolek/EvilStock/pull/120)) a jednou s pravidly postupu práce
-  a security review ([#342](https://github.com/vdolek/EvilStock/pull/342)). Za růst existujícího
-  souboru se zvedl třikrát, naposledy na pokyn vlastníka.
+  [#120](https://github.com/vdolek/EvilStock/pull/120)), jednou s pravidly postupu práce
+  a security review ([#342](https://github.com/vdolek/EvilStock/pull/342)) na pokyn vlastníka
+  a jednou s pravidlem o štítcích ([#343](https://github.com/vdolek/EvilStock/pull/343)).
+  Za růst existujícího souboru se zvedl čtyřikrát.
 - Co nástroj vynutí sám, v instrukcích být nemusí ([ADR-0025](0025-analyzatory-a-format.md)).
 
 ## Zdroje
@@ -69,4 +70,5 @@ Repozitář alternativu ani důvod jinde nezapisuje. Důvody potvrdil vlastník:
   [#117](https://github.com/vdolek/EvilStock/pull/117),
   [#118](https://github.com/vdolek/EvilStock/pull/118),
   [#120](https://github.com/vdolek/EvilStock/pull/120),
-  [#342](https://github.com/vdolek/EvilStock/pull/342)
+  [#342](https://github.com/vdolek/EvilStock/pull/342),
+  [#343](https://github.com/vdolek/EvilStock/pull/343)

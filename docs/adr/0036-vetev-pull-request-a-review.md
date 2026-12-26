@@ -29,6 +29,8 @@ do `master`. Z `master` vzniká image, který se sám nasazuje
   i po `/security-review`. Nálezy se opraví předem a komentář podle šablony zapíše, co review
   změnilo.
 - Komentář čeká na odpověď, jen když ho napsal vlastník.
+- Na koho pull request čeká, ukazuje štítek
+  ([ADR-0042](0042-stitky-stavu-pull-requestu.md)).
 - Agent nikdy neslučuje a neuzavírá konverzaci v review. Obojí dělá vlastník.
 - Úplnou branou je CI ([ADR-0026](0026-jedna-sada-kontrol.md)).
 - Issue vyplňuje svou šablonu.
