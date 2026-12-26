@@ -76,3 +76,4 @@ Práce s AI · Dokumentace a pravidla repozitáře
 | [0039](0039-jazyk-a-styl-textu.md) | Kód a commity jsou anglicky, dokumentace česky, GitHub dvojjazyčně a text je co nejkratší | Dokumentace a pravidla repozitáře | 2026-12-07 |
 | [0040](0040-verejny-repozitar.md) | Repozitář je veřejný, kód proprietární a skutečná data do něj nepatří | Dokumentace a pravidla repozitáře | 2026-12-09 |
 | [0041](0041-plan-navrh-a-rada-pull-requestu.md) | Větší změna má předem schválený plán a návrh a jde řadou navazujících pull requestů | Práce s AI | 2026-12-26 |
+| [0042](0042-stitky-stavu-pull-requestu.md) | Stav pull requestu agenta nese jeden štítek a udržuje ho workflow | Práce s AI | 2026-12-26 |

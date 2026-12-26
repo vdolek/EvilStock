@@ -16,5 +16,10 @@
   that touches authentication, the isolation of users' data, secrets, uploaded files or an
   external source also with `/security-review`. Findings are fixed first; a comment filling
   `.github/code_review_template.md` records it.
+- An agent's pull request carries exactly one state label: `agent-in-progress` (an agent works on
+  it), `agent-done` (waiting for the owner) or `waiting-for-agent` (waiting for an agent). Adding
+  one removes the others. Every session adds `agent-in-progress` before it works on the pull
+  request and, when it finishes, `agent-done`, or `waiting-for-agent` where CI is red. `ci-failed`
+  marks a red CI run beside the state.
 - Never merge and never resolve a review conversation. The owner does both.
 - No real holdings, amounts, account numbers or wallet addresses anywhere; examples are synthetic.
