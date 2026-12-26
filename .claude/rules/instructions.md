@@ -4,7 +4,7 @@
   better than.
 - Instructions state invariants. No state, no progress, no history, no changelog.
 - A rule lives in one file. Other files point at it.
-- `CLAUDE.md`, `.claude/**` and the vision change only on the owner's explicit request, which
+- `CLAUDE.md` and `.claude/**` change only on the owner's explicit request, which
   runs `touch .claude/allow-meta-edits`, edits, then deletes the flag. Code that falsifies an
   instruction is a question to the owner, never the edit. Never write down what the code already
   shows.

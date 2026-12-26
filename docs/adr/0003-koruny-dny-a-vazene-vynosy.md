@@ -45,8 +45,7 @@ SDD-005, sekce Rozhodnutí, je jmenuje s důvody:
 
 ## Zdroje
 
-- [SDD-005](../sdd/sdd-005-ukazatele.md), [SDD-004](../sdd/sdd-004-evidence-investic.md),
-  [docs/product/vision.md](../product/vision.md)
+- [SDD-005](../sdd/sdd-005-ukazatele.md), [SDD-004](../sdd/sdd-004-evidence-investic.md)
 - PR [#11](https://github.com/vdolek/EvilStock/pull/11),
   [#12](https://github.com/vdolek/EvilStock/pull/12),
   [#14](https://github.com/vdolek/EvilStock/pull/14),

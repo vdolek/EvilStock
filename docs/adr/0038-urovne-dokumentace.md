@@ -7,7 +7,7 @@
 
 ## Kontext
 
-Repozitář nese vizi, SDD, pravidla pro agenty, README a ADR. Čtou je hlavně AI agenti, na
+Repozitář nese SDD, ADR, pravidla pro agenty a README. Čtou je hlavně AI agenti, na
 začátku každé práce znovu ([ADR-0034](0034-instrukce-pro-ai.md)).
 
 ## Rozhodnutí
@@ -16,8 +16,7 @@ Každá úroveň má svou otázku a své místo:
 
 | Úroveň | Otázka | Kdo mění |
 | --- | --- | --- |
-| [Vize](../product/vision.md) | co se staví | agent jen na žádost vlastníka |
-| [SDD](../sdd/README.md) | jak se oblast chová; závazně | agent, v commitu kódu |
+| [SDD](../sdd/README.md) | co aplikace dělá a jak se oblast chová; závazně | agent, v commitu kódu |
 | [ADR](README.md) | proč a z čeho se vybíralo | agent, v pull requestu rozhodnutí |
 | [Pravidla](../../.claude/rules/) a [CLAUDE.md](../../CLAUDE.md) | jak se pracuje s kódem | agent jen na žádost vlastníka |
 | README a `docs/**` | postup a podrobnost potřebná občas | agent, v commitu kódu |
@@ -36,6 +35,9 @@ a [docs/sdd/README.md](../sdd/README.md).
 
 ## Zvažované alternativy
 
+- Vize jako úroveň nad SDD: platila do [#345](https://github.com/vdolek/EvilStock/pull/345).
+  Vlastník ji nechal smazat; důvod neuvedl. Co aplikace dělá, říkají SDD, rozsah produktu
+  a jeho otevřené otázky [ADR-0002](0002-osobni-evidence-investic.md).
 - SDD mění jen vlastník: platilo do [#137](https://github.com/vdolek/EvilStock/pull/137);
   viz [ADR-0035](0035-instrukce-drzi-vlastnik.md).
 - Důvody přímo v SDD a pravidlech: neplatí; SDD i pravidla mají říkat, co platí, a důvod nese
@@ -53,10 +55,10 @@ a [docs/sdd/README.md](../sdd/README.md).
 
 ## Zdroje
 
-- [docs/product/vision.md](../product/vision.md), [docs/sdd/README.md](../sdd/README.md),
-  [sdd-000-template.md](../sdd/sdd-000-template.md)
+- [docs/sdd/README.md](../sdd/README.md), [sdd-000-template.md](../sdd/sdd-000-template.md)
 - [CLAUDE.md](../../CLAUDE.md), [.claude/rules/instructions.md](../../.claude/rules/instructions.md),
   [.claude/rules/writing.md](../../.claude/rules/writing.md),
   [.claude/rules/github.md](../../.claude/rules/github.md)
 - PR [#1](https://github.com/vdolek/EvilStock/pull/1),
-  [#137](https://github.com/vdolek/EvilStock/pull/137)
+  [#137](https://github.com/vdolek/EvilStock/pull/137),
+  [#345](https://github.com/vdolek/EvilStock/pull/345)

@@ -20,8 +20,7 @@ Aplikace drží majetek svého uživatele ([ADR-0002](0002-osobni-evidence-inves
 - Tajemství repozitář nenese ([ADR-0023](0023-tajemstvi-a-klice-zdroju.md)).
 - Logy nenesou obsah ([ADR-0033](0033-co-se-loguje.md)).
 
-Pravidlo nese [github.md](../../.claude/rules/github.md) a
-[vize](../product/vision.md), Soukromí.
+Pravidlo nese [github.md](../../.claude/rules/github.md).
 
 ## Zvažované alternativy
 
@@ -41,8 +40,7 @@ Pravidlo nese [github.md](../../.claude/rules/github.md) a
 
 ## Zdroje
 
-- [docs/product/vision.md](../product/vision.md),
-  [.claude/rules/github.md](../../.claude/rules/github.md),
+- [.claude/rules/github.md](../../.claude/rules/github.md),
   [docs/visual-proof.md](../visual-proof.md)
 - [LICENSE.txt](../../LICENSE.txt), [README.md](../../README.md)
 - PR [#13](https://github.com/vdolek/EvilStock/pull/13),

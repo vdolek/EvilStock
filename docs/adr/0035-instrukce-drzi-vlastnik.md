@@ -1,4 +1,4 @@
-# ADR-0035: Instrukce a vizi mění jen vlastník a nejasnost je otázka na něj
+# ADR-0035: Instrukce mění jen vlastník a nejasnost je otázka na něj
 
 - **Stav:** Platí
 - **Datum rozhodnutí:** 2026-12-07
@@ -8,11 +8,11 @@
 ## Kontext
 
 Instrukce určují, co agent smí a jak pracuje ([ADR-0034](0034-instrukce-pro-ai.md)). Tentýž
-agent má nástroje, kterými je může přepsat. Vize říká, co se staví.
+agent má nástroje, kterými je může přepsat.
 
 ## Rozhodnutí
 
-- `CLAUDE.md`, `.claude/**` a vizi mění agent jen na výslovnou žádost vlastníka.
+- `CLAUDE.md` a `.claude/**` mění agent jen na výslovnou žádost vlastníka.
 - Úprava má postup: založit soubor `.claude/allow-meta-edits`, upravit, soubor smazat. Soubor
   je v `.gitignore`.
 - Hook před každým zápisem do těchto cest ověří, že soubor existuje, a jinak zápis odmítne
@@ -30,6 +30,9 @@ Pravidla nese [instructions.md](../../.claude/rules/instructions.md),
 
 ## Zvažované alternativy
 
+- Vize mezi soubory, které mění jen vlastník: do
+  [#345](https://github.com/vdolek/EvilStock/pull/345), který vizi smazal
+  ([ADR-0038](0038-urovne-dokumentace.md)).
 - SDD jen na žádost vlastníka: platilo do
   [#137](https://github.com/vdolek/EvilStock/pull/137). Od něj kód, který se od SDD liší, SDD
   ve stejném commitu upraví, místo aby byl otázkou na vlastníka.
@@ -56,4 +59,5 @@ Pravidla nese [instructions.md](../../.claude/rules/instructions.md),
   [settings.json](../../.claude/settings.json)
 - PR [#1](https://github.com/vdolek/EvilStock/pull/1),
   [#13](https://github.com/vdolek/EvilStock/pull/13),
-  [#137](https://github.com/vdolek/EvilStock/pull/137)
+  [#137](https://github.com/vdolek/EvilStock/pull/137),
+  [#345](https://github.com/vdolek/EvilStock/pull/345)

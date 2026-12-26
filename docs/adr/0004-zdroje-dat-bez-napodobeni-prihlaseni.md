@@ -13,8 +13,8 @@ leží na veřejném blockchainu a zaměstnanecké akcie nemají ani export tran
 
 ## Rozhodnutí
 
-- Pořadí cest určuje [vize](../product/vision.md): stažení, kde ho zdroj umožňuje; nahrání
-  souboru, kde zdroj nabízí jen export; ruční zápis, kde není ani ten.
+- Cesty mají pořadí: stažení, kde ho zdroj umožňuje; nahrání souboru, kde zdroj nabízí jen
+  export; ruční zápis, kde není ani ten.
 - Ceny a kurzy se stahují samy ([ADR-0015](0015-ceny-yahoo-kurzy-cnb.md)).
 - Přihlášení uživatele k platformě aplikace nenapodobuje a jeho přihlašovací údaje k platformám
   nedrží. Klíči k API stačí oprávnění ke čtení.
@@ -36,8 +36,8 @@ leží na veřejném blockchainu a zaměstnanecké akcie nemají ani export tran
 
 ## Zdroje
 
-- [docs/product/vision.md](../product/vision.md), [SDD-006](../sdd/sdd-006-zdroje-dat.md),
-  [SDD-007](../sdd/sdd-007-prehled-a-import.md), [deploy/README.md](../../deploy/README.md)
+- [SDD-006](../sdd/sdd-006-zdroje-dat.md), [SDD-007](../sdd/sdd-007-prehled-a-import.md),
+  [deploy/README.md](../../deploy/README.md)
 - PR [#11](https://github.com/vdolek/EvilStock/pull/11),
   [#16](https://github.com/vdolek/EvilStock/pull/16),
   [#30](https://github.com/vdolek/EvilStock/pull/30),
