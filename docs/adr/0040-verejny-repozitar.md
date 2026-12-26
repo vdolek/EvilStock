@@ -27,8 +27,8 @@ Pravidlo nese [github.md](../../.claude/rules/github.md) a
 
 - Soukromý repozitář: pravidla ho tak popisovala od
   [#13](https://github.com/vdolek/EvilStock/pull/13) do
-  [#23](https://github.com/vdolek/EvilStock/pull/23), 2026-12-08 až 2026-12-09. Důvod návratu
-  k veřejnému repozitář neuvádí.
+  [#23](https://github.com/vdolek/EvilStock/pull/23), 2026-12-08 až 2026-12-09. Platí veřejný:
+  repozitář neobsahuje nic tajného a vlastník chce mít historii veřejně na GitHubu.
 - Otevřená licence: repozitář nezapisuje.
 
 ## Důsledky
