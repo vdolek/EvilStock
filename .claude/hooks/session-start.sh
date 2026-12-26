@@ -1,6 +1,8 @@
 #!/bin/bash
-# Prepares a Claude Code on the web container for EvilStock: Docker, the .NET SDK, PowerShell,
-# PostgreSQL, the frontend packages, a warm restore and a dev certificate. Idempotent.
+# Prepares a Claude Code on the web container for the application: Docker, the .NET SDK, PowerShell,
+# PostgreSQL, the frontend packages, a warm restore and a dev certificate. Sources
+# .claude/hooks/session-start.project.sh, where there is one, for what only this application
+# needs. Idempotent.
 set -euo pipefail
 
 # Local machines have their own toolchain; this only fixes up the remote container.
@@ -63,7 +65,7 @@ install_dotnet() {
 }
 
 # A container kept from an earlier session can hold the SDK of the previous major.
-if dotnet --list-sdks 2>/dev/null | grep -q "^${SDK_CHANNEL//./\\.}\."; then
+if grep -q "^${SDK_CHANNEL//./\\.}\." <<< "$(dotnet --list-sdks 2>/dev/null || true)"; then
     log ".NET SDK $SDK_CHANNEL already installed"
 else
     install_dotnet
@@ -82,6 +84,7 @@ if [ -n "${CLAUDE_ENV_FILE:-}" ]; then
         echo 'export DOTNET_ROLL_FORWARD=LatestMajor'
         echo 'export DOTNET_CLI_TELEMETRY_OPTOUT=1'
         echo 'export DOTNET_NOLOGO=1'
+        # shellcheck disable=SC2016
         echo 'export PATH="$PATH:/root/.dotnet/tools:/opt/node22/bin"'
         # Playwright's own browser download is not reachable; the container carries Chromium.
         if [ -x "$CHROMIUM" ]; then
@@ -102,14 +105,25 @@ else
 fi
 
 # --- PostgreSQL -----------------------------------------------------------------------------
-# deploy/docker-compose.dev.yml runs PostgreSQL 18 on 127.0.0.1:5433 with the database and
-# credentials appsettings.Development.json expects.
+# deploy/docker-compose.dev.yml runs the PostgreSQL the application needs. The container's own
+# server is older and stays down, so that it does not hold port 5432.
 log "starting PostgreSQL"
+service postgresql stop >/dev/null 2>&1 || true
 docker compose --progress quiet -f "$REPO/deploy/docker-compose.dev.yml" up -d --wait
 
+# --- This application -----------------------------------------------------------------------
+readonly PROJECT_HOOK="$REPO/.claude/hooks/session-start.project.sh"
+if [ -f "$PROJECT_HOOK" ]; then
+    # shellcheck source=/dev/null
+    source "$PROJECT_HOOK"
+fi
+
 # --- Restore --------------------------------------------------------------------------------
-log "installing the frontend packages"
-pnpm --dir "$REPO/src/App/EvilStock.App" install --frozen-lockfile >/dev/null
+readonly FRONTEND="$REPO/src/App/EvilStock.App"
+if [ -f "$FRONTEND/pnpm-lock.yaml" ]; then
+    log "installing the frontend packages"
+    pnpm --dir "$FRONTEND" install --frozen-lockfile >/dev/null
+fi
 
 cd "$REPO/src"
 log "restoring tools and packages"

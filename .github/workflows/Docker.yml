@@ -1,24 +1,29 @@
 name: Docker
 
-# Build the image on every master push and weekly from master, and publish a versioned one from a GitHub Release
+# Build the image on every master push and publish a versioned one from a GitHub Release; weekly-edge.yml
+# calls it for a build without the cache
 on:
   push:
     branches:
       - master
-  # Picks up the security updates of the base images and the system packages
-  schedule:
-    - cron: "17 3 * * 1"
   release:
     types:
       - published
+  workflow_call:
+    inputs:
+      clean:
+        description: Build without the cache
+        type: boolean
+        default: false
   workflow_dispatch:
 
 permissions:
   contents: read
 
+# Builds of one ref wait in a queue, so none is lost and an older commit does not overwrite a newer edge
 concurrency:
-  group: docker-${{ github.ref }}-${{ github.event_name }}
-  cancel-in-progress: true
+  group: docker-${{ github.ref }}
+  queue: max
 
 env:
   IMAGE: ghcr.io/vdolek/evilstock
@@ -76,7 +81,7 @@ jobs:
             type=semver,pattern={{major}}.{{minor}}
             type=semver,pattern={{major}}
             type=raw,value=edge,enable=${{ github.ref == 'refs/heads/master' }}
-            type=sha,prefix=master-,enable=${{ github.ref == 'refs/heads/master' && github.event_name != 'schedule' }}
+            type=sha,prefix=master-,enable=${{ github.ref == 'refs/heads/master' && !inputs.clean }}
             # A manual run from another branch matches none of the above, and an empty tag list would
             # push nothing and leave the attestation without a digest.
             type=ref,event=branch,enable=${{ github.ref != 'refs/heads/master' }}
@@ -89,7 +94,7 @@ jobs:
       - name: Resolve build info
         id: info
         run: |
-          if [ "$GITHUB_EVENT_NAME" = "release" ]; then
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
             version=${GITHUB_REF_NAME#v}
           else
             # v1.2.3-4-gabcdef0 becomes 1.2.3-edge.4
@@ -120,9 +125,9 @@ jobs:
           # A release builds without the shared cache, which any workflow of the repository can write; the weekly
           # build reads none, so no cached layer keeps an old package.
           pull: true
-          no-cache: ${{ github.event_name == 'schedule' }}
-          cache-from: ${{ github.event_name != 'release' && github.event_name != 'schedule' && 'type=gha' || '' }}
-          cache-to: ${{ github.event_name != 'release' && 'type=gha,mode=max' || '' }}
+          no-cache: ${{ inputs.clean == true }}
+          cache-from: ${{ github.ref_type != 'tag' && !inputs.clean && 'type=gha' || '' }}
+          cache-to: ${{ github.ref_type != 'tag' && 'type=gha,mode=max' || '' }}
 
       # Stored on GitHub, not in the registry: an OCI registry cannot attach one artifact to another.
       # `gh attestation verify oci://ghcr.io/vdolek/evilstock --repo vdolek/EvilStock` checks it.
