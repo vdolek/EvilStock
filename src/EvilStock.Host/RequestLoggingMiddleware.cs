@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Security.Claims;
+using System.Text.RegularExpressions;
 using EvilBrains.EvilStock.Business.Auth;
 using Microsoft.AspNetCore.Diagnostics;
 
@@ -8,11 +9,11 @@ namespace EvilBrains.EvilStock.Host;
 /// <summary>
 /// Logs every API request once it is answered and adds the caller to its server span.
 /// </summary>
-internal sealed class RequestLoggingMiddleware(RequestDelegate next, TimeProvider clock, ILogger<RequestLoggingMiddleware> logger)
+internal sealed partial class RequestLoggingMiddleware(RequestDelegate next, TimeProvider clock, ILogger<RequestLoggingMiddleware> logger)
 {
     public const string ApiPath = "/api";
 
-    // A signed-out caller picks the path and the route values; an entry keeps their start only.
+    // A signed-out caller picks the method, the path and the route values; an entry keeps their start only.
     private const int MaxValueLength = 200;
 
     public async Task Invoke(HttpContext context)
@@ -42,7 +43,7 @@ internal sealed class RequestLoggingMiddleware(RequestDelegate next, TimeProvide
         var failure = context.Features.Get<IExceptionHandlerFeature>();
         var endpoint = failure?.Endpoint ?? context.GetEndpoint();
         var routeValues = failure?.RouteValues ?? request.RouteValues;
-        var route = (endpoint as RouteEndpoint)?.RoutePattern.RawText ?? Cap(request.Path.Value);
+        var route = (endpoint as RouteEndpoint)?.RoutePattern.RawText ?? ToLogValue(request.Path.Value);
         var userId = context.User.FindFirstValue(AuthClaims.Subject);
 
         // The server span takes these tags before the forwarded headers apply and before sign-in.
@@ -56,7 +57,7 @@ internal sealed class RequestLoggingMiddleware(RequestDelegate next, TimeProvide
         foreach (var (key, value) in routeValues)
         {
             if (key is not ("controller" or "action"))
-                properties[char.ToUpperInvariant(key[0]) + key[1..]] = value is string text ? Cap(text) : value;
+                properties[char.ToUpperInvariant(key[0]) + key[1..]] = value is string text ? ToLogValue(text) : value;
         }
 
         using var scope = logger.BeginScope(properties);
@@ -64,16 +65,25 @@ internal sealed class RequestLoggingMiddleware(RequestDelegate next, TimeProvide
         logger.Log(
             Level(statusCode),
             "HTTP {Method} {Route} responded {StatusCode} in {ElapsedMs} ms",
-            request.Method,
+            ToLogValue(request.Method),
             route,
             statusCode,
             (long)elapsed.TotalMilliseconds);
     }
 
-    private static string? Cap(string? value)
+    /// <summary>
+    /// The start of the value without control characters, so that a caller cannot forge another entry.
+    /// </summary>
+    private static string? ToLogValue(string? value)
     {
-        return value is { Length: > MaxValueLength } ? value[..MaxValueLength] : value;
+        var start = value is { Length: > MaxValueLength } ? value[..MaxValueLength] : value;
+
+        return start is null ? null : ControlCharacters.Replace(start, " ");
     }
+
+    // The Unicode line and paragraph separators are not control characters.
+    [GeneratedRegex(@"[\p{Cc}\u2028\u2029]+", RegexOptions.None, matchTimeoutMilliseconds: 100)]
+    private static partial Regex ControlCharacters { get; }
 
     private static LogLevel Level(int statusCode)
     {

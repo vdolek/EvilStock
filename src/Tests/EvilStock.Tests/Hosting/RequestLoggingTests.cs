@@ -26,10 +26,7 @@ public class RequestLoggingTests
             .Where(static record => string.Equals(record.Category, typeof(RequestLoggingMiddleware).FullName, StringComparison.Ordinal))
             .ToList();
         var delete = requests.Single(static record => string.Equals(record.GetStructuredStateValue("Method"), "DELETE", StringComparison.Ordinal));
-        var scope = delete.Scopes
-            .OfType<IEnumerable<KeyValuePair<string, object?>>>()
-            .SelectMany(static properties => properties)
-            .ToDictionary(StringComparer.Ordinal);
+        var scope = ScopeOf(delete);
 
         using (Assert.EnterMultipleScope())
         {
@@ -41,5 +38,29 @@ public class RequestLoggingTests
             Assert.That(scope["UserId"], Is.Not.Null, "the entry names the signed-in user");
             Assert.That(requests.Count(static record => record.Message.Contains("health", StringComparison.OrdinalIgnoreCase)), Is.Zero, "only API requests are logged");
         }
+    }
+
+    [Test]
+    public async Task ControlCharactersInThePathStayOutOfTheEntry()
+    {
+        var connectionString = await TestDatabase.CreateDatabase("request-logging-line-break");
+        await using var host = new EvilStockHost(connectionString, collectLogs: true);
+
+        using var client = host.CreateClient();
+        using var response = await client.GetAsync(new Uri("/api/missing%0D%0Aforged%1B%5B1Eentry", UriKind.Relative));
+
+        var entry = host.Services.GetRequiredService<FakeLogCollector>()
+            .GetSnapshot()
+            .Single(static record => string.Equals(record.Category, typeof(RequestLoggingMiddleware).FullName, StringComparison.Ordinal));
+
+        Assert.That(ScopeOf(entry)["Path"], Is.EqualTo("missing forged [1Eentry"), "a caller cannot forge a log entry");
+    }
+
+    private static Dictionary<string, object?> ScopeOf(FakeLogRecord record)
+    {
+        return record.Scopes
+            .OfType<IEnumerable<KeyValuePair<string, object?>>>()
+            .SelectMany(static properties => properties)
+            .ToDictionary(StringComparer.Ordinal);
     }
 }
