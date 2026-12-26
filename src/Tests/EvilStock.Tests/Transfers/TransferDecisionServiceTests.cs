@@ -182,6 +182,42 @@ public class TransferDecisionServiceTests
         }
     }
 
+    [Test]
+    public async Task ATransferOfAnAssetWithoutASourcePriceIsValuedByTheTradesOfTheDay()
+    {
+        var accountId = await this.CreateAccount(Platform.Trading212, "Broker");
+        var day = new DateOnly(2026, 1, 5);
+
+        await using (var context = TestDatabase.CreateContext(this.connectionString))
+        {
+            var portfolio = new Portfolio { AccountId = accountId, Name = "Stocks" };
+            var stock = new Asset { Kind = AssetKind.Stock, Symbol = "SYN", QuoteAssetId = Asset.UsdId, PriceSource = PriceSource.None };
+
+            context.Portfolios.Add(portfolio);
+            context.Assets.Add(stock);
+            context.Transactions.AddRange(
+                new Transaction
+                {
+                    Portfolio = portfolio,
+                    Day = day,
+                    Kind = TransactionKind.Buy,
+                    Entries = [new Entry { Asset = stock, Quantity = 4 }, new Entry { AssetId = Asset.UsdId, Quantity = -20 }],
+                },
+                new Transaction { Portfolio = portfolio, Day = day, Kind = TransactionKind.TransferOut, Entries = [new Entry { Asset = stock, Quantity = -3 }] });
+
+            await context.SaveChangesAsync();
+        }
+
+        await this.AddPrices();
+
+        var transfers = await this.Transfers();
+
+        Assert.That(
+            transfers.UnpairedTransfers.Select(static transfer => (transfer.Symbol, transfer.Quantity, transfer.Value)),
+            Is.EqualTo([("SYN", 3m, (decimal?)15_000m)]),
+            "three pieces at five dollars of a thousand korunas");
+    }
+
     [TestCase(true)]
     [TestCase(false)]
     public async Task DeletingTheRunOfOneSideUndoesTheExchange(bool receivedLast)

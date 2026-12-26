@@ -13,8 +13,8 @@ internal sealed class TransferListService(ApplicationDbContext dbContext, TimePr
 {
     public async Task<OpenTransferPageItem> ListUnpairedTransfers(int page, int pageSize, CancellationToken token)
     {
-        var history = await this.Calculate(PragueCalendar.Today(clock), token);
-        var unpaired = history.UnpairedTransfers.ToList();
+        var calculated = await this.CalculateTransfers(PragueCalendar.Today(clock), token);
+        var unpaired = calculated.Unpaired.ToList();
         var open = unpaired.ToHashSet();
 
         // A transfer moves one asset.
@@ -46,12 +46,12 @@ internal sealed class TransferListService(ApplicationDbContext dbContext, TimePr
             .ToListAsync(token);
 
         // A candidate is reported itself, so dust is none.
-        var candidates = (await this.ListExchangeCandidates(transfers, history.TransferValues, token))
+        var candidates = (await this.ListExchangeCandidates(transfers, calculated.Values, token))
             .FindAll(candidate => open.Contains(candidate.Item.TransactionId));
 
         return new OpenTransferPageItem
         {
-            Items = transfers.ConvertAll(transfer => Settled(transfer, candidates, history.TransferValues)),
+            Items = transfers.ConvertAll(transfer => Settled(transfer, candidates, calculated.Values)),
             Total = unpaired.Count,
         };
     }
@@ -59,7 +59,7 @@ internal sealed class TransferListService(ApplicationDbContext dbContext, TimePr
     public async Task<ConfirmedTransferPageItem> ListConfirmedTransfers(int page, int pageSize, CancellationToken token)
     {
         var today = PragueCalendar.Today(clock);
-        var history = await this.Calculate(today, token);
+        var calculated = await this.CalculateTransfers(today, token);
 
         // An exchange shows by its transfer out; its transfer in names the transfer out.
         var confirmed = dbContext.Transactions
@@ -91,7 +91,7 @@ internal sealed class TransferListService(ApplicationDbContext dbContext, TimePr
 
         return new ConfirmedTransferPageItem
         {
-            Items = transfers.ConvertAll(transfer => Detailed(transfer, history.TransferValues)),
+            Items = transfers.ConvertAll(transfer => Detailed(transfer, calculated.Values)),
             Total = await confirmed.CountAsync(token),
         };
     }
@@ -99,7 +99,7 @@ internal sealed class TransferListService(ApplicationDbContext dbContext, TimePr
     public async Task<PairedTransferPageItem> ListPairedTransfers(int page, int pageSize, CancellationToken token)
     {
         var today = PragueCalendar.Today(clock);
-        var history = await this.Calculate(today, token);
+        var calculated = await this.CalculateTransfers(today, token);
 
         var paired = dbContext.Transactions
             .Where(transaction => transaction.TransferOutTransactionId != null && !transaction.Confirmed && transaction.Day <= today);
@@ -140,22 +140,16 @@ internal sealed class TransferListService(ApplicationDbContext dbContext, TimePr
 
         return new PairedTransferPageItem
         {
-            Items = transfers.ConvertAll(transfer => Detailed(transfer, history.TransferValues)),
+            Items = transfers.ConvertAll(transfer => Detailed(transfer, calculated.Values)),
             Total = await paired.CountAsync(token),
         };
     }
 
-    /// <summary>
-    /// The history of every portfolio from its first day to today.
-    /// </summary>
-    private async Task<History> Calculate(DateOnly today, CancellationToken token)
+    private async Task<TransferSet> CalculateTransfers(DateOnly today, CancellationToken token)
     {
-        var inputs = await HistoryInputs.Load(dbContext, today, token);
-        var portfolioIds = await dbContext.Portfolios
-            .Select(static portfolio => portfolio.Id)
-            .ToHashSetAsync(token);
+        var inputs = await HistoryInputs.LoadTransfers(dbContext, token);
 
-        return InvestmentHistory.Calculate(inputs.Assets, inputs.Prices, inputs.Transactions, portfolioIds, [], from: null, today).Selected;
+        return InvestmentTransfers.Calculate(inputs.Assets, inputs.Prices, inputs.Transactions, today);
     }
 
     /// <summary>

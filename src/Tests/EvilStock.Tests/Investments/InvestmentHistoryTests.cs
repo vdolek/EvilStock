@@ -868,7 +868,6 @@ public class InvestmentHistoryTests
             Assert.That(actual.Period, Is.EqualTo(expected.Period), rule);
             Assert.That(actual.AssetsWithoutPrice, Is.EqualTo(expected.AssetsWithoutPrice), rule);
             Assert.That(actual.UnpairedTransfers, Is.EqualTo(expected.UnpairedTransfers), rule);
-            Assert.That(actual.TransferValues, Is.EqualTo(expected.TransferValues), rule);
             Assert.That(actual.Inflows, Is.EqualTo(expected.Inflows), rule);
             Assert.That(actual.Outflows, Is.EqualTo(expected.Outflows), rule);
         }
