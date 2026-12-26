@@ -14,8 +14,9 @@ a stav drží jen databáze mimo aplikaci ([ADR-0008](0008-stav-jen-v-postgresql
 
 - Aplikace se vydává jako jeden image v registru kontejnerů GitHubu. Databáze v něm není.
 - Image staví vícestupňový `Dockerfile`: Node.js sestaví frontend, .NET SDK publikuje host
-  a běhový image je ASP.NET na Alpine. Image nespouští lint ani testy; ty běží v CI
-  ([ADR-0026](0026-jedna-sada-kontrol.md)).
+  a běhový image je ASP.NET na Alpine. Host je předkompilovaný (ReadyToRun) pro platformu
+  image, aby první požadavky po startu nečekaly na překlad kódu. Image nespouští lint ani testy;
+  ty běží v CI ([ADR-0026](0026-jedna-sada-kontrol.md)).
 - Kontejner běží pod uživatelem bez práv roota. Vzorový stack mu odebírá všechny capabilities
   a zakazuje získání nových práv.
 - Image nese `HEALTHCHECK` na `/health/live`.
