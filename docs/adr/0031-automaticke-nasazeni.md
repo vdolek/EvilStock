@@ -45,7 +45,8 @@ Podrobnosti nese [SDD-001](../sdd/sdd-001-architektura.md), Prostředí, a
 - Publikace image a jeho nasazení jsou dva workflow. Selhání druhého publikovaný image
   neovlivní; chybějící nebo prošlý token ho zastaví.
 - Migrace se aplikují při startu ([ADR-0008](0008-stav-jen-v-postgresql.md)); Staging tak
-  dostane migraci s každým commitem a návrat ke starší verzi po migraci zapsaný není.
+  dostane migraci s každým commitem. Návrat ke starší verzi po migraci se neřeší
+  ([ADR-0047](0047-bez-dohledu-a-navratu-verze.md)).
 - Kde a na čem nasazení běží, tento repozitář nepopisuje; nese jen vzorový stack.
 
 ## Zdroje
