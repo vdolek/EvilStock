@@ -22,7 +22,8 @@ the business services, `Business/EvilStock.Domain` the dependency-free shared ke
 
 The rules are in `.claude/rules/` and load themselves — always, or when a file in their area is
 read. Detail sits next to what it describes: `docs/product/vision.md`, `docs/sdd/`,
-`deploy/README.md` and the `run-app` skill.
+`deploy/README.md` and the `run-app` skill. A new or changed significant decision is an ADR in
+`docs/adr/`, written in Czech, in the same pull request.
 
 ## Commands
 
