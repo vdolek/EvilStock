@@ -18,10 +18,11 @@ permissions: {}
 jobs:
   update:
     name: Update docker-home
-    # Only an image from master or a release is deployed
+    # Only an image from this repository's master or a release is deployed
     if: >-
       github.event_name == 'workflow_dispatch'
         || (github.event.workflow_run.conclusion == 'success'
+          && github.event.workflow_run.head_repository.full_name == github.repository
           && (github.event.workflow_run.event == 'release' || github.event.workflow_run.head_branch == 'master'))
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -31,7 +32,7 @@ jobs:
         env:
           # Fine-grained token limited to the actions of docker-home
           GH_TOKEN: ${{ secrets.DOCKER_HOME_TOKEN }}
-          APP: evilstock
+          APP: "evilstock"
           # The branch of a release run is its tag
           TAG: ${{ github.event.workflow_run.event == 'release' && github.event.workflow_run.head_branch || '' }}
           VERSION: ${{ inputs.version || 'edge' }}
