@@ -31,6 +31,7 @@ Starou transakci i cenu jde opravit a import nahrát znovu.
 
 - Oprava staré transakce nebo ceny se projeví v celé historii.
 - Každý dotaz čte transakce a ceny a počítá od první transakce; doba odpovědi roste s historií.
+  Seznamy přesunů čtou jen přesuny, ceny přesouvaných aktiv a obchody, které je oceňují.
 - Frontend ukáže poslední odpověď stránky hned a čerstvou po ní
   ([#250](https://github.com/vdolek/EvilStock/pull/250)).
 
