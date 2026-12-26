@@ -1,0 +1,50 @@
+# ADR-0011: Schéma drží jednotné konvence a výčty jsou nativní typy PostgreSQL
+
+- **Stav:** Platí
+- **Datum rozhodnutí:** 2026-12-07
+- **Oblast:** Data
+- **Důvod:** potvrzený vlastníkem
+
+## Kontext
+
+Model vede EF Core nad PostgreSQL. Pravidla schématu stojí v
+[data.md](../../.claude/rules/data.md) bez důvodů; pravidla důvod neuvádějí
+([ADR-0034](0034-instrukce-pro-ai.md)). Výčty převedl na nativní typy pull request
+[#173](https://github.com/vdolek/EvilStock/pull/173) na zadání vlastníka.
+
+## Rozhodnutí
+
+Pravidla nese data.md, přesnost čísel konvence v `ApplicationDbContext`; zásady:
+
+- Klíč je `Guid`, UUIDv7 generovaný klientem.
+- Okamžik je UTC `timestamp with time zone`, kalendářní den `date`.
+- Desetinné číslo je `numeric(38,18)`.
+- Řetězec má vždy maximální délku, `jsonb` žádnou.
+- Výčet je typ PostgreSQL výčtu s názvy typu i hodnot z C#, v pořadí deklarace.
+- Tabulky a sloupce mají výchozí názvy EF Core. Konvence se nastavuje nad celým modelem
+  v `ApplicationDbContext`, ne po vlastnostech.
+- Model nemá změnu bez migrace; hlídá to `dotnet r check-migrations` v CI. O destruktivní
+  migraci rozhoduje předem vlastník ([code.md](../../.claude/rules/code.md)).
+
+## Zvažované alternativy
+
+- Výčty jako čísla: dřívější stav do #173. Důvod změny pull request neuvádí.
+- Jiné alternativy zapsané nejsou.
+
+## Důsledky
+
+- Hodnoty výčtů jsou v databázi čitelné bez kódu.
+- Změna hodnot výčtu je migrace typu v databázi.
+- Šifrování klíčů zdrojů a klíč proti zdvojení u Trezoru nesou název hodnoty výčtu;
+  přejmenování hodnoty je změní (#173, Risks).
+- Sloupec výčtu hlídá `EnumColumnTests`.
+
+## Zdroje
+
+- [.claude/rules/data.md](../../.claude/rules/data.md),
+  [.claude/rules/code.md](../../.claude/rules/code.md)
+- [ApplicationDbContext.cs](../../src/Data/EvilStock.Data/ApplicationDbContext.cs),
+  [EnumColumnTests.cs](../../src/Tests/EvilStock.Tests/Data/EnumColumnTests.cs)
+- PR [#1](https://github.com/vdolek/EvilStock/pull/1),
+  [#14](https://github.com/vdolek/EvilStock/pull/14),
+  [#173](https://github.com/vdolek/EvilStock/pull/173)
