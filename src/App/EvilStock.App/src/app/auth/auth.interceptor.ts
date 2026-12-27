@@ -5,6 +5,9 @@ import { Session } from './session';
 
 const ownPaths = ['/api/auth/login', '/api/auth/refresh', '/api/auth/logout'];
 
+/** Stays on its page when the session is gone, which has to say that the other devices may still be signed in. */
+const signOutEverywherePath = '/api/auth/logout-everywhere';
+
 const isUnauthorized = (error: unknown): error is HttpErrorResponse =>
   error instanceof HttpErrorResponse && error.status === 401;
 
@@ -29,14 +32,14 @@ function send(
       if (!isUnauthorized(error)) return throwError(() => error);
 
       if (refreshes === 0) {
-        session.expired();
+        end(request.url, session);
         return throwError(() => error);
       }
 
       return session.refresh().pipe(
         switchMap((outcome) => {
           if (outcome === 'signed-out') {
-            session.expired();
+            end(request.url, session);
             return throwError(() => error);
           }
 
@@ -45,4 +48,8 @@ function send(
       );
     }),
   );
+}
+
+function end(url: string, session: Session): void {
+  if (url !== signOutEverywherePath) session.expired();
 }

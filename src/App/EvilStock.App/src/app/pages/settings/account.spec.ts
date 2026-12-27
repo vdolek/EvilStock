@@ -2,8 +2,10 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { render, screen, waitFor } from '@testing-library/angular';
+import { render, screen, waitFor, within } from '@testing-library/angular';
 import { userEvent } from '@testing-library/user-event';
+import { Session } from '../../auth/session';
+import { SignOut } from '../../auth/sign-out';
 import { Account } from './account';
 
 const url = '/api/auth/password';
@@ -86,5 +88,53 @@ describe('Account', () => {
     await respond(controller, 423);
 
     expect((await screen.findByRole('alert')).textContent).toContain('dočasně zamčené');
+  });
+
+  it.each([
+    { status: 503, message: 'Odhlášení se nepodařilo dokončit' },
+    { status: 401, message: 'ostatní zařízení mohou být dál přihlášená' },
+  ])('signs out of every device only once confirmed and reports a $status', async ({ status, message }) => {
+    const controller = await setup();
+    const user = userEvent.setup();
+    const everywhere = { method: 'POST', url: '/api/auth/logout-everywhere' };
+
+    await user.click(screen.getByRole('button', { name: 'Odhlásit všechna zařízení' }));
+    controller.expectNone(everywhere);
+    const dialog = screen.getByRole('dialog', { name: 'Odhlásit všechna zařízení?' });
+    await user.click(within(dialog).getByRole('button', { name: 'Odhlásit všude' }));
+    const failed = await waitFor(() => controller.expectOne(everywhere));
+    failed.flush(null, { status, statusText: String(status) });
+
+    expect((await within(dialog).findByRole('alert')).textContent).toContain(message);
+  });
+
+  it('clears the failure of an earlier sign-out when signing out of every device', async () => {
+    const controller = await setup();
+    const user = userEvent.setup();
+    const signOut = TestBed.inject(SignOut);
+    signOut.failed.set(true);
+
+    await user.click(screen.getByRole('button', { name: 'Odhlásit všechna zařízení' }));
+    await user.click(screen.getByRole('button', { name: 'Odhlásit všude' }));
+    (await waitFor(() => controller.expectOne('/api/auth/logout-everywhere'))).flush(null, {
+      status: 503,
+      statusText: '503',
+    });
+
+    expect(signOut.failed()).toBe(false);
+  });
+
+  it('goes on to the sign-in page when the session ended before the sign-out from every device', async () => {
+    const controller = await setup();
+    const user = userEvent.setup();
+    const expired = vi.spyOn(TestBed.inject(Session), 'expired');
+
+    await user.click(screen.getByRole('button', { name: 'Odhlásit všechna zařízení' }));
+    await user.click(screen.getByRole('button', { name: 'Odhlásit všude' }));
+    const refused = await waitFor(() => controller.expectOne('/api/auth/logout-everywhere'));
+    refused.flush(null, { status: 401, statusText: '401' });
+    await user.click(await screen.findByRole('button', { name: 'Přihlásit se' }));
+
+    expect(expired).toHaveBeenCalled();
   });
 });

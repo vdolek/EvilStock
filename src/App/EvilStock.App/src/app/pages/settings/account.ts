@@ -8,6 +8,7 @@ import { SignOut } from '../../auth/sign-out';
 import { Alert } from '../../ui/alert/alert';
 import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
+import { Dialog } from '../../ui/dialog/dialog';
 import { Field } from '../../ui/field/field';
 import { InputFrame } from '../../ui/input-frame/input-frame';
 import { Columns } from '../../ui/columns/columns';
@@ -26,6 +27,9 @@ interface PasswordForm {
 
 const empty: PasswordForm = { currentPassword: '', newPassword: '', repeatedPassword: '' };
 
+/** Why the sign-out from every device failed; `ended` when this browser is no longer signed in. */
+type EverywhereFailure = 'ended' | 'other';
+
 type Outcome = 'changed' | 'locked' | 'failed';
 
 @Component({
@@ -35,6 +39,7 @@ type Outcome = 'changed' | 'locked' | 'failed';
     Button,
     Card,
     Columns,
+    Dialog,
     Field,
     FormField,
     FormRoot,
@@ -54,6 +59,10 @@ export class Account {
   protected readonly email = computed(() => this.session.user()?.email ?? '');
 
   protected readonly outcome = signal<Outcome | undefined>(undefined);
+
+  protected readonly confirmingEverywhere = signal(false);
+  protected readonly endingEverywhere = signal(false);
+  protected readonly everywhereFailure = signal<EverywhereFailure | undefined>(undefined);
 
   private readonly model = signal<PasswordForm>({ ...empty });
 
@@ -102,6 +111,30 @@ export class Account {
   );
 
   protected readonly minLength = passwordMinLength;
+
+  /** Closes the confirmation; a session that has already ended goes on to the sign-in page. */
+  protected closeEverywhere(): void {
+    this.confirmingEverywhere.set(false);
+    if (this.everywhereFailure() === 'ended') this.session.expired();
+  }
+
+  protected askEverywhere(): void {
+    this.everywhereFailure.set(undefined);
+    this.confirmingEverywhere.set(true);
+  }
+
+  protected async signOutEverywhere(): Promise<void> {
+    this.endingEverywhere.set(true);
+    this.signOut.failed.set(false);
+    this.everywhereFailure.set(undefined);
+    try {
+      await this.session.signOutEverywhere();
+    } catch (error) {
+      this.everywhereFailure.set(error instanceof HttpErrorResponse && error.status === 401 ? 'ended' : 'other');
+    } finally {
+      this.endingEverywhere.set(false);
+    }
+  }
 }
 
 /** Whether a validation problem names the field, whatever the case of its key. */

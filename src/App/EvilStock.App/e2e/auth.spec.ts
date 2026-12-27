@@ -13,6 +13,7 @@ test('a page opened signed out signs in, returns to it and signs out', async ({ 
   await expect(page.getByRole('heading', { level: 1, name: 'Účet' })).toBeAttached();
   await expect(page).toHaveURL(/\/settings\/account$/);
 
+  await page.goto('/settings');
   await page.getByRole('main').getByRole('button', { name: 'Odhlásit' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Přihlášení' })).toBeVisible();
 

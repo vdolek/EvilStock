@@ -397,6 +397,36 @@ public class AuthServiceTests
     }
 
     [Test]
+    public async Task ASignOutEverywhereEndsEverySessionAndForgetsEveryOtherDevice()
+    {
+        var current = (AuthSession)(await this.Login(Password)).Value!;
+        var other = (AuthSession)(await this.Login(Password, OtherClient)).Value!;
+        var otherSessionId = await this.SessionId(other.RefreshToken);
+        var userId = await this.UserId();
+
+        await this.Use(async auth => await auth.SignOutEverywhere(userId, Client with { KnownDevice = current.KnownDevice }, CancellationToken.None));
+
+        var currentRefresh = await this.Refresh(current.RefreshToken);
+        var otherRefresh = await this.Refresh(other.RefreshToken);
+        var otherActive = await this.Use(async auth => await auth.IsSessionActive(otherSessionId, CancellationToken.None));
+
+        for (var attempt = 0; attempt < 8; attempt++)
+            await this.Login("wrong-password-123", Numbered(attempt));
+
+        var kept = await this.Login(Password, Client with { KnownDevice = current.KnownDevice });
+        var forgotten = await this.Login(Password, OtherClient with { KnownDevice = other.KnownDevice });
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(currentRefresh.Value, Is.EqualTo(RefreshFailure.Rejected), "the session that asked ends too");
+            Assert.That(otherRefresh.Value, Is.EqualTo(RefreshFailure.Rejected), "every other session ends");
+            Assert.That(otherActive, Is.False, "an access token of another device stops working at once");
+            Assert.That(kept.Value, Is.TypeOf<AuthSession>(), "the browser that asked stays known");
+            Assert.That(forgotten.Value, Is.EqualTo(LoginFailure.LockedOut), "every other device is forgotten");
+        }
+    }
+
+    [Test]
     public async Task WrongCurrentPasswordsCountTowardsTheLockout()
     {
         var session = (AuthSession)(await this.Login(Password)).Value!;
@@ -564,11 +594,17 @@ public class AuthServiceTests
 
     private async Task<PasswordChangeOutcome> ChangePassword(Guid authSessionId, string current, string replacement, ClientInfo? client = null)
     {
-        await using var context = TestDatabase.CreateContext(this.connectionString);
-        var userId = await context.Users.Select(static user => user.Id).SingleAsync();
+        var userId = await this.UserId();
 
         return await this.Use(
             async auth => await auth.ChangePassword(userId, authSessionId, new PasswordChange { CurrentPassword = current, NewPassword = replacement }, client ?? Client, CancellationToken.None));
+    }
+
+    private async Task<Guid> UserId()
+    {
+        await using var context = TestDatabase.CreateContext(this.connectionString);
+
+        return await context.Users.Select(static user => user.Id).SingleAsync();
     }
 
     private async Task<Guid> SessionId(string refreshToken)

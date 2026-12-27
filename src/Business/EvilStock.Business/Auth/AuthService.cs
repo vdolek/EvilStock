@@ -179,6 +179,23 @@ internal sealed class AuthService(
             await this.RevokeSession(owner.UserId, owner.AuthSessionId, timeProvider.GetUtcNow().UtcDateTime, token);
     }
 
+    public async Task SignOutEverywhere(Guid userId, ClientInfo client, CancellationToken token)
+    {
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(token);
+
+        await this.LockUser(userId, token);
+
+        await dbContext.RefreshTokens
+            .Where(stored => stored.UserId == userId && stored.RevokedAt == null)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(static stored => stored.RevokedAt, now), token);
+
+        await this.ForgetOtherDevices(userId, client.KnownDevice, token);
+
+        await transaction.CommitAsync(token);
+    }
+
     public async Task<PasswordChangeOutcome> ChangePassword(Guid userId, Guid authSessionId, PasswordChange request, ClientInfo client, CancellationToken token)
     {
         var user = await dbContext.Users.SingleAsync(user => user.Id == userId, token);
@@ -214,11 +231,7 @@ internal sealed class AuthService(
             .Where(stored => stored.UserId == userId && stored.AuthSessionId != authSessionId && stored.RevokedAt == null)
             .ExecuteUpdateAsync(setters => setters.SetProperty(static stored => stored.RevokedAt, now), token);
 
-        var kept = client.KnownDevice is { } presented ? Sha256Hex(presented) : null;
-
-        await dbContext.KnownDevices
-            .Where(device => device.UserId == userId && device.TokenHash != kept)
-            .ExecuteDeleteAsync(token);
+        await this.ForgetOtherDevices(userId, client.KnownDevice, token);
 
         await transaction.CommitAsync(token);
 
@@ -422,6 +435,18 @@ internal sealed class AuthService(
             .ExecuteUpdateAsync(setters => setters.SetProperty(static stored => stored.RevokedAt, now), token);
 
         await transaction.CommitAsync(token);
+    }
+
+    /// <summary>
+    /// Forgets every known device of the user but the one the browser presents.
+    /// </summary>
+    private async Task ForgetOtherDevices(Guid userId, string? presented, CancellationToken token)
+    {
+        var kept = presented is null ? null : Sha256Hex(presented);
+
+        await dbContext.KnownDevices
+            .Where(device => device.UserId == userId && device.TokenHash != kept)
+            .ExecuteDeleteAsync(token);
     }
 
     /// <summary>

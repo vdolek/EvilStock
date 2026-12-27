@@ -49,6 +49,12 @@ adresy jde nejvýš pět pokusů o přihlášení za minutu.
 Přihlášení vydrží 30 dní od posledního použití, nejdéle 90 dní od zadání hesla. Každé zařízení
 a prohlížeč má vlastní přihlášení. Odhlášení ukončí přihlášení zařízení, na kterém se provedlo.
 
+Karta Přihlášená zařízení v Nastavení → Účet odhlásí uživatele ze všech zařízení. Po potvrzení ukončí
+okamžitě všechna přihlášení uživatele včetně toho, ze kterého přišlo. Strop na e-mail ostatní
+prohlížeče znovu zastaví; prohlížeč, ze kterého odhlášení přišlo, zůstane známý.
+Když přihlášení v tomto prohlížeči mezitím skončilo, okno řekne, že ostatní zařízení mohou být dál
+přihlášená.
+
 Přihlášení drží prohlížeč v cookies, na které skript stránky nedosáhne. Zápis z cizího webu
 aplikace odmítne.
 
@@ -64,8 +70,8 @@ přihlášené i známé.
 
 ### Rozvržení
 
-Na desktopu stojí v horní liště e-mail uživatele a tlačítko Odhlásit, na mobilu jen ikona
-odhlášení. Přihlašovací stránka je mimo rozvržení aplikace, bez lišty a navigace.
+Tlačítko Odhlásit je na stránce Nastavení, na desktopu i v levém panelu vedle e-mailu uživatele.
+Přihlašovací stránka je mimo rozvržení aplikace, bez lišty a navigace.
 
 ## Rozhodnutí
 
@@ -76,6 +82,8 @@ odhlášení. Přihlašovací stránka je mimo rozvržení aplikace, bez lišty 
 - Zakládání uživatele: konfigurace přepisuje heslo / jen zakládá. Platí jen zakládá; heslo
   změněné v aplikaci restart nevrátí.
 - Ostatní přihlášení po změně hesla: ponechat / ukončit. Platí ukončit.
+- Odhlášení: tlačítko Odhlásit ukončí všechna přihlášení / jen toto zařízení a pro všechna je
+  vlastní volba v Nastavení. Platí druhé.
 - Zamčení: celý účet / e-mail a adresa. Platí e-mail a adresa; cizí pokusy nezamknou
   uživatele a zamčení neprozradí, který e-mail patří uživateli.
 - Strop na e-mail: žádný / 100 pokusů za hodinu ze všech adres. Platí strop; hádání z mnoha

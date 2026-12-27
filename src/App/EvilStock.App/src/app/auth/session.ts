@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Injectable, inject, signal } from '@angular/core';
+import { DOCUMENT, Injectable, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { Observable, catchError, finalize, firstValueFrom, map, of, shareReplay, throwError } from 'rxjs';
 import { AuthService } from '../api/generated/auth/auth.service';
@@ -16,6 +16,7 @@ export class Session {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly cache = inject(ApiCache);
+  private readonly document = inject(DOCUMENT);
 
   private readonly userState = signal<SignedInUser | null | undefined>(undefined);
   private refreshing: Observable<RefreshOutcome> | undefined;
@@ -44,9 +45,24 @@ export class Session {
   /** Forgets the user only once the server ended the session; a failure leaves them signed in and throws. */
   async signOut(): Promise<void> {
     await firstValueFrom(this.auth.logout());
+    await this.forget();
+  }
+
+  /** Ends the user's session on every device, this one included; a failure leaves them signed in and throws. */
+  async signOutEverywhere(): Promise<void> {
+    await firstValueFrom(this.auth.logoutEverywhere());
+    await this.forget();
+  }
+
+  private async forget(): Promise<void> {
     this.cache.clear();
     this.userState.set(null);
-    await this.router.navigate(['/login']);
+    try {
+      await this.router.navigate(['/login']);
+    } catch {
+      // The session has ended; a new deployment may have replaced the page's files, so the whole app loads again.
+      this.document.location.assign('/login');
+    }
   }
 
   /** One refresh at a time: concurrent requests that hit an expired access token share it. */

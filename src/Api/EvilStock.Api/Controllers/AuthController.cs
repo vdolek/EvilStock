@@ -89,6 +89,20 @@ public class AuthController : ControllerBase
         return this.NoContent();
     }
 
+    [HttpPost("logout-everywhere")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, "application/problem+json")]
+    public async Task<ActionResult> LogoutEverywhere([FromServices] IAuthService auth, CancellationToken token)
+    {
+        var userId = Guid.Parse(this.Claim(AuthClaims.Subject), CultureInfo.InvariantCulture);
+
+        await auth.SignOutEverywhere(userId, this.DescribeClient(), token);
+
+        ClearCookies(this.Response);
+
+        return this.NoContent();
+    }
+
     [HttpGet("me")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, "application/problem+json")]
