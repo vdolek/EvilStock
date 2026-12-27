@@ -1,19 +1,12 @@
-.sign-in {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: var(--space-3) var(--space-4);
-  margin: 0 0 var(--space-5);
-  font-size: var(--font-size-label);
+.devices {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
 }
 
-.sign-in dt {
-  color: var(--color-text-muted);
-}
-
-.sign-in dd {
+.devices p,
+.everywhere {
   margin: 0;
-  overflow-wrap: anywhere;
-  text-align: right;
 }
 
 .outcome {

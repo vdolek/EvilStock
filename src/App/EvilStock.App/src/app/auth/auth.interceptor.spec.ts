@@ -120,4 +120,20 @@ describe('authInterceptor', () => {
     });
     controller.verify();
   });
+
+  it('keeps the page when the session ended before a sign-out from every device', async () => {
+    const { controller } = setup();
+    const session = TestBed.inject(Session);
+    const signedIn = session.check();
+    flush(controller, '/api/auth/me', 200, user);
+    await signedIn;
+
+    const result = session.signOutEverywhere();
+    flush(controller, '/api/auth/logout-everywhere', 401);
+    flush(controller, '/api/auth/refresh', 401);
+
+    await expect(result).rejects.toMatchObject({ status: 401 });
+    expect(session.user(), 'the page stays to report that the other devices may be signed in').toEqual(user);
+    controller.verify();
+  });
 });

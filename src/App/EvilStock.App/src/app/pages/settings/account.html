@@ -1,14 +1,6 @@
 <app-page-header heading="Účet" icon="user-circle" subtitle="Přihlášení a heslo" [subpage]="true" />
 
 <app-columns>
-  <app-card main heading="Přihlášení" icon="user-circle">
-    <dl class="sign-in">
-      <dt>E-mail</dt>
-      <dd>{{ email() }}</dd>
-    </dl>
-    <button appButton type="button" icon="logout-2" [busy]="signOut.busy()" (click)="signOut.run()">Odhlásit</button>
-  </app-card>
-
   <app-card main heading="Zobrazení" icon="eye">
     <div class="private-setting">
       <strong>Soukromý režim</strong>
@@ -121,4 +113,66 @@
       </button>
     </form>
   </app-card>
+
+  <app-card side heading="Přihlášená zařízení" icon="devices">
+    <div class="devices">
+      <p>Odhlásí vás na všech zařízeních včetně tohoto.</p>
+      <button
+        appButton
+        class="submit"
+        type="button"
+        icon="logout-2"
+        aria-haspopup="dialog"
+        [waiting]="signOut.busy()"
+        (click)="askEverywhere()"
+      >
+        Odhlásit všechna zařízení
+      </button>
+    </div>
+  </app-card>
 </app-columns>
+
+<app-dialog
+  heading="Odhlásit všechna zařízení?"
+  icon="devices"
+  [danger]="true"
+  [open]="confirmingEverywhere()"
+  (openChange)="closeEverywhere()"
+  [busy]="endingEverywhere()"
+>
+  <span dialogSubtitle>{{ email() }}</span>
+  <p class="everywhere">
+    Přihlášení skončí na všech zařízeních a ve všech prohlížečích včetně tohoto. Všude se pak přihlásíte znovu heslem.
+  </p>
+  @switch (everywhereFailure()) {
+    @case ('ended') {
+      <app-alert tone="error">
+        Přihlášení na tomto zařízení už skončilo a ostatní zařízení mohou být dál přihlášená. Přihlaste se a odhlášení
+        zopakujte.
+      </app-alert>
+    }
+    @case ('other') {
+      <app-alert tone="error">Odhlášení se nepodařilo dokončit. Zkuste to znovu.</app-alert>
+    }
+  }
+  <button dialogActions appButton type="button" icon="x" [waiting]="endingEverywhere()" (click)="closeEverywhere()">
+    Zrušit
+  </button>
+  @if (everywhereFailure() === 'ended') {
+    <button dialogActions appButton type="button" variant="primary" icon="login-2" (click)="closeEverywhere()">
+      Přihlásit se
+    </button>
+  } @else {
+    <button
+      dialogActions
+      appButton
+      type="button"
+      variant="danger"
+      icon="logout-2"
+      [busy]="endingEverywhere()"
+      (click)="signOutEverywhere()"
+    >
+      Odhlásit všude
+    </button>
+  }
+</app-dialog>

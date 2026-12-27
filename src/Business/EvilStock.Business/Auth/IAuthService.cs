@@ -19,6 +19,11 @@ public interface IAuthService
     public Task SignOut(string refreshToken, CancellationToken token);
 
     /// <summary>
+    /// Ends every sign-in of the user and forgets the known devices except the one the client presents.
+    /// </summary>
+    public Task SignOutEverywhere(Guid userId, ClientInfo client, CancellationToken token);
+
+    /// <summary>
     /// Ends every other sign-in of the user; the one given keeps going.
     /// </summary>
     public Task<PasswordChangeOutcome> ChangePassword(Guid userId, Guid authSessionId, PasswordChange request, ClientInfo client, CancellationToken token);
