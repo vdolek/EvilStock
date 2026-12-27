@@ -104,3 +104,4 @@ Oblast určuje téma rozhodnutí, ne místo, kde se projeví:
 | [0055](0055-nejmensi-opravneni-workflow.md) | Workflow běží s nejmenšími oprávněními | CI, verze a závislosti | 2026-12-07 | Platí |
 | [0056](0056-pomocna-funkce-s-jednim-volanim.md) | Pomocná funkce smí mít jedno místo volání, když pojmenuje krok nebo výsledek | Testování a kvalita | 2026-12-09 | Platí |
 | [0057](0057-komprese-odpovedi-api.md) | Odpovědi API se komprimují; odpověď s tajemstvím ne | Bezpečnost a přihlášení | 2026-12-21 | Platí |
+| [0058](0058-bez-exportu-dat.md) | Aplikace záměrně nenabízí export dat uživatele | Data | 2026-12-28 | Platí |
