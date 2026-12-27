@@ -60,8 +60,8 @@ Pravidla nese [server.md](../../.claude/rules/server.md) a
   šablonu, která zapíše atribut `style` do HTML; styl nastavený skriptem přes `element.style`
   funguje.
 - Nasazení bez proxy, která HSTS posílá, ho nemá.
-- Komprese odpovědí API se proti útoku BREACH opírá o `SameSite=Strict`
-  ([#298](https://github.com/vdolek/EvilStock/pull/298), Risks).
+- Kompresi odpovědí API a ochranu před útokem BREACH určuje
+  [ADR-0057](0057-komprese-odpovedi-api.md).
 - Hlavičky a CSP hlídají testy hostu a end-to-end testy ([ADR-0024](0024-co-se-testuje.md)).
 
 ## Zdroje

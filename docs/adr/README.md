@@ -101,3 +101,6 @@ Oblast určuje téma rozhodnutí, ne místo, kde se projeví:
 | [0052](0052-ochrana-v-prohlizeci-a-prisne-hlavicky.md) | API je jen pro vlastní origin a hlavičky dává jedno místo, co nejpřísnější | Bezpečnost a přihlášení | 2026-12-27 | Platí |
 | [0053](0053-jeden-predkompilovany-image.md) | Aplikace se vydává jako jeden předkompilovaný image s průběžným a vydanými tagy | Nasazení a provoz | 2026-12-26 | Platí |
 | [0054](0054-delka-instrukci.md) | Instrukce pro AI jsou krátká pravidla po oblastech s limitem jen na soubor | Práce s AI | 2026-12-27 | Platí |
+| [0055](0055-nejmensi-opravneni-workflow.md) | Workflow běží s nejmenšími oprávněními | CI, verze a závislosti | 2026-12-07 | Platí |
+| [0056](0056-pomocna-funkce-s-jednim-volanim.md) | Pomocná funkce smí mít jedno místo volání, když pojmenuje krok nebo výsledek | Testování a kvalita | 2026-12-09 | Platí |
+| [0057](0057-komprese-odpovedi-api.md) | Odpovědi API se komprimují; odpověď s tajemstvím ne | Bezpečnost a přihlášení | 2026-12-21 | Platí |
