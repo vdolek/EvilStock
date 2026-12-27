@@ -1,7 +1,7 @@
-import { Component, computed, signal } from '@angular/core';
-import { getVersionResource } from '../api/generated/version/version.resource';
+import { Component, inject, signal } from '@angular/core';
 import { Dialog } from '../ui/dialog/dialog';
 import { formatDateTime } from '../ui/format';
+import { BuildInfo } from './build-info';
 
 /** The version of the application as a small text; a press opens the details of its build. */
 @Component({
@@ -33,9 +33,7 @@ import { formatDateTime } from '../ui/format';
   styleUrl: './app-version.css',
 })
 export class AppVersion {
-  private readonly resource = getVersionResource();
-
-  protected readonly build = computed(() => (this.resource.hasValue() ? this.resource.value() : undefined));
+  protected readonly build = inject(BuildInfo).build;
   protected readonly open = signal(false);
   protected readonly formatDateTime = formatDateTime;
 }

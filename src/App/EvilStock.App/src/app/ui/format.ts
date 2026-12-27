@@ -13,6 +13,20 @@ const dateTime = new Intl.DateTimeFormat('cs-CZ', {
 });
 const time = new Intl.DateTimeFormat('cs-CZ', { hour: '2-digit', minute: '2-digit' });
 
+const momentToSeconds = new Intl.DateTimeFormat('cs-CZ', {
+  day: 'numeric',
+  month: 'numeric',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+});
+
+/** A local moment to the second: `27. 12. 2026 23:04:12`. */
+export function formatMomentToSeconds(value: Date): string {
+  return momentToSeconds.format(value);
+}
+
 /** A whole number with a space between thousands: `1 204`. */
 export function formatCount(value: number): string {
   return integer.format(value);

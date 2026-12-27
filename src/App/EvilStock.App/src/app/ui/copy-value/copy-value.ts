@@ -1,5 +1,6 @@
 import { Component, input, signal } from '@angular/core';
 import { Button } from '../button/button';
+import { copyText } from '../clipboard/copy-text';
 import { Tooltip } from '../tooltip/tooltip';
 
 /** A button that copies a value as text; its icon turns to a check once copied. */
@@ -34,11 +35,6 @@ export class CopyValue {
   protected readonly copied = signal<'copied' | 'failed' | undefined>(undefined);
 
   protected async copy(): Promise<void> {
-    try {
-      await navigator.clipboard.writeText(this.value());
-      this.copied.set('copied');
-    } catch {
-      this.copied.set('failed');
-    }
+    this.copied.set((await copyText(this.value())) ? 'copied' : 'failed');
   }
 }

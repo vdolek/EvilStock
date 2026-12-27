@@ -15,6 +15,10 @@ An exception stands in the repository's own rules.
 - A list never scrolls horizontally: a row wraps onto further lines.
 - Fixed and sticky edges respect `env(safe-area-inset-*)`.
 - A tooltip or hover never carries information alone.
+- An unexpected error — an uncaught exception, an unhandled rejection or a 5xx of the API — opens the
+  error dialog with a description and details to copy, which never carry the content of a request or
+  a response or the parameters of an address. A lost connection, a rejected input and a 5xx the API
+  answers on purpose for an unavailable outside source stay a message on the page.
 - The app keeps its icons in one place, only the ones it uses.
 - TypeScript is strict, without `any` or `@ts-ignore`.
 - ESLint without warnings and Prettier check every TypeScript file of ours, locally and in CI.

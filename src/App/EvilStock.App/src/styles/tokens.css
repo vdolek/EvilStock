@@ -252,6 +252,8 @@
   --dialog-width: 32rem;
   --build-dialog-width: 25rem;
   --build-label-width: 7.5rem;
+  --error-label-width: 5.25rem;
+  --error-stack-height: 10rem;
   --calendar-arrow-size: 2rem;
   --calendar-cell-width: 2.5rem;
   --calendar-day-size: 2.25rem;

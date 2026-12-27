@@ -59,6 +59,6 @@ public class StocksController : ControllerBase
 
     private ObjectResult Unavailable()
     {
-        return this.Problem(statusCode: StatusCodes.Status503ServiceUnavailable, title: "Yahoo Finance is not available");
+        return this.SourceUnavailable(StatusCodes.Status503ServiceUnavailable, "Yahoo Finance is not available");
     }
 }

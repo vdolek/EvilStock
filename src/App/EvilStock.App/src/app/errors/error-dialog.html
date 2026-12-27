@@ -1,0 +1,63 @@
+<app-dialog
+  heading="Něco se pokazilo"
+  icon="alert-triangle"
+  [danger]="true"
+  [tinted]="true"
+  [stacked]="true"
+  (openChange)="openChanged($event)"
+>
+  @if (report(); as report) {
+    <p class="lead">
+      {{
+        report.source === 'server'
+          ? 'Server neočekávaně selhal a požadavek nedokončil.'
+          : 'Aplikace narazila na chybu, se kterou nepočítala.'
+      }}
+    </p>
+
+    <div class="actions">
+      <button
+        appButton
+        type="button"
+        variant="ghost"
+        [icon]="expanded() ? 'chevron-down' : 'chevron-right'"
+        [attr.aria-expanded]="expanded()"
+        (click)="expanded.set(!expanded())"
+      >
+        Podrobnosti
+      </button>
+      <button appButton type="button" variant="ghost" [icon]="copied() ? 'check' : 'copy'" (click)="copy()">
+        {{ copied() === undefined ? 'Kopírovat' : copied() ? 'Zkopírováno' : 'Nezkopírováno' }}
+      </button>
+      <span class="visually-hidden" role="status">{{
+        copied() === undefined ? '' : copied() ? 'Zkopírováno' : 'Nepodařilo se zkopírovat'
+      }}</span>
+    </div>
+
+    @if (expanded()) {
+      <div class="details">
+        <dl>
+          @for (row of rows(); track row.label) {
+            <dt>{{ row.label }}</dt>
+            <dd [class.numeric]="row.code">{{ row.value }}</dd>
+          }
+        </dl>
+        @if (report.stack) {
+          <pre class="numeric" tabindex="0" aria-label="Zásobník volání">{{ report.stack }}</pre>
+        }
+      </div>
+    }
+  }
+
+  @if (report()?.source === 'server') {
+    <ng-container dialogActions>
+      <button appButton type="button" icon="refresh" (click)="reload()">Načíst stránku znovu</button>
+      <button appButton type="button" variant="primary" icon="x" (click)="openChanged(false)">Zavřít</button>
+    </ng-container>
+  } @else {
+    <ng-container dialogActions>
+      <button appButton type="button" icon="x" (click)="openChanged(false)">Zavřít</button>
+      <button appButton type="button" variant="primary" icon="refresh" (click)="reload()">Načíst stránku znovu</button>
+    </ng-container>
+  }
+</app-dialog>

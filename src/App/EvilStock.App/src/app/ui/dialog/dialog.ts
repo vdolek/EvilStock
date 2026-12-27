@@ -31,7 +31,7 @@ let nextDialogId = 0;
       <span class="sheet-grip" aria-hidden="true"></span>
       <header>
         @if (icon(); as icon) {
-          <span class="mark" [class.danger]="danger()"><app-icon [name]="icon" /></span>
+          <span class="mark" [class.danger]="danger()" [class.tinted]="tinted()"><app-icon [name]="icon" /></span>
         } @else {
           <img class="logo" [src]="logo()" alt="" />
         }
@@ -52,7 +52,7 @@ let nextDialogId = 0;
         ></button>
       </header>
       <div class="body"><ng-content /></div>
-      <footer><ng-content select="[dialogActions]" /></footer>
+      <footer [class.stacked]="stacked()"><ng-content select="[dialogActions]" /></footer>
     </dialog>
   `,
   styleUrl: './dialog.css',
@@ -66,6 +66,10 @@ export class Dialog {
   readonly dismissible = input(false);
   /** The icon in the tone of a step that removes something. */
   readonly danger = input(false);
+  /** The icon on a ground of the same tone. */
+  readonly tinted = input(false);
+  /** A phone puts the actions under one another: their labels do not fit side by side. */
+  readonly stacked = input(false);
   readonly open = model(false);
   /** A request of the dialog is running: the dialog stays open. */
   readonly busy = input(false);
@@ -86,6 +90,8 @@ export class Dialog {
   }
 
   protected closed(): void {
+    // The event of an earlier close arrives after the dialog has been opened again.
+    if (this.dialog().nativeElement.open) return;
     // The browser closes the dialog on a repeated Escape even when the cancel is prevented.
     if (this.busy() && this.open()) this.dialog().nativeElement.showModal();
     else this.open.set(false);
