@@ -125,8 +125,9 @@ Obě odpovídají `200`, když je vše v pořádku, a jinak `503`, přes prosté
 
 ## Více instancí
 
-Host nedrží žádný vlastní stav, takže za jednou proxy může proti jedné databázi běžet libovolný počet instancí.
+Host nedrží žádný vlastní stav, takže za jednou proxy může proti jedné databázi běžet libovolný počet instancí stejné verze.
 
+- Instance předchozí verze skončí dřív, než nastartuje nová verze. Migrace a zámky práce na pozadí počítají s jednou verzí.
 - Každá instance migruje při startu. EF Core drží při migraci zámek v databázi; instance, které startují zároveň, na sebe počkají a ty pozdější už nemají co aplikovat.
 - Druhou možností je `Database__MigrateOnStartup=false` na každé instanci a samostatný krok nasazení, který aplikuje idempotentní `database.sql`, publikovaný v CI jako artefakt (`dotnet r generate-sql-script` sestaví týž soubor lokálně).
 - Limity pokusů o přihlášení na adresu klienta (adresa IPv4 nebo IPv6 /64) počítá každá instance zvlášť, takže N instancí dovolí N-krát víc pokusů; zamčení e-mailu pro adresu klienta je společné přes databázi.
