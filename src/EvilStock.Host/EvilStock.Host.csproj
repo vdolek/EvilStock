@@ -19,8 +19,9 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- Development credentials stay out of the published image; docker-compose.local.yml mounts the file. -->
-    <Content Update="appsettings.Development.json" CopyToPublishDirectory="Never" />
+    <!-- Development credentials stay out of the published image, docker-compose.local.yml mounts the file; the
+         Testing settings belong to the test host. -->
+    <Content Update="appsettings.Development.json;appsettings.Testing.json" CopyToPublishDirectory="Never" />
   </ItemGroup>
 
   <ItemGroup>
