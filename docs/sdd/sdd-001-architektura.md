@@ -35,7 +35,7 @@ Kód žije v `src/`, řešení `EvilStock.slnx`:
 | `Api/EvilStock.Api` | kontrolery, chybové odpovědi, sondy, popis API; jako knihovna |
 | `Api/EvilStock.Api.Contract` | DTO požadavků a odpovědí, bez logiky |
 | `Business/EvilStock.Business` | business logika |
-| `Business/EvilStock.Domain` | doménové jádro bez závislostí: výčty, konstanty, čistá pravidla |
+| `Business/EvilStock.Domain` | doménové jádro bez závislostí: enumerace, konstanty, čistá pravidla |
 | `Data/EvilStock.Data` | EF Core model a přístup k databázi |
 | `Data/EvilStock.Data.Migrations` | migrace |
 | `Tests/EvilStock.Tests` | testy backendu |

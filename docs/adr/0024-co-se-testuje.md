@@ -37,7 +37,7 @@ a [test-tools.md](../../.claude/rules/test-tools.md), nástroje
 
 Repozitář alternativu ani důvod jinde nezapisuje. Důvody potvrdil vlastník:
 
-- Falešný `DbContext` nebo databáze v paměti: neověří dotaz, omezení, výčet ani zámek
+- Falešný `DbContext` nebo databáze v paměti: neověří dotaz, omezení, enumeraci ani zámek
   PostgreSQL, na kterých logika stojí.
 - Cíl pokrytí nebo testy značek a textů: testy by se měnily s každou úpravou vzhledu a
   nehlídaly by pravidlo.
