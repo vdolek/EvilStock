@@ -257,12 +257,12 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 // Anonymous: the sign-in page needs the app's files.
-app.MapStaticAssets().AllowAnonymous();
+app.MapStaticAssets()
+    .AnswerPagesWithIndexHtml()
+    .AllowAnonymous();
 app.MapEvilStockApi();
 
 if (app.Environment.IsDevelopment())
     app.MapEvilStockApiReference(apiReferencePath);
-
-app.MapFallbackToFile("index.html").AllowAnonymous();
 
 await app.RunAsync();

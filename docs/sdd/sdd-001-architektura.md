@@ -15,7 +15,8 @@ nasazení.
 ### Běhový model
 
 Jedna aplikace, jeden proces. `EvilStock.Host` obsluhuje `/api/**` jako REST API,
-`/health/live` a `/health/ready` jako sondy, `/version` jako údaje o sestavení a na každé jiné cestě vrací `index.html` frontendu.
+`/health/live` a `/health/ready` jako sondy, `/version` jako údaje o sestavení a na každé jiné cestě vrací `index.html` frontendu,
+komprimovaný a s `Cache-Control: no-cache`, takže prohlížeč po nasazení načte novou verzi.
 Frontend je jednostránková aplikace v Angularu: běží v prohlížeči a se serverem mluví jen přes
 API, ze stejného originu.
 
