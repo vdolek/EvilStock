@@ -106,3 +106,4 @@ Oblast určuje téma rozhodnutí, ne místo, kde se projeví:
 | [0057](0057-komprese-odpovedi-api.md) | Odpovědi API se komprimují; odpověď s tajemstvím ne | Bezpečnost a přihlášení | 2026-12-21 | Platí |
 | [0058](0058-bez-exportu-dat.md) | Aplikace záměrně nenabízí export dat uživatele | Data | 2026-12-28 | Platí |
 | [0059](0059-presne-verze-balicku.md) | Balíčky npm mají přesné verze | CI, verze a závislosti | 2026-12-28 | Platí |
+| [0060](0060-zakaz-vyhledavacu.md) | Aplikace zakazuje indexování všem vyhledávačům | Bezpečnost a přihlášení | 2026-12-28 | Platí |
