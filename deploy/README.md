@@ -10,7 +10,7 @@ Sestavuje se z `Dockerfile` v kořeni repozitáře; kontextem sestavení je koř
 - `node:26-alpine` nainstaluje verzi pnpm, kterou jmenuje `packageManager`, vygeneruje klienta API z `src/Api/openapi.json` a sestaví aplikaci v Angularu do `src/EvilStock.Host/wwwroot`. Lint ani testy nespouští; ty běží v CI.
 - `sdk:11.0` obnoví závislosti a publikuje `EvilStock.Host` s `OpenApiGenerateDocuments=false`; `wwwroot` bere z fáze Node. Publikace je předkompilovaná (`PublishReadyToRun` v `EvilStock.Host.csproj`) pro Alpine a architekturu, pro kterou se image sestavuje, takže první požadavky po startu nečekají na překlad kódu. `TieredPGO` je vypnuté: profilování by zpomalilo další požadavky po startu.
 - `aspnet:11.0-alpine` ho spouští pod neprivilegovaným uživatelem image na portu 8080, s přidaným ICU a `tzdata` a bez invariantní globalizace. Vstupním bodem je `EvilBrains.EvilStock.Host.dll` — assembly přejmenovává `src/Directory.Build.props`.
-- `HEALTHCHECK` volá `/health/live` přes `wget` z busyboxu.
+- `HEALTHCHECK` volá `/health/live` přes `wget` z busyboxu, mimo proxy z `http_proxy`.
 
 Host běží jen z výstupu publikace: manifest statických souborů s komprimovanými variantami vytváří `dotnet publish`.
 

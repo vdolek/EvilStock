@@ -74,8 +74,9 @@ COPY LICENSE.txt .
 USER $APP_UID
 EXPOSE 8080
 
-# busybox wget: the runtime image ships no other HTTP client.
+# busybox wget: the runtime image ships no other HTTP client. -Y off keeps the probe off a proxy set for the
+# outbound calls.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
-    CMD wget --quiet --spider http://localhost:8080/health/live || exit 1
+    CMD wget -Y off --quiet --spider http://localhost:8080/health/live || exit 1
 
 ENTRYPOINT ["dotnet", "EvilBrains.EvilStock.Host.dll"]
