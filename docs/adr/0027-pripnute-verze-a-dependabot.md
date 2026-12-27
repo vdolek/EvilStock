@@ -15,7 +15,8 @@ v CI a v image.
 - Verzi .NET SDK připíná `src/global.json`, verzi pnpm `packageManager`, verzi Node.js
   `.node-version`. CI je bere odtud; image má tagy základních image v `Dockerfile`.
 - Verze balíčků NuGet jsou na jednom místě, v `Directory.Packages.props`. Frontend má
-  zamčený `pnpm-lock.yaml` a instaluje se z něj.
+  zamčený `pnpm-lock.yaml` a instaluje se z něj. Zápis verzí v `package.json` určuje
+  [ADR-0059](0059-presne-verze-balicku.md).
 - Akce ve workflow jsou připnuté na commit, s verzí v komentáři.
 - Dependabot hlídá NuGet, .NET SDK, npm, GitHub Actions a základní image Dockeru. Běží týdně,
   v pondělí ráno.
