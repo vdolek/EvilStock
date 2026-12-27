@@ -36,18 +36,22 @@ public static class Bootstrap
     public static IServiceCollection AddEvilStockApi(this IServiceCollection services)
     {
         services
-            .AddControllers(KeepJsonOnly)
+            .AddControllers(static options =>
+            {
+                KeepJsonOnly(options);
+                options.ModelBinderProviders.Insert(0, new EnumNameBinderProvider(options));
+            })
             .AddApplicationPart(typeof(Bootstrap).Assembly)
             .AddJsonOptions(static options =>
             {
-                options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+                options.JsonSerializerOptions.Converters.Add(EnumNames());
                 options.JsonSerializerOptions.NumberHandling = JsonNumberHandling.Strict;
             });
 
         // The OpenAPI schemas follow these options, not the controllers' ones.
         services.ConfigureHttpJsonOptions(static options =>
         {
-            options.SerializerOptions.Converters.Add(new JsonStringEnumConverter());
+            options.SerializerOptions.Converters.Add(EnumNames());
             options.SerializerOptions.NumberHandling = JsonNumberHandling.Strict;
         });
 
@@ -82,6 +86,14 @@ public static class Bootstrap
         });
 
         return services;
+    }
+
+    /// <summary>
+    /// An enum travels as its name; a number is refused.
+    /// </summary>
+    private static JsonStringEnumConverter EnumNames()
+    {
+        return new JsonStringEnumConverter(namingPolicy: null, allowIntegerValues: false);
     }
 
     private static void KeepJsonOnly(MvcOptions options)

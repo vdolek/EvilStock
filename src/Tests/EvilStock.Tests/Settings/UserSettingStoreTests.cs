@@ -37,6 +37,7 @@ public class UserSettingStoreTests
 
     [TestCase("\"Unknown\"")]
     [TestCase("7")]
+    [TestCase("1", TestName = "A mode by its number reads as the default")]
     [TestCase("{\"mode\":\"Blur\"}")]
     public async Task AValueTheKeyDoesNotAcceptReadsAsTheDefault(string stored)
     {

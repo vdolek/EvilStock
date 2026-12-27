@@ -1,4 +1,6 @@
 using System.Buffers.Binary;
+using System.Security.Cryptography;
+using System.Text;
 using EvilBrains.EvilStock.Data;
 using EvilBrains.EvilStock.Domain.Users;
 using Microsoft.EntityFrameworkCore;
@@ -27,12 +29,13 @@ internal sealed class PostgresDistributedLock(ApplicationDbContext dbContext, IU
         {
             // Not cancelled between taking the lock and reading the answer, so a taken lock always gets its handle.
             var space = this.Space(name);
+            var key = Key(name);
 
             locked = await dbContext.Database
-                .SqlQuery<bool>($"SELECT pg_try_advisory_lock({space}, {(int)name}) AS \"Value\"")
+                .SqlQuery<bool>($"SELECT pg_try_advisory_lock({space}, {key}) AS \"Value\"")
                 .SingleAsync(CancellationToken.None);
 
-            return locked ? new PostgresLockHandle(dbContext, space, (int)name) : null;
+            return locked ? new PostgresLockHandle(dbContext, space, key) : null;
         }
         finally
         {
@@ -48,7 +51,15 @@ internal sealed class PostgresDistributedLock(ApplicationDbContext dbContext, IU
 
         var space = this.Space(name);
 
-        await dbContext.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock({space}, {(int)name})", token);
+        await dbContext.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock({space}, {Key(name)})", token);
+    }
+
+    /// <summary>
+    /// The second key, from the name: every version of the application locks the same one, whatever the order of the enum.
+    /// </summary>
+    private static int Key(LockName name)
+    {
+        return BinaryPrimitives.ReadInt32LittleEndian(SHA256.HashData(Encoding.UTF8.GetBytes(name.ToString())));
     }
 
     /// <summary>
