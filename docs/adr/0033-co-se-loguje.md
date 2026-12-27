@@ -17,11 +17,14 @@ entity.
 - Trasuje se jen `/api/**`, běh na pozadí a to, co běží uvnitř nich.
 - Každý požadavek na `/api/**` má jeden záznam: trasa, její hodnoty, stav, trvání a uživatel.
 - Business kód loguje jen výsledek, který záznam požadavku neukáže: počty importu a stažení,
-  zamčení, přeskočený běh. Založení, změnu ani smazání entity neloguje.
+  přihlášení s uživatelem, zamčení, opakovaně použitý token, odmítnutý import, přeskočený běh
+  a změnu při startu. Založení, změnu ani smazání entity požadavkem neloguje.
 - Krok, který stojí za měření, je span s počty v atributech, ne stopky ve zprávě logu.
-- Výjimka se loguje celá, se zprávou i zásobníkem.
+- Výjimka se loguje celá, se zprávou i zásobníkem. U odmítnutého importu a u nastavení nebo
+  klíče, který nejde přečíst, nese log jen identifikátor, protože výjimka by mohla citovat obsah.
 - Tělo požadavku ani odpovědi se neloguje. Log nese identifikátory, nikdy obsah: žádné
-  částky, čísla účtů ani přihlašovací údaje.
+  částky, čísla účtů, adresy peněženek ani přihlašovací údaje. Symbol a ISIN jsou veřejné kódy,
+  tedy identifikátory. Hodnoty parametrů databázového příkazu loguje jen běh při vývoji.
 - Span odchozího požadavku na zdroj peněženky nese jen známá slova cesty; adresa a klíč jsou
   zamaskované.
 - Odchozí požadavek nenese identifikátor trasy.
