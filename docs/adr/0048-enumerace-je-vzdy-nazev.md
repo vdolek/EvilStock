@@ -15,8 +15,9 @@ uprostřed enumerace čísla posune.
 
 - V databázi je enumerace nativní typ PostgreSQL s názvy hodnot
   ([ADR-0011](0011-konvence-schematu.md)). Enumerace uvnitř `jsonb` je text s názvem.
-- V API je enumerace text s názvem: v těle, v cestě i v parametrech dotazu. Přijímá
-  se jen přesný název jedné hodnoty; číslo i seznam názvů s čárkou je chybný požadavek.
+- V API je enumerace text s názvem: v těle, v cestě i v parametrech dotazu.
+  Čte ji standardní cesta frameworku: `JsonStringEnumConverter` v těle, výchozí vazba v cestě
+  a dotazu. Číslo v těle a neznámá hodnota jsou chybný požadavek.
 - Kód se o číslo enumerace neopírá: neindexuje jím a neodvozuje z něj klíč. Klíč zámku v databázi
   ([ADR-0009](0009-prace-na-pozadi-se-zamkem-v-databazi.md)) se počítá z názvu.
 - Pořadí deklarace smí určit jen pořadí, ve kterém se hodnoty řadí a vypisují.
@@ -27,13 +28,14 @@ uprostřed enumerace čísla posune.
 - Čísla v databázi: dřívější stav do #173 ([ADR-0011](0011-konvence-schematu.md)).
 - Textový sloupec místo nativního typu: platí nativní typ; nepřijme jinou hodnotu než z enumerace.
   Odvozeno.
-- Přijímat v API i čísla a názvy oddělené čárkou, jak to dělá výchozí nastavení ASP.NET Core:
-  platí jen názvy, které uvádí dokument OpenAPI. Názvy s čárkou by se spojily přes svá čísla
-  v jinou hodnotu. Odvozeno.
+- Vlastní převodník a vazba, které berou jen přesný název jedné hodnoty: vlastník je odmítl, na
+  běžnou věc stačí framework.
 
 ## Důsledky
 
 - Odvozeno: přesun hodnoty v enumeraci nezmění význam uložených dat, požadavků ani zámků.
+- API přijme název i s jinou velikostí písmen a názvy oddělené čárkou, které se spojí v jinou
+  hodnotu. V cestě a dotazu přijme i číslo existující hodnoty. Aplikace posílá přesné názvy.
 - Přejmenování hodnoty je změna uložených dat a smlouvy API.
 - Surové záznamy splitů z Trading 212 stažené dřív nesou druh transakce jako číslo. Aplikace ho
   z nich nečte.
@@ -41,8 +43,6 @@ uprostřed enumerace čísla posune.
 ## Zdroje
 
 - [Bootstrap.cs](../../src/Api/EvilStock.Api/Bootstrap.cs),
-  [EnumNameBinder.cs](../../src/Api/EvilStock.Api/EnumNameBinder.cs),
-  [EnumNameConverter.cs](../../src/Api/EvilStock.Api/EnumNameConverter.cs),
   [PostgresDistributedLock.cs](../../src/Business/EvilStock.Business/Lock/PostgresDistributedLock.cs),
   [EnumColumnTests.cs](../../src/Tests/EvilStock.Tests/Data/EnumColumnTests.cs)
 - PR [#173](https://github.com/vdolek/EvilStock/pull/173)
