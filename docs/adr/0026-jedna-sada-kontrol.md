@@ -1,4 +1,4 @@
-# ADR-0026: Jedna sada kontrol běží místně i v CI a image vzniká jen z commitu, který prošel
+# ADR-0026: Jedna sada kontrol běží lokálně i v CI a image vzniká jen z commitu, který prošel
 
 - **Stav:** Platí
 - **Datum rozhodnutí:** 2026-12-07
@@ -18,7 +18,7 @@ jaký pak dostane CI.
 - Workflow CI volá tytéž skripty ve stejném pořadí: délka instrukcí, frontend (formát, lint,
   build, testy), formát .NET, build s varováními jako chybami, dokument OpenAPI, migrace, testy,
   end-to-end testy.
-- Úplnou branou je CI na GitHubu. Místně stačí `dotnet r ci` nebo kontrola, které se změna týká.
+- Úplnou branou je CI na GitHubu. Lokálně stačí `dotnet r ci` nebo kontrola, které se změna týká.
 - CI běží na každém pull requestu.
 - Workflow, který publikuje image, volá CI jako svůj první krok. Z commitu, který neprošel, se
   nic nepublikuje.
@@ -38,7 +38,7 @@ Příkazy nese [CLAUDE.md](../../CLAUDE.md), pravidlo
 ## Důsledky
 
 - Nová kontrola je jeden skript a jeden krok CI; pořadí se drží na obou místech ručně.
-- Skripty běží v PowerShellu (`pwsh`); kde není, místní `dotnet r` neběží a zbývá CI.
+- Skripty běží v PowerShellu (`pwsh`); kde není, lokální `dotnet r` neběží a zbývá CI.
 - Historie `master` je lineární a commit odkazuje na svůj pull request.
 - Vydání se o dobu CI zpozdí, protože image čeká na jeho průchod.
 

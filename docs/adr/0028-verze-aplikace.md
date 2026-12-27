@@ -16,14 +16,14 @@ aplikace nešlo poznat, které sestavení běží.
 - Verzi release určuje jeho tag `vX.Y.Z`. Do sestavení ji předává build image, ne soubor
   v repozitáři.
 - Jiné publikované sestavení nese poslední release a počet commitů od něj, například
-  `1.2.3-edge.4`. Místní sestavení je `0.0.0`.
+  `1.2.3-edge.4`. Lokální sestavení je `0.0.0`.
 - `GET /version` vrací verzi, commit, jeho datum a datum sestavení. Přihlášení nevyžaduje a je
   mimo `/api`.
 - Aplikace verzi ukazuje, na desktopu na každé stránce, a otevře okno s údaji o sestavení.
 
 Pravidla nese [SDD-001](../sdd/sdd-001-architektura.md), Verze,
 [SDD-002](../sdd/sdd-002-vzhled.md), Desktop a mobil, a
-[deploy/README.md](../../deploy/README.md), Značky v registru.
+[deploy/README.md](../../deploy/README.md), Tagy v registru.
 
 ## Zvažované alternativy
 

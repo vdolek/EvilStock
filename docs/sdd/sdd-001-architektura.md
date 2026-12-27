@@ -22,7 +22,7 @@ API, ze stejného originu.
 
 Stav drží jen PostgreSQL. Server mimo databázi nedrží nic, co by musel sdílet s jinou instancí.
 
-Nasazení je jeden kontejnerový image. Databáze do image nepatří; connection string míří na
+Nasazení je jeden image. Databáze do image nepatří; connection string míří na
 existující PostgreSQL.
 
 ### Projekty
@@ -94,7 +94,7 @@ všechny exportované logy a trasy.
 
 `/version` vrací komukoli verzi, commit, jeho datum a datum sestavení. Release nese verzi svého
 tagu, jiné publikované sestavení poslední release a počet commitů od něj, například
-`1.2.3-edge.4`; místní sestavení je `0.0.0` a data nezná. Aplikace údaje ukazuje podle
+`1.2.3-edge.4`; lokální sestavení je `0.0.0` a data nezná. Aplikace údaje ukazuje podle
 [SDD-002](sdd-002-vzhled.md).
 
 ### Více instancí

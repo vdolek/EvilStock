@@ -232,7 +232,7 @@ internal sealed class AuthService(
 
         await using var transaction = await dbContext.Database.BeginTransactionAsync(token);
 
-        // Replicas starting together seed one at a time; the later ones find the user.
+        // Instances starting together seed one at a time; the later ones find the user.
         await locks.AcquireForTransaction(LockName.UserSeed, token);
 
         // Any user, not this e-mail: the seed must never bring back a user that was changed or removed.

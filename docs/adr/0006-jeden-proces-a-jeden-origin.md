@@ -7,7 +7,7 @@
 
 ## Kontext
 
-Aplikace má backend v .NET a frontend v Angularu. Nasazuje se jako jeden kontejnerový image
+Aplikace má backend v .NET a frontend v Angularu. Nasazuje se jako jeden image
 ([ADR-0029](0029-jeden-image.md)).
 
 ## Rozhodnutí

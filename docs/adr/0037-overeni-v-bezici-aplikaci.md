@@ -7,7 +7,7 @@
 
 ## Kontext
 
-Agent pracuje v cloudovém kontejneru bez nástrojů projektu, nebo na místním stroji. Testy
+Agent pracuje v cloudovém kontejneru bez nástrojů projektu, nebo na lokálním stroji. Testy
 nehlídají vzhled ([ADR-0024](0024-co-se-testuje.md)); doložit ho má pull request
 ([ADR-0036](0036-vetev-pull-request-a-review.md)). Ověření může běžet víc zároveň.
 
@@ -15,7 +15,7 @@ nehlídají vzhled ([ADR-0024](0024-co-se-testuje.md)); doložit ho má pull req
 
 - Hook při startu sezení připraví cloudový kontejner: Docker, .NET SDK podle `global.json`,
   PowerShell, PostgreSQL, balíčky frontendu, obnovení závislostí a vývojový certifikát. Na
-  místním stroji nedělá nic.
+  lokálním stroji nedělá nic.
 - Aplikaci pro ověření spouští skill `run-app` svým skriptem. Každé spuštění má vlastní port
   a vlastní databázi; skript je umí zase uklidit.
 - Skill říká, co po startu ověřit: sondy, 401 bez přihlášení, 404 API jako JSON a přihlášení

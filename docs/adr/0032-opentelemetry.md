@@ -38,7 +38,7 @@ založení aplikace.
 ## Důsledky
 
 - Cíl telemetrie se mění proměnnou prostředí, bez nového image. Přijme ji cokoli, co mluví
-  OTLP; README nese příklad nastavení pro Seq a místní Aspire Dashboard.
+  OTLP; README nese příklad nastavení pro Seq a lokální Aspire Dashboard.
 - Bez nastaveného exportu zůstávají jen logy na konzoli kontejneru.
 - Chyby v prohlížeči se na server nedostanou; vidět je jen to, co skončí chybou požadavku na
   API.

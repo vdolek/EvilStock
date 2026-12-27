@@ -1,4 +1,4 @@
-# ADR-0029: Aplikace se vydává jako jeden kontejnerový image s průběžnou a vydanou značkou
+# ADR-0029: Aplikace se vydává jako jeden image s průběžným a vydaným tagem
 
 - **Stav:** Platí
 - **Datum rozhodnutí:** 2026-12-07
@@ -22,14 +22,14 @@ a stav drží jen databáze mimo aplikaci ([ADR-0008](0008-stav-jen-v-postgresql
 - Kontejner běží pod uživatelem bez práv roota. Vzorový stack mu odebírá všechny capabilities
   a zakazuje získání nových práv.
 - Image nese `HEALTHCHECK` na `/health/live`.
-- Každý commit v `master` publikuje značku `edge` a `master-<sha>`. Release publikuje svou
+- Každý commit v `master` publikuje tagy `edge` a `master-<sha>`. Release publikuje svou
   verzi a `latest`; prerelease jen verzi.
 - `edge` se každý týden sestaví znovu bez mezipaměti kvůli opravám základních image. Dělá to
   `weekly-edge.yml`, které volá `Docker.yml`. Sestavení z jedné větve čekají ve frontě, takže se
   žádné neztratí a starší commit nepřepíše novější `edge`.
 - Každý publikovaný image má osvědčení o původu sestavení uložené na GitHubu.
 
-Podrobnosti nese [deploy/README.md](../../deploy/README.md), Image a Značky v registru.
+Podrobnosti nese [deploy/README.md](../../deploy/README.md), Image a Tagy v registru.
 
 ## Zvažované alternativy
 

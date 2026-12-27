@@ -1,6 +1,6 @@
 # Nasazení
 
-Aplikace běží jako jeden kontejnerový image publikovaný do `ghcr.io/vdolek/evilstock`. Všechen stav
+Aplikace běží jako jeden image publikovaný do `ghcr.io/vdolek/evilstock`. Všechen stav
 je v PostgreSQL, který součástí image není.
 
 ## Image
@@ -14,13 +14,13 @@ Sestavuje se z `Dockerfile` v kořeni repozitáře; kontextem sestavení je koř
 
 Host běží jen z výstupu publikace: manifest statických souborů s komprimovanými variantami vytváří `dotnet publish`.
 
-## Značky v registru
+## Tagy v registru
 
 `.github/workflows/Docker.yml` volá `CI.yml` jako znovupoužitelný workflow a sestavuje, jen když projde, takže z commitu, který neprojde lintem, sestavením nebo testy, se nic nepublikuje.
 
 Po publikaci image z `master` nebo z release spustí `.github/workflows/docker-home.yml` workflow `update-app` v `docker-home`, který nasadí `edge` do stagingu a release do produkce. Potřebuje tajemství `DOCKER_HOME_TOKEN`, fine-grained token s oprávněním *Actions: Read and write* jen pro `docker-home`; když chybí nebo vypršel, workflow selže a image zůstane nenasazený, dokud workflow neproběhne znovu, po dalším publikovaném image nebo ručním spuštěním s verzí.
 
-| Spouštěč | Značky |
+| Spouštěč | Tagy |
 | --- | --- |
 | Push do `master` | `edge`, `master-<sha>` |
 | Týdně, v pondělí 03:17 UTC, z `master` bez cache sestavení | `edge` |
@@ -30,9 +30,9 @@ Po publikaci image z `master` nebo z release spustí `.github/workflows/docker-h
 
 Týdenní sestavení přináší bezpečnostní aktualizace základních image jen do `edge`; `latest` je dostane s dalším release.
 
-Ruční spuštění z jiné větve dostane název větve, protože prázdný seznam značek nic nepushne a atestace původu by zůstala bez digestu, který má podepsat.
+Ruční spuštění z jiné větve dostane název větve, protože prázdný seznam tagů nic nepushne a atestace původu by zůstala bez digestu, který má podepsat.
 
-Značka release se přes argument sestavení `VERSION` stává i verzí assembly; každé jiné publikované sestavení je `<poslední release>-edge.<počet commitů od něj>`. `SOURCE_REVISION` a `SOURCE_DATE` nesou commit a jeho datum, `BUILD_DATE` datum sestavení. Sestavení bez argumentů je `0.0.0`. `GET /version` vrací všechny čtyři údaje, komukoli.
+Tag release se přes argument sestavení `VERSION` stává i verzí assembly; každé jiné publikované sestavení je `<poslední release>-edge.<počet commitů od něj>`. `SOURCE_REVISION` a `SOURCE_DATE` nesou commit a jeho datum, `BUILD_DATE` datum sestavení. Sestavení bez argumentů je `0.0.0`. `GET /version` vrací všechny čtyři údaje, komukoli.
 
 Prohlášení o původu je uložené na GitHubu, ne v registru. Ověří ho `gh attestation verify oci://ghcr.io/vdolek/evilstock --repo vdolek/EvilStock`.
 
@@ -40,7 +40,7 @@ Prohlášení o původu je uložené na GitHubu, ne v registru. Ověří ho `gh 
 
 Nastavení je v `appsettings.json` a přepisují ho proměnné prostředí s předponou `EvilBrains__EvilStock__` (z `:` se stává `__`). Tajemství přicházejí jen z prostředí.
 
-- `ASPNETCORE_ENVIRONMENT` (klíč nejvyšší úrovně, výchozí `Production`) — `Production`, `Staging` nebo `Development`. Mimo `Production` aplikace název prostředí ukazuje přihlášenému uživateli. `Staging` se jinak chová jako `Production`; `Development` je jen pro místní běh: mapuje Scalar, běží bez HSTS a dovolí EF Core logovat hodnoty parametrů.
+- `ASPNETCORE_ENVIRONMENT` (klíč nejvyšší úrovně, výchozí `Production`) — `Production`, `Staging` nebo `Development`. Mimo `Production` aplikace název prostředí ukazuje přihlášenému uživateli. `Staging` se jinak chová jako `Production`; `Development` je jen pro lokální běh: mapuje Scalar, běží bez HSTS a dovolí EF Core logovat hodnoty parametrů.
 
 - `ConnectionString` (bez výchozí hodnoty) — PostgreSQL 18 nebo novější. Role při prvním startu vytvoří tabulky.
 - `Database__MigrateOnStartup` (výchozí `true`) — před obsluhou požadavků aplikuje čekající migrace.
@@ -126,7 +126,7 @@ Obě odpovídají `200`, když je vše v pořádku, a jinak `503`, přes prosté
 Host nedrží žádný vlastní stav, takže za jednou proxy může proti jedné databázi běžet libovolný počet instancí.
 
 - Každá instance migruje při startu. EF Core drží při migraci zámek v databázi; instance, které startují zároveň, na sebe počkají a ty pozdější už nemají co aplikovat.
-- Druhou možností je `Database__MigrateOnStartup=false` na každé instanci a samostatný krok nasazení, který aplikuje idempotentní `database.sql`, publikovaný v CI jako artefakt (`dotnet r generate-sql-script` sestaví týž soubor místně).
+- Druhou možností je `Database__MigrateOnStartup=false` na každé instanci a samostatný krok nasazení, který aplikuje idempotentní `database.sql`, publikovaný v CI jako artefakt (`dotnet r generate-sql-script` sestaví týž soubor lokálně).
 - Limity pokusů o přihlášení na adresu klienta (adresa IPv4 nebo IPv6 /64) počítá každá instance zvlášť, takže N instancí dovolí N-krát víc pokusů; zamčení e-mailu pro adresu klienta je společné přes databázi.
 - Sondy startup a liveness volají `/health/live`, takže startup sonda počítá s nejpomalejší migrací. Readiness volá `/health/ready`.
 
@@ -157,7 +157,7 @@ cp .env.example .env   # pak doplňte jméno hostitele, rozsah proxy a připojov
 docker compose up -d
 ```
 
-## Místní stack aplikace
+## Lokální stack aplikace
 
 `docker-compose.local.yml` (název projektu `evilstock-local`) sestaví image z repozitáře a spustí vedle něj vlastní PostgreSQL. Celý příkaz je `dotnet r run-docker` ze složky `src/`.
 
@@ -167,7 +167,7 @@ docker compose -f deploy/docker-compose.local.yml up --build
 
 Aplikace odpovídá na `http://localhost:8080` (`EVILSTOCK_PORT` volí jiný port hostitele). Běží jako `Development`, které mapuje Scalar na `/scalar`, přes prosté HTTP s vypnutým `HttpsRedirection`. Image žádný `appsettings.Development.json` nenese; stack ho připojuje ze `src/EvilStock.Host/`. Databáze nepublikuje žádný port a datový adresář má v `tmpfs`: přihlašovací údaje jsou konstantní a data zaniknou s kontejnerem.
 
-## Místní vývojová databáze
+## Lokální vývojová databáze
 
 `docker-compose.dev.yml` je samostatný stack (název projektu `evilstock-dev`), který spouští jen PostgreSQL, na `127.0.0.1:5433` s údaji, na které už míří `src/EvilStock.Host/appsettings.Development.json`. Je pro vývoj a e2e testy, nikdy pro nasazení: heslo je konstanta a datový adresář je `tmpfs`, takže `down` data smaže.
 
@@ -177,7 +177,7 @@ docker compose -f deploy/docker-compose.dev.yml up -d --wait
 
 `--wait` skončí, jakmile projde health check.
 
-Profil `telemetry` přidá Aspire Dashboard jako místního příjemce OTLP, rozhraní na `http://localhost:18888`, OTLP na `127.0.0.1:4317` (gRPC) a `4318` (HTTP):
+Profil `telemetry` přidá Aspire Dashboard jako lokálního příjemce OTLP, rozhraní na `http://localhost:18888`, OTLP na `127.0.0.1:4317` (gRPC) a `4318` (HTTP):
 
 ```
 docker compose -f deploy/docker-compose.dev.yml --profile telemetry up -d --wait

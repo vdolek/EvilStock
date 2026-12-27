@@ -70,10 +70,10 @@ vybíralo. Co už říká jiný dokument nebo pravidlo, neopisuje a odkazuje na 
 | [0023](0023-tajemstvi-a-klice-zdroju.md) | Tajemství jsou jen v proměnných prostředí a klíče zdrojů šifrované v databázi | Bezpečnost a přihlášení | 2026-12-15 | Platí |
 | [0024](0024-co-se-testuje.md) | Testy hlídají pravidla a logiku, databázové běží na skutečném PostgreSQL | Testování a kvalita | 2026-12-07 | Platí |
 | [0025](0025-analyzatory-a-format.md) | Styl a kvalitu kódu drží analyzátory, lint a formátovač a nález se nepotlačuje | Testování a kvalita | 2026-12-07 | Platí |
-| [0026](0026-jedna-sada-kontrol.md) | Jedna sada kontrol běží místně i v CI a image vzniká jen z commitu, který prošel | CI, verze a závislosti | 2026-12-07 | Platí |
+| [0026](0026-jedna-sada-kontrol.md) | Jedna sada kontrol běží lokálně i v CI a image vzniká jen z commitu, který prošel | CI, verze a závislosti | 2026-12-07 | Platí |
 | [0027](0027-pripnute-verze-a-dependabot.md) | Verze nástrojů a závislostí jsou připnuté a aktualizuje je Dependabot | CI, verze a závislosti | 2026-12-07 | Platí |
 | [0028](0028-verze-aplikace.md) | Verzi určuje tag release a aplikace ji ukazuje komukoli | CI, verze a závislosti | 2026-12-25 | Platí |
-| [0029](0029-jeden-image.md) | Aplikace se vydává jako jeden kontejnerový image s průběžnou a vydanou značkou | Nasazení a provoz | 2026-12-07 | Platí |
+| [0029](0029-jeden-image.md) | Aplikace se vydává jako jeden image s průběžným a vydaným tagem | Nasazení a provoz | 2026-12-07 | Platí |
 | [0030](0030-reverzni-proxy.md) | Aplikace běží za reverzní proxy a přeposlaným hlavičkám věří jen z její sítě | Nasazení a provoz | 2026-12-07 | Platí |
 | [0031](0031-automaticke-nasazeni.md) | Publikovaný image se nasazuje sám, průběžný do Stagingu a release do Production | Nasazení a provoz | 2026-12-22 | Platí |
 | [0032](0032-opentelemetry.md) | Logy a trasy jdou přes OpenTelemetry a jejich export zapíná proměnná prostředí | Telemetrie | 2026-12-07 | Platí |

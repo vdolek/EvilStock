@@ -27,7 +27,7 @@ Podrobnosti nese [deploy/README.md](../../deploy/README.md), Reverzní proxy a S
 
 ## Zvažované alternativy
 
-- Port jen na místním rozhraní: neplatí; proxy může být na jiném stroji
+- Port jen na lokálním rozhraní: neplatí; proxy může být na jiném stroji
   ([#4](https://github.com/vdolek/EvilStock/pull/4)).
 - Věřit přeposlaným hlavičkám od kohokoli: neplatí; kdo se dostane přímo na port, určil by si
   vlastní adresu i schéma (komentář v `docker-compose.yml`).

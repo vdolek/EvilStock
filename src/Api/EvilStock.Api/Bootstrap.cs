@@ -188,7 +188,7 @@ public static class Bootstrap
         parameters.ValidAudience = jwt.Audience;
         parameters.IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt.Key));
         parameters.ValidAlgorithms = [SecurityAlgorithms.HmacSha256];
-        // Replicas' clocks differ by a little; the token's nbf is its issuing replica's now.
+        // Instances' clocks differ by a little; the token's nbf is its issuing instance's now.
         parameters.ClockSkew = TimeSpan.FromSeconds(5);
         parameters.NameClaimType = AuthClaims.Email;
 

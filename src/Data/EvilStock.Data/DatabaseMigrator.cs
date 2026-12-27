@@ -21,7 +21,7 @@ internal sealed class DatabaseMigrator(ApplicationDbContext dbContext, ILogger<D
             pendingMigrations.Count,
             string.Join(", ", pendingMigrations));
 
-        // EF Core's migration lock serialises replicas that start together.
+        // EF Core's migration lock serialises instances that start together.
         await dbContext.Database.MigrateAsync(token);
 
         logger.LogInformation("Applied {PendingMigrationCount} database migrations", pendingMigrations.Count);
