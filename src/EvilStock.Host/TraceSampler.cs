@@ -5,11 +5,11 @@ namespace EvilBrains.EvilStock.Host;
 
 /// <summary>
 /// Keeps the server spans of <c>/api/**</c>, our own spans and what runs inside them; ASP.NET Core sets
-/// <c>url.path</c> before sampling.
+/// <c>url.path</c> before sampling. A caller's own decision not to sample does not apply.
 /// </summary>
 internal sealed class TraceSampler : Sampler
 {
-    private readonly ParentBasedSampler inner = new(new AlwaysOnSampler());
+    private readonly ParentBasedSampler inner = new(new AlwaysOnSampler(), remoteParentNotSampled: new AlwaysOnSampler());
 
     public override SamplingResult ShouldSample(in SamplingParameters samplingParameters)
     {
