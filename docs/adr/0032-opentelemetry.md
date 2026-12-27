@@ -9,7 +9,7 @@
 
 Aplikace běží v kontejneru, i ve více instancích ([ADR-0008](0008-stav-jen-v-postgresql.md)),
 a sama stahuje z cizích služeb ([ADR-0009](0009-prace-na-pozadi-se-zamkem-v-databazi.md)).
-Image je jeden pro každé nasazení ([ADR-0029](0029-jeden-image.md)) a nemá vědět, kam
+Image je jeden pro každé nasazení ([ADR-0053](0053-jeden-predkompilovany-image.md)) a nemá vědět, kam
 telemetrie míří.
 
 ## Rozhodnutí

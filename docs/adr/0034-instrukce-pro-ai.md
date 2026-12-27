@@ -1,6 +1,6 @@
 # ADR-0034: Instrukce pro AI jsou krátká pravidla po oblastech se stropem délky
 
-- **Stav:** Platí
+- **Stav:** Nahrazeno ADR-0054
 - **Datum rozhodnutí:** 2026-12-07
 - **Oblast:** Práce s AI
 - **Důvod:** potvrzený vlastníkem
@@ -23,8 +23,8 @@ paměti té předchozí: dodrží jen to, co mu repozitář na začátku řekne.
 - Co kód ukazuje sám, se do instrukcí nepíše.
 - Instrukce nese příkazy, nikdy skripty. Skript leží vedle instrukce, která ho volá.
 - Podrobnost potřebná jen občas patří do `docs/**` nebo README a pravidlo na ni odkazuje.
-- Soubor má strop 200 řádků, součet strop nemá. Review změny instrukce odpovídá i na otázku, jestli je
-  instrukce potřeba.
+- Délka má strop: 80 řádků na soubor a součet přes `CLAUDE.md` a `.claude/**/*.md`. Nový soubor
+  pravidel zvedá součet o svou délku; jinak se kvůli stropu zkracuje jinde a strop se nezvedá.
 - Strop hlídá skript v CI a `dotnet r ai-check`
   ([ADR-0026](0026-jedna-sada-kontrol.md)).
 - Opakovaný postup s vlastním skriptem je skill; repozitář má jeden, `run-app`
@@ -41,15 +41,22 @@ Repozitář alternativu ani důvod jinde nezapisuje. Důvody potvrdil vlastník:
   agenta jen pravidla oblasti, na které pracuje.
 - Pravidla s důvody a historií: byla by delší. Důvod nese commit, pull request a ADR
   ([ADR-0038](0038-urovne-dokumentace.md)).
-- 80 řádků na soubor a strop součtu, který zvedal každý nový soubor pravidel: platilo do 2026-12-27.
-  Strop byl vyčerpaný a každé schválené pravidlo ho muselo zvednout.
+- Instrukce bez stropu: rostly by s každou opravou; strop nutí nové pravidlo vyvážit škrtem.
 
 ## Důsledky
 
-- Celkovou délku nehlídá nástroj, jen review.
+- Nové pravidlo má cenu: nový soubor, nebo škrt jinde.
 - Proč pravidlo platí, z něj vyčíst nejde; odpověď je v ADR nebo v pull requestu, který ho
   zavedl.
 - Pravidlo vázané na cesty agent nevidí, dokud soubor z oblasti neotevře.
+- Strop součtu byl při založení 352 řádků. Zvedl se třikrát s pravidlem logování
+  ([#117](https://github.com/vdolek/EvilStock/pull/117),
+  [#118](https://github.com/vdolek/EvilStock/pull/118),
+  [#120](https://github.com/vdolek/EvilStock/pull/120)), jednou s pravidly postupu práce
+  a security review ([#342](https://github.com/vdolek/EvilStock/pull/342)) na pokyn vlastníka
+  a jednou s pravidlem o štítcích ([#343](https://github.com/vdolek/EvilStock/pull/343)).
+  Za růst existujícího souboru se zvedl čtyřikrát. Na 427 řádků ho 2026-12-26 zvedla pravidla,
+  která vlastník schválil najednou.
 - Co nástroj vynutí sám, v instrukcích být nemusí ([ADR-0025](0025-analyzatory-a-format.md)).
 
 ## Zdroje

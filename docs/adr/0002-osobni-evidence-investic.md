@@ -23,7 +23,7 @@ v čase.
 ## Zvažované alternativy
 
 - Hotová identitní služba místo vlastního přihlášení (SDD-003, Rozhodnutí): platí vlastní
-  přihlášení ([ADR-0021](0021-vlastni-prihlaseni-heslem.md)).
+  přihlášení ([ADR-0051](0051-vlastni-prihlaseni-heslem-a-odhlaseni.md)).
 - Zakládání uživatelů v aplikaci: při oddělení dat uživatelů
   ([ADR-0013](0013-data-patri-uzivateli.md)) ho vlastník nechal mimo rozsah.
 

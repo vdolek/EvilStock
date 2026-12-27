@@ -1,6 +1,6 @@
 # ADR-0021: Přihlášení je vlastní, heslem, s tokeny v cookies nedostupných skriptu
 
-- **Stav:** Platí
+- **Stav:** Nahrazeno ADR-0051
 - **Datum rozhodnutí:** 2026-12-08
 - **Oblast:** Bezpečnost a přihlášení
 - **Důvod:** potvrzený vlastníkem
@@ -20,8 +20,7 @@ kdo aplikaci nasazuje ([ADR-0002](0002-osobni-evidence-investic.md)).
 - Přihlášení drží krátký přístupový token a obnovovací token, který se při každé obnově
   vymění. Oba jsou v cookies `HttpOnly`, `Secure`, `SameSite=Strict` s předponou `__Host-`.
 - Přihlášení vydrží 30 dní od posledního použití, nejdéle 90 dní od zadání hesla. Každé
-  zařízení má vlastní; změna hesla ukončí ostatní. Odhlášení ukončí přihlášení jen na
-  tomto zařízení; v Nastavení jde ukončit přihlášení na všech.
+  zařízení má vlastní; změna hesla ukončí ostatní.
 - Chybná hesla zamykají dvojici e-mail a adresa. Strop na e-mail ze všech adres omezuje hádání
   z mnoha adres; známý prohlížeč ho obejde.
 
@@ -58,7 +57,6 @@ SDD-003, sekce Rozhodnutí:
 - [AuthCookies.cs](../../src/Api/EvilStock.Api/Auth/AuthCookies.cs),
   [AuthService.cs](../../src/Business/EvilStock.Business/Auth/AuthService.cs),
   [appsettings.json](../../src/EvilStock.Host/appsettings.json)
-- Odhlášení ze všech zařízení: rozhodnutí vlastníka z 2026-12-27, mimo repozitář
 - PR [#6](https://github.com/vdolek/EvilStock/pull/6),
   [#84](https://github.com/vdolek/EvilStock/pull/84),
   [#305](https://github.com/vdolek/EvilStock/pull/305)

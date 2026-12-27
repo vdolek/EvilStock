@@ -7,7 +7,7 @@
 
 ## Kontext
 
-Image vzniká z každého commitu v `master` i z release ([ADR-0029](0029-jeden-image.md))
+Image vzniká z každého commitu v `master` i z release ([ADR-0053](0053-jeden-predkompilovany-image.md))
 a nasazuje se sám do dvou prostředí ([ADR-0031](0031-automaticke-nasazeni.md)). Z běžící
 aplikace nešlo poznat, které sestavení běží.
 

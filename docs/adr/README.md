@@ -67,20 +67,20 @@ Oblast určuje téma rozhodnutí, ne místo, kde se projeví:
 | [0018](0018-vlastni-komponenty-a-tmavy-vzhled.md) | Vzhled stojí na vlastních komponentách nad tokeny a je jen tmavý | Frontend a UI | 2026-12-08 | Platí |
 | [0019](0019-desktop-a-mobil-rovnocenne.md) | Desktop a mobil jsou rovnocenné a aplikace je instalovatelná bez offline režimu | Frontend a UI | 2026-12-07 | Platí |
 | [0020](0020-soukromy-rezim.md) | Soukromý režim částky rozmaže nebo nahradí ukázkovými | Frontend a UI | 2026-12-15 | Platí |
-| [0021](0021-vlastni-prihlaseni-heslem.md) | Přihlášení je vlastní, heslem, s tokeny v cookies nedostupných skriptu | Bezpečnost a přihlášení | 2026-12-08 | Platí |
-| [0022](0022-ochrana-v-prohlizeci.md) | API je jen pro vlastní origin, přihlášení je výchozí a hlavičky dává jedno místo | Bezpečnost a přihlášení | 2026-12-07 | Platí |
+| [0021](0021-vlastni-prihlaseni-heslem.md) | Přihlášení je vlastní, heslem, s tokeny v cookies nedostupných skriptu | Bezpečnost a přihlášení | 2026-12-08 | Nahrazeno ADR-0051 |
+| [0022](0022-ochrana-v-prohlizeci.md) | API je jen pro vlastní origin, přihlášení je výchozí a hlavičky dává jedno místo | Bezpečnost a přihlášení | 2026-12-07 | Nahrazeno ADR-0052 |
 | [0023](0023-tajemstvi-a-klice-zdroju.md) | Tajemství jsou jen v proměnných prostředí a klíče zdrojů šifrované v databázi | Bezpečnost a přihlášení | 2026-12-15 | Platí |
 | [0024](0024-co-se-testuje.md) | Testy hlídají pravidla a logiku, databázové běží na skutečném PostgreSQL | Testování a kvalita | 2026-12-07 | Platí |
 | [0025](0025-analyzatory-a-format.md) | Styl a kvalitu kódu drží analyzátory, lint a formátovač a nález se nepotlačuje | Testování a kvalita | 2026-12-07 | Platí |
 | [0026](0026-jedna-sada-kontrol.md) | Jedna sada kontrol běží lokálně i v CI a image vzniká jen z commitu, který prošel | CI, verze a závislosti | 2026-12-07 | Platí |
 | [0027](0027-pripnute-verze-a-dependabot.md) | Verze nástrojů a závislostí jsou připnuté a aktualizuje je Dependabot | CI, verze a závislosti | 2026-12-07 | Platí |
 | [0028](0028-verze-aplikace.md) | Verzi určuje tag release a aplikace ji ukazuje komukoli | CI, verze a závislosti | 2026-12-25 | Platí |
-| [0029](0029-jeden-image.md) | Aplikace se vydává jako jeden image s průběžným a vydaným tagem | Nasazení a provoz | 2026-12-07 | Platí |
+| [0029](0029-jeden-image.md) | Aplikace se vydává jako jeden image s průběžným a vydaným tagem | Nasazení a provoz | 2026-12-07 | Nahrazeno ADR-0053 |
 | [0030](0030-reverzni-proxy.md) | Aplikace běží za reverzní proxy a přeposlaným hlavičkám věří jen z její sítě | Nasazení a provoz | 2026-12-07 | Platí |
 | [0031](0031-automaticke-nasazeni.md) | Publikovaný image se nasazuje sám, průběžný do Stagingu a release do Production | Nasazení a provoz | 2026-12-22 | Platí |
 | [0032](0032-opentelemetry.md) | Logy a trasy jdou přes OpenTelemetry a jejich export zapíná proměnná prostředí | Telemetrie | 2026-12-07 | Platí |
 | [0033](0033-co-se-loguje.md) | Loguje se jeden záznam na požadavek API a výsledky, nikdy obsah | Telemetrie | 2026-12-15 | Platí |
-| [0034](0034-instrukce-pro-ai.md) | Instrukce pro AI jsou krátká pravidla po oblastech se stropem délky | Práce s AI | 2026-12-07 | Platí |
+| [0034](0034-instrukce-pro-ai.md) | Instrukce pro AI jsou krátká pravidla po oblastech se stropem délky | Práce s AI | 2026-12-07 | Nahrazeno ADR-0054 |
 | [0035](0035-instrukce-drzi-vlastnik.md) | Instrukce mění jen vlastník a nejasnost je otázka na něj | Práce s AI | 2026-12-07 | Platí |
 | [0036](0036-vetev-pull-request-a-review.md) | Každá změna jde pull requestem, který projde code review, a slučuje jen vlastník | Práce s AI | 2026-12-07 | Platí |
 | [0037](0037-overeni-v-bezici-aplikaci.md) | Agent změnu ověřuje ve spuštěné aplikaci a změněná obrazovka nese snímky | Práce s AI | 2026-12-07 | Platí |
@@ -97,3 +97,7 @@ Oblast určuje téma rozhodnutí, ne místo, kde se projeví:
 | [0048](0048-enumerace-je-vzdy-nazev.md) | Enumerace se ukládá a posílá jako název, nikdy jako číslo | Data | 2026-12-27 | Platí |
 | [0049](0049-bezpecnostni-funkce-z-knihoven.md) | Bezpečnostní funkce jsou jen z oficiálních knihoven | Bezpečnost a přihlášení | 2026-12-26 | Platí |
 | [0050](0050-prohlizec-pro-ai.md) | AI zkouší v prohlížeči přes rozšíření Claude in Chrome | Práce s AI | 2026-12-28 | Platí |
+| [0051](0051-vlastni-prihlaseni-heslem-a-odhlaseni.md) | Přihlášení je vlastní, heslem, a jde ukončit na tomto zařízení i na všech | Bezpečnost a přihlášení | 2026-12-27 | Platí |
+| [0052](0052-ochrana-v-prohlizeci-a-prisne-hlavicky.md) | API je jen pro vlastní origin a hlavičky dává jedno místo, co nejpřísnější | Bezpečnost a přihlášení | 2026-12-27 | Platí |
+| [0053](0053-jeden-predkompilovany-image.md) | Aplikace se vydává jako jeden předkompilovaný image s průběžným a vydanými tagy | Nasazení a provoz | 2026-12-26 | Platí |
+| [0054](0054-delka-instrukci.md) | Instrukce pro AI jsou krátká pravidla po oblastech s limitem jen na soubor | Práce s AI | 2026-12-27 | Platí |

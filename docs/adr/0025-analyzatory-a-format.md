@@ -7,7 +7,7 @@
 
 ## Kontext
 
-Kód píší AI agenti podle pravidel repozitáře ([ADR-0034](0034-instrukce-pro-ai.md)). Pravidlo
+Kód píší AI agenti podle pravidel repozitáře ([ADR-0054](0054-delka-instrukci.md)). Pravidlo
 v textu agent dodrží, jen když ho načte; nástroj selže vždy.
 
 ## Rozhodnutí
@@ -30,7 +30,7 @@ v textu agent dodrží, jen když ho načte; nástroj selže vždy.
 
 Repozitář alternativu ani důvod jinde nezapisuje. Důvod potvrdil vlastník: konvenci, kterou
 vynutí nástroj, nemusí nést instrukce ani ji hlídat review; délka instrukcí má strop
-([ADR-0034](0034-instrukce-pro-ai.md)).
+([ADR-0054](0054-delka-instrukci.md)).
 
 ## Důsledky
 

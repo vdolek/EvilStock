@@ -8,7 +8,7 @@
 ## Kontext
 
 Repozitář nese SDD, ADR, pravidla pro agenty a README. Čtou je hlavně AI agenti, na
-začátku každé práce znovu ([ADR-0034](0034-instrukce-pro-ai.md)).
+začátku každé práce znovu ([ADR-0054](0054-delka-instrukci.md)).
 
 ## Rozhodnutí
 

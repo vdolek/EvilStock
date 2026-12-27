@@ -9,7 +9,7 @@
 
 Kontejner mluví prostým HTTP na portu 8080. TLS ukončuje reverzní proxy, která může běžet na
 jiném stroji. Zamykání přihlášení a limity pokusů stojí na adrese klienta
-([ADR-0021](0021-vlastni-prihlaseni-heslem.md)); tu za proxy nese jen hlavička, kterou může
+([ADR-0051](0051-vlastni-prihlaseni-heslem-a-odhlaseni.md)); tu za proxy nese jen hlavička, kterou může
 poslat kdokoli.
 
 ## Rozhodnutí

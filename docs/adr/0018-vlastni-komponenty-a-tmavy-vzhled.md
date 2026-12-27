@@ -8,7 +8,7 @@
 ## Kontext
 
 Aplikace ukazuje hlavně čísla, tabulky a grafy. Politika obsahu (CSP) dovoluje písma, styly
-a skripty jen z vlastního originu ([ADR-0022](0022-ochrana-v-prohlizeci.md)).
+a skripty jen z vlastního originu ([ADR-0052](0052-ochrana-v-prohlizeci-a-prisne-hlavicky.md)).
 
 ## Rozhodnutí
 

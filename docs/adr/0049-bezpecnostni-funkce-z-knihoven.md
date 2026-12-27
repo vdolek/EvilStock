@@ -7,7 +7,7 @@
 
 ## Kontext
 
-Přihlášení je vlastní kód ([ADR-0021](0021-vlastni-prihlaseni-heslem.md)) a klíče zdrojů
+Přihlášení je vlastní kód ([ADR-0051](0051-vlastni-prihlaseni-heslem-a-odhlaseni.md)) a klíče zdrojů
 šifruje aplikace ([ADR-0023](0023-tajemstvi-a-klice-zdroju.md)). Obojí stojí na kryptografii.
 
 ## Rozhodnutí

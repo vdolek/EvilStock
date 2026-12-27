@@ -7,7 +7,7 @@
 
 ## Kontext
 
-Instrukce určují, co agent smí a jak pracuje ([ADR-0034](0034-instrukce-pro-ai.md)). Tentýž
+Instrukce určují, co agent smí a jak pracuje ([ADR-0054](0054-delka-instrukci.md)). Tentýž
 agent má nástroje, kterými je může přepsat.
 
 ## Rozhodnutí
