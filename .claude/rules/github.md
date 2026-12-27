@@ -15,6 +15,7 @@
 - It also gets `/security-review` where it touches a workflow, a script, a hook, the image, the
   deployment, a secret or an area the project's own rules name; a series gets it once, over the
   whole series.
+- The review of a changed AI instruction also answers whether the instruction is needed.
 - Findings are fixed first. A comment filling `.github/code_review_template.md` records what the
   reviews changed.
 - An agent's open pull request carries exactly one state label: `agent-in-progress` (an agent works
