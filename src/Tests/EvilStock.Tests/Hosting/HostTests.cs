@@ -111,9 +111,13 @@ public class HostTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(Header(response, "Content-Security-Policy"), Does.Contain("default-src 'self'").And.Contain("frame-ancestors 'none'"));
+            Assert.That(Header(response, "Content-Security-Policy"), Does.Contain("default-src 'none'").And.Contain("frame-ancestors 'none'"));
             Assert.That(Header(response, "X-Content-Type-Options"), Is.EqualTo("nosniff"));
+            Assert.That(Header(response, "X-Frame-Options"), Is.EqualTo("DENY"));
             Assert.That(Header(response, "Referrer-Policy"), Is.EqualTo("no-referrer"));
+            Assert.That(Header(response, "Cross-Origin-Opener-Policy"), Is.EqualTo("same-origin"));
+            Assert.That(Header(response, "Cross-Origin-Resource-Policy"), Is.EqualTo("same-origin"));
+            Assert.That(Header(response, "Permissions-Policy"), Does.Contain("camera=()"));
         }
     }
 

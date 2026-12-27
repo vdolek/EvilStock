@@ -40,7 +40,7 @@ Prohlášení o původu je uložené na GitHubu, ne v registru. Ověří ho `gh 
 
 Nastavení je v `appsettings.json` a přepisují ho proměnné prostředí s předponou `EvilBrains__EvilStock__` (z `:` se stává `__`). Tajemství přicházejí jen z prostředí.
 
-- `ASPNETCORE_ENVIRONMENT` (klíč nejvyšší úrovně, výchozí `Production`) — `Production`, `Staging` nebo `Development`. Mimo `Production` aplikace název prostředí ukazuje přihlášenému uživateli. `Staging` se jinak chová jako `Production`; `Development` je jen pro lokální běh: mapuje Scalar, běží bez HSTS a dovolí EF Core logovat hodnoty parametrů.
+- `ASPNETCORE_ENVIRONMENT` (klíč nejvyšší úrovně, výchozí `Production`) — `Production`, `Staging` nebo `Development`. Mimo `Production` aplikace název prostředí ukazuje přihlášenému uživateli. `Staging` se jinak chová jako `Production`; `Development` je jen pro lokální běh: mapuje Scalar a dovolí EF Core logovat hodnoty parametrů.
 
 - `ConnectionString` (bez výchozí hodnoty) — PostgreSQL 18 nebo novější. Role při prvním startu vytvoří tabulky.
 - `Database__MigrateOnStartup` (výchozí `true`) — před obsluhou požadavků aplikuje čekající migrace.
@@ -113,6 +113,8 @@ Tři klíče pod `EvilBrains:EvilStock:Hosting` přizpůsobují pipeline tomu, c
 - `HttpsRedirection` (výchozí `true`) vypíná `UseHttpsRedirection` tam, kde přesměrovává už něco před aplikací. `/health/*` je z přesměrování vyňaté v obou případech.
 
 Proxy přeposílá původní hlavičku `Host`; `AllowedHosts` ji vyjmenovává. `X-Forwarded-For` nastaví na adresu spojení, které přijala, nebo tu adresu připojí jako poslední položku, a `X-Forwarded-Proto` přepíše; host bere jen poslední položku, takže hodnota, kterou poslal volající, klienta nikdy neurčí.
+
+`Strict-Transport-Security` posílá proxy; host ho neposílá.
 
 ## Sondy
 
