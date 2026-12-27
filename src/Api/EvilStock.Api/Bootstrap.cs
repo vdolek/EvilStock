@@ -184,8 +184,7 @@ public static class Bootstrap
         parameters.ValidAudience = jwt.Audience;
         parameters.IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt.Key));
         parameters.ValidAlgorithms = [SecurityAlgorithms.HmacSha256];
-        // Instances' clocks differ by a little; the token's nbf is its issuing instance's now.
-        parameters.ClockSkew = TimeSpan.FromSeconds(5);
+        parameters.ClockSkew = TimeSpan.Zero;
         parameters.NameClaimType = AuthClaims.Email;
 
         // The browser sends the token as a cookie; a caller with an Authorization header keeps using that.

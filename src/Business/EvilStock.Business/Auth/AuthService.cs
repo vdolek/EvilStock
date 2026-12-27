@@ -35,6 +35,9 @@ internal sealed class AuthService(
 
     private const int MaxKnownDevices = 10;
 
+    // The validator has no clock skew: a token must hold on an instance whose clock runs a little behind.
+    private static readonly TimeSpan NotBeforeMargin = TimeSpan.FromSeconds(30);
+
     /// <summary>
     /// Prefixes the partition that counts a known device's failed passwords from every address.
     /// </summary>
@@ -523,7 +526,7 @@ internal sealed class AuthService(
             Issuer = jwt.Issuer,
             Audience = jwt.Audience,
             IssuedAt = now,
-            NotBefore = now,
+            NotBefore = now - NotBeforeMargin,
             Expires = accessExpires,
             SigningCredentials = new SigningCredentials(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt.Key)), SecurityAlgorithms.HmacSha256),
             Claims = new Dictionary<string, object>(StringComparer.Ordinal)
