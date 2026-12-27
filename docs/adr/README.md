@@ -93,3 +93,4 @@ vybíralo. Co už říká jiný dokument nebo pravidlo, neopisuje a odkazuje na 
 | [0046](0046-podporovane-prohlizece.md) | Podporují se poslední verze Chrome, Edge a Safari a přístupnost se neřeší | Frontend a UI | 2026-12-26 | Platí |
 | [0047](0047-bez-dohledu-a-navratu-verze.md) | Dohled, upozornění ani návrat ke starší verzi po migraci se zatím neřeší | Nasazení a provoz | 2026-12-26 | Platí |
 | [0048](0048-vycet-je-vzdy-nazev.md) | Výčet se ukládá a posílá jako název, nikdy jako číslo | Data | 2026-12-27 | Platí |
+| [0049](0049-bezpecnostni-funkce-z-knihoven.md) | Bezpečnostní funkce jsou jen z oficiálních knihoven | Bezpečnost a přihlášení | 2026-12-26 | Platí |

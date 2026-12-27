@@ -20,7 +20,7 @@ s AI žádné SDD nemají.
 - Sada popisuje stav platný k 2026-12-26. Rozhodnutí, která do té doby zanikla, vlastní ADR
   nemají; stojí jen v sekci Zvažované alternativy toho, co je nahradilo.
 - Nové nebo změněné významné rozhodnutí přináší ADR v pull requestu, který ho zavádí
-  ([CLAUDE.md](../../CLAUDE.md)).
+  ([workflow.md](../../.claude/rules/workflow.md)).
 - ADR na SDD, pravidla a README odkazuje a jejich text neopakuje.
 
 ## Zvažované alternativy
@@ -38,6 +38,6 @@ s AI žádné SDD nemají.
 
 ## Zdroje
 
-- [CLAUDE.md](../../CLAUDE.md), [README](README.md), [0000-sablona.md](0000-sablona.md)
+- [.claude/rules/workflow.md](../../.claude/rules/workflow.md), [README](README.md), [0000-sablona.md](0000-sablona.md)
 - [docs/sdd/README.md](../sdd/README.md), [.claude/rules/writing.md](../../.claude/rules/writing.md)
 - PR [#342](https://github.com/vdolek/EvilStock/pull/342)
