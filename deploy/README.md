@@ -100,6 +100,32 @@ Součást `OTEL_EXPORTER_OTLP_HEADERS`. Vytvořte nový klíč u příjemce, nas
 
 Mění se v aplikaci v Nastavení → Účet a ukončí přihlášení na ostatních zařízeních. Změna `EVILSTOCK_SEED_PASSWORD` se existujícího uživatele netýká.
 
+Zapomenuté heslo aplikace neobnoví; mění se v databázi. Hash vznikne mimo repozitář, protože jeho analyzátory sestavení skriptu zastaví. Potřebuje .NET SDK. Nové heslo má 12 až 128 znaků; zadá se bez opisu na obrazovku a do historie shellu se nedostane:
+
+```
+cat > hash.cs <<'X'
+#:sdk Microsoft.NET.Sdk.Web
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Options;
+Console.WriteLine(new PasswordHasher<object>(Options.Create(new PasswordHasherOptions { IterationCount = 210_000 })).HashPassword(null!, Console.ReadLine()!));
+X
+read -rs password && printf '%s\n' "$password" | dotnet run hash.cs; unset password
+```
+
+Vzniklý hash zapište v `psql`:
+
+```sql
+BEGIN;
+UPDATE "Users" SET "PasswordHash" = '<hash>' WHERE "Email" = '<e-mail malými písmeny>';
+UPDATE "RefreshTokens" SET "RevokedAt" = now() WHERE "RevokedAt" IS NULL
+  AND "UserId" = (SELECT "Id" FROM "Users" WHERE "Email" = '<e-mail malými písmeny>');
+DELETE FROM "KnownDevices"
+  WHERE "UserId" = (SELECT "Id" FROM "Users" WHERE "Email" = '<e-mail malými písmeny>');
+COMMIT;
+```
+
+Druhý a třetí příkaz odhlásí uživatele na všech zařízeních, nejpozději do 15 minut, až vyprší přístupový token, a zapomene známé prohlížeče.
+
 ## Odchozí spojení
 
 Kontejner se připojuje k `https://api.cnb.cz` pro kurzy, `https://www.cnb.cz` pro repo sazbu, `https://data.csu.gov.cz` pro index spotřebitelských cen, `https://query1.finance.yahoo.com` pro ceny, `https://live.trading212.com` pro účet Trading 212 a při stahování peněženek k `https://blockstream.info` (Bitcoin), `https://api.mainnet-beta.solana.com` (Solana), `https://xrplcluster.com` (XRP), `https://eth-mainnet.nodereal.io` (Ethereum) a `https://bsc-mainnet.nodereal.io` (BNB Smart Chain).
