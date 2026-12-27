@@ -688,13 +688,8 @@ export class LineChart {
     const strip = this.drawnStrip();
     const firstShown = this.firstShown();
     const valueClass = this.amounts() ? 'chart-value private-value' : 'chart-value';
-    // A label's second line is smaller.
-    const labelOf = new Map(
-      days.map((day, index) => [
-        day,
-        (labels[index] ?? '').replace('\n', '\n{note|') + ((labels[index] ?? '').includes('\n') ? '}' : ''),
-      ]),
-    );
+    // The lines of a label below its first are smaller.
+    const labelOf = new Map(days.map((day, index) => [day, (labels[index] ?? '').replace(/\n(.+)/g, '\n{note|$1}')]));
     const xAxis = {
       type: 'category' as const,
       data: [...days],
