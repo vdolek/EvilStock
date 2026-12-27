@@ -13,6 +13,8 @@ fi
 readonly REPO="${CLAUDE_PROJECT_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
 readonly DOTNET_ROOT_DIR=/usr/share/dotnet
 readonly PWSH_VERSION=7.6.10
+readonly NODE_MAJOR=26
+readonly NODE_DIR="/opt/node$NODE_MAJOR"
 readonly CHROMIUM=/opt/pw-browsers/chromium
 
 # The SDK image tag is the major.minor of the version src/global.json pins.
@@ -72,25 +74,59 @@ else
     log ".NET SDK $(dotnet --version) installed"
 fi
 
+# --- Node.js and pnpm -----------------------------------------------------------------------
+# The official archive of the newest release of the major, checked against its checksum list. It moves
+# to its place only once unpacked, so an interrupted install is not taken for a finished one.
+install_node() {
+    local dist="https://nodejs.org/dist/latest-v$NODE_MAJOR.x" download archive
+    download=$(mktemp -d)
+    curl -fsSL --retry 3 "$dist/SHASUMS256.txt" -o "$download/SHASUMS256.txt"
+    archive=$(sed -n 's/.*  \(node-v[0-9.]*-linux-x64\.tar\.xz\)$/\1/p' "$download/SHASUMS256.txt")
+    curl -fsSL --retry 3 "$dist/$archive" -o "$download/$archive"
+    (cd "$download" && sha256sum --check --ignore-missing --status SHASUMS256.txt) ||
+        { log "checksum of $archive does not match"; exit 1; }
+    rm -rf "$NODE_DIR" "$NODE_DIR.new"
+    mkdir -p "$NODE_DIR.new"
+    tar -xJf "$download/$archive" -C "$NODE_DIR.new" --strip-components=1 --no-same-owner
+    mv "$NODE_DIR.new" "$NODE_DIR"
+    rm -rf "$download"
+}
+
+if [ -x "$NODE_DIR/bin/node" ]; then
+    log "Node.js $NODE_MAJOR already installed"
+else
+    install_node
+    log "Node.js $("$NODE_DIR/bin/node" --version) installed"
+fi
+
 # run-script (the `r` tool) targets an older runtime than the one the SDK image carries.
-# The frontend build needs node and pnpm from /opt/node22/bin.
+# The frontend build needs node and pnpm from $NODE_DIR/bin, ahead of the container's own Node.js.
 export DOTNET_ROLL_FORWARD=LatestMajor
 export DOTNET_CLI_TELEMETRY_OPTOUT=1
 export DOTNET_NOLOGO=1
-export PATH="$PATH:/root/.dotnet/tools:/opt/node22/bin"
+export PATH="$NODE_DIR/bin:$PATH:/root/.dotnet/tools"
 
 if [ -n "${CLAUDE_ENV_FILE:-}" ]; then
     {
         echo 'export DOTNET_ROLL_FORWARD=LatestMajor'
         echo 'export DOTNET_CLI_TELEMETRY_OPTOUT=1'
         echo 'export DOTNET_NOLOGO=1'
-        # shellcheck disable=SC2016
-        echo 'export PATH="$PATH:/root/.dotnet/tools:/opt/node22/bin"'
+        echo "export PATH=\"$NODE_DIR/bin:\$PATH:/root/.dotnet/tools\""
         # Playwright's own browser download is not reachable; the container carries Chromium.
         if [ -x "$CHROMIUM" ]; then
             echo "export E2E_CHROMIUM_PATH=$CHROMIUM"
         fi
     } >> "$CLAUDE_ENV_FILE"
+fi
+
+# pnpm at the version packageManager in package.json pins.
+PNPM_SPEC=$(node -p 'require(process.argv[1]).packageManager' "$REPO/src/App/EvilStock.App/package.json")
+readonly PNPM_SPEC
+if [ "$(cd / && "$NODE_DIR/bin/pnpm" --version 2>/dev/null || true)" = "${PNPM_SPEC#pnpm@}" ]; then
+    log "$PNPM_SPEC already installed"
+else
+    log "installing $PNPM_SPEC"
+    npm install --global --no-audit --no-fund "$PNPM_SPEC" >/dev/null
 fi
 
 # --- PowerShell -----------------------------------------------------------------------------
