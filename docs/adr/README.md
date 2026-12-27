@@ -55,7 +55,7 @@ vybíralo. Co už říká jiný dokument nebo pravidlo, neopisuje a odkazuje na 
 | [0008](0008-stav-jen-v-postgresql.md) | Stav drží jen PostgreSQL a aplikace běží v libovolném počtu instancí | Architektura | 2026-12-07 | Platí |
 | [0009](0009-prace-na-pozadi-se-zamkem-v-databazi.md) | Práce na pozadí běží ve vlastní službě v procesu se zámkem v databázi | Architektura | 2026-12-09 | Platí |
 | [0010](0010-stav-se-pocita-pri-dotazu.md) | Ukládají se jen transakce a ceny a stav se počítá při dotazu | Data | 2026-12-08 | Platí |
-| [0011](0011-konvence-schematu.md) | Schéma drží jednotné konvence a výčty jsou nativní typy PostgreSQL | Data | 2026-12-07 | Platí |
+| [0011](0011-konvence-schematu.md) | Schéma drží jednotné konvence a enumerace jsou nativní typy PostgreSQL | Data | 2026-12-07 | Platí |
 | [0012](0012-import-surove-radky-a-klic-proti-zdvojeni.md) | Import drží surové řádky a klíč proti zdvojení a soubor ukládá celý, nebo vůbec | Data | 2026-12-09 | Platí |
 | [0013](0013-data-patri-uzivateli.md) | Data a nastavení patří uživateli a tržní data jsou společná | Data | 2026-12-21 | Platí |
 | [0014](0014-openapi-a-generovany-klient.md) | Smlouvou API je dokument OpenAPI v repozitáři a frontend volá jen generovaného klienta | API a integrace | 2026-12-07 | Platí |
@@ -92,5 +92,5 @@ vybíralo. Co už říká jiný dokument nebo pravidlo, neopisuje a odkazuje na 
 | [0045](0045-vymena-klicu-a-tokenu.md) | Klíče a tokeny se mění jen při podezření na únik nebo při vypršení | Bezpečnost a přihlášení | 2026-12-26 | Platí |
 | [0046](0046-podporovane-prohlizece.md) | Podporují se poslední verze Chrome, Edge a Safari a přístupnost se neřeší | Frontend a UI | 2026-12-26 | Platí |
 | [0047](0047-bez-dohledu-a-navratu-verze.md) | Dohled, upozornění ani návrat ke starší verzi po migraci se zatím neřeší | Nasazení a provoz | 2026-12-26 | Platí |
-| [0048](0048-vycet-je-vzdy-nazev.md) | Výčet se ukládá a posílá jako název, nikdy jako číslo | Data | 2026-12-27 | Platí |
+| [0048](0048-enumerace-je-vzdy-nazev.md) | Enumerace se ukládá a posílá jako název, nikdy jako číslo | Data | 2026-12-27 | Platí |
 | [0049](0049-bezpecnostni-funkce-z-knihoven.md) | Bezpečnostní funkce jsou jen z oficiálních knihoven | Bezpečnost a přihlášení | 2026-12-26 | Platí |

@@ -1,4 +1,4 @@
-# ADR-0011: Schéma drží jednotné konvence a výčty jsou nativní typy PostgreSQL
+# ADR-0011: Schéma drží jednotné konvence a enumerace jsou nativní typy PostgreSQL
 
 - **Stav:** Platí
 - **Datum rozhodnutí:** 2026-12-07
@@ -10,7 +10,7 @@
 Model vede EF Core nad PostgreSQL. Pravidla schématu stojí v
 [data.md](../../.claude/rules/data.md) a
 [server.md](../../.claude/rules/server.md) bez důvodů; pravidla důvod neuvádějí
-([ADR-0034](0034-instrukce-pro-ai.md)). Výčty převedl na nativní typy pull request
+([ADR-0034](0034-instrukce-pro-ai.md)). Enumerace převedl na nativní typy pull request
 [#173](https://github.com/vdolek/EvilStock/pull/173) na zadání vlastníka.
 
 ## Rozhodnutí
@@ -21,8 +21,8 @@ Pravidla nese data.md, přesnost čísel konvence v `ApplicationDbContext`; zás
 - Okamžik je UTC `timestamp with time zone`, kalendářní den `date`.
 - Desetinné číslo je `numeric(38,18)`.
 - Řetězec má vždy maximální délku, `jsonb` žádnou.
-- Výčet je typ PostgreSQL výčtu s názvy typu i hodnot z C#, v pořadí deklarace. Nikde se
-  neváže na číslo hodnoty ([ADR-0048](0048-vycet-je-vzdy-nazev.md)).
+- Enumerace je typ `enum` PostgreSQL s názvy typu i hodnot z C#, v pořadí deklarace. Nikde se
+  neváže na číslo hodnoty ([ADR-0048](0048-enumerace-je-vzdy-nazev.md)).
 - Tabulky a sloupce mají výchozí názvy EF Core. Konvence se nastavuje nad celým modelem
   v `ApplicationDbContext`, ne po vlastnostech.
 - Model nemá změnu bez migrace; hlídá to `dotnet r check-migrations` v CI. O destruktivní
@@ -30,16 +30,16 @@ Pravidla nese data.md, přesnost čísel konvence v `ApplicationDbContext`; zás
 
 ## Zvažované alternativy
 
-- Výčty jako čísla: dřívější stav do #173. Důvod změny pull request neuvádí.
+- Enumerace jako čísla: dřívější stav do #173. Důvod změny pull request neuvádí.
 - Jiné alternativy zapsané nejsou.
 
 ## Důsledky
 
-- Hodnoty výčtů jsou v databázi čitelné bez kódu.
-- Změna hodnot výčtu je migrace typu v databázi.
-- Šifrování klíčů zdrojů a klíč proti zdvojení u Trezoru nesou název hodnoty výčtu;
+- Hodnoty enumerací jsou v databázi čitelné bez kódu.
+- Změna hodnot enumerace je migrace typu v databázi.
+- Šifrování klíčů zdrojů a klíč proti zdvojení u Trezoru nesou název hodnoty enumerace;
   přejmenování hodnoty je změní (#173, Risks).
-- Sloupec výčtu hlídá `EnumColumnTests`.
+- Sloupec enumerace hlídá `EnumColumnTests`.
 
 ## Zdroje
 
