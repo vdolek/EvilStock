@@ -41,6 +41,8 @@ jobs:
       pull-requests: write
       # The labels of an issue
       issues: write
+      # The annotations of a cancelled CI run
+      checks: read
 
     steps:
       - name: Update the labels
@@ -64,9 +66,19 @@ jobs:
             };
 
             if (context.eventName === 'workflow_run') {
-              // A job over its time limit ends as cancelled. A run cancelled by a newer push is not on the
-              // head commit any more, so the filter on the commit drops it.
               const run = payload.workflow_run;
+              // A cancelled run says nothing about the commit, except when a job ran over its time limit:
+              // GitHub reports that as cancelled too and only an annotation tells the two apart
+              if (run.conclusion === 'cancelled') {
+                const jobs = await github.paginate(github.rest.checks.listForSuite, {
+                  ...repo, check_suite_id: run.check_suite_id, per_page: 100,
+                });
+                const notes = await Promise.all(jobs.filter((job) => job.conclusion === 'cancelled')
+                  .map((job) => github.paginate(github.rest.checks.listAnnotations, {
+                    ...repo, check_run_id: job.id, per_page: 100,
+                  })));
+                if (!notes.flat().some((note) => note.message?.includes('exceeded the maximum execution time'))) return;
+              }
               const { data: prs } = await github.rest.pulls.list({
                 ...repo, head: `${repo.owner}:${run.head_branch}`, state: 'open',
               });
