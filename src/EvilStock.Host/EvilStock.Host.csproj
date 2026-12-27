@@ -6,6 +6,13 @@
     <OpenApiGenerateDocumentsOptions>--file-name openapi --openapi-version OpenApi3_1</OpenApiGenerateDocumentsOptions>
   </PropertyGroup>
 
+  <PropertyGroup>
+    <!-- The publish compiles ahead of time, so the first requests after a start do not wait for the JIT. Without
+         TieredPGO, which would slow the next dozen down with profiling. -->
+    <PublishReadyToRun>true</PublishReadyToRun>
+    <TieredPGO>false</TieredPGO>
+  </PropertyGroup>
+
   <ItemGroup>
     <!-- Top-level statements compile to an internal Program; the tests host it through WebApplicationFactory. -->
     <InternalsVisibleTo Include="EvilBrains.EvilStock.Tests" />

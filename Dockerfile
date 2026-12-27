@@ -32,14 +32,11 @@ FROM mcr.microsoft.com/dotnet/sdk:${DOTNET_VERSION} AS build
 # silently ignored and the image builds on the base image's SDK.
 WORKDIR /source/src
 
-# Compiled ahead of time for the final image, so the first requests after a start do not wait for the JIT. Without
-# TieredPGO, which would slow the next dozen down with profiling.
 ARG TARGETARCH
 COPY --from=projects /projects ./
 RUN dotnet restore EvilStock.Host/EvilStock.Host.csproj \
         --os linux-musl \
-        --arch ${TARGETARCH} \
-        -p:PublishReadyToRun=true
+        --arch ${TARGETARCH}
 
 COPY src/ ./
 COPY --from=app /source/src/EvilStock.Host/wwwroot/ ./EvilStock.Host/wwwroot/
@@ -55,8 +52,6 @@ RUN dotnet publish EvilStock.Host/EvilStock.Host.csproj \
         --no-self-contained \
         --no-restore \
         --output /app \
-        -p:PublishReadyToRun=true \
-        -p:TieredPGO=false \
         -p:OpenApiGenerateDocuments=false \
         -p:Version=${VERSION} \
         -p:SourceRevisionId=${SOURCE_REVISION} \
