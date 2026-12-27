@@ -17,7 +17,7 @@ a stav drží jen databáze mimo aplikaci ([ADR-0008](0008-stav-jen-v-postgresql
   a běhový image je ASP.NET na Alpine. Host je předkompilovaný (ReadyToRun) pro platformu
   image, aby první požadavky po startu nečekaly na překlad kódu. `TieredPGO` je vypnuté:
   profilování předkompilovaného kódu zpomalovalo další požadavky po startu. Obojí nastavuje
-  projekt hostu, takže platí pro každou publikaci. Image nespouští lint ani testy;
+  projekt hostu, takže platí pro každou publikaci pro konkrétní platformu. Image nespouští lint ani testy;
   ty běží v CI ([ADR-0026](0026-jedna-sada-kontrol.md)).
 - Kontejner běží pod uživatelem bez práv roota. Vzorový stack mu odebírá všechny capabilities
   a zakazuje získání nových práv.
