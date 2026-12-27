@@ -232,9 +232,6 @@ app.UseWhen(
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 
-if (!app.Environment.IsDevelopment())
-    app.UseHsts();
-
 // Scalar loads from a CDN with an inline script the CSP blocks; the exemption holds only where Scalar is mapped.
 app.UseWhen(
     context => !app.Environment.IsDevelopment()
