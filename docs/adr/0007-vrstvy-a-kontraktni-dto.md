@@ -12,8 +12,8 @@ Vrstvy zadal vlastník při založení repozitáře.
 
 ## Rozhodnutí
 
-Projekty a povolené závislosti nese SDD-001 a
-[business.md](../../.claude/rules/business.md); zásady:
+Projekty a povolené závislosti nese SDD-001, [server.md](../../.claude/rules/server.md)
+a [business.md](../../.claude/rules/business.md); zásady:
 
 - Závislosti jdou jedním směrem: Api → Business → Data. Na `Domain` smí každá vrstva, `Domain` na
   žádnou. Host skládá zbytek.

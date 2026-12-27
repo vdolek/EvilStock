@@ -3,7 +3,7 @@ paths:
   - "src/App/**"
 ---
 
-# Frontend
+# Angular
 
 `EvilStock.App` is an Angular single-page application: standalone components, zoneless, strict
 TypeScript and templates. A page lives in `src/app/pages/<name>/`, is loaded lazily from
@@ -13,8 +13,8 @@ TypeScript and templates. A page lives in `src/app/pages/<name>/`, is loaded laz
   `output()` and `model()`, and gets dependencies through `inject()`.
 - Templates use `@if`, `@for` and `@switch`. Forms are Signal Forms (`@angular/forms/signals`).
 - A file is named per the Angular style guide, without a type suffix: `overview.ts`, `overview.spec.ts`.
-- No `any`, no `@ts-ignore`, no `NgZone`, no inline lint configuration.
-- No styling or UI component library. A chart or calendar library sits behind a component in `src/app/ui/`.
+- No `NgZone`, no inline lint configuration.
+- A chart or calendar library sits behind a component in `src/app/ui/`.
 
 ## API client
 
@@ -29,14 +29,7 @@ TypeScript and templates. A page lives in `src/app/pages/<name>/`, is loaded laz
 
 - A screen is built from the components in `src/app/ui/` as SDD-002 describes; its stylesheet
   only lays them out. Every button and navigation item carries an icon from `icons.ts`.
-- Every colour and size is a variable from `src/styles/tokens.css`; no literal, no inline style.
-- The one viewport breakpoint is `@media (max-width: 40rem)`; a component's own width is queried
+- The design tokens are in `src/styles/tokens.css`.
+- The viewport breakpoint is `@media (max-width: 40rem)`; a component's own width is queried
   by `@container` in `rem`. These are the only literal sizes outside the tokens.
-
-## Responsive
-
 - Every screen is fully usable on desktop and on mobile, neither secondary.
-- Layout adapts in CSS; never branch layout in TypeScript by viewport.
-- A list never scrolls horizontally: a row wraps onto further lines.
-- Fixed and sticky edges respect `env(safe-area-inset-*)`.
-- A tooltip or hover never carries information alone.

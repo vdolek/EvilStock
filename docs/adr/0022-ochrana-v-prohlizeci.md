@@ -35,7 +35,8 @@ držení a ocenění uživatele.
 - Zmírnit bezpečnostní hlavičku smí agent jen po rozhodnutí vlastníka
   ([ADR-0035](0035-instrukce-drzi-vlastnik.md)).
 
-Pravidla nese [api.md](../../.claude/rules/api.md).
+Pravidla nese [server.md](../../.claude/rules/server.md) a
+[api.md](../../.claude/rules/api.md).
 
 ## Zvažované alternativy
 
