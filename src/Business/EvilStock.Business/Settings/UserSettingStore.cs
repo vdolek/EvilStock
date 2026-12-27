@@ -9,7 +9,7 @@ namespace EvilBrains.EvilStock.Business.Settings;
 
 internal sealed class UserSettingStore(ApplicationDbContext dbContext, IUserContext userContext, ILogger<UserSettingStore> logger) : IUserSettingStore
 {
-    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter(namingPolicy: null, allowIntegerValues: false) } };
 
     public async Task<T> Read<T>(UserSettingKey<T> key, CancellationToken token)
         where T : notnull

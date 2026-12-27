@@ -19,12 +19,12 @@ internal static class IncomeForecast
     {
         var thisMonth = new DateOnly(today.Year, today.Month, 1);
         var months = Enumerable.Range(1, MonthCount).Select(thisMonth.AddMonths).ToList();
-        var amounts = months.ConvertAll(static _ => new decimal[3]);
+        var amounts = months.ConvertAll(static _ => new Dictionary<IncomeKind, decimal>());
         var rows = new Dictionary<string, decimal>(StringComparer.Ordinal);
 
         void Add(int month, IncomePayout payout, decimal amount)
         {
-            amounts[month][(int)payout.Kind] += amount;
+            amounts[month][payout.Kind] = amounts[month].GetValueOrDefault(payout.Kind) + amount;
             rows[payout.Key] = rows.GetValueOrDefault(payout.Key) + amount;
         }
 
@@ -62,7 +62,15 @@ internal static class IncomeForecast
         {
             var kinds = amounts[months.IndexOf(month)];
 
-            return new IncomeMonth(month, month.AddMonths(1).AddDays(-1), Forecast: true, kinds[0], kinds[1], kinds[2], WithheldTax: null, Average: null);
+            return new IncomeMonth(
+                month,
+                month.AddMonths(1).AddDays(-1),
+                Forecast: true,
+                kinds.GetValueOrDefault(IncomeKind.Dividend),
+                kinds.GetValueOrDefault(IncomeKind.Interest),
+                kinds.GetValueOrDefault(IncomeKind.Staking),
+                WithheldTax: null,
+                Average: null);
         });
 
         return new IncomeForecastSet(forecast, rows);

@@ -20,7 +20,8 @@ Pravidla nese data.md, přesnost čísel konvence v `ApplicationDbContext`; zás
 - Okamžik je UTC `timestamp with time zone`, kalendářní den `date`.
 - Desetinné číslo je `numeric(38,18)`.
 - Řetězec má vždy maximální délku, `jsonb` žádnou.
-- Výčet je typ PostgreSQL výčtu s názvy typu i hodnot z C#, v pořadí deklarace.
+- Výčet je typ PostgreSQL výčtu s názvy typu i hodnot z C#, v pořadí deklarace. Nikde se
+  neváže na číslo hodnoty ([ADR-0048](0048-vycet-je-vzdy-nazev.md)).
 - Tabulky a sloupce mají výchozí názvy EF Core. Konvence se nastavuje nad celým modelem
   v `ApplicationDbContext`, ne po vlastnostech.
 - Model nemá změnu bez migrace; hlídá to `dotnet r check-migrations` v CI. O destruktivní

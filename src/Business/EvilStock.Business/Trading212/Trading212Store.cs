@@ -1,5 +1,6 @@
 using System.Runtime.ExceptionServices;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using EvilBrains.EvilStock.Business.Assets;
 using EvilBrains.EvilStock.Business.ImportRuns;
 using EvilBrains.EvilStock.Business.Prices;
@@ -27,6 +28,8 @@ internal sealed class Trading212Store(
     private const string Pence = "GBX";
 
     private const string StockPrefix = "stock:";
+
+    private static readonly JsonSerializerOptions BookedJson = new() { Converters = { new JsonStringEnumConverter(namingPolicy: null, allowIntegerValues: false) } };
 
     private List<Trading212TradableInstrument>? listed;
 
@@ -491,7 +494,7 @@ internal sealed class Trading212Store(
 
             if (!records.TryGetValue(rawKey, out var raw))
             {
-                var content = transaction.RawKey is null ? JsonSerializer.Serialize(transaction) : raws[rawKey];
+                var content = transaction.RawKey is null ? JsonSerializer.Serialize(transaction, BookedJson) : raws[rawKey];
 
                 raw = new RawRecord { ImportRun = run, Line = records.Count + 1, Content = content };
                 records[rawKey] = raw;
