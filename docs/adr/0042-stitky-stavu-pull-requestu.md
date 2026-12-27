@@ -19,7 +19,7 @@ nebo čeká na vlastníka.
   - `waiting-for-agent`: čeká na agenta.
 - Issue, na kterém agent pracuje, nese tentýž štítek, dokud nevznikne pull request; pak ho nese
   pull request. Issue, které skončí bez pull requestu, dostane `agent-done`.
-- `ci-failed` stojí vedle stavu a říká, že poslední dokončený běh CI neprošel.
+- `ci-failed` stojí vedle stavu a říká, že poslední dokončený a nezrušený běh CI neprošel.
 - Agent štítek přidává, když práci začíná a když ji končí. Ostatní udržuje workflow
   `pr-state.yml`:
 
@@ -30,6 +30,7 @@ nebo čeká na vlastníka.
 | Přibude komentář se záznamem code review a CI není červené | `agent-done` |
 | Vlastník okomentuje pull request, na kterém agent nepracuje | `waiting-for-agent` |
 | CI neprojde | `ci-failed` a komentář s odkazem na běh; z `agent-done` se stane `waiting-for-agent` |
+| Běh CI se zruší, třeba ho nahradí novější | nic; job, který překročil časový limit, se počítá jako neprošlé CI |
 | CI projde | `ci-failed` zmizí |
 | Pull request se zavře | zmizí štítek stavu i `ci-failed` |
 | Vlastník okomentuje issue s `agent-done` | `waiting-for-agent` |
@@ -41,7 +42,7 @@ nebo čeká na vlastníka.
 - Pull requesty Dependabotu štítek stavu nemají, `ci-failed` dostávají. Pull requesty z forků
   nemají žádný.
 - Workflow běží na `pull_request`, větev nestahuje a jeho token smí jen zapisovat do pull
-  requestů a issues.
+  requestů a issues a číst výsledky kontrol.
 
 Pravidlo pro agenta nese [github.md](../../.claude/rules/github.md).
 
@@ -63,6 +64,8 @@ Pravidlo pro agenta nese [github.md](../../.claude/rules/github.md).
   konfliktu mění jen ručně.
 - Na pull requestu, který zavře Dependabot, zůstane `ci-failed`.
 - Komentář vlastníka při `agent-in-progress` štítek nemění; přečte si ho agent, který pracuje.
+- Job, který překročil časový limit, GitHub hlásí jako zrušený. Workflow ho pozná podle textu
+  poznámky GitHubu; kdyby se text změnil, `ci-failed` po překročení limitu nepřibude.
 - Po opravě červeného CI vrací `agent-done` agent, workflow ne.
 - U události `pull_request` bere GitHub workflow z větve pull requestu, takže větev tohoto
   repozitáře ho může změnit dřív, než ji vlastník uvidí.
