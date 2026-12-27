@@ -4,11 +4,11 @@ using EvilBrains.EvilStock.Business.AnyCoin;
 using EvilBrains.EvilStock.Business.Crypto;
 using EvilBrains.EvilStock.Business.Lock;
 using EvilBrains.EvilStock.Business.Portu;
+using EvilBrains.EvilStock.Business.Tracing;
 using EvilBrains.EvilStock.Data;
 using EvilBrains.EvilStock.Data.Entities;
 using EvilBrains.EvilStock.Domain.Investments;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 
 namespace EvilBrains.EvilStock.Business.ImportRuns;
 
@@ -18,8 +18,7 @@ internal sealed class ImportRunService(
     IPortuTransferPairing pairing,
     ICryptoTransferPairing cryptoPairing,
     IAnyCoinPurchasePairing purchasePairing,
-    TimeProvider clock,
-    ILogger<ImportRunService> logger) : IImportRunService
+    TimeProvider clock) : IImportRunService
 {
     /// <summary>
     /// The sources that download on their own.
@@ -121,6 +120,8 @@ internal sealed class ImportRunService(
 
     public async Task<ImportRunDeleteOutcome> DeleteImportRun(Guid importRunId, CancellationToken token)
     {
+        using var span = Spans.Source.StartActivity("Delete import run");
+
         await using var transaction = await dbContext.Database.BeginTransactionAsync(token);
 
         await this.LockForDelete(importRunId, token);
@@ -166,11 +167,8 @@ internal sealed class ImportRunService(
         await purchasePairing.Pair(accountId: null, token);
         await transaction.CommitAsync(token);
 
-        logger.LogInformation(
-            "Import run {ImportRunId} was deleted with {Transactions} transactions and {Portfolios} portfolios",
-            importRunId,
-            transactions,
-            portfolios);
+        span?.SetTag("transactions", transactions);
+        span?.SetTag("portfolios", portfolios);
 
         return ImportRunDeleteOutcome.Deleted;
     }

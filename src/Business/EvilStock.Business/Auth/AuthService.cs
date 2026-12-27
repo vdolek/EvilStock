@@ -222,8 +222,6 @@ internal sealed class AuthService(
 
         await transaction.CommitAsync(token);
 
-        logger.LogInformation("User {UserId} changed the password; every other session and known device was ended", userId);
-
         return PasswordChangeOutcome.Changed;
     }
 

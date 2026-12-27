@@ -5,7 +5,6 @@ using EvilBrains.EvilStock.Business.Lock;
 using EvilBrains.EvilStock.Business.Portu;
 using EvilBrains.EvilStock.Data;
 using EvilBrains.EvilStock.Tests.Data;
-using Microsoft.Extensions.Logging.Abstractions;
 
 namespace EvilBrains.EvilStock.Tests.ImportRuns;
 
@@ -19,7 +18,6 @@ internal static class ImportRunServices
             new PortuTransferPairing(context),
             new CryptoTransferPairing(context),
             new AnyCoinPurchasePairing(context),
-            TimeProvider.System,
-            NullLogger<ImportRunService>.Instance);
+            TimeProvider.System);
     }
 }
