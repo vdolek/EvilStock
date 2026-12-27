@@ -27,7 +27,7 @@ a stav drží jen databáze mimo aplikaci ([ADR-0008](0008-stav-jen-v-postgresql
 - `edge` se každý týden sestaví znovu bez mezipaměti kvůli opravám základních image. Dělá to
   `weekly-edge.yml`, které volá `Docker.yml`. Sestavení z jedné větve čekají ve frontě, takže se
   žádné neztratí a starší commit nepřepíše novější `edge`.
-- Každý publikovaný image má osvědčení o původu sestavení uložené na GitHubu.
+- Každý publikovaný image má attestation původu sestavení uloženou na GitHubu.
 
 Podrobnosti nese [deploy/README.md](../../deploy/README.md), Image a Tagy v registru.
 

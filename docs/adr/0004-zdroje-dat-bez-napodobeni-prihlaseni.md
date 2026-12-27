@@ -2,7 +2,7 @@
 
 - **Stav:** Platí
 - **Datum rozhodnutí:** 2026-12-08
-- **Oblast:** Produkt a rozsah
+- **Oblast:** API a integrace
 - **Důvod:** potvrzený vlastníkem
 
 ## Kontext

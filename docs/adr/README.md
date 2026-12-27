@@ -28,18 +28,20 @@ vybíralo. Co už říká jiný dokument nebo pravidlo, neopisuje a odkazuje na 
 
 ## Oblasti
 
-- Produkt a rozsah
-- Architektura
-- Data
-- API a integrace
-- Frontend a UI
-- Bezpečnost a přihlášení
-- Testování a kvalita
-- CI, verze a závislosti
-- Nasazení a provoz
-- Telemetrie
-- Práce s AI
-- Dokumentace a pravidla repozitáře
+Oblast určuje téma rozhodnutí, ne místo, kde se projeví:
+
+- Produkt a rozsah: k čemu aplikace je a co nedělá
+- Architektura: vrstvy, procesy, stack
+- Data: schéma, úložiště, enumerace, export
+- API a integrace: smlouva API, vnější zdroje
+- Frontend a UI: vzhled, ovládání, podporované prohlížeče, hlášení chyb
+- Bezpečnost a přihlášení: přihlášení, hlavičky, vyhledávače, tajemství, výměna klíčů, zranitelnosti
+- Testování a kvalita: rozsah testů, styl kódu, lint
+- CI, verze a závislosti: brána CI, oprávnění workflow, číslování a publikace image, balíčky
+- Nasazení a provoz: image, proxy, prostředí, dohled
+- Telemetrie: logy a trasy
+- Práce s AI: pull requesty, review, štítky, plán, kresba, snímky, instrukce
+- Dokumentace a pravidla repozitáře: ADR, jazyk, veřejnost repozitáře
 
 ## Rejstřík
 
@@ -48,7 +50,7 @@ vybíralo. Co už říká jiný dokument nebo pravidlo, neopisuje a odkazuje na 
 | [0001](0001-zaznam-rozhodnuti.md) | Významná rozhodnutí se zapisují jako ADR | Dokumentace a pravidla repozitáře | 2026-12-26 | Platí |
 | [0002](0002-osobni-evidence-investic.md) | EvilStock je osobní evidence investic bez registrace a správy uživatelů | Produkt a rozsah | 2026-12-08 | Platí |
 | [0003](0003-koruny-dny-a-vazene-vynosy.md) | Celek se vede v korunách po dnech a výnos se měří dvěma váženými výnosy | Produkt a rozsah | 2026-12-08 | Platí |
-| [0004](0004-zdroje-dat-bez-napodobeni-prihlaseni.md) | Data přicházejí stažením, exportem nebo ručním zápisem, nikdy napodobením přihlášení | Produkt a rozsah | 2026-12-08 | Platí |
+| [0004](0004-zdroje-dat-bez-napodobeni-prihlaseni.md) | Data přicházejí stažením, exportem nebo ručním zápisem, nikdy napodobením přihlášení | API a integrace | 2026-12-08 | Platí |
 | [0005](0005-dane-jako-podklad.md) | Daně jsou podklad k přiznání s párováním FIFO po účtech | Produkt a rozsah | 2026-12-18 | Platí |
 | [0006](0006-jeden-proces-a-jeden-origin.md) | Jeden proces slouží API i frontend ze stejného originu | Architektura | 2026-12-07 | Platí |
 | [0007](0007-vrstvy-a-kontraktni-dto.md) | Vrstvy mají jeden směr závislostí a kontraktní DTO bez mapovací vrstvy | Architektura | 2026-12-07 | Platí |
@@ -61,7 +63,7 @@ vybíralo. Co už říká jiný dokument nebo pravidlo, neopisuje a odkazuje na 
 | [0014](0014-openapi-a-generovany-klient.md) | Smlouvou API je dokument OpenAPI v repozitáři a frontend volá jen generovaného klienta | API a integrace | 2026-12-07 | Platí |
 | [0015](0015-ceny-yahoo-kurzy-cnb.md) | Ceny jsou z Yahoo Finance, kurzy z ČNB a obojí se ukládá v databázi | API a integrace | 2026-12-08 | Platí |
 | [0016](0016-penezenka-z-verejnych-adres.md) | Hardwarová peněženka se čte z blockchainu podle veřejných adres | API a integrace | 2026-12-14 | Platí |
-| [0017](0017-angular-bez-zon-server-rozhoduje.md) | Frontend je Angular bez zón se signály a rozhoduje server | Frontend a UI | 2026-12-07 | Platí |
+| [0017](0017-angular-bez-zon-server-rozhoduje.md) | Frontend je Angular bez zón se signály a rozhoduje server | Architektura | 2026-12-07 | Platí |
 | [0018](0018-vlastni-komponenty-a-tmavy-vzhled.md) | Vzhled stojí na vlastních komponentách nad tokeny a je jen tmavý | Frontend a UI | 2026-12-08 | Platí |
 | [0019](0019-desktop-a-mobil-rovnocenne.md) | Desktop a mobil jsou rovnocenné a aplikace je instalovatelná bez offline režimu | Frontend a UI | 2026-12-07 | Platí |
 | [0020](0020-soukromy-rezim.md) | Soukromý režim částky rozmaže nebo nahradí ukázkovými | Frontend a UI | 2026-12-15 | Platí |
