@@ -36,6 +36,7 @@ public class AllocationApiTests
 
     [TestCase("", TestName = "A missing dimension is a bad request")]
     [TestCase("by=0", TestName = "A dimension by its number is a bad request")]
+    [TestCase("by=Kind,Platform", TestName = "A list of dimensions is a bad request")]
     [TestCase("by=Kind&from=2026-01-02&to=2026-01-01", TestName = "An allocation from after its to is a bad request")]
     [TestCase("by=Kind&portfolioIds=0199a1b2-0000-7000-8000-000000000001&tagIds=0199a1b2-0000-7000-8000-000000000002", TestName = "An allocation of portfolios with tags is a bad request")]
     public async Task ARefusedRequestIsABadRequest(string query)

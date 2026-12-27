@@ -55,7 +55,7 @@ internal sealed class PostgresDistributedLock(ApplicationDbContext dbContext, IU
     }
 
     /// <summary>
-    /// The second key, from the name: every version of the application locks the same one, whatever the order of the enum.
+    /// The second key, from the name, so a value added to the enum or moved within it changes no key.
     /// </summary>
     private static int Key(LockName name)
     {

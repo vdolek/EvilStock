@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text;
 using EvilBrains.EvilStock.Tests.Data;
 using EvilBrains.EvilStock.Tests.Hosting;
 
@@ -51,5 +52,23 @@ public class RequestBoundsApiTests
         using var response = await this.client.PutAsJsonAsync(new Uri($"/api/accounts/{Guid.CreateVersion7()}/share-tax-years/2025", UriKind.Relative), setting);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest), "the database stores only a defined method");
+    }
+
+    [TestCase("\"Off,Blur\"", TestName = "A body with a list of enum names is a bad request")]
+    [TestCase("1", TestName = "A body with the number of an enum is a bad request")]
+    public async Task AnEnumOfABodyIsTheNameOfOneValue(string mode)
+    {
+        using var content = new StringContent($$"""{ "mode": {{mode}} }""", Encoding.UTF8, "application/json");
+        using var response = await this.client.PutAsync(new Uri("/api/settings/privacy", UriKind.Relative), content);
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+    }
+
+    [Test]
+    public async Task AnEnumOfABodyIsReadByItsName()
+    {
+        using var response = await this.client.PutAsJsonAsync(new Uri("/api/settings/privacy", UriKind.Relative), new { mode = "Blur" });
+
+        Assert.That(response.IsSuccessStatusCode, Is.True, "the name of one value is accepted");
     }
 }

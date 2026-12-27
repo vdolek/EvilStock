@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Mvc.ModelBinding.Binders;
 namespace EvilBrains.EvilStock.Api;
 
 /// <summary>
-/// Binds an enum of a route or a query by its name only; the framework's binder would take its number too.
+/// Binds an enum of a route or a query by its name only.
 /// </summary>
 internal sealed class EnumNameBinderProvider(MvcOptions options) : IModelBinderProvider
 {

@@ -3,7 +3,8 @@ using Microsoft.AspNetCore.Mvc.ModelBinding;
 namespace EvilBrains.EvilStock.Api;
 
 /// <summary>
-/// Refuses the number of an enum and leaves its name to the framework's binder.
+/// Lets only the exact name of one value through to the framework's binder, which would also take a number and combine
+/// the numbers of a list.
 /// </summary>
 internal sealed class EnumNameBinder(IModelBinder inner) : IModelBinder
 {
@@ -11,8 +12,8 @@ internal sealed class EnumNameBinder(IModelBinder inner) : IModelBinder
     {
         var value = bindingContext.ValueProvider.GetValue(bindingContext.ModelName).FirstValue;
 
-        // No name of an enum starts with a digit or a sign.
-        if (value?.TrimStart() is [var first, ..] && (char.IsAsciiDigit(first) || first is '-' or '+'))
+        // A missing or an empty value is the framework's to judge.
+        if (!string.IsNullOrEmpty(value) && !Enum.GetNames(bindingContext.ModelMetadata.UnderlyingOrModelType).Contains(value, StringComparer.Ordinal))
         {
             bindingContext.ModelState.TryAddModelError(bindingContext.ModelName, "The value is not a name of the enum.");
 

@@ -44,14 +44,15 @@ public static class Bootstrap
             .AddApplicationPart(typeof(Bootstrap).Assembly)
             .AddJsonOptions(static options =>
             {
-                options.JsonSerializerOptions.Converters.Add(EnumNames());
+                options.JsonSerializerOptions.Converters.Add(new EnumNameConverter());
                 options.JsonSerializerOptions.NumberHandling = JsonNumberHandling.Strict;
             });
 
-        // The OpenAPI schemas follow these options, not the controllers' ones.
+        // The OpenAPI schemas follow these options, not the controllers' ones, and name the values of an enum only with
+        // the framework's converter.
         services.ConfigureHttpJsonOptions(static options =>
         {
-            options.SerializerOptions.Converters.Add(EnumNames());
+            options.SerializerOptions.Converters.Add(new JsonStringEnumConverter(namingPolicy: null, allowIntegerValues: false));
             options.SerializerOptions.NumberHandling = JsonNumberHandling.Strict;
         });
 
@@ -86,14 +87,6 @@ public static class Bootstrap
         });
 
         return services;
-    }
-
-    /// <summary>
-    /// An enum travels as its name; a number is refused.
-    /// </summary>
-    private static JsonStringEnumConverter EnumNames()
-    {
-        return new JsonStringEnumConverter(namingPolicy: null, allowIntegerValues: false);
     }
 
     private static void KeepJsonOnly(MvcOptions options)
