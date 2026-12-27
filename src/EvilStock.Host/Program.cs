@@ -151,7 +151,10 @@ builder.Services
     .ConfigureResource(
         resource => resource
             .AddService("evilstock", serviceVersion: version)
-            .AddAttributes([new("deployment.environment.name", builder.Environment.EnvironmentName)]))
+            .AddAttributes([
+                new("deployment.environment.name", builder.Environment.EnvironmentName),
+                new("host.name", Environment.MachineName),
+            ]))
     .WithLogging(
         logging =>
         {

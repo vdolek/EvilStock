@@ -18,9 +18,11 @@ telemetrie míří.
   požadavků, dotazů do databáze a z vlastních spanů aplikace.
 - Logy a trasy se exportují přes OTLP, jen když je nastavená `OTEL_EXPORTER_OTLP_ENDPOINT`.
   Každé nastavení exportu je standardní proměnná `OTEL_*`.
-- Logy jdou vždy i na konzoli, mimo Development jako JSON.
+- Trasuje se každý požadavek na API. Hlavička, kterou volající označí svou trasu jako
+  nevzorkovanou, trasu nevypne.
+- Logy jdou vždy i na konzoli, mimo Development jako JSON, s časem v UTC.
 - Název služby je `evilstock`. Prostředí nese atribut `deployment.environment.name`, ne název
-  služby.
+  služby. Instanci nese atribut `host.name`.
 - Metriky se neexportují.
 - Frontend telemetrii neposílá.
 
@@ -47,7 +49,8 @@ založení aplikace.
 
 - [SDD-001](../sdd/sdd-001-architektura.md), [deploy/README.md](../../deploy/README.md),
   [.claude/rules/api.md](../../.claude/rules/api.md)
-- [Program.cs](../../src/EvilStock.Host/Program.cs)
+- [Program.cs](../../src/EvilStock.Host/Program.cs),
+  [TraceSampler.cs](../../src/EvilStock.Host/TraceSampler.cs)
 - PR [#1](https://github.com/vdolek/EvilStock/pull/1),
   [#117](https://github.com/vdolek/EvilStock/pull/117),
   [#333](https://github.com/vdolek/EvilStock/pull/333)

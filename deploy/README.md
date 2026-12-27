@@ -132,7 +132,7 @@ Host nedrží žádný vlastní stav, takže za jednou proxy může proti jedné
 
 ## Telemetrie
 
-Logy jdou vždy na konzoli: mimo `Development` jako JSON. Logy a trasy se exportují přes OTLP, jen když je nastavená `OTEL_EXPORTER_OTLP_ENDPOINT`; každé nastavení exportéru přichází ze standardních proměnných `OTEL_*`. Požadavky na `/api/**` se trasují a logují jedním záznamem; stahování na pozadí se trasuje od svého začátku. Název služby je `evilstock`; `deployment.environment.name` každého exportovaného logu a trasy nese prostředí ASP.NET Core; konzole ho vypíše jednou, při startu.
+Logy jdou vždy na konzoli: mimo `Development` jako JSON, s časem v UTC. Logy a trasy se exportují přes OTLP, jen když je nastavená `OTEL_EXPORTER_OTLP_ENDPOINT`; každé nastavení exportéru přichází ze standardních proměnných `OTEL_*`. Požadavky na `/api/**` se trasují a logují jedním záznamem, i když volající svou trasu označil jako nevzorkovanou; stahování na pozadí se trasuje od svého začátku. Název služby je `evilstock`; `deployment.environment.name` každého exportovaného logu a trasy nese prostředí ASP.NET Core; konzole ho vypíše jednou, při startu. `host.name` je název stroje, v kontejneru jeho hostname, a rozlišuje instance.
 
 Pro Seq:
 
