@@ -21,7 +21,8 @@ přesná čísla a jedno místo pravdy ([ADR-0010](0010-stav-se-pocita-pri-dotaz
 - Výběr a období stránky jsou v adrese, takže je přežije obnovení i sdílení odkazu.
 - `any`, `@ts-ignore`, `NgZone` ani vypnutí lintu v souboru se nepoužívají.
 
-Pravidla nese [app.md](../../.claude/rules/app.md) a
+Pravidla nese [app.md](../../.claude/rules/app.md),
+[frontend.md](../../.claude/rules/frontend.md) a
 [SDD-001](../sdd/sdd-001-architektura.md), Vrstvy; zaokrouhlení a adresu
 [SDD-007](../sdd/sdd-007-prehled-a-import.md).
 

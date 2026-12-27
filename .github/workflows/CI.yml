@@ -34,15 +34,8 @@ jobs:
         with:
           persist-credentials: false
 
-      # The base branch is fetched so the report can show the difference a pull request makes
       - name: Check instruction length limits
-        run: |
-          if [ -n "$GITHUB_BASE_REF" ]; then
-            git fetch --quiet --depth=1 origin "+refs/heads/$GITHUB_BASE_REF:refs/remotes/origin/$GITHUB_BASE_REF" || true
-          else
-            git fetch --quiet --deepen=1 || true
-          fi
-          pwsh -NoProfile -File ../.github/scripts/Check-InstructionLimits.ps1
+        run: pwsh -NoProfile -File ../.github/scripts/Check-InstructionLimits.ps1
 
       - name: Setup .NET
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0

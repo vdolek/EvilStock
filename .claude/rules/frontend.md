@@ -1,0 +1,19 @@
+---
+paths:
+  - "src/App/**"
+  - "src/app/**"
+---
+
+# Frontend
+
+An exception stands in the repository's own rules.
+
+- No styling or UI component library.
+- A colour or a size is a variable from the design tokens: no literal value outside a breakpoint, no
+  inline style.
+- One viewport breakpoint; never branch layout in code by viewport.
+- A list never scrolls horizontally: a row wraps onto further lines.
+- Fixed and sticky edges respect `env(safe-area-inset-*)`.
+- A tooltip or hover never carries information alone.
+- The app keeps its icons in one place, only the ones it uses.
+- TypeScript is strict, without `any` or `@ts-ignore`.

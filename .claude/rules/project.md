@@ -1,0 +1,4 @@
+# Project
+
+- The repository describes only its own project: no document, code, commit, pull request or issue
+  names another project or hints at one. `docker-home` may be named where the deployment needs it.

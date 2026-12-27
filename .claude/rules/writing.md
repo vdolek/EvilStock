@@ -17,6 +17,8 @@ pull requests, comments, issues, chat.
   instructions (`CLAUDE.md`, `.claude/**`), the licence, commit messages, pull request and issue
   titles.
 - Czech: documentation, `README.md` files, ADRs and UI strings (no i18n layer).
+- Czech texts write *image*, *tag*, *lokální* and *instance*, not *obraz*, *značka*, *místní* and
+  *replika*.
 - Every other GitHub text — a description, a comment, a review — is English, then the same in Czech
   below a `---` line. The Czech part of a description opens with the Czech title as a heading. A
   dependency bot's pull request keeps its own format.

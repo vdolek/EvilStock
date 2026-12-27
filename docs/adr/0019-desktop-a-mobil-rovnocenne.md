@@ -22,7 +22,8 @@ a grafy.
 - Aplikace se dá nainstalovat jako samostatná aplikace. Offline režim nemá a service worker
   nepoužívá.
 
-Pravidla nese [app.md](../../.claude/rules/app.md), Responsive a Styles, a
+Pravidla nese [frontend.md](../../.claude/rules/frontend.md),
+[app.md](../../.claude/rules/app.md), Styles, a
 [SDD-002](../sdd/sdd-002-vzhled.md), Desktop a mobil.
 
 ## Zvažované alternativy

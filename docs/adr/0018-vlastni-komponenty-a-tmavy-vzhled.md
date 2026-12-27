@@ -23,7 +23,7 @@ a skripty jen z vlastního originu ([ADR-0022](0022-ochrana-v-prohlizeci.md)).
   pro kalendář, `@floating-ui/dom` pro umístění plovoucích prvků. Stránky znají jen komponentu.
 
 Hodnoty tokenů a výčet komponent nese [SDD-002](../sdd/sdd-002-vzhled.md), pravidla
-[app.md](../../.claude/rules/app.md).
+[frontend.md](../../.claude/rules/frontend.md) a [app.md](../../.claude/rules/app.md).
 
 ## Zvažované alternativy
 

@@ -4,18 +4,9 @@ Pull request, který mění obrazovku, nese snímky každé změněné obrazovky
 a mobilní velikosti (390×844). Data na nich jsou smyšlená. Obrázky nejsou součástí diffu: leží na
 osiřelé větvi `docs/images` pod `pull-request/<číslo>/`.
 
-1. Spusťte aplikaci podle skillu `run-app` a naplňte ji smyšlenými daty. Pak ze složky
-   `src/App/EvilStock.App` pořiďte snímky, na každou obrazovku `<obrazovka>-desktop.png`
-   a `<obrazovka>-mobile.png`:
-
-   ```
-   pnpm screenshots <adresa aplikace> <adresář> <obrazovka>=</cesta> [<obrazovka>=</cesta> …]
-   ```
-
-   Skript se přihlásí uživatelem ze seedu vývojového nastavení. Když stránka vyhodí chybu nebo
-   skončí na jiné cestě, vypíše ji a selže; nejdřív se opraví obrazovka. Snímek stavu, který
-   vznikne až po kliknutí, například otevřeného okna, se pořizuje ručně ve stejných velikostech
-   a pod stejně tvořeným názvem.
+1. Spusťte aplikaci a pořiďte snímky do jednoho adresáře, na každou obrazovku
+   `<obrazovka>-desktop.png` a `<obrazovka>-mobile.png`. Příkazy uvádí `CLAUDE.md` nebo skill
+   `run-app`. Když stránka vyhodí chybu, nejdřív se opraví obrazovka.
 2. Otevřete pull request, tělo zatím bez obrázků.
 3. Z kořene repozitáře obrázky pushněte a vypište blok snímků:
 
