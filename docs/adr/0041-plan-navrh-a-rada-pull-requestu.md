@@ -23,8 +23,10 @@ repozitář ([ADR-0037](0037-overeni-v-bezici-aplikaci.md)).
 - Nová nebo změněná obrazovka se nejdřív nakreslí mimo repozitář, v desktopové i mobilní
   velikosti, a staví se, až vlastník návrh
   schválí.
-- Větší změna je řada pull requestů; každý míří na větev předchozího. Oprava patří do větve
-  pull requestu, kterého se týká; jak, určuje [ADR-0043](0043-opravy-v-puvodnich-commitech.md).
+- Práce nad jedno téma, nebo větší, než jde naráz zkontrolovat, končí vždy řadou pull requestů:
+  každý míří na větev předchozího a vlastník je dostane společně v pořadí slučování. Oprava patří
+  do větve pull requestu, kterého se týká; jak, určuje
+  [ADR-0043](0043-opravy-v-puvodnich-commitech.md).
 - Security review ([ADR-0036](0036-vetev-pull-request-a-review.md)) běží nad celou řadou
   jednou, když je řada hotová.
 
@@ -56,6 +58,8 @@ Odvozeno:
 
 - [.claude/rules/workflow.md](../../.claude/rules/workflow.md),
   [.claude/rules/github.md](../../.claude/rules/github.md)
+- Řada i pro změnu příliš velkou na jednu kontrolu: rozhodnutí vlastníka z 2026-12-27, mimo
+  repozitář
 - PR [#29](https://github.com/vdolek/EvilStock/pull/29),
   [#30](https://github.com/vdolek/EvilStock/pull/30),
   [#31](https://github.com/vdolek/EvilStock/pull/31),
