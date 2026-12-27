@@ -16,6 +16,7 @@ entity.
 
 - Trasuje se jen `/api/**`, běh na pozadí a to, co běží uvnitř nich.
 - Každý požadavek na `/api/**` má jeden záznam: trasa, její hodnoty, stav, trvání a uživatel.
+  Stejný záznam má i odpověď 5xx mimo `/api/**`.
 - Business kód loguje jen výsledek, který záznam požadavku neukáže: počty importu a stažení,
   přihlášení s uživatelem, zamčení, opakovaně použitý token, odmítnutý import, přeskočený běh
   a změnu při startu. Založení, změnu ani smazání entity požadavkem neloguje.

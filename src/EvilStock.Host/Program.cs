@@ -225,9 +225,7 @@ app.UseWhen(
     static branch => branch.UseResponseCompression());
 
 // Outside the exception handler, so a failed request logs the status the handler answered with.
-app.UseWhen(
-    static context => context.Request.Path.StartsWithSegments(RequestLoggingMiddleware.ApiPath, StringComparison.OrdinalIgnoreCase),
-    static branch => branch.UseMiddleware<RequestLoggingMiddleware>());
+app.UseMiddleware<RequestLoggingMiddleware>();
 
 app.UseExceptionHandler();
 app.UseStatusCodePages();

@@ -1,6 +1,7 @@
 using System.Net;
 using EvilBrains.EvilStock.Host;
 using EvilBrains.EvilStock.Tests.Data;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Testing;
@@ -9,6 +10,19 @@ namespace EvilBrains.EvilStock.Tests.Hosting;
 
 public class RequestLoggingTests
 {
+    [Test]
+    public void OnlyApiRequestsAndServerErrorsAreLogged()
+    {
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(RequestLoggingMiddleware.Level("/api/tags", StatusCodes.Status200OK), Is.EqualTo(LogLevel.Information));
+            Assert.That(RequestLoggingMiddleware.Level("/api/tags", StatusCodes.Status404NotFound), Is.EqualTo(LogLevel.Warning), "a client error is a warning");
+            Assert.That(RequestLoggingMiddleware.Level("/apiary", StatusCodes.Status200OK), Is.EqualTo(LogLevel.None), "a path matches on segment boundaries");
+            Assert.That(RequestLoggingMiddleware.Level("/health/ready", StatusCodes.Status200OK), Is.EqualTo(LogLevel.None), "a health probe");
+            Assert.That(RequestLoggingMiddleware.Level("/health/ready", StatusCodes.Status503ServiceUnavailable), Is.EqualTo(LogLevel.Error), "a server error is logged wherever it happens");
+        }
+    }
+
     [Test]
     public async Task AnApiRequestIsLoggedWithItsStatusRouteValuesAndUser()
     {
