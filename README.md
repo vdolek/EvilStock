@@ -16,7 +16,7 @@ Všechen kód je v `src/` (řešení `EvilStock.slnx`): `EvilStock.Host` je jedi
 
 Úplná mapa projektu: [CLAUDE.md](CLAUDE.md); konvence: `.claude/rules/`; návrh: [docs/sdd/](docs/sdd/README.md). Nasazení: [deploy/README.md](deploy/README.md).
 
-## Místní vývoj
+## Lokální vývoj
 
 ### Předpoklady
 
@@ -36,7 +36,7 @@ Všechen kód je v `src/` (řešení `EvilStock.slnx`): `EvilStock.Host` je jedi
 Ze složky `src/`:
 
 ```
-dotnet tool restore          # jednou po naklonování: `r` je místní nástroj
+dotnet tool restore          # jednou po naklonování: `r` je lokální nástroj
 dotnet r build
 dotnet r run                 # https://localhost:5100 (Scalar na /scalar)
 dotnet r run-app             # http://localhost:4200, /api přeposílá na host na portu 5100
@@ -61,4 +61,4 @@ dotnet r ci                  # všechny kontroly, které běží v CI, v jejím 
 
 ### Konfigurace
 
-Nastavení je v `appsettings.json` a přepisují ho proměnné prostředí s předponou `EvilBrains__EvilStock__`; tajemství přicházejí jen z prostředí. Logy a trasy jdou přes OTLP, když je nastavená `OTEL_EXPORTER_OTLP_ENDPOINT`; `docker compose -f deploy/docker-compose.dev.yml --profile telemetry up -d` spustí místní Aspire Dashboard, který je přijímá. Klíče vyjmenovává [deploy/README.md](deploy/README.md).
+Nastavení je v `appsettings.json` a přepisují ho proměnné prostředí s předponou `EvilBrains__EvilStock__`; tajemství přicházejí jen z prostředí. Logy a trasy jdou přes OTLP, když je nastavená `OTEL_EXPORTER_OTLP_ENDPOINT`; `docker compose -f deploy/docker-compose.dev.yml --profile telemetry up -d` spustí lokální Aspire Dashboard, který je přijímá. Klíče vyjmenovává [deploy/README.md](deploy/README.md).

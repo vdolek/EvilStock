@@ -7,13 +7,13 @@
 
 ## Kontext
 
-Aplikace stojí na nejnovějších verzích .NET, Angularu a PostgreSQL. Sestavuje se místně,
+Aplikace stojí na nejnovějších verzích .NET, Angularu a PostgreSQL. Sestavuje se lokálně,
 v CI a v image.
 
 ## Rozhodnutí
 
 - Verzi .NET SDK připíná `src/global.json`, verzi pnpm `packageManager`, verzi Node.js
-  `.node-version`. CI je bere odtud; image má značky základních image v `Dockerfile`.
+  `.node-version`. CI je bere odtud; image má tagy základních image v `Dockerfile`.
 - Verze balíčků NuGet jsou na jednom místě, v `Directory.Packages.props`. Frontend má
   zamčený `pnpm-lock.yaml` a instaluje se z něj.
 - Akce ve workflow jsou připnuté na commit, s verzí v komentáři.
@@ -36,12 +36,12 @@ v CI a v image.
   jako každé jiné ([ADR-0036](0036-vetev-pull-request-a-review.md)).
 
 Proč jsou verze připnuté a proč nová verze čeká sedm dní, repozitář jinde neříká. Důvod
-potvrdil vlastník: místní sestavení, CI a image mají dát totéž a čerstvě vydaná verze má čas
+potvrdil vlastník: lokální sestavení, CI a image mají dát totéž a čerstvě vydaná verze má čas
 ukázat chybu nebo podvržený balíček, než se sem dostane.
 
 ## Důsledky
 
-- Velká verze je vědomý krok: mění `global.json` i značku image, případně `.node-version`
+- Velká verze je vědomý krok: mění `global.json` i tag image, případně `.node-version`
   i `Dockerfile` ([CLAUDE.md](../../CLAUDE.md)).
 - Balíčky, SDK, akce a image přicházejí sedm dní po vydání (#59, Risks).
 - Aktualizace prochází stejnou sadou kontrol jako každá změna
