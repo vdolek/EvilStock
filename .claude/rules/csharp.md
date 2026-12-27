@@ -15,9 +15,9 @@ paths:
 - A method name carries its entity: `ListInvoices`, `CreateInvoice`. A static class already naming it
   keeps the short name.
 - `Parse` throws on invalid input; `ParseOrDefault` returns the default.
-- An enum is always text: a PostgreSQL enum type in the database, its name in the API, which refuses a
-  number. Nothing stores, sends, indexes by or derives a key from its numeric value; the order of
-  declaration decides only how values sort.
+- An enum is always text: a PostgreSQL enum type in the database, its name in the API, read by the
+  framework's own converter and binder; JSON refuses a number. Nothing stores, sends, indexes by or
+  derives a key from its numeric value; the order of declaration decides only how values sort.
 - A switch over an enum of ours names every member; the default arm throws `UnreachableException`.
 - Every class resolved from DI is `internal sealed` and consumed through an interface; a public
   consumer gets a public interface with an internal implementation. Exceptions: types the framework
