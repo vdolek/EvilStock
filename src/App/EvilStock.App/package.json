@@ -18,6 +18,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "e2e": "playwright test",
+    "screenshots": "node screenshots.ts",
     "verify": "pnpm format:check && pnpm lint && pnpm build && pnpm test"
   },
   "dependencies": {

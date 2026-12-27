@@ -21,7 +21,7 @@ nehlídají vzhled ([ADR-0024](0024-co-se-testuje.md)); doložit ho má pull req
 - Skill říká, co po startu ověřit: sondy, 401 bez přihlášení, 404 API jako JSON a přihlášení
   uživatelem ze seedu vývojového nastavení.
 - Pull request, který mění obrazovku, nese snímky každé změněné obrazovky v desktopové
-  i mobilní velikosti. Data na snímcích jsou smyšlená.
+  i mobilní velikosti. Data na snímcích jsou smyšlená. Pořizuje je skript `pnpm screenshots`.
 - Snímky nejsou v diffu. Žijí na osiřelé větvi `docs/images` pod číslem pull requestu a popis
   na ně odkazuje adresou vedenou přes větev.
 - Návrhy obrazovek se kreslí mimo repozitář; repozitář předlohy nenese
