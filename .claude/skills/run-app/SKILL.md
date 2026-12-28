@@ -36,14 +36,13 @@ pwsh .claude/skills/run-app/Start-EvilStock.ps1 -Stop -Port 41449
 - `curl -sk $url/api/accounts` → `401` without a sign-in.
 - `GET /api/nope` → `404` as `application/problem+json`, never the app's HTML.
 - `$url` shows the sign-in page; the seed of `appsettings.Development.json` signs in to Přehled.
-  A browser check launches Playwright's Chromium with `ignoreHTTPSErrors`, and `executablePath`
-  from `E2E_CHROMIUM_PATH` where it is set.
+  Trying it in a browser goes by `.claude/rules/browser.md`.
 
 ## Screenshots
 
 From `src/App/EvilStock.App`, against a run filled with made-up data; writes `<screen>-desktop.png`
 and `<screen>-mobile.png` and fails on a page that throws or ends on another path. A state reached
-only by a click is captured by hand in the same sizes and names.
+only by a click is captured by a Playwright script in the same sizes and names.
 
 ```bash
 pnpm screenshots <url> <dir> <screen>=</path> [<screen>=</path> …]

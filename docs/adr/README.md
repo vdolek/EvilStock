@@ -94,3 +94,4 @@ vybíralo. Co už říká jiný dokument nebo pravidlo, neopisuje a odkazuje na 
 | [0047](0047-bez-dohledu-a-navratu-verze.md) | Dohled, upozornění ani návrat ke starší verzi po migraci se zatím neřeší | Nasazení a provoz | 2026-12-26 | Platí |
 | [0048](0048-enumerace-je-vzdy-nazev.md) | Enumerace se ukládá a posílá jako název, nikdy jako číslo | Data | 2026-12-27 | Platí |
 | [0049](0049-bezpecnostni-funkce-z-knihoven.md) | Bezpečnostní funkce jsou jen z oficiálních knihoven | Bezpečnost a přihlášení | 2026-12-26 | Platí |
+| [0050](0050-prohlizec-pro-ai.md) | AI zkouší v prohlížeči přes rozšíření Claude in Chrome | Práce s AI | 2026-12-28 | Platí |

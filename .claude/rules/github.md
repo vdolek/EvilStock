@@ -5,7 +5,8 @@
   changes in the commit of what it describes.
 - A pull request is one topic, opened ready for review. The body fills
   `.github/pull_request_template.md`. Title and description match the diff.
-- Work beyond one topic is a series of pull requests, each based on the branch of the one before.
+- Work beyond one topic or too large to review in one piece always ends as a series of stacked pull
+  requests, each based on the branch of the one before and handed over together in merge order.
 - A review fix folds into the commit it fixes, on the branch of the pull request it belongs to, and
   is pushed with `--force-with-lease`; the branches above are rebased onto it. A fix that stands on
   its own is its own commit.
