@@ -22,7 +22,8 @@ do něj dostával až s jeho dalším plánovaným během.
   spravuje: `edge` jde do Stagingu, release do Production.
 - Release vydává vlastník, když chce nasadit do Production. Vydání je schválením; nasazení po
   něm běží samo, bez dalšího potvrzení.
-- Workflow k tomu potřebuje token omezený na spouštění workflow v onom repozitáři.
+- Workflow k tomu potřebuje token omezený na spouštění workflow v onom repozitáři. Kde je uložený
+  a kdo ho smí použít, určuje [ADR-0063](0063-token-nasazeni-v-prostredi.md).
 
 Podrobnosti nese [SDD-001](../sdd/sdd-001-architektura.md), Prostředí, a
 [deploy/README.md](../../deploy/README.md), Tagy v registru a Stack Compose.
