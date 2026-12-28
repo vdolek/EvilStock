@@ -17,7 +17,8 @@ An exception stands in the repository's own rules.
 - Security headers including the CSP come from `SecurityHeadersMiddleware`.
 - Health responses carry no description or exception detail; `/health/live` checks no dependency.
 - `EvilBrains:EvilStock:Hosting` adapts the pipeline to what fronts it; see `deploy/README.md`.
-- Secrets come only from environment variables, never the repository.
+- Secrets come only from environment variables, never the repository. `appsettings.Development.json`
+  carries values that work only in local development and stays out of the image.
 - A controller has no constructor; an action takes each dependency as a `[FromServices]` parameter.
   Every action parameter carries an explicit binding attribute, in order: `[FromServices]`,
   `[FromRoute]`, `[FromQuery]`, `[FromForm]` or `[FromBody]`, `CancellationToken`.
