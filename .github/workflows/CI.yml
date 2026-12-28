@@ -2,6 +2,8 @@ name: CI
 
 # Every pull request; Docker.yml calls it for master and releases, so a published image passed it.
 # The steps run the `dotnet r` scripts of src/global.json in the order of its `ci` script.
+# A pull request to master that changes only docs/adr/ skips the steps the ADRs cannot affect; the jobs still
+# run, so the required checks report.
 on:
   pull_request:
   workflow_call:
@@ -33,12 +35,21 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # The merge commit and its parents, for adr-only.sh
+          fetch-depth: 2
+
+      - name: Find out whether only ADRs change
+        id: changes
+        # A stacked pull request runs everything: a change of its base starts no new run
+        if: github.base_ref == 'master'
+        run: ../.github/scripts/adr-only.sh >> "$GITHUB_OUTPUT"
 
       - name: Check instruction length limits
         run: pwsh -NoProfile -File ../.github/scripts/Check-InstructionLimits.ps1
 
       # The Dockerfile pins the SDK image apart from global.json, and no pull request builds the image
       - name: Check the SDK image against global.json
+        if: steps.changes.outputs.adr_only != 'true'
         run: |
           image=$(sed -n 's/^FROM \(.*\) AS sdk$/\1/p' ../Dockerfile)
           docker run --rm --network none --volume "$PWD:/src:ro" --workdir /src "${image:?no sdk stage in Dockerfile}" dotnet --version
@@ -50,6 +61,7 @@ jobs:
 
       # Reads the version from packageManager in package.json
       - name: Setup pnpm
+        if: steps.changes.outputs.adr_only != 'true'
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           package_json_file: src/App/EvilStock.App/package.json
@@ -58,7 +70,8 @@ jobs:
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: src/App/EvilStock.App/.node-version
-          cache: pnpm
+          # Without an install there is no pnpm store and saving the cache would fail the job
+          cache: ${{ steps.changes.outputs.adr_only != 'true' && 'pnpm' || '' }}
           cache-dependency-path: src/App/EvilStock.App/pnpm-lock.yaml
 
       - name: Restore .NET tools
@@ -69,41 +82,50 @@ jobs:
 
       # Install, format check, lint, build into the host's wwwroot, unit tests
       - name: Verify the frontend
+        if: steps.changes.outputs.adr_only != 'true'
         run: dotnet r app-verify
 
       - name: Check .NET formatting
+        if: steps.changes.outputs.adr_only != 'true'
         run: dotnet r format-check
 
       - name: Build the solution
+        if: steps.changes.outputs.adr_only != 'true'
         run: dotnet r build
 
       # The build regenerates Api/openapi.json; a difference means the committed contract is stale
       - name: Check the OpenAPI document
+        if: steps.changes.outputs.adr_only != 'true'
         run: dotnet r check-openapi
 
       - name: Check for pending model changes
+        if: steps.changes.outputs.adr_only != 'true'
         run: dotnet r check-migrations
 
       - name: Run tests
+        if: steps.changes.outputs.adr_only != 'true'
         run: dotnet r test -- --no-build --logger "trx;LogFileName=test-results.trx" --blame-hang-timeout 10m
 
       - name: Test Report
         uses: dorny/test-reporter@cfe4f467e06cc05e761e95598cef167f4cdde525 # v3.3.1
-        if: success() || failure()
+        if: (success() || failure()) && steps.changes.outputs.adr_only != 'true'
         with:
           name: Tests Results
           path: "**/test-results.trx"
           reporter: dotnet-trx
 
       - name: Start PostgreSQL
+        if: steps.changes.outputs.adr_only != 'true'
         run: docker compose -f ../deploy/docker-compose.dev.yml up -d --wait
 
       - name: Install Playwright browser
+        if: steps.changes.outputs.adr_only != 'true'
         run: pnpm exec playwright install --with-deps chromium
         working-directory: src/App/EvilStock.App
 
       # Publishes the host in Release and runs the desktop and mobile projects against it
       - name: E2E tests
+        if: steps.changes.outputs.adr_only != 'true'
         run: dotnet r e2e
 
       - name: Upload Playwright report
@@ -115,9 +137,11 @@ jobs:
           retention-days: 14
 
       - name: Generate SQL script
+        if: steps.changes.outputs.adr_only != 'true'
         run: dotnet r generate-sql-script -- --no-build
 
       - name: Upload SQL script
+        if: steps.changes.outputs.adr_only != 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: SQL
