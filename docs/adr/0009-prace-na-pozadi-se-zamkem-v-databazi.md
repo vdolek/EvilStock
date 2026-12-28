@@ -30,6 +30,7 @@ může běžet víc ([ADR-0008](0008-stav-jen-v-postgresql.md)) a stahovat smí 
 ## Důsledky
 
 - Žádná další závislost ani úložiště úloh.
+- Neúspěšné stahování na pozadí se pozná až při použití aplikace nebo v logu.
 - Pooler před PostgreSQL musí běžet v režimu session
   ([deploy/README.md](../../deploy/README.md)).
 - Stažení, kterému se přeruší spojení se zámkem, se zastaví.

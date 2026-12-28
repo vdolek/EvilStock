@@ -1,4 +1,4 @@
-# ADR-0018: Vzhled stojí na vlastních komponentách nad tokeny a je jen tmavý
+# ADR-0018: Aplikace je jen tmavá, s vlastními tokeny, písmy, grafy a kalendářem
 
 - **Stav:** Platí
 - **Datum rozhodnutí:** 2026-12-08
@@ -7,20 +7,20 @@
 
 ## Kontext
 
-Aplikace ukazuje hlavně čísla, tabulky a grafy. Politika obsahu (CSP) dovoluje písma, styly
-a skripty jen z vlastního originu ([ADR-0052](0052-ochrana-v-prohlizeci-a-prisne-hlavicky.md)).
+Aplikace ukazuje hlavně čísla, tabulky a grafy. Obrazovky se skládají z vlastních komponent
+([SHR-0033](shared/SHR-0033-vlastni-komponenty.md)), knihovny a písma jsou z npm
+([SHR-0035](shared/SHR-0035-knihovny-prohlizece-z-npm.md)).
 
 ## Rozhodnutí
 
-- Knihovna komponent ani stylů se nepoužívá. Obrazovka se skládá z komponent aplikace
-  v `src/app/ui/`; styl stránky je jen rozmístí.
-- Každá barva a rozměr je proměnná z `tokens.css`; hodnotu přímo nepíše nikdo.
 - Aplikace je jen tmavá, s fialovým akcentem.
+- Komponenty jsou v `src/app/ui/`, proměnné vzhledu v `tokens.css`; styl stránky komponenty jen
+  rozmístí.
 - Písma se dodávají s aplikací.
 - Ikony jsou registr cest v kódu; každé tlačítko a položka navigace nese ikonu.
-- Modal je nativní `dialog`, tlačítko atribut na nativním `button` a `a`.
-- Knihovna třetí strany smí být jen uvnitř komponenty aplikace: Apache ECharts pro grafy, cally
-  pro kalendář, `@floating-ui/dom` pro umístění plovoucích prvků. Stránky znají jen komponentu.
+- Tlačítko je atribut na nativním `button` a `a`.
+- Apache ECharts pro grafy, cally pro kalendář a `@floating-ui/dom` pro umístění plovoucích prvků
+  jsou jen uvnitř komponent aplikace. Stránky znají jen komponentu.
 
 Hodnoty tokenů a výčet komponent nese [SDD-002](../sdd/sdd-002-vzhled.md), pravidla
 [frontend.md](../../.claude/rules/frontend.md) a [app.md](../../.claude/rules/app.md).
@@ -31,20 +31,13 @@ SDD-002, sekce Rozhodnutí:
 
 - Světlé téma nebo obojí: platí jen tmavé. Důvod SDD neuvádí.
 - Modrý akcent: platí fialový; nemíchá se se zelenou zisku a červenou ztráty.
-- Písma z Google Fonts: platí přibalená; CSP zůstává `font-src 'self'`.
 - Balíček ikon: platí registr; nese jen ikony, které aplikace používá.
 - Vlastní element tlačítka: platí atribut; zůstává nativní chování formuláře a odkazu.
-- Vlastní vrstva modalu: platí nativní `dialog`; fokus a Esc řeší prohlížeč.
 - Vlastní kresba grafu, vlastní kalendář a vlastní výpočet umístění: platí knihovna uvnitř
   komponenty; vzhled zůstává vlastní.
 
-Knihovnu komponent jako alternativu repozitář nezapisuje; zakazuje ji pravidlo.
-
 ## Důsledky
 
-- Každý nový prvek rozhraní je práce na komponentě; hotový z knihovny vzít nejde.
-- Vzhled se mění na jednom místě, v tokenech a komponentách.
-- Výměna knihovny grafu nebo kalendáře se dotkne jedné komponenty.
 - Světlé téma by znamenalo druhou sadu tokenů a kontrolu kontrastu každé dvojice barev.
 
 ## Zdroje

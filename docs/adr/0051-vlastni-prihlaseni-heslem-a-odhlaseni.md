@@ -30,7 +30,7 @@ Pravidla a čísla nese [SDD-003](../sdd/sdd-003-prihlaseni.md), nastavení
 
 ## Zvažované alternativy
 
-SDD-003, sekce Rozhodnutí, a [ADR-0021](0021-vlastni-prihlaseni-heslem.md):
+SDD-003, sekce Rozhodnutí:
 
 - Hotová identitní služba: platí vlastní přihlášení. Důvod SDD neuvádí.
 - Odhlášení všech zařízení jen změnou hesla: platilo do 2026-12-27.
@@ -46,8 +46,9 @@ SDD-003, sekce Rozhodnutí, a [ADR-0021](0021-vlastni-prihlaseni-heslem.md):
 - Zapomenuté heslo aplikace neobnoví; řeší ho ten, kdo má přístup k databázi nebo nasazení.
 - Dalšího uživatele nejde založit z aplikace.
 - Bezpečnost přihlášení je vlastní kód. Jeho změna prochází vedle code review i security
-  review ([ADR-0036](0036-vetev-pull-request-a-review.md)); pull request, který přihlášení
-  zavedl, prošel dvěma ([#6](https://github.com/vdolek/EvilStock/pull/6)).
+  review
+  ([SHR-0002](shared/SHR-0002-pull-requesty-review-a-slucovani.md)); pull request, který
+  přihlášení zavedl, prošel dvěma ([#6](https://github.com/vdolek/EvilStock/pull/6)).
 - Podpisový klíč tokenů je tajemství nasazení a všechny instance mají stejný
   ([ADR-0023](0023-tajemstvi-a-klice-zdroju.md)).
 - Limity pokusů na adresu počítá každá instance zvlášť; zamčení e-mailu pro adresu je společné

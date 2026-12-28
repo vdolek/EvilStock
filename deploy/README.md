@@ -28,7 +28,7 @@ Po publikaci image z `master` nebo z release spustí `.github/workflows/docker-h
 | Publikovaný prerelease | jen verze, nikdy `latest` |
 | Ruční spuštění z jiné větve | název větve |
 
-Týdenní sestavení přináší do `edge` aktualizace balíčků, které poslední fáze instaluje přes `apk add`; `latest` je dostane s dalším release. Základní image jsou v `Dockerfile` připnuté na digest a posouvá je až sloučený pull request Dependabota. Pull request, který zvedá `src/global.json`, neprojde CI, dokud se nesloučí image s tímto SDK. Nová hlavní verze SDK potřebuje image i `global.json` v jednom pull requestu ([ADR-0064](../docs/adr/0064-pripnute-zakladni-image.md)).
+Týdenní sestavení přináší do `edge` aktualizace balíčků, které poslední fáze instaluje přes `apk add`; `latest` je dostane s dalším release. Základní image jsou v `Dockerfile` připnuté na digest a posouvá je až sloučený pull request Dependabota. Pull request, který zvedá `src/global.json`, neprojde CI, dokud se nesloučí image s tímto SDK. Nová hlavní verze SDK potřebuje image i `global.json` v jednom pull requestu ([SHR-0028](../docs/adr/shared/SHR-0028-pripnute-zakladni-image.md)).
 
 Ruční spuštění z jiné větve dostane název větve, protože prázdný seznam tagů nic nepushne a attestation původu by zůstala bez digestu, který má podepsat.
 
@@ -58,7 +58,7 @@ Nastavení je v `appsettings.json` a přepisují ho proměnné prostředí s př
 
 ## Výměna klíčů a tokenů
 
-Klíč se mění při podezření na únik nebo při vypršení ([ADR-0045](../docs/adr/0045-vymena-klicu-a-tokenu.md)). Po úniku se starý nejdřív zneplatní, i když se tím zdroj do zadání nového zastaví; při vypršení se nejdřív nasadí nový. Proměnnou prostředí načte až nový start (`docker compose up -d`) a všechny instance ji mění najednou.
+Klíč se mění při podezření na únik nebo při vypršení ([SHR-0013](../docs/adr/shared/SHR-0013-zranitelnosti-a-klice.md)). Po úniku se starý nejdřív zneplatní, i když se tím zdroj do zadání nového zastaví; při vypršení se nejdřív nasadí nový. Proměnnou prostředí načte až nový start (`docker compose up -d`) a všechny instance ji mění najednou.
 
 ### Šifrovací klíč zdrojů
 
@@ -90,7 +90,7 @@ Stejně: nový klíč na webu NodeReal, *Změnit klíč*, zrušit starý. S nepl
 
 ### `DOCKER_HOME_TOKEN`
 
-Token je tajemství prostředí `docker-home` tohoto repozitáře (Settings → Environments → docker-home). Prostředí zakládá vlastník ručně a povoluje v něm jen větev `master` (Deployment branches and tags → Selected branches and tags → `master`). Tajemství repozitáře stejného jména existovat nesmí: přečetl by ho workflow z kterékoli větve ([ADR-0063](../docs/adr/0063-token-nasazeni-v-prostredi.md)).
+Token je tajemství prostředí `docker-home` tohoto repozitáře (Settings → Environments → docker-home). Prostředí zakládá vlastník ručně a povoluje v něm jen větev `master` (Deployment branches and tags → Selected branches and tags → `master`). Tajemství repozitáře stejného jména existovat nesmí: přečetl by ho workflow z kterékoli větve ([SHR-0027](../docs/adr/shared/SHR-0027-token-nasazeni-v-prostredi.md)).
 
 Vytvořte nový fine-grained token se stejným oprávněním, uložte ho v prostředí `docker-home` a starý zrušte. S neplatným tokenem se image publikuje, ale nenasadí. Image, který mezitím nasazený nebyl, nasadí ruční spuštění workflow *Update docker-home* z větve `master` s verzí.
 

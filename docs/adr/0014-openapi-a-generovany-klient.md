@@ -1,4 +1,4 @@
-# ADR-0014: Smlouvou API je dokument OpenAPI v repozitáři a frontend volá jen generovaného klienta
+# ADR-0014: Smlouvou API je dokument OpenAPI v repozitáři a klienta z něj generuje Orval
 
 - **Stav:** Platí
 - **Datum rozhodnutí:** 2026-12-07
@@ -7,17 +7,15 @@
 
 ## Kontext
 
-Backend je v .NET, frontend v TypeScriptu. Tvar požadavků a odpovědí tak existuje ve dvou
-jazycích a potřebuje jeden zdroj pravdy.
+Backend je v .NET, frontend v TypeScriptu. Frontend volá API generovaným klientem
+([SHR-0034](shared/SHR-0034-generovany-klient-api.md)); jak se generuje, si volí aplikace.
 
 ## Rozhodnutí
 
-- Zdrojem pravdy o API jsou kontrolery a kontraktní DTO
-  ([ADR-0007](0007-vrstvy-a-kontraktni-dto.md)).
-- Build z nich generuje dokument OpenAPI 3.1 `src/Api/openapi.json`. Dokument je v repozitáři
-  a mění se v commitu, který mění API.
-- Frontend volá API jen klientem, kterého z dokumentu generuje Orval. Klient se generuje před
-  spuštěním, buildem, testy i lintem; v repozitáři není a ručně se neupravuje.
+- Build generuje z kontrolerů a kontraktních DTO ([ADR-0007](0007-vrstvy-a-kontraktni-dto.md))
+  dokument OpenAPI 3.1 `src/Api/openapi.json`. Dokument je v repozitáři a mění se v commitu, který
+  mění API.
+- Klienta z dokumentu generuje Orval před spuštěním, buildem, testy i lintem; v repozitáři není.
 - Mimo generovaného klienta frontend `HttpClient` ani `httpResource` neimportuje.
 - API jsou MVC kontrolery. Název akce je v celém API jedinečný a stává se `operationId`, podle
   kterého se jmenuje funkce klienta.
@@ -28,14 +26,12 @@ Podrobnosti nese [SDD-001](../sdd/sdd-001-architektura.md), Smlouva backend–fr
 
 ## Zvažované alternativy
 
-SDD-001, sekce Rozhodnutí; důvody SDD neuvádí:
+SDD-001, sekce Rozhodnutí; důvod SDD neuvádí:
 
-- API klient psaný ručně: platí generovaný.
 - Minimal API: platí MVC kontrolery.
 
 ## Důsledky
 
-- Změna API, která rozbije frontend, selže při jeho překladu.
 - Dokument v repozitáři ukazuje změnu API v diffu pull requestu.
 - `dotnet r check-openapi` v CI selže, když dokument neodpovídá kódu.
 - Generování dokumentu spouští `Program.cs` bez databáze; co při startu sahá na databázi, se při

@@ -44,7 +44,7 @@ nemá.
 
 - Každá změna obrazovky se ověřuje v obou šířkách: snímky v pull requestu
   ([ADR-0037](0037-overeni-v-bezici-aplikaci.md)) a end-to-end testy v desktopovém i mobilním
-  projektu ([ADR-0024](0024-co-se-testuje.md)).
+  projektu ([SHR-0011](shared/SHR-0011-kod-a-testy.md)).
 - Široká tabulka potřebuje návrh zalomeného řádku pro mobil.
 - Bez spojení se serverem aplikace nefunguje; nic neukládá v zařízení a nová verze se projeví
   při dalším načtení.

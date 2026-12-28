@@ -1,4 +1,4 @@
-# ADR-0049: Bezpečnostní funkce jsou jen z oficiálních knihoven
+# ADR-0049: Bezpečnostní funkce dávají ASP.NET Core Identity, Microsoft.IdentityModel a .NET
 
 - **Stav:** Platí
 - **Datum rozhodnutí:** 2026-12-26
@@ -7,28 +7,27 @@
 
 ## Kontext
 
+Bezpečnostní funkce jsou z oficiálních knihoven ([SHR-0011](shared/SHR-0011-kod-a-testy.md)).
 Přihlášení je vlastní kód ([ADR-0051](0051-vlastni-prihlaseni-heslem-a-odhlaseni.md)) a klíče zdrojů
-šifruje aplikace ([ADR-0023](0023-tajemstvi-a-klice-zdroju.md)). Obojí stojí na kryptografii.
+šifruje aplikace ([ADR-0023](0023-tajemstvi-a-klice-zdroju.md)).
 
 ## Rozhodnutí
 
-- Kryptografie, ověření podpisu a čtení vstupu, na kterém závisí bezpečnostní rozhodnutí, jsou
-  z oficiálních a běžně používaných knihoven, nikdy vlastní.
 - Otisk hesla počítá ASP.NET Core Identity, tokeny vydává a ověřuje Microsoft.IdentityModel,
   šifruje a náhodná čísla dává .NET.
+- Vlastní je postup přihlášení, ne funkce, na kterých stojí.
 
 Pravidlo nese [code.md](../../.claude/rules/code.md).
 
 ## Zvažované alternativy
 
-- Vlastní implementace: neplatí. Důvod pravidlo neuvádí. Odvozeno: chybu ve vlastní
-  kryptografii testy ani review spolehlivě neodhalí.
+- Vlastní implementace: neplatí. Odvozeno: chybu ve vlastní kryptografii testy ani review spolehlivě
+  neodhalí.
 
 ## Důsledky
 
-- Vlastní zůstává postup přihlášení, ne funkce, na kterých stojí.
 - Oprava zranitelnosti v knihovně přichází aktualizací balíčku nebo .NET
-  ([ADR-0027](0027-pripnute-verze-a-dependabot.md)).
+  ([SHR-0007](shared/SHR-0007-ci-a-zavislosti.md)).
 
 ## Zdroje
 
