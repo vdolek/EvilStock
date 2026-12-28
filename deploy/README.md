@@ -30,11 +30,11 @@ Po publikaci image z `master` nebo z release spustí `.github/workflows/docker-h
 
 Týdenní sestavení přináší bezpečnostní aktualizace základních image jen do `edge`; `latest` je dostane s dalším release.
 
-Ruční spuštění z jiné větve dostane název větve, protože prázdný seznam tagů nic nepushne a atestace původu by zůstala bez digestu, který má podepsat.
+Ruční spuštění z jiné větve dostane název větve, protože prázdný seznam tagů nic nepushne a attestation původu by zůstala bez digestu, který má podepsat.
 
 Tag release se přes argument sestavení `VERSION` stává i verzí assembly; každé jiné publikované sestavení je `<poslední release>-edge.<počet commitů od něj>`. `SOURCE_REVISION` a `SOURCE_DATE` nesou commit a jeho datum, `BUILD_DATE` datum sestavení. Sestavení bez argumentů je `0.0.0`. `GET /version` vrací všechny čtyři údaje, komukoli.
 
-Prohlášení o původu je uložené na GitHubu, ne v registru. Ověří ho `gh attestation verify oci://ghcr.io/vdolek/evilstock --repo vdolek/EvilStock`.
+Attestation původu je uložená na GitHubu, ne v registru. Ověří ho `gh attestation verify oci://ghcr.io/vdolek/evilstock --repo vdolek/EvilStock`.
 
 ## Konfigurace
 

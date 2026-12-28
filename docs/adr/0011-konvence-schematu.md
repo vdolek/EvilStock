@@ -10,7 +10,7 @@
 Model vede EF Core nad PostgreSQL. Pravidla schématu stojí v
 [data.md](../../.claude/rules/data.md) a
 [server.md](../../.claude/rules/server.md) bez důvodů; pravidla důvod neuvádějí
-([ADR-0034](0034-instrukce-pro-ai.md)). Enumerace převedl na nativní typy pull request
+([ADR-0054](0054-delka-instrukci.md)). Enumerace převedl na nativní typy pull request
 [#173](https://github.com/vdolek/EvilStock/pull/173) na zadání vlastníka.
 
 ## Rozhodnutí

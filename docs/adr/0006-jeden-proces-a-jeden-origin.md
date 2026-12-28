@@ -8,7 +8,7 @@
 ## Kontext
 
 Aplikace má backend v .NET a frontend v Angularu. Nasazuje se jako jeden image
-([ADR-0029](0029-jeden-image.md)).
+([ADR-0053](0053-jeden-predkompilovany-image.md)).
 
 ## Rozhodnutí
 
@@ -31,7 +31,7 @@ SDD-001, sekce Rozhodnutí:
 ## Důsledky
 
 - CORS není a cookies přihlášení jsou `SameSite=Strict`
-  ([ADR-0022](0022-ochrana-v-prohlizeci.md)).
+  ([ADR-0052](0052-ochrana-v-prohlizeci-a-prisne-hlavicky.md)).
 - Backend a frontend se vydávají jedním image a nejdou nasadit zvlášť.
 - Mimo Development běží host jen z výstupu `dotnet publish`: komprimované statické soubory
   vznikají až v něm.

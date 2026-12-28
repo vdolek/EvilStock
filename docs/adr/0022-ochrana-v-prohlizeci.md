@@ -1,6 +1,6 @@
 # ADR-0022: API je jen pro vlastní origin, přihlášení je výchozí a hlavičky dává jedno místo
 
-- **Stav:** Platí
+- **Stav:** Nahrazeno ADR-0052
 - **Datum rozhodnutí:** 2026-12-07
 - **Oblast:** Bezpečnost a přihlášení
 - **Důvod:** doložený
@@ -20,32 +20,19 @@ držení a ocenění uživatele.
 - Zápis do API, o kterém prohlížeč říká, že přišel z jiného originu, se odmítne. Je to druhá
   pojistka vedle `SameSite=Strict`.
 - Bezpečnostní hlavičky včetně politiky obsahu (CSP) nastavuje jedno místo,
-  `SecurityHeadersMiddleware`. Nese je každá odpověď, i chybová.
-- CSP nic nepovoluje, dokud to direktiva nevyjmenuje, a vyjmenované je jen z vlastního originu.
-  Výjimkou je vložený prvek `<style>`, který tvoří Angular; atribut `style` v HTML zakázaný je.
-  Obrázky `data:` povolené nejsou.
-- Stránku nejde vložit do rámce (`frame-ancestors 'none'`, `X-Frame-Options: DENY`) a cizí
-  origin nedostane její okno ani odpovědi (`Cross-Origin-Opener-Policy`
-  a `Cross-Origin-Resource-Policy: same-origin`). `Permissions-Policy` vypíná funkce zařízení,
-  které aplikace nepoužívá.
+  `SecurityHeadersMiddleware`. Zdroje jsou jen z vlastního originu.
 - Odpovědi `/api/**` nesou `Cache-Control: no-store`.
 - Tělo požadavku má strop 64 KB; výš ho zvedá jen akce nahrání souboru.
-- `Strict-Transport-Security` posílá reverzní proxy, která ukončuje TLS
-  ([ADR-0030](0030-reverzni-proxy.md)), ne host.
+- Mimo Development host posílá HSTS.
 - Zmírnit bezpečnostní hlavičku smí agent jen po rozhodnutí vlastníka
   ([ADR-0035](0035-instrukce-drzi-vlastnik.md)).
 
-Pravidla nese [server.md](../../.claude/rules/server.md) a
-[api.md](../../.claude/rules/api.md).
+Pravidla nese [api.md](../../.claude/rules/api.md).
 
 ## Zvažované alternativy
 
 - CORS pro frontend z jiného originu: odpadá s rozhodnutím o jednom procesu (SDD-001,
   Rozhodnutí).
-- HSTS z hostu mimo Development: platilo do 2026-12-27. Platí proxy. Důvod vlastník neuvedl.
-  Odvozeno: hlavička se týká celého jména hostitele a TLS drží proxy.
-- `default-src 'self'` a obrázky `data:`: platilo do 2026-12-27. Aplikace obrázky `data:` nemá
-  a nový druh zdroje má projít rozhodnutím. Odvozeno.
 - Jiné alternativy zapsané nejsou.
 
 ## Důsledky
@@ -55,10 +42,7 @@ Pravidla nese [server.md](../../.claude/rules/server.md) a
 - Odpovědi s držením a oceněním nezůstávají v mezipaměti prohlížeče ani proxy
   ([#89](https://github.com/vdolek/EvilStock/pull/89)).
 - Knihovna, která chce písmo, skript nebo spojení odjinud, narazí na CSP
-  ([ADR-0018](0018-vlastni-komponenty-a-tmavy-vzhled.md)). Totéž platí pro knihovnu nebo
-  šablonu, která zapíše atribut `style` do HTML; styl nastavený skriptem přes `element.style`
-  funguje.
-- Nasazení bez proxy, která HSTS posílá, ho nemá.
+  ([ADR-0018](0018-vlastni-komponenty-a-tmavy-vzhled.md)).
 - Komprese odpovědí API se proti útoku BREACH opírá o `SameSite=Strict`
   ([#298](https://github.com/vdolek/EvilStock/pull/298), Risks).
 - Hlavičky a CSP hlídají testy hostu a end-to-end testy ([ADR-0024](0024-co-se-testuje.md)).

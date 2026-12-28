@@ -2,7 +2,7 @@
 
 - **Stav:** Platí
 - **Datum rozhodnutí:** 2026-12-07
-- **Oblast:** Frontend a UI
+- **Oblast:** Architektura
 - **Důvod:** potvrzený vlastníkem
 
 ## Kontext

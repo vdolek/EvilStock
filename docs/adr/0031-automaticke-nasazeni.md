@@ -8,7 +8,7 @@
 ## Kontext
 
 Image vzniká z každého commitu v `master` a z každého release
-([ADR-0029](0029-jeden-image.md)). Nasazení spravuje jiný repozitář než tento. Nový image se
+([ADR-0053](0053-jeden-predkompilovany-image.md)). Nasazení spravuje jiný repozitář než tento. Nový image se
 do něj dostával až s jeho dalším plánovaným během.
 
 ## Rozhodnutí
