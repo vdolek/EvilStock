@@ -22,13 +22,13 @@
     "verify": "pnpm format:check && pnpm lint && pnpm build && pnpm test"
   },
   "dependencies": {
-    "@angular/common": "22.3.3",
-    "@angular/compiler": "22.3.3",
-    "@angular/core": "22.3.3",
-    "@angular/forms": "22.3.3",
-    "@angular/platform-browser": "22.3.3",
-    "@angular/router": "22.3.3",
-    "@floating-ui/dom": "1.8.0",
+    "@angular/common": "22.3.4",
+    "@angular/compiler": "22.3.4",
+    "@angular/core": "22.3.4",
+    "@angular/forms": "22.3.4",
+    "@angular/platform-browser": "22.3.4",
+    "@angular/router": "22.3.4",
+    "@floating-ui/dom": "1.8.1",
     "@fontsource-variable/inter": "5.3.2",
     "@fontsource/jetbrains-mono": "5.3.1",
     "@fontsource/space-grotesk": "5.3.1",
@@ -38,11 +38,11 @@
     "tslib": "2.9.1"
   },
   "devDependencies": {
-    "@angular/build": "22.3.1",
-    "@angular/cli": "22.3.1",
-    "@angular/compiler-cli": "22.3.3",
+    "@angular/build": "22.3.2",
+    "@angular/cli": "22.3.2",
+    "@angular/compiler-cli": "22.3.4",
     "@eslint/js": "10.0.1",
-    "@playwright/test": "1.66.0",
+    "@playwright/test": "1.66.1",
     "@resvg/resvg-js": "2.6.2",
     "@testing-library/angular": "19.7.0",
     "@testing-library/dom": "10.4.2",
@@ -52,10 +52,10 @@
     "eslint": "10.17.0",
     "eslint-config-prettier": "10.2.0",
     "jsdom": "31.3.0",
-    "orval": "8.53.0",
+    "orval": "8.54.0",
     "prettier": "3.10.3",
     "typescript": "6.0.3",
-    "typescript-eslint": "8.75.0",
+    "typescript-eslint": "8.76.0",
     "vitest": "5.1.2"
   }
 }
