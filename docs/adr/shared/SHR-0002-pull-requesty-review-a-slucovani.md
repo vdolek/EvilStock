@@ -31,10 +31,12 @@ Změny píše převážně AI. Co se dostane do `master` a odtud do nasazení, u
 - `.github/CODEOWNERS` určuje vlastníka celého repozitáře (`* @vdolek`).
 - Ruleset větve `master` žádá schválení vlastníkem kódu, uzavřené konverzace a úspěšnou kontrolu.
   Větev nejde smazat ani přepsat a slučuje se jen metodou squash.
-- Schvaluje a slučuje jen vlastník. Výjimky jsou dvě. První: pull request, který sama založila
+- Schvaluje a slučuje jen vlastník. Výjimky jsou tři. První: pull request, který sama založila
   synchronizace společných ADR, mění jen `docs/adr/shared/` a prošel povinnou kontrolou, se sloučí
   sám.
-- Druhá: docker-home slučuje nové image vlastních aplikací a vybrané aktualizace od Renovate podle
+- Druhá: v aplikacích a ve společném základu se pull request od Renovate s aktualizací, která není
+  na hlavní verzi, po úspěšné CI sloučí sám.
+- Třetí: docker-home slučuje nové image vlastních aplikací a vybrané aktualizace od Renovate podle
   svých ADR.
 
 ## Zvažované alternativy

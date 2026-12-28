@@ -12,7 +12,7 @@ Rejstřík generuje skript. Společná ADR se needitují tady, mění se ve spol
 | [SHR-0004](SHR-0004-stitky-stavu-pull-requestu.md) | Stav práce AI na pull requestu a issue nese jeden štítek a udržuje ho workflow | Práce s AI | 2026-12-26 | Platí | `all` |
 | [SHR-0005](SHR-0005-instrukce-pro-ai.md) | Instrukce pro AI jsou krátká pravidla v repozitáři a mění je jen vlastník | Práce s AI | 2026-12-26 | Platí | `deployed-app`, `typescript` |
 | [SHR-0006](SHR-0006-zaznamy-rozhodnuti.md) | Významná rozhodnutí se zapisují jako ADR se stejnou šablonou a pravidly | Dokumentace a pravidla repozitáře | 2026-12-26 | Platí | `all` |
-| [SHR-0007](SHR-0007-ci-a-zavislosti.md) | CI má nejmenší oprávnění a akce připnuté na commit, závislosti hlídá Dependabot | CI, verze a závislosti | 2026-12-26 | Platí | `deployed-app`, `typescript` |
+| [SHR-0007](SHR-0007-ci-a-zavislosti.md) | CI má nejmenší oprávnění a akce připnuté na commit, závislosti se instalují ze zámku | CI, verze a závislosti | 2026-12-26 | Platí | `deployed-app`, `typescript` |
 | [SHR-0008](SHR-0008-image-verze-a-vydani.md) | Aplikace je jeden image, verzi určuje tag vydání a edge se týdně sestavuje znovu | CI, verze a závislosti | 2026-12-26 | Platí | `deployed-app` |
 | [SHR-0009](SHR-0009-produkce-a-staging.md) | Aplikace má produkci a staging a nasazuje se sama; schválením produkce je vydání | Nasazení a provoz | 2026-12-26 | Platí | `deployed-app` |
 | [SHR-0010](SHR-0010-verejne-repozitare-bez-licence.md) | Repozitáře aplikací jsou veřejné ke čtení, bez licence k užití a bez skutečných dat | Dokumentace a pravidla repozitáře | 2026-12-26 | Platí | `deployed-app`, `typescript` |
@@ -33,7 +33,7 @@ Rejstřík generuje skript. Společná ADR se needitují tady, mění se ve spol
 | [SHR-0025](SHR-0025-snimky-pred-a-po.md) | Popis pull requestu končí tabulkou snímků před změnou a po ní | Práce s AI | 2026-12-27 | Platí | `web-ui` |
 | [SHR-0026](SHR-0026-okno-pro-necekane-chyby.md) | Nečekaná chyba otevře okno s popisem a podrobnostmi ke zkopírování | Frontend a UI | 2026-12-27 | Platí | `deployed-app` |
 | [SHR-0027](SHR-0027-token-nasazeni-v-prostredi.md) | Token nasazení je secret prostředí `docker-home`, které smí použít jen větev `master` | Bezpečnost a přihlášení | 2026-12-28 | Platí | `deployed-app` |
-| [SHR-0028](SHR-0028-pripnute-zakladni-image.md) | Základní image jsou připnuté na tag a digest; obojí posouvá Dependabot | CI, verze a závislosti | 2026-12-28 | Platí | `deployed-app` |
+| [SHR-0028](SHR-0028-pripnute-zakladni-image.md) | Základní image jsou připnuté na tag a digest; obojí posouvá Renovate | CI, verze a závislosti | 2026-12-28 | Platí | `deployed-app` |
 | [SHR-0029](SHR-0029-komprese-odpovedi-api.md) | Odpovědi API se komprimují; odpověď s tajemstvím ne | Bezpečnost a přihlášení | 2026-12-21 | Platí | `web-api` |
 | [SHR-0031](SHR-0031-frontend-v-angularu.md) | Frontend v Angularu je bez zón se samostatnými komponentami a signály | Architektura | 2026-12-07 | Platí | `angular` |
 | [SHR-0033](SHR-0033-vlastni-komponenty.md) | Obrazovka se skládá z vlastních komponent bez cizího vzhledu | Frontend a UI | 2026-09-17 | Platí | `web-ui` |
@@ -42,6 +42,7 @@ Rejstřík generuje skript. Společná ADR se needitují tady, mění se ve spol
 | [SHR-0036](SHR-0036-vyber-knihoven-nastroju-a-image.md) | Knihovna, nástroj i image třetí strany je udržovaný a široce používaný | CI, verze a závislosti | 2026-12-28 | Platí | `all` |
 | [SHR-0037](SHR-0037-notifikace-po-delsi-praci.md) | Po delší práci pošle agent vlastníkovi jednu notifikaci na telefon | Práce s AI | 2026-12-28 | Platí | `all` |
 | [SHR-0039](SHR-0039-obecne-zmeny-pres-evilbrains.md) | Obecnou změnu podřízený projekt navrhne EvilBrains a sám ji nezavádí | Práce s AI | 2026-12-28 | Platí | `all` |
+| [SHR-0040](SHR-0040-renovate.md) | Závislosti posouvá Renovate a drobné aktualizace se po úspěšné CI slučují samy | CI, verze a závislosti | 2026-12-28 | Platí | `deployed-app`, `typescript` |
 
 ## Zrušená a nahrazená
 

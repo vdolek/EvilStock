@@ -18,7 +18,7 @@ lišila.
 - `package.json` jmenuje přesnou verzi každého balíčku. `savePrefix: ''` v `pnpm-workspace.yaml`
   zajistí, že ji tak zapíše i `pnpm add`.
 - `engines` žádá Node.js `>=26`, `.node-version` je `26` a `packageManager` je všude stejná verze pnpm.
-- Verze posouvá Dependabot.
+- Verze posouvá [Renovate](SHR-0040-renovate.md).
 
 ## Zvažované alternativy
 
@@ -29,7 +29,7 @@ lišila.
 
 - Každá aktualizace mění i `package.json`.
 - Na starším Node.js instalace varuje.
-- Mezi pull requesty Dependabotu se verze pnpm může v repozitářích na čas rozejít.
+- Mezi pull requesty Renovate se verze pnpm může v repozitářích na čas rozejít.
 
 ## Zdroje
 

@@ -14,12 +14,12 @@ O skenování ani o výměně klíčů rozhodnuto nebylo.
 
 ## Rozhodnutí
 
-- Každý repozitář má zapnutá upozornění Dependabotu na zranitelnosti a škodlivé balíčky a jejich
-  opravy. docker-home má jen upozornění, aktualizace mu otevírá Renovate.
+- Každý repozitář má zapnutá upozornění Dependabotu na zranitelnosti a škodlivé balíčky. Opravy
+  otevírá Renovate, v docker-home i v aplikacích; Dependabot security updates jsou vypnuté.
 - Veřejný repozitář má navíc hledání tajemství s ochranou při pushi, CodeQL ve výchozím nastavení
   pro všechny jazyky a soukromé hlášení zranitelností.
 - Hlídání se zapíná v nastavení repozitáře, vlastní workflow na ně není. Jen docker-home hledá
-  tajemství v CI, protože je soukromý. Když Dependabot opravu připravit neumí, závislost se řeší
+  tajemství v CI, protože je soukromý. Když Renovate opravu připravit neumí, závislost se řeší
   ručně.
 - Klíč, token nebo heslo se mění při podezření na únik a při vypršení. Pravidelný plán výměny není.
 - Dokumentace repozitáře má u každého z nich postup výměny a co výměna rozbije. Nový ho dostane ve
@@ -29,7 +29,8 @@ O skenování ani o výměně klíčů rozhodnuto nebylo.
 
 - Pravidelná výměna klíčů: vlastník ji nechce, stojí práci a někdy výpadek.
 - Vlastní nástroj na skenování místo nastavení GitHubu. Odvozeno: další závislost a údržba.
-- Jen týdenní aktualizace. Odvozeno: neřeknou, že používaná verze je zranitelná.
+- Jen běžné aktualizace bez upozornění. Odvozeno: neřeknou, že používaná verze je zranitelná.
+- Opravy od Dependabotu: platilo dřív v aplikacích.
 
 ## Důsledky
 
@@ -45,4 +46,4 @@ O skenování ani o výměně klíčů rozhodnuto nebylo.
 
 - [Funkce zabezpečení
   GitHubu](https://docs.github.com/en/code-security/getting-started/github-security-features)
-- Rozhodnutí vlastníka z 2026-12-26, mimo repozitář
+- Rozhodnutí vlastníka z 2026-12-26 a 2026-12-28, mimo repozitář
