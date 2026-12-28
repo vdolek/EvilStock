@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Diagnostics;
 namespace EvilBrains.EvilStock.Host;
 
 /// <summary>
-/// Logs every API request once it is answered and adds the caller to its server span.
+/// Logs every API request and every server error once it is answered and adds the caller to its server span.
 /// </summary>
 internal sealed partial class RequestLoggingMiddleware(RequestDelegate next, TimeProvider clock, ILogger<RequestLoggingMiddleware> logger)
 {
@@ -15,6 +15,20 @@ internal sealed partial class RequestLoggingMiddleware(RequestDelegate next, Tim
 
     // A signed-out caller picks the method, the path and the route values; an entry keeps their start only.
     private const int MaxValueLength = 200;
+
+    /// <summary>
+    /// None leaves no entry.
+    /// </summary>
+    public static LogLevel Level(PathString path, int statusCode)
+    {
+        if (statusCode >= 500)
+            return LogLevel.Error;
+
+        if (!path.StartsWithSegments(ApiPath, StringComparison.OrdinalIgnoreCase))
+            return LogLevel.None;
+
+        return statusCode >= 400 ? LogLevel.Warning : LogLevel.Information;
+    }
 
     public async Task Invoke(HttpContext context)
     {
@@ -38,6 +52,9 @@ internal sealed partial class RequestLoggingMiddleware(RequestDelegate next, Tim
     private void Log(HttpContext context, int statusCode, TimeSpan elapsed)
     {
         var request = context.Request;
+        var level = Level(request.Path, statusCode);
+        if (level == LogLevel.None)
+            return;
 
         // The exception handler clears the endpoint and the route values before it answers.
         var failure = context.Features.Get<IExceptionHandlerFeature>();
@@ -63,7 +80,7 @@ internal sealed partial class RequestLoggingMiddleware(RequestDelegate next, Tim
         using var scope = logger.BeginScope(properties);
 
         logger.Log(
-            Level(statusCode),
+            level,
             "HTTP {Method} {Route} responded {StatusCode} in {ElapsedMs} ms",
             ToLogValue(request.Method),
             route,
@@ -84,14 +101,4 @@ internal sealed partial class RequestLoggingMiddleware(RequestDelegate next, Tim
     // The Unicode line and paragraph separators are not control characters.
     [GeneratedRegex(@"[\p{Cc}\u2028\u2029]+", RegexOptions.None, matchTimeoutMilliseconds: 100)]
     private static partial Regex ControlCharacters { get; }
-
-    private static LogLevel Level(int statusCode)
-    {
-        return statusCode switch
-        {
-            >= 500 => LogLevel.Error,
-            >= 400 => LogLevel.Warning,
-            _ => LogLevel.Information,
-        };
-    }
 }

@@ -9,6 +9,7 @@ using EvilBrains.EvilStock.Tests.Hosting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.JsonWebTokens;
 
 namespace EvilBrains.EvilStock.Tests.Auth;
 
@@ -56,6 +57,19 @@ public class AuthServiceTests
 
         await using var check = TestDatabase.CreateContext(this.connectionString);
         Assert.That(await check.Users.Select(static user => user.Email).ToListAsync(), Is.EqualTo(Renamed));
+    }
+
+    [Test]
+    public async Task AnAccessTokenHoldsFromALittleBeforeItsIssueUntilExactlyItsExpiry()
+    {
+        var result = await this.Login(Password);
+
+        var token = new JsonWebToken(((AuthSession)result.Value).AccessToken);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(token.IssuedAt - token.ValidFrom, Is.EqualTo(TimeSpan.FromSeconds(30)), "an instance with a slower clock accepts it");
+            Assert.That(token.ValidTo - token.IssuedAt, Is.EqualTo(TimeSpan.FromMinutes(15)), "the expiry has no margin");
+        }
     }
 
     [Test]

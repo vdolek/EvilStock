@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
+using Npgsql;
 
 namespace EvilBrains.EvilStock.Data;
 
@@ -22,8 +23,11 @@ public static class Bootstrap
             {
                 var data = serviceProvider.GetRequiredService<IOptions<DataOptions>>();
 
+                // Npgsql would otherwise probe GSS encryption, which loads a native library the Alpine image lacks.
+                var connection = new NpgsqlConnectionStringBuilder(data.Value.ConnectionString) { GssEncryptionMode = GssEncryptionMode.Disable };
+
                 options.UseNpgsql(
-                    data.Value.ConnectionString,
+                    connection.ConnectionString,
                     static npgsql =>
                     {
                         npgsql.UseEvilStockMigrations();

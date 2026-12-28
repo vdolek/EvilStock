@@ -7,9 +7,9 @@
   </PropertyGroup>
 
   <PropertyGroup>
-    <!-- The publish compiles ahead of time, so the first requests after a start do not wait for the JIT. Without
-         TieredPGO, which would slow the next dozen down with profiling. -->
-    <PublishReadyToRun>true</PublishReadyToRun>
+    <!-- A publish for a runtime, as the image's, compiles ahead of time, so the first requests after a start do not
+         wait for the JIT. Without TieredPGO, which would slow the next dozen down with profiling. -->
+    <PublishReadyToRun Condition="'$(RuntimeIdentifier)' != ''">true</PublishReadyToRun>
     <TieredPGO>false</TieredPGO>
   </PropertyGroup>
 
@@ -19,8 +19,9 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- Development credentials stay out of the published image; docker-compose.local.yml mounts the file. -->
-    <Content Update="appsettings.Development.json" CopyToPublishDirectory="Never" />
+    <!-- Development credentials stay out of the published image, docker-compose.local.yml mounts the file; the
+         Testing settings belong to the test host. -->
+    <Content Update="appsettings.Development.json;appsettings.Testing.json" CopyToPublishDirectory="Never" />
   </ItemGroup>
 
   <ItemGroup>
