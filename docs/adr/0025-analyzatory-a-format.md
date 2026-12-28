@@ -1,4 +1,4 @@
-# ADR-0025: Styl a kvalitu kódu drží analyzátory, lint a formátovač a nález se nepotlačuje
+# ADR-0025: Backend hlídají analyzátory Meziantou a Roslynator a formát `dotnet format`
 
 - **Stav:** Platí
 - **Datum rozhodnutí:** 2026-12-07
@@ -7,47 +7,36 @@
 
 ## Kontext
 
-Kód píší AI agenti podle pravidel repozitáře ([ADR-0054](0054-delka-instrukci.md)). Pravidlo
-v textu agent dodrží, jen když ho načte; nástroj selže vždy.
+Nález analyzátoru se opravuje, nepotlačuje, a sestavení bere nálezy jako chyby
+([SHR-0011](shared/SHR-0011-kod-a-testy.md)). Frontend kontroluje ESLint a Prettier
+([SHR-0022](shared/SHR-0022-lint-a-format-typescriptu.md)).
 
 ## Rozhodnutí
 
-- Backend překládá s analyzátory .NET, Meziantou a Roslynator. `dotnet r build` bere varování
-  jako chyby.
+- Backend překládá s analyzátory .NET, Meziantou a Roslynator.
 - Formát C# drží `dotnet format` podle `.editorconfig`; `dotnet r format-check` v CI selže na
   rozdílu.
-- Frontend má přísný TypeScript, ESLint s typovými pravidly a Prettier. Konfigurace lintu
-  v souboru je zakázaná.
-- Nález analyzátoru nebo lintu se opraví v kódu. Nepotlačuje se a pravidlo se kvůli zelenému
-  buildu nezmírňuje.
 - Pravidlo analyzátoru, které odporuje konvenci repozitáře, se vypíná v `.editorconfig`, ne
-  v kódu; tak je vypnuté IDE0305 ([#242](https://github.com/vdolek/EvilStock/pull/242))
-  a RCS1161 ([#173](https://github.com/vdolek/EvilStock/pull/173)).
+  v kódu; tak je vypnuté IDE0305 ([#242](https://github.com/vdolek/EvilStock/pull/242)).
+  Vypnutí RCS1161 určuje [SHR-0020](shared/SHR-0020-enumerace-je-text.md).
 - Konvence, kterou nástroj nehlídá, stojí v [code.md](../../.claude/rules/code.md)
   a [csharp.md](../../.claude/rules/csharp.md).
 
 ## Zvažované alternativy
 
-Repozitář alternativu ani důvod jinde nezapisuje. Důvod potvrdil vlastník: konvenci, kterou
-vynutí nástroj, nemusí nést instrukce ani ji hlídat review; délka instrukcí má strop
-([ADR-0054](0054-delka-instrukci.md)).
+Žádná zapsaná není.
 
 ## Důsledky
 
-- Varování neexistují: build buď projde, nebo selže.
-- Nová verze analyzátoru může přinést nové nálezy; aktualizace přichází jako pull request
-  Dependabotu a projde stejnými kontrolami ([ADR-0027](0027-pripnute-verze-a-dependabot.md)).
 - Rozpor pravidla analyzátoru s konvencí repozitáře je otázka na vlastníka
-  ([ADR-0035](0035-instrukce-drzi-vlastnik.md)); agent ho nevyřeší potlačením nálezu.
+  ([SHR-0005](shared/SHR-0005-instrukce-pro-ai.md)); agent ho nevyřeší potlačením nálezu.
 
 ## Zdroje
 
 - [.claude/rules/code.md](../../.claude/rules/code.md),
   [.claude/rules/app.md](../../.claude/rules/app.md)
 - [Directory.Build.props](../../src/Directory.Build.props),
-  [.editorconfig](../../src/.editorconfig), [global.json](../../src/global.json),
-  [eslint.config.ts](../../src/App/EvilStock.App/eslint.config.ts)
+  [.editorconfig](../../src/.editorconfig), [global.json](../../src/global.json)
 - PR [#1](https://github.com/vdolek/EvilStock/pull/1),
-  [#18](https://github.com/vdolek/EvilStock/pull/18),
   [#173](https://github.com/vdolek/EvilStock/pull/173),
   [#242](https://github.com/vdolek/EvilStock/pull/242)

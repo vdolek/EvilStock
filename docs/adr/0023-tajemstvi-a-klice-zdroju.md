@@ -7,7 +7,8 @@
 
 ## Kontext
 
-Repozitář je veřejný ([ADR-0040](0040-verejny-repozitar.md)). Aplikace potřebuje tajemství
+Repozitář je veřejný ([SHR-0010](shared/SHR-0010-verejne-repozitare-bez-licence.md)).
+Aplikace potřebuje tajemství
 nasazení a klíče ke zdrojům dat, které patří jednotlivým uživatelům
 ([ADR-0013](0013-data-patri-uzivateli.md)). Do 2026-12-15 byly klíče zdrojů proměnnými
 prostředí nasazení.
@@ -25,6 +26,8 @@ prostředí nasazení.
 - Stejným klíčem je šifrovaný veřejný klíč účtu Bitcoinu
   ([ADR-0016](0016-penezenka-z-verejnych-adres.md)). Bez šifrovacího klíče nasazení se uloží
   nezašifrovaný a zašifruje se při prvním startu s klíčem.
+- Žádná odpověď API nenese tajemství: tokeny jdou jen v cookies a klíče zdrojů se jen zapisují.
+  Veřejný klíč účtu Bitcoinu v seznamu adres peněženek se za tajemství nepovažuje.
 
 Pravidla nese [SDD-001](../sdd/sdd-001-architektura.md), Konfigurace,
 [SDD-006](../sdd/sdd-006-zdroje-dat.md), Klíče zdrojů, a
@@ -44,7 +47,8 @@ Pravidla nese [SDD-001](../sdd/sdd-001-architektura.md), Konfigurace,
 - Všechny instance mají stejný šifrovací klíč i podpisový klíč tokenů.
 - Bez šifrovacího klíče klíč zdroje uložit nejde a zdroj se nestahuje.
 - Záloha databáze bez šifrovacího klíče klíče zdrojů neobnoví.
-- Kdy se tajemství mění, určuje [ADR-0045](0045-vymena-klicu-a-tokenu.md).
+- Pravidelná výměna šifrovacího klíče by znamenala zadat klíče zdrojů znovu (odvozeno).
+- Kdy se tajemství mění, určuje [SHR-0013](shared/SHR-0013-zranitelnosti-a-klice.md).
 
 ## Zdroje
 

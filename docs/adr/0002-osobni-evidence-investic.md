@@ -18,7 +18,9 @@ v čase.
 - Běžné a spořicí účty neeviduje; kdy přibudou, rozhodnuto není.
 - Uživatele zakládá jen konfigurace při startu, dokud databáze žádného nemá. Registrace, obnova
   hesla ani správa uživatelů v aplikaci nejsou ([SDD-003](../sdd/sdd-003-prihlaseni.md)).
-- Rozhraní je česky, bez vrstvy překladů ([ADR-0039](0039-jazyk-a-styl-textu.md)).
+- Rozhraní je česky, bez vrstvy překladů ([SHR-0001](shared/SHR-0001-jazyk-a-styl-textu.md)).
+- Skutečné držení, částky, čísla účtů ani adresy peněženek nejsou v repozitáři, pull requestech,
+  issues ani na snímcích.
 
 ## Zvažované alternativy
 

@@ -42,7 +42,8 @@ SDD-001, sekce Rozhodnutí:
 
 ## Zdroje
 
-- [SDD-001](../sdd/sdd-001-architektura.md), [.claude/rules/business.md](../../.claude/rules/business.md),
+- [SDD-001](../sdd/sdd-001-architektura.md),
+  [.claude/rules/business.md](../../.claude/rules/business.md),
   [.claude/rules/code.md](../../.claude/rules/code.md)
 - [LayerTests.cs](../../src/Tests/EvilStock.Tests/Architecture/LayerTests.cs),
   [ServiceInterfaceTests.cs](../../src/Tests/EvilStock.Tests/Architecture/ServiceInterfaceTests.cs)

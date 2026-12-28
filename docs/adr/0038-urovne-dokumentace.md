@@ -8,7 +8,7 @@
 ## Kontext
 
 Repozitář nese SDD, ADR, pravidla pro agenty a README. Čtou je hlavně AI agenti, na
-začátku každé práce znovu ([ADR-0054](0054-delka-instrukci.md)).
+začátku každé práce znovu ([SHR-0005](shared/SHR-0005-instrukce-pro-ai.md)).
 
 ## Rozhodnutí
 
@@ -26,6 +26,7 @@ Každá úroveň má svou otázku a své místo:
 - SDD říká produktové pravidlo nebo produktovou mez, nikdy jak ho kód provádí. Nenese historii
   ani zdůvodnění mimo místa, kde by text bez důvodu mátl.
 - Dokumentace se mění ve stejném commitu jako kód, který ji mění.
+- Kód, který se od SDD liší, upraví SDD ve stejném commitu; není to otázka na vlastníka.
 - Podrobnost leží vedle toho, co popisuje: nasazení v `deploy/README.md`, spuštění ve skillu
   `run-app`.
 
@@ -38,10 +39,11 @@ a [docs/sdd/README.md](../sdd/README.md).
 - Vize jako úroveň nad SDD: platila do [#345](https://github.com/vdolek/EvilStock/pull/345).
   Vlastník ji nechal smazat; důvod neuvedl. Co aplikace dělá, říkají SDD, rozsah produktu
   a jeho otevřené otázky [ADR-0002](0002-osobni-evidence-investic.md).
-- SDD mění jen vlastník: platilo do [#137](https://github.com/vdolek/EvilStock/pull/137);
-  viz [ADR-0035](0035-instrukce-drzi-vlastnik.md).
+- SDD mění jen vlastník: platilo do [#137](https://github.com/vdolek/EvilStock/pull/137).
 - Důvody přímo v SDD a pravidlech: neplatí; SDD i pravidla mají říkat, co platí, a důvod nese
-  ADR ([ADR-0001](0001-zaznam-rozhodnuti.md)).
+  ADR ([SHR-0006](shared/SHR-0006-zaznamy-rozhodnuti.md)).
+- Jen sekce Rozhodnutí v SDD: nese sporné body jedné oblasti bez data, zdrojů a důsledků a oblasti
+  bez SDD nepokrývá.
 - Jiné členění ani důvod zásady jednoho místa repozitář jinde nezapisuje. Důvod potvrdil
   vlastník: text na dvou místech se rozejde a text, který opisuje kód, zastará s jeho první
   změnou.
