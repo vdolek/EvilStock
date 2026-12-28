@@ -6,6 +6,9 @@ on:
   push:
     branches:
       - master
+    # The ADRs are not in the image
+    paths-ignore:
+      - docs/adr/**
   release:
     types:
       - published
