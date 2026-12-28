@@ -10,7 +10,7 @@ Sestavuje se z `Dockerfile` v kořeni repozitáře; kontextem sestavení je koř
 - `node:26-alpine` nainstaluje verzi pnpm, kterou jmenuje `packageManager`, vygeneruje klienta API z `src/Api/openapi.json` a sestaví aplikaci v Angularu do `src/EvilStock.Host/wwwroot`. Lint ani testy nespouští; ty běží v CI.
 - `sdk:11.0` obnoví závislosti a publikuje `EvilStock.Host` s `OpenApiGenerateDocuments=false`; `wwwroot` bere z fáze Node. Publikace je předkompilovaná (`PublishReadyToRun` v `EvilStock.Host.csproj`) pro Alpine a architekturu, pro kterou se image sestavuje, takže první požadavky po startu nečekají na překlad kódu. `TieredPGO` je vypnuté: profilování by zpomalilo další požadavky po startu.
 - `aspnet:11.0-alpine` ho spouští pod neprivilegovaným uživatelem image na portu 8080, s přidaným ICU a `tzdata` a bez invariantní globalizace. Vstupním bodem je `EvilBrains.EvilStock.Host.dll` — assembly přejmenovává `src/Directory.Build.props`.
-- `HEALTHCHECK` volá `/health/live` přes `wget` z busyboxu.
+- `HEALTHCHECK` volá `/health/live` přes `wget` z busyboxu, mimo proxy z `http_proxy`.
 
 Host běží jen z výstupu publikace: manifest statických souborů s komprimovanými variantami vytváří `dotnet publish`.
 
@@ -99,6 +99,32 @@ Součást `OTEL_EXPORTER_OTLP_HEADERS`. Vytvořte nový klíč u příjemce, nas
 ### Přihlašovací heslo
 
 Mění se v aplikaci v Nastavení → Účet a ukončí přihlášení na ostatních zařízeních. Změna `EVILSTOCK_SEED_PASSWORD` se existujícího uživatele netýká.
+
+Zapomenuté heslo aplikace neobnoví; mění se v databázi. Hash vznikne mimo repozitář, protože jeho analyzátory sestavení skriptu zastaví. Potřebuje .NET SDK. Nové heslo má 12 až 128 znaků; zadá se bez opisu na obrazovku a do historie shellu se nedostane:
+
+```
+cat > hash.cs <<'X'
+#:sdk Microsoft.NET.Sdk.Web
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Options;
+Console.WriteLine(new PasswordHasher<object>(Options.Create(new PasswordHasherOptions { IterationCount = 210_000 })).HashPassword(null!, Console.ReadLine()!));
+X
+read -rs password && printf '%s\n' "$password" | dotnet run hash.cs; unset password
+```
+
+Vzniklý hash zapište v `psql`:
+
+```sql
+BEGIN;
+UPDATE "Users" SET "PasswordHash" = '<hash>' WHERE "Email" = '<e-mail malými písmeny>';
+UPDATE "RefreshTokens" SET "RevokedAt" = now() WHERE "RevokedAt" IS NULL
+  AND "UserId" = (SELECT "Id" FROM "Users" WHERE "Email" = '<e-mail malými písmeny>');
+DELETE FROM "KnownDevices"
+  WHERE "UserId" = (SELECT "Id" FROM "Users" WHERE "Email" = '<e-mail malými písmeny>');
+COMMIT;
+```
+
+Druhý a třetí příkaz odhlásí uživatele na všech zařízeních, nejpozději do 15 minut, až vyprší přístupový token, a zapomene známé prohlížeče.
 
 ## Odchozí spojení
 
