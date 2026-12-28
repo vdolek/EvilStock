@@ -64,7 +64,6 @@ Pull request se otevírá rovnou k review, takže z něj není vidět, zda na n�
   sám.
 - `waiting-for-agent` na issue AI nespouští.
 - Štítek přidaný workflow nový běh nespustí, takže po souběžných změnách mohou zůstat dva stavy.
-- Na pull requestu, který zavře Dependabot, zůstane `ci-failed`.
 - U události `pull_request` běží workflow z větve pull requestu, takže ho větev tohoto repozitáře může
   změnit dřív, než ji vlastník uvidí.
 
