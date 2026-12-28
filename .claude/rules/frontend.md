@@ -8,7 +8,8 @@ paths:
 
 An exception stands in the repository's own rules.
 
-- No styling or UI component library.
+- No library that determines the look of components. A library for layout and positioning is
+  allowed.
 - A colour or a size is a variable from the design tokens: no literal value outside a breakpoint, no
   inline style.
 - One viewport breakpoint; never branch layout in code by viewport.

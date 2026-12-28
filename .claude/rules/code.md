@@ -13,6 +13,6 @@ paths:
   from official, mainstream libraries; never hand-rolled.
 - Fix an analyzer, lint or type finding in the code; never suppress one or relax a rule to get a
   build green.
-- A dependency that is actively maintained and widely used may be added without asking.
-- The owner decides first on any other dependency, a destructive change to stored data, a change to
-  authentication or the security headers, and a rewrite of something that works.
+- A library, tool or image that is actively maintained and widely used may be added without asking.
+- The owner decides first on any other library, tool or image, a destructive change to stored data, a
+  change to authentication or the security headers, and a rewrite of something that works.

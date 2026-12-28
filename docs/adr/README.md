@@ -9,13 +9,29 @@ vybíralo. Co už říká jiný dokument nebo pravidlo, neopisuje a odkazuje na 
   víc míst než jednoho souboru.
 - Nové nebo změněné významné rozhodnutí má ADR ve stejném pull requestu jako změna sama.
 - ADR vzniká ze šablony [0000-sablona.md](0000-sablona.md) a píše se česky.
-- Soubor je `NNNN-slug.md`, slug bez diakritiky. Číslo se nemění a znovu nepoužívá.
-- Změněné rozhodnutí je nové ADR a původní dostane stav `Nahrazeno ADR-NNNN`. Rozhodnutí, které
+- Vlastní ADR je `ZKR-NNNN-slug.md`, kde `ZKR` je zkratka repozitáře a slug je bez diakritiky.
+  Číslo se píše s pomlčkou.
+- Čísla jdou od 0001 v jedné řadě pro platná i zrušená ADR. Číslo se nemění a znovu nepoužívá.
+- Změněné rozhodnutí je nové ADR a původní dostane stav `Nahrazeno ZKR-NNNN`. Rozhodnutí, které
   přestalo platit bez náhrady, dostane stav `Zrušeno`. Upřesnění, které rozhodnutí nemění, se zapíše
   do stávajícího ADR.
-- Když nové ADR nahradí jen část staršího, starší dál platí a u dotčeného bodu na nové odkáže.
+- Nahrazené nebo zrušené ADR se přesune do `superseded/`. Mění se v něm jen stav v hlavičce a odkazy.
+  V rejstříku stojí v oddílu `Zrušená a nahrazená` pod platnými.
+- Platné ADR říká jen to, co platí. Co bylo zrušeno nebo rozhodnuto jinak, v něm zůstane jednou větou
+  ve *Zvažovaných alternativách*.
+- Když nové ADR nahradí jen část staršího, dotčený bod se ze staršího odstraní.
 - ADR říká jen to, co je známé. Co známé není, tak označí.
-- ADR mluví jen o tomto repozitáři. Neobsahuje osobní údaje ani tajemství, příklady jsou smyšlené.
+- Vlastní ADR mluví jen o tomto repozitáři. ADR neobsahuje osobní údaje ani tajemství, příklady jsou
+  smyšlené.
+
+## Společná ADR
+
+- Složka [shared/](shared/README.md) drží společná ADR `SHR-NNNN-slug.md` s vlastní řadou čísel;
+  nahrazená a zrušená jsou v `shared/superseded/`.
+- Mění se jen ve společném základu. Kopie se needituje.
+- Společné ADR má pod nadpisem poznámku, že se needituje, a pole **Platí pro** se štítky.
+- Repozitář s kopií má v `tags.json` štítky, které odebírá, a dostává každé společné ADR, které má
+  aspoň jeden z nich.
 
 ## Pole
 
