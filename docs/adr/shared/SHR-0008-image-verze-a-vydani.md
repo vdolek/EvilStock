@@ -16,7 +16,8 @@ Aplikace běží jako kontejner z veřejného registru a z běžící aplikace m
 
 - Aplikace je jeden image v registru GitHubu (GHCR). Běží bez práv roota, má `HEALTHCHECK` a nenese
   stav.
-- Push do `master` publikuje `edge` a `master-<sha>`. Vydání `vX.Y.Z` publikuje `X.Y.Z`, `X.Y`, `X`
+- Push do `master` publikuje `edge` a `master-<sha>`. Push, který mění jen `docs/adr/`, nepublikuje
+  nic. Vydání `vX.Y.Z` publikuje `X.Y.Z`, `X.Y`, `X`
   a `latest`; předběžné vydání jen svou verzi.
 - Jiné sestavení než vydání má verzi `<poslední vydání>-edge.<počet commitů>`, lokální `0.0.0`.
   Verze, commit a data přicházejí do sestavení jako argumenty, ne ze souboru v repozitáři. Časy jsou
@@ -43,6 +44,7 @@ Aplikace běží jako kontejner z veřejného registru a z běžící aplikace m
 
 ## Důsledky
 
+- Commit, který mění jen ADR, nemá image `master-<sha>` a staging zůstane na předchozím `edge`.
 - Když na stagingu běží vydání ze stejného commitu, týdenní `edge` ho nenahradí.
 - Po 60 dnech bez aktivity se týdenní sestavení zastaví, dokud ho někdo znovu nezapne.
 - Sestavení `edge` potřebuje v historii aspoň jeden tag `v*`.
