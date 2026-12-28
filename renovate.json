@@ -14,7 +14,7 @@
     {
       "description": "Packages, the .NET SDK and GitHub Actions wait after a release. No rule for Docker images: registries other than Docker Hub give no release date, so they would be held for good. Vulnerability fixes do not wait",
       "matchDatasources": ["dotnet-version", "github-releases", "github-tags", "node-version", "npm", "nuget"],
-      "minimumReleaseAge": "3 days"
+      "minimumReleaseAge": "1 day"
     },
     {
       "description": "Merged by the renovate-merge workflow after a successful CI",
@@ -126,9 +126,26 @@
       "groupName": ".NET SDK"
     },
     {
-      "description": "A new PostgreSQL major needs a data migration; it opens after a tick in the Dependency Dashboard",
-      "matchDatasources": ["docker"],
-      "matchPackageNames": ["postgres"],
+      "description": "A new major of a language, a framework, a runtime or PostgreSQL is a job of its own; it opens after a tick in the Dependency Dashboard",
+      "matchPackageNames": [
+        "@angular-devkit/*",
+        "@angular/*",
+        "@types/node",
+        "angular-eslint",
+        "dotnet-ef",
+        "dotnet-sdk",
+        "mcr.microsoft.com/dotnet/aspnet",
+        "mcr.microsoft.com/dotnet/sdk",
+        "Microsoft.AspNetCore.*",
+        "Microsoft.Bcl.*",
+        "Microsoft.EntityFrameworkCore*",
+        "Microsoft.Extensions.*",
+        "node",
+        "Npgsql.*",
+        "postgres",
+        "System.*",
+        "typescript"
+      ],
       "matchUpdateTypes": ["major"],
       "dependencyDashboardApproval": true
     },
