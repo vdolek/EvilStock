@@ -14,7 +14,7 @@
     {
       "description": "Packages, the .NET SDK and GitHub Actions wait after a release. No rule for Docker images: registries other than Docker Hub give no release date, so they would be held for good. Vulnerability fixes do not wait",
       "matchDatasources": ["dotnet-version", "github-releases", "github-tags", "node-version", "npm", "nuget"],
-      "minimumReleaseAge": "3 days"
+      "minimumReleaseAge": "1 day"
     },
     {
       "description": "Merged by the renovate-merge workflow after a successful CI",
