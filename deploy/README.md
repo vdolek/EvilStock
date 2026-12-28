@@ -18,7 +18,7 @@ Host běží jen z výstupu publikace: manifest statických souborů s komprimov
 
 `.github/workflows/Docker.yml` volá `CI.yml` jako znovupoužitelný workflow a sestavuje, jen když projde, takže z commitu, který neprojde lintem, sestavením nebo testy, se nic nepublikuje.
 
-Po publikaci image z `master` nebo z release spustí `.github/workflows/docker-home.yml` workflow `update-app` v `docker-home`, který nasadí `edge` do stagingu a release do produkce. Potřebuje tajemství `DOCKER_HOME_TOKEN`, fine-grained token s oprávněním *Actions: Read and write* jen pro `docker-home`; když chybí nebo vypršel, workflow selže a image zůstane nenasazený, dokud workflow neproběhne znovu, po dalším publikovaném image nebo ručním spuštěním s verzí.
+Po publikaci image z `master` nebo z release spustí `.github/workflows/docker-home.yml` workflow `update-app` v `docker-home`, který nasadí `edge` do stagingu a release do produkce. Potřebuje tajemství `DOCKER_HOME_TOKEN` v prostředí `docker-home` ([níže](#docker_home_token)), fine-grained token s oprávněním *Actions: Read and write* jen pro `docker-home`; když chybí nebo vypršel, workflow selže a image zůstane nenasazený, dokud workflow neproběhne znovu, po dalším publikovaném image nebo ručním spuštěním s verzí.
 
 | Spouštěč | Tagy |
 | --- | --- |
@@ -90,7 +90,9 @@ Stejně: nový klíč na webu NodeReal, *Změnit klíč*, zrušit starý. S nepl
 
 ### `DOCKER_HOME_TOKEN`
 
-Vytvořte nový fine-grained token se stejným oprávněním, uložte ho v Settings → Secrets and variables → Actions a starý zrušte. S neplatným tokenem se image publikuje, ale nenasadí. Image, který mezitím nasazený nebyl, nasadí ruční spuštění workflow *Update docker-home* s verzí.
+Token je tajemství prostředí `docker-home` tohoto repozitáře (Settings → Environments → docker-home). Prostředí zakládá vlastník ručně a povoluje v něm jen větev `master` (Deployment branches and tags → Selected branches and tags → `master`). Tajemství repozitáře stejného jména existovat nesmí: přečetl by ho workflow z kterékoli větve ([ADR-0063](../docs/adr/0063-token-nasazeni-v-prostredi.md)).
+
+Vytvořte nový fine-grained token se stejným oprávněním, uložte ho v prostředí `docker-home` a starý zrušte. S neplatným tokenem se image publikuje, ale nenasadí. Image, který mezitím nasazený nebyl, nasadí ruční spuštění workflow *Update docker-home* z větve `master` s verzí.
 
 ### Klíč telemetrie
 
