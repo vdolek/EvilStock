@@ -28,7 +28,7 @@ Po publikaci image z `master` nebo z release spustí `.github/workflows/docker-h
 | Publikovaný prerelease | jen verze, nikdy `latest` |
 | Ruční spuštění z jiné větve | název větve |
 
-Týdenní sestavení přináší do `edge` aktualizace balíčků, které poslední fáze instaluje přes `apk add`; `latest` je dostane s dalším release. Základní image jsou v `Dockerfile` připnuté na digest a posouvá je až sloučený pull request Dependabota. Pull request, který zvedá `src/global.json`, neprojde CI, dokud se nesloučí image s tímto SDK. Nová hlavní verze SDK potřebuje image i `global.json` v jednom pull requestu ([SHR-0028](../docs/adr/shared/SHR-0028-pripnute-zakladni-image.md)).
+Týdenní sestavení přináší do `edge` aktualizace balíčků, které poslední fáze instaluje přes `apk add`; `latest` je dostane s dalším release. Základní image jsou v `Dockerfile` připnuté na digest a posouvá je až sloučený pull request od Renovate. `global.json` a image SDK jsou ve skupině *.NET SDK*, takže je Renovate posouvá jedním pull requestem; `global.json` do něj přidá až po třech dnech od vydání. Pull request, který zvedá `src/global.json` nad SDK v image, neprojde CI, a image s novou hlavní verzí SDK projde až spolu s `global.json` ([SHR-0028](../docs/adr/shared/SHR-0028-pripnute-zakladni-image.md), [SHR-0040](../docs/adr/shared/SHR-0040-renovate.md)).
 
 Ruční spuštění z jiné větve dostane název větve, protože prázdný seznam tagů nic nepushne a attestation původu by zůstala bez digestu, který má podepsat.
 
@@ -93,6 +93,12 @@ Stejně: nový klíč na webu NodeReal, *Změnit klíč*, zrušit starý. S nepl
 Token je tajemství prostředí `docker-home` tohoto repozitáře (Settings → Environments → docker-home). Prostředí zakládá vlastník ručně a povoluje v něm jen větev `master` (Deployment branches and tags → Selected branches and tags → `master`). Tajemství repozitáře stejného jména existovat nesmí: přečetl by ho workflow z kterékoli větve ([SHR-0027](../docs/adr/shared/SHR-0027-token-nasazeni-v-prostredi.md)).
 
 Vytvořte nový fine-grained token se stejným oprávněním, uložte ho v prostředí `docker-home` a starý zrušte. S neplatným tokenem se image publikuje, ale nenasadí. Image, který mezitím nasazený nebyl, nasadí ruční spuštění workflow *Update docker-home* z větve `master` s verzí.
+
+### `AUTOMERGE_APP_PRIVATE_KEY`
+
+Privátní klíč GitHub App, přes kterou workflow `Renovate merge` slučuje pull requesty. Je to secret prostředí `automerge` a vedle něj je variable `AUTOMERGE_APP_CLIENT_ID`. Prostředí povoluje jen větev `master`.
+
+V nastavení App vygenerujte nový klíč (_Generate a private key_), nahraďte jím secret v každém prostředí `automerge`, které App používá, a starý klíč zrušte. Při úniku zrušte starý hned po vygenerování nového, až potom měňte secrety. Dokud secret neplatí, pull requesty od Renovate se samy neslučují.
 
 ### Klíč telemetrie
 

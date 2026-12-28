@@ -1,0 +1,62 @@
+name: Renovate merge
+
+# Merges a Renovate pull request with the automerge label right after a successful CI. renovate.json
+# decides what gets the label.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+permissions:
+  contents: read
+
+# A newer CI run of the same branch replaces the waiting run.
+concurrency:
+  group: renovate-merge-${{ github.event.workflow_run.head_branch }}
+
+jobs:
+  merge:
+    name: Merge the pull request
+    # The actor is who pushed: a commit signed for Renovate can come from another repository
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.actor.login == 'renovate[bot]' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      startsWith(github.event.workflow_run.head_branch, 'renovate/')
+    runs-on: ubuntu-latest
+    # The script gives up waiting for the checks after 10 minutes
+    timeout-minutes: 15
+    # Holds the App key and is limited to master
+    environment: automerge
+    permissions:
+      checks: read
+      contents: read
+      statuses: read
+    steps:
+      # The script from master, not from the pull request branch
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The App has a bypass for pull requests in the master ruleset
+      - name: Create the App token
+        id: app-token
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.AUTOMERGE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.AUTOMERGE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+          # Updates of GitHub Actions change workflow files
+          permission-workflows: write
+
+      - name: Merge
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          CHECKS_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: .github/scripts/merge-renovate-pr.sh "$BRANCH" "$SHA"

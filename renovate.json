@@ -1,0 +1,142 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", "helpers:pinGitHubActionDigests", ":semanticCommitsDisabled"],
+  "nuget": {
+    "rangeStrategy": "bump"
+  },
+  "timezone": "Europe/Prague",
+  "prHourlyLimit": 0,
+  "prConcurrentLimit": 10,
+  "rebaseWhen": "conflicted",
+  "platformAutomerge": false,
+  "labels": ["renovate"],
+  "packageRules": [
+    {
+      "description": "Packages, the .NET SDK and GitHub Actions wait after a release. No rule for Docker images: registries other than Docker Hub give no release date, so they would be held for good. Vulnerability fixes do not wait",
+      "matchDatasources": ["dotnet-version", "github-releases", "github-tags", "node-version", "npm", "nuget"],
+      "minimumReleaseAge": "3 days"
+    },
+    {
+      "description": "Merged by the renovate-merge workflow after a successful CI",
+      "matchUpdateTypes": ["minor", "patch", "pin", "pinDigest"],
+      "automerge": true,
+      "automergeType": "pr",
+      "addLabels": ["automerge"]
+    },
+    {
+      "description": "A new digest under the same tag merges only for images. A moved tag of an action waits for the owner",
+      "matchManagers": ["dockerfile", "docker-compose"],
+      "matchUpdateTypes": ["digest"],
+      "automerge": true,
+      "automergeType": "pr",
+      "addLabels": ["automerge"]
+    },
+    {
+      "description": "The moved tag of an action: the pull request says why it waits for the owner and what to check",
+      "matchManagers": ["github-actions"],
+      "matchUpdateTypes": ["digest"],
+      "commitMessageSuffix": "(moved tag, risky)",
+      "prBodyNotes": [
+        "> [!WARNING]\n> **Risky: check before merging.** The author of `{{{depName}}}` published different code under the already released version `{{{currentValue}}}`. An honest author rarely does this; an attacker who took over an action does. The workflow therefore does not merge this pull request.\n>\n> 1. Read the difference{{#if sourceUrl}}: [{{{currentDigestShort}}}..{{{newDigestShort}}}]({{{sourceUrl}}}/compare/{{{currentDigest}}}..{{{newDigest}}}){{/if}}.\n> 2. Look in the releases and issues of the action for the reason.\n> 3. When in doubt, do not merge and close the pull request. The version in use stays. If the action looks taken over, also disable it in `renovate.json`: its next minor version would merge itself.\n>\n> ---\n>\n> **Rizikové: před sloučením zkontrolujte.** Autor `{{{depName}}}` vydal pod už vydanou verzí `{{{currentValue}}}` jiný kód. Poctivý autor to dělá výjimečně, typicky to dělá útočník, který akci ovládl. Proto workflow tento pull request neslučuje.\n>\n> 1. Projděte rozdíl (odkaz výše).\n> 2. Hledejte důvod ve vydáních a issues akce.\n> 3. Při pochybnosti neslučujte a pull request zavřete. Zůstane používaná verze. Vypadá-li akce jako ovládnutá útočníkem, vypněte ji i v `renovate.json`: její další drobná verze by se sloučila sama."
+      ]
+    },
+    {
+      "description": "Major versions are merged by the owner",
+      "matchUpdateTypes": ["major"],
+      "automerge": false,
+      "addLabels": ["major"]
+    },
+    {
+      "matchManagers": ["nuget"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "NuGet minor and patch"
+    },
+    {
+      "matchManagers": ["npm"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "npm minor and patch"
+    },
+    {
+      "matchManagers": ["github-actions"],
+      "matchUpdateTypes": ["minor", "patch", "pin", "pinDigest"],
+      "groupName": "GitHub Actions minor and patch"
+    },
+    {
+      "matchManagers": ["dockerfile", "docker-compose"],
+      "matchUpdateTypes": ["minor", "patch", "digest", "pin", "pinDigest"],
+      "groupName": "Docker images minor and patch"
+    },
+    {
+      "matchManagers": ["nuget"],
+      "matchPackageNames": [
+        "Microsoft.AspNetCore.*",
+        "Microsoft.EntityFrameworkCore*",
+        "Microsoft.Extensions.*",
+        "Npgsql.*"
+      ],
+      "matchUpdateTypes": ["major"],
+      "groupName": ".NET framework"
+    },
+    {
+      "matchManagers": ["nuget"],
+      "matchPackageNames": ["Microsoft.NET.Test.Sdk", "NUnit*", "Testcontainers*"],
+      "matchUpdateTypes": ["major"],
+      "groupName": ".NET test"
+    },
+    {
+      "matchManagers": ["nuget"],
+      "matchPackageNames": ["OpenTelemetry*"],
+      "matchUpdateTypes": ["major"],
+      "groupName": "OpenTelemetry"
+    },
+    {
+      "matchManagers": ["nuget"],
+      "matchPackageNames": ["Meziantou.Analyzer", "Roslynator.*"],
+      "matchUpdateTypes": ["major"],
+      "groupName": "analyzers"
+    },
+    {
+      "matchManagers": ["npm"],
+      "matchPackageNames": ["@angular-devkit/*", "@angular/*", "angular-eslint"],
+      "matchUpdateTypes": ["major"],
+      "groupName": "Angular"
+    },
+    {
+      "description": "Node.js stands in .node-version and in the image tag, which change together",
+      "matchManagers": ["nodenv", "dockerfile"],
+      "matchPackageNames": ["node"],
+      "matchUpdateTypes": ["major"],
+      "groupName": "Node.js"
+    },
+    {
+      "description": "global.json and the SDK image move together",
+      "matchDatasources": ["dotnet-version"],
+      "groupName": ".NET SDK"
+    },
+    {
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["mcr.microsoft.com/dotnet/sdk"],
+      "groupName": ".NET SDK"
+    },
+    {
+      "description": "A new .NET major needs the SDK and the runtime image at once",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["mcr.microsoft.com/dotnet/aspnet"],
+      "matchUpdateTypes": ["major"],
+      "groupName": ".NET SDK"
+    },
+    {
+      "description": "A new PostgreSQL major needs a data migration; it opens after a tick in the Dependency Dashboard",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["postgres"],
+      "matchUpdateTypes": ["major"],
+      "dependencyDashboardApproval": true
+    },
+    {
+      "description": "The application's own images are not dependencies",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["ghcr.io/vdolek/**"],
+      "enabled": false
+    }
+  ]
+}
