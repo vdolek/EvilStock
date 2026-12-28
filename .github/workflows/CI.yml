@@ -64,6 +64,9 @@ jobs:
       - name: Restore .NET tools
         run: dotnet tool restore
 
+      - name: Check the ADR references
+        run: dotnet r adr-check
+
       # Install, format check, lint, build into the host's wwwroot, unit tests
       - name: Verify the frontend
         run: dotnet r app-verify
