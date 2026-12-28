@@ -15,6 +15,7 @@ An exception stands in the repository's own rules.
 - `EvilStock.Host` is the composition root.
 - Same-origin only, no CORS anywhere.
 - Security headers including the CSP come from `SecurityHeadersMiddleware`.
+- A response that carries a secret in its body is excluded from compression.
 - Health responses carry no description or exception detail; `/health/live` checks no dependency.
 - `EvilBrains:EvilStock:Hosting` adapts the pipeline to what fronts it; see `deploy/README.md`.
 - Secrets come only from environment variables, never the repository. `appsettings.Development.json`
