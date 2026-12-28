@@ -28,7 +28,7 @@ Po publikaci image z `master` nebo z release spustí `.github/workflows/docker-h
 | Publikovaný prerelease | jen verze, nikdy `latest` |
 | Ruční spuštění z jiné větve | název větve |
 
-Týdenní sestavení přináší bezpečnostní aktualizace základních image jen do `edge`; `latest` je dostane s dalším release.
+Týdenní sestavení přináší do `edge` aktualizace balíčků, které poslední fáze instaluje přes `apk add`; `latest` je dostane s dalším release. Základní image jsou v `Dockerfile` připnuté na digest a posouvá je až sloučený pull request Dependabota. Pull request, který zvedá `src/global.json`, neprojde CI, dokud se nesloučí image s tímto SDK. Nová hlavní verze SDK potřebuje image i `global.json` v jednom pull requestu ([ADR-0064](../docs/adr/0064-pripnute-zakladni-image.md)).
 
 Ruční spuštění z jiné větve dostane název větve, protože prázdný seznam tagů nic nepushne a attestation původu by zůstala bez digestu, který má podepsat.
 
