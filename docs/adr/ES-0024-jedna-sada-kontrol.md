@@ -15,10 +15,10 @@ Agent potřebuje stejný výsledek kontroly, jaký pak dostane CI. CI je úplná
 
 - Každá kontrola je skript `dotnet r <název>` v `src/global.json`. `dotnet r ci` je spouští
   všechny v pořadí CI.
-- Workflow CI volá tytéž skripty ve stejném pořadí: délka instrukcí, frontend (formát, lint,
-  build, testy), formát .NET, build s varováními jako chybami, dokument OpenAPI, migrace, testy,
+- Workflow CI volá tytéž skripty ve stejném pořadí: délka instrukcí, odkazy na ADR, frontend
+  (formát, lint, build, testy), formát .NET, build s varováními jako chybami, dokument OpenAPI, migrace, testy,
   end-to-end testy.
-- Délku instrukcí hlídá `dotnet r ai-check`.
+- Délku instrukcí hlídá `dotnet r ai-check`, odkazy na ADR `dotnet r adr-check`.
 
 Příkazy nese [CLAUDE.md](../../CLAUDE.md).
 
