@@ -43,7 +43,7 @@ public class AccountsController : ControllerBase
             return this.Problem(statusCode: StatusCodes.Status409Conflict, title: "The platform already has an account of this name");
 
         if (result is AccountCreateFailure.ShareSourceUnavailable)
-            return this.Problem(statusCode: StatusCodes.Status503ServiceUnavailable, title: "Yahoo Finance is not available");
+            return this.SourceUnavailable(StatusCodes.Status503ServiceUnavailable, "Yahoo Finance is not available");
 
         var (key, error) = result switch
         {

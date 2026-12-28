@@ -75,6 +75,16 @@ Prvek, který se na stránkách opakuje, je komponenta, ne kopie stylu.
 - `app-password-toggle` — tlačítko na konci pole s heslem, které heslo ukáže a znovu skryje.
 - `app-alert` — hláška v tónu chyba, varování, úspěch nebo informace, s ikonou a nejvýš jednou
   akcí. Chybu čtečka oznámí hned, ostatní tóny zdvořile.
+- `app-error-dialog` — okno „Něco se pokazilo“ nad vším ostatním pro nezachycenou výjimku,
+  odmítnutý příslib bez obsluhy a odpověď API 5xx. Neotevře ho výpadek připojení, odpověď 4xx ani
+  5xx, kterou API posílá záměrně za nedostupný cizí zdroj (Problem Details typu
+  `urn:evilstock:source-unavailable`). Má popis, „Podrobnosti“, „Kopírovat“, „Zavřít“ a „Načíst
+  stránku znovu“.
+  „Podrobnosti“ nesou chybu, ID trasy, metodu a cestu požadavku, stránku, čas, verzi a prohlížeč,
+  u chyby v prohlížeči i výpis volání; nikdy parametry adresy, ani ve výpisu volání, ani obsah požadavku
+  a odpovědi.
+  „Kopírovat“ je zkopíruje i sbalené. Další chyba otevřené okno nezmění. Stránka dál ukazuje
+  vlastní hlášku o neúspěšném požadavku.
 - `app-empty-state` — ikona, věta a volitelná výzva k akci.
 - `app-badge` — krátký stav s ikonou v tónu úspěch, varování, chyba, informace nebo neutrální;
   probíhající stav nese ikonu načítání.

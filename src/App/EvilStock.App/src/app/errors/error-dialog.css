@@ -1,0 +1,72 @@
+.lead {
+  font-size: var(--font-size-control);
+  font-weight: var(--font-weight-semibold);
+}
+
+.actions {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+/* Both read as text in the accent, not as buttons of the footer. */
+.actions .button {
+  min-height: var(--control-height-small);
+  padding: 0;
+  background: transparent;
+  color: var(--color-accent-text);
+  font-weight: var(--font-weight-semibold);
+}
+
+.actions .button:hover {
+  color: var(--color-accent-soft);
+}
+
+.details {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-input);
+}
+
+dl {
+  display: grid;
+  grid-template-columns: var(--error-label-width) minmax(0, 1fr);
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+}
+
+dt {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-label);
+}
+
+dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--font-size-label);
+}
+
+dd.numeric {
+  font-size: var(--font-size-caption);
+}
+
+pre {
+  max-height: var(--error-stack-height);
+  margin: 0;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-caption);
+}
+
+@media (max-width: 40rem) {
+  .actions .button {
+    min-height: var(--control-height-large);
+  }
+}

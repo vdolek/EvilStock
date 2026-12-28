@@ -1,4 +1,5 @@
-import { Component, signal } from '@angular/core';
+import { ApplicationRef, Component, EnvironmentInjector, createComponent, signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
 import { render, screen } from '@testing-library/angular';
 import { userEvent } from '@testing-library/user-event';
 import { Tooltip } from '../tooltip/tooltip';
@@ -95,5 +96,17 @@ describe('Button', () => {
     await fixture.whenStable();
     await user.hover(download);
     expect(shownTooltips()).toEqual(['Stáhnout ceny']);
+  });
+
+  it('is checked at the bootstrap, where its icon comes before the view around it', () => {
+    const applicationRef = TestBed.inject(ApplicationRef);
+    // The order of a bootstrap: created first, attached after.
+    const view = createComponent(Host, { environmentInjector: TestBed.inject(EnvironmentInjector) });
+    applicationRef.attachView(view.hostView);
+
+    expect(() => {
+      applicationRef.tick();
+    }).not.toThrow();
+    view.destroy();
   });
 });

@@ -65,7 +65,7 @@ public class SourceKeysController : ControllerBase
         {
             SourceKeyCheckOutcome.Accepted => this.NoContent(),
             SourceKeyCheckOutcome.Rejected => this.Problem(statusCode: StatusCodes.Status422UnprocessableEntity, title: "The source refused the key"),
-            SourceKeyCheckOutcome.Unreachable => this.Problem(statusCode: StatusCodes.Status502BadGateway, title: "The source could not be asked"),
+            SourceKeyCheckOutcome.Unreachable => this.SourceUnavailable(StatusCodes.Status502BadGateway, "The source could not be asked"),
             SourceKeyCheckOutcome.NotSet => this.Problem(statusCode: StatusCodes.Status404NotFound, title: "No readable key is saved"),
             _ => throw new UnreachableException(),
         };
@@ -100,7 +100,7 @@ public class SourceKeysController : ControllerBase
         {
             SourceKeySaveOutcome.Saved => this.NoContent(),
             SourceKeySaveOutcome.Rejected => this.Problem(statusCode: StatusCodes.Status422UnprocessableEntity, title: "The source refused the key"),
-            SourceKeySaveOutcome.Unreachable => this.Problem(statusCode: StatusCodes.Status502BadGateway, title: "The source could not be asked"),
+            SourceKeySaveOutcome.Unreachable => this.SourceUnavailable(StatusCodes.Status502BadGateway, "The source could not be asked"),
             SourceKeySaveOutcome.NoEncryptionKey => this.Problem(statusCode: StatusCodes.Status409Conflict, title: "The deployment has no key to encrypt the key with"),
             SourceKeySaveOutcome.Invalid => throw new UnreachableException(),
             _ => throw new UnreachableException(),

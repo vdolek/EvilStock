@@ -22,7 +22,7 @@ header {
   display: flex;
   align-items: flex-start;
   gap: var(--space-3);
-  padding: var(--space-4) var(--space-5);
+  padding: var(--space-4) var(--space-4) var(--space-4) var(--space-5);
 }
 
 .mark {
@@ -42,6 +42,10 @@ header {
   color: var(--color-loss);
 }
 
+.mark.danger.tinted {
+  background: var(--color-loss-background);
+}
+
 .logo {
   width: var(--brand-mark-size-large);
   height: var(--brand-mark-size-large);
@@ -50,6 +54,7 @@ header {
 .titles {
   display: flex;
   flex: 1;
+  align-self: center;
   flex-direction: column;
   gap: var(--space-1);
   min-width: 0;
@@ -129,6 +134,10 @@ footer:empty {
     grid-auto-columns: minmax(0, 1fr);
     grid-auto-flow: column;
     padding: var(--space-3) var(--sheet-edge-right) var(--sheet-edge-bottom) var(--sheet-edge-left);
+  }
+
+  footer.stacked {
+    grid-auto-flow: row;
   }
 }
 

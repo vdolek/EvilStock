@@ -66,6 +66,8 @@ export class Button {
       environmentInjector: inject(EnvironmentInjector),
       hostElement: iconElement,
     });
+    // A button created at the bootstrap has its icon checked before the effect below runs, and `name` is required.
+    iconRef.setInput('name', 'loader-2');
     const applicationRef = inject(ApplicationRef);
     applicationRef.attachView(iconRef.hostView);
     inject(DestroyRef).onDestroy(() => {

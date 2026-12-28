@@ -108,3 +108,4 @@ Oblast určuje téma rozhodnutí, ne místo, kde se projeví:
 | [0059](0059-presne-verze-balicku.md) | Balíčky npm mají přesné verze | CI, verze a závislosti | 2026-12-28 | Platí |
 | [0060](0060-zakaz-vyhledavacu.md) | Aplikace zakazuje indexování všem vyhledávačům | Bezpečnost a přihlášení | 2026-12-28 | Platí |
 | [0061](0061-snimky-pred-a-po.md) | Popis pull requestu končí tabulkou snímků před změnou a po ní | Práce s AI | 2026-12-28 | Platí |
+| [0062](0062-okno-pro-necekane-chyby.md) | Nečekaná chyba otevře okno s popisem a podrobnostmi ke zkopírování | Frontend a UI | 2026-12-28 | Platí |
