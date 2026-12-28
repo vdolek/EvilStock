@@ -41,6 +41,7 @@ Rejstřík generuje skript. Společná ADR se needitují tady, mění se ve spol
 | [SHR-0035](SHR-0035-knihovny-prohlizece-z-npm.md) | Knihovny a písma prohlížeče jsou z npm a nic se nenačítá z cizího serveru | Frontend a UI | 2026-11-05 | Platí | `web-ui` |
 | [SHR-0036](SHR-0036-vyber-knihoven-nastroju-a-image.md) | Knihovna, nástroj i image třetí strany je udržovaný a široce používaný | CI, verze a závislosti | 2026-12-28 | Platí | `all` |
 | [SHR-0037](SHR-0037-notifikace-po-delsi-praci.md) | Po delší práci pošle agent vlastníkovi jednu notifikaci na telefon | Práce s AI | 2026-12-28 | Platí | `all` |
+| [SHR-0039](SHR-0039-obecne-zmeny-pres-evilbrains.md) | Obecnou změnu podřízený projekt navrhne EvilBrains a sám ji nezavádí | Práce s AI | 2026-12-28 | Platí | `all` |
 
 ## Zrušená a nahrazená
 
