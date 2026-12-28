@@ -2,7 +2,7 @@ name: Agent state
 
 # One state label on an agent's open pull request, ci-failed on any of this repository's. An issue
 # gets its first state label by hand; from then on it carries one at a time until it closes. The
-# pull_request events skip Dependabot's and forks' pull requests, whose token cannot write labels.
+# pull_request events skip forks' pull requests, whose token cannot write labels.
 on:
   pull_request:
     types: [opened, reopened, ready_for_review, labeled, closed]
@@ -25,8 +25,7 @@ jobs:
     name: Update the labels
     if: >-
       (github.event_name != 'pull_request'
-        || (github.actor != 'dependabot[bot]'
-          && github.event.pull_request.head.repo.full_name == github.repository))
+        || github.event.pull_request.head.repo.full_name == github.repository)
       && (github.event.action != 'labeled'
         || contains(fromJSON('["agent-in-progress","agent-done","waiting-for-agent"]'), github.event.label.name))
       && (github.event_name != 'issue_comment' || github.event.issue.pull_request

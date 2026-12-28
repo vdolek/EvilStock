@@ -2,7 +2,7 @@ name: Weekly edge
 
 # Rebuilds edge without the cache, which shows that master still passes CI and builds from scratch, and
 # picks up the updates of any system package the final stage installs. The base images stay: the
-# Dockerfile pins them by digest and a merged Dependabot pull request moves them. The schedule stands
+# Dockerfile pins them by digest and a merged Renovate pull request moves them. The schedule stands
 # apart from Docker.yml, because GitHub disables a workflow with a schedule after 60 days without
 # activity in the repository and releases have to keep publishing.
 on:

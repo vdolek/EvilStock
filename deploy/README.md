@@ -28,7 +28,7 @@ Po publikaci image z `master` nebo z release spustí `.github/workflows/docker-h
 | Publikovaný prerelease | jen verze, nikdy `latest` |
 | Ruční spuštění z jiné větve | název větve |
 
-Týdenní sestavení přináší do `edge` aktualizace balíčků, které poslední fáze instaluje přes `apk add`; `latest` je dostane s dalším release. Základní image jsou v `Dockerfile` připnuté na digest a posouvá je až sloučený pull request Dependabota. Pull request, který zvedá `src/global.json`, neprojde CI, dokud se nesloučí image s tímto SDK. Nová hlavní verze SDK potřebuje image i `global.json` v jednom pull requestu ([SHR-0028](../docs/adr/shared/SHR-0028-pripnute-zakladni-image.md)).
+Týdenní sestavení přináší do `edge` aktualizace balíčků, které poslední fáze instaluje přes `apk add`; `latest` je dostane s dalším release. Základní image jsou v `Dockerfile` připnuté na digest a posouvá je až sloučený pull request od Renovate. `global.json` a image SDK jsou ve skupině *.NET SDK*, takže je Renovate posouvá jedním pull requestem; `global.json` do něj přidá až po třech dnech od vydání. Pull request, který zvedá `src/global.json` nad SDK v image, neprojde CI, a image s novou hlavní verzí SDK projde až spolu s `global.json` ([SHR-0028](../docs/adr/shared/SHR-0028-pripnute-zakladni-image.md), [SHR-0040](../docs/adr/shared/SHR-0040-renovate.md)).
 
 Ruční spuštění z jiné větve dostane název větve, protože prázdný seznam tagů nic nepushne a attestation původu by zůstala bez digestu, který má podepsat.
 
