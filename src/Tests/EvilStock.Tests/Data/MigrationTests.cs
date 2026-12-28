@@ -4,6 +4,7 @@ using EvilBrains.EvilStock.Domain.Investments;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
+using Npgsql;
 
 namespace EvilBrains.EvilStock.Tests.Data;
 
@@ -20,6 +21,29 @@ public class MigrationTests
         var applied = await context.Database.GetAppliedMigrationsAsync();
 
         Assert.That(applied, Is.EqualTo(context.Database.GetMigrations()), "every migration applies, in order");
+    }
+
+    [Test]
+    public async Task TheIdempotentScriptAppliesToAnEmptyDatabaseAndAgain()
+    {
+        var connectionString = await TestDatabase.CreateDatabase("migrations_script");
+
+        await using var context = TestDatabase.CreateContext(connectionString);
+        var script = context.GetService<IMigrator>()
+            .GenerateScript(options: MigrationsSqlGenerationOptions.Idempotent);
+
+        await using var connection = new NpgsqlConnection(connectionString);
+        await connection.OpenAsync();
+
+        for (var run = 0; run < 2; run++)
+        {
+            await using var command = new NpgsqlCommand(script, connection);
+            await command.ExecuteNonQueryAsync();
+        }
+
+        var applied = await context.Database.GetAppliedMigrationsAsync();
+
+        Assert.That(applied, Is.EqualTo(context.Database.GetMigrations()), "the script applies every migration once, in order");
     }
 
     [Test]

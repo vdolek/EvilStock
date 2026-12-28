@@ -49,9 +49,9 @@ public partial class UserData : Migration
 
         // The data so far belongs to the first user; a price download's run belongs to nobody.
         foreach (var table in UserTables)
-            migrationBuilder.Sql($"""UPDATE "{table}" SET "UserId" = (SELECT "Id" FROM "Users" ORDER BY "Created", "Id" LIMIT 1)""");
+            migrationBuilder.Sql($"""UPDATE "{table}" SET "UserId" = (SELECT "Id" FROM "Users" ORDER BY "Created", "Id" LIMIT 1);""");
 
-        migrationBuilder.Sql("""UPDATE "ImportRuns" SET "UserId" = (SELECT "Id" FROM "Users" ORDER BY "Created", "Id" LIMIT 1) WHERE "Source"::text NOT IN ('Cnb', 'Csu', 'Yahoo')""");
+        migrationBuilder.Sql("""UPDATE "ImportRuns" SET "UserId" = (SELECT "Id" FROM "Users" ORDER BY "Created", "Id" LIMIT 1) WHERE "Source"::text NOT IN ('Cnb', 'Csu', 'Yahoo');""");
 
         foreach (var table in UserTables)
             migrationBuilder.AlterColumn<Guid>("UserId", table, "uuid", nullable: false, oldClrType: typeof(Guid), oldType: "uuid", oldNullable: true);
