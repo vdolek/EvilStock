@@ -126,9 +126,26 @@
       "groupName": ".NET SDK"
     },
     {
-      "description": "A new PostgreSQL major needs a data migration; it opens after a tick in the Dependency Dashboard",
-      "matchDatasources": ["docker"],
-      "matchPackageNames": ["postgres"],
+      "description": "A new major of a language, a framework, a runtime or PostgreSQL is a job of its own; it opens after a tick in the Dependency Dashboard",
+      "matchPackageNames": [
+        "@angular-devkit/*",
+        "@angular/*",
+        "@types/node",
+        "angular-eslint",
+        "dotnet-ef",
+        "dotnet-sdk",
+        "mcr.microsoft.com/dotnet/aspnet",
+        "mcr.microsoft.com/dotnet/sdk",
+        "Microsoft.AspNetCore.*",
+        "Microsoft.Bcl.*",
+        "Microsoft.EntityFrameworkCore*",
+        "Microsoft.Extensions.*",
+        "node",
+        "Npgsql.*",
+        "postgres",
+        "System.*",
+        "typescript"
+      ],
       "matchUpdateTypes": ["major"],
       "dependencyDashboardApproval": true
     },
