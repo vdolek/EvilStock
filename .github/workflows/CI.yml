@@ -109,7 +109,7 @@ jobs:
         run: dotnet r test -- --no-build --logger "trx;LogFileName=test-results.trx" --blame-hang-timeout 10m
 
       - name: Test Report
-        uses: dorny/test-reporter@cfe4f467e06cc05e761e95598cef167f4cdde525 # v3.3.1
+        uses: dorny/test-reporter@14de1c42f731ff496d1e7aab59552145f4d84f13 # v3.3.3
         if: (success() || failure()) && steps.changes.outputs.adr_only != 'true'
         with:
           name: Tests Results
