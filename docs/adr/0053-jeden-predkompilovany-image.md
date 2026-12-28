@@ -24,7 +24,8 @@ a stav drží jen databáze mimo aplikaci ([ADR-0008](0008-stav-jen-v-postgresql
 - Image nese `HEALTHCHECK` na `/health/live`.
 - Každý commit v `master` publikuje tagy `edge` a `master-<sha>`. Release `vX.Y.Z` publikuje
   tagy `X.Y.Z`, `X.Y`, `X` a `latest`; prerelease jen svou verzi.
-- `edge` se každý týden sestaví znovu bez mezipaměti kvůli opravám základních image. Dělá to
+- `edge` se každý týden sestaví znovu bez mezipaměti kvůli opravám balíčků z `apk add`; základní
+  image připíná [ADR-0064](0064-pripnute-zakladni-image.md). Dělá to
   `weekly-edge.yml`, které volá `Docker.yml`. Sestavení z jedné větve čekají ve frontě, takže se
   žádné neztratí a starší commit nepřepíše novější `edge`.
 - Každý publikovaný image má attestation původu sestavení uloženou na GitHubu.
@@ -48,9 +49,9 @@ Podrobnosti nese [deploy/README.md](../../deploy/README.md), Image a Tagy v regi
 ## Důsledky
 
 - Nasazení je jeden kontejner a jeho proměnné prostředí.
-- `edge` nese opravy základních image nejvýš týden staré, pokud se týdenní sestavení po 60 dnech
+- `edge` nese opravy balíčků z `apk add` nejvýš týden staré, pokud se týdenní sestavení po 60 dnech
   bez aktivity nezastavilo; `latest` jen tak staré jako poslední
-  release.
+  release. Základní image posouvá pull request Dependabota ([ADR-0064](0064-pripnute-zakladni-image.md)).
 - Běhový image na Alpine nemá ICU ani časová pásma; image je přidává, protože bez nich se
   každé porovnání podle jazyka tiše změní na ordinální (komentář v `Dockerfile`).
 - Mimo Development host běží jen z výstupu `dotnet publish`, tedy z image nebo z publikace.

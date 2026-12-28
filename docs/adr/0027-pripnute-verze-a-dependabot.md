@@ -13,7 +13,8 @@ v CI a v image.
 ## Rozhodnutí
 
 - Verzi .NET SDK připíná `src/global.json`, verzi pnpm `packageManager`, verzi Node.js
-  `.node-version`. CI je bere odtud; image má tagy základních image v `Dockerfile`.
+  `.node-version`. CI je bere odtud; image má základní image v `Dockerfile`,
+  připnuté na tag a digest ([ADR-0064](0064-pripnute-zakladni-image.md)).
 - Verze balíčků NuGet jsou na jednom místě, v `Directory.Packages.props`. Frontend má
   zamčený `pnpm-lock.yaml` a instaluje se z něj. Zápis verzí v `package.json` určuje
   [ADR-0059](0059-presne-verze-balicku.md).
@@ -22,7 +23,8 @@ v CI a v image.
   v pondělí ráno.
 - Drobné a opravné aktualizace přicházejí jedním pull requestem za ekosystém. Velká verze má
   vlastní pull request; svázané balíčky jdou spolu.
-- Nová verze se nabídne až sedm dní po vydání. Bezpečnostní aktualizace se neodkládají.
+- Nová verze se nabídne až sedm dní po vydání. Bezpečnostní aktualizace a základní image
+  ([ADR-0064](0064-pripnute-zakladni-image.md)) se neodkládají.
 - Novou závislost smí agent přidat sám, když je aktivně spravovaná a široce používaná. O jiné
   rozhoduje předem vlastník ([code.md](../../.claude/rules/code.md)).
 
@@ -44,7 +46,7 @@ ukázat chybu nebo podvržený balíček, než se sem dostane.
 
 - Velká verze je vědomý krok: mění `global.json` i tag image, případně `.node-version`
   i `Dockerfile` ([CLAUDE.md](../../CLAUDE.md)).
-- Balíčky, SDK, akce a image přicházejí sedm dní po vydání (#59, Risks).
+- Balíčky, SDK a akce přicházejí sedm dní po vydání (#59, Risks).
 - Aktualizace prochází stejnou sadou kontrol jako každá změna
   ([ADR-0026](0026-jedna-sada-kontrol.md)).
 - Připnutá akce se nezmění pod rukama; novou verzi přináší Dependabot

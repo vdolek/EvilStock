@@ -109,8 +109,10 @@ updates:
       day: "monday"
       time: "06:00"
       timezone: "Europe/Prague"
+    # No delay: a tag pushed more often than the delay lasts might never be proposed
     cooldown:
-      default-days: 7
+      exclude:
+        - "*"
     groups:
       minor-and-patch:
         patterns:
