@@ -94,6 +94,12 @@ Token je tajemství prostředí `docker-home` tohoto repozitáře (Settings → 
 
 Vytvořte nový fine-grained token se stejným oprávněním, uložte ho v prostředí `docker-home` a starý zrušte. S neplatným tokenem se image publikuje, ale nenasadí. Image, který mezitím nasazený nebyl, nasadí ruční spuštění workflow *Update docker-home* z větve `master` s verzí.
 
+### `AUTOMERGE_APP_PRIVATE_KEY`
+
+Privátní klíč GitHub App, přes kterou workflow `Renovate merge` slučuje pull requesty. Je to secret prostředí `automerge` a vedle něj je variable `AUTOMERGE_APP_CLIENT_ID`. Prostředí povoluje jen větev `master`.
+
+V nastavení App vygenerujte nový klíč (_Generate a private key_), nahraďte jím secret v každém prostředí `automerge`, které App používá, a starý klíč zrušte. Při úniku zrušte starý hned po vygenerování nového, až potom měňte secrety. Dokud secret neplatí, pull requesty od Renovate se samy neslučují.
+
 ### Klíč telemetrie
 
 Součást `OTEL_EXPORTER_OTLP_HEADERS`. Vytvořte nový klíč u příjemce, nastavte ho, aplikaci spusťte znovu a starý zrušte. S neplatným klíčem se logy a trasy neexportují; logy zůstávají na konzoli a aplikace běží dál.
