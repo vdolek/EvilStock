@@ -20,7 +20,7 @@ public partial class Trading212CashRecords : Migration
               AND cash_portfolio."AccountId" = account."Id"
               AND item_portfolio."AccountId" = account."Id"
               AND account."Platform" = 2
-              AND left(cash."DedupeKey", length(item."DedupeKey") + 6) = item."DedupeKey" || ':cash:'
+              AND left(cash."DedupeKey", length(item."DedupeKey") + 6) = item."DedupeKey" || ':cash:';
             """);
 
         // A split gets a record in the latest download of its account that added transactions before it was stored.
@@ -51,7 +51,7 @@ public partial class Trading212CashRecords : Migration
             UPDATE "Transactions" AS transaction
             SET "RawRecordId" = record."Id"
             FROM record
-            WHERE transaction."Id" = (record."Content" ->> 'TransactionId')::uuid
+            WHERE transaction."Id" = (record."Content" ->> 'TransactionId')::uuid;
             """);
     }
 

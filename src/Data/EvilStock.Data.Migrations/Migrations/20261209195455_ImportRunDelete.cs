@@ -22,13 +22,15 @@ public partial class ImportRunDelete : Migration
             nullable: false)
             .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn);
 
-        // Existing runs take their order from their start.
+        // Existing runs take their order from their start. The idempotent script runs this inside a DO block, where a bare SELECT fails.
         migrationBuilder.Sql(
             """
             UPDATE "ImportRuns" AS run SET "Sequence" = ordered.position
             FROM (SELECT "Id", row_number() OVER (ORDER BY "Started", "Id") AS position FROM "ImportRuns") AS ordered
             WHERE run."Id" = ordered."Id";
-            SELECT setval(pg_get_serial_sequence('"ImportRuns"', 'Sequence'), COALESCE(MAX("Sequence"), 0) + 1, false) FROM "ImportRuns";
+            DO $$ BEGIN
+                PERFORM setval(pg_get_serial_sequence('"ImportRuns"', 'Sequence'), COALESCE(MAX("Sequence"), 0) + 1, false) FROM "ImportRuns";
+            END $$;
             """);
     }
 

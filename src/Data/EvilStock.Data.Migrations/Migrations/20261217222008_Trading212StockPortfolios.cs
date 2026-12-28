@@ -27,7 +27,7 @@ public partial class Trading212StockPortfolios : Migration
               AND account."Platform" = 'Trading212'
               AND portfolio."ExternalId" IS NULL
               AND portfolio."Name" = 'Mimo Pies'
-              AND NOT EXISTS (SELECT 1 FROM "Portfolios" AS other WHERE other."AccountId" = account."Id" AND other."Name" = 'Hotovost')
+              AND NOT EXISTS (SELECT 1 FROM "Portfolios" AS other WHERE other."AccountId" = account."Id" AND other."Name" = 'Hotovost');
             """);
     }
 
