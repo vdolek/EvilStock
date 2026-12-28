@@ -122,6 +122,21 @@ public class HostTests
     }
 
     [Test]
+    public async Task NoResponseMayBeIndexed()
+    {
+        using var api = await this.client.GetAsync(new Uri("/api/nope", UriKind.Relative));
+        using var app = await this.client.GetAsync(new Uri("/", UriKind.Relative));
+        using var probe = await this.client.GetAsync(new Uri("/health/live", UriKind.Relative));
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(Header(api, "X-Robots-Tag"), Is.EqualTo("noindex, nofollow"), "an error response is kept out of search too");
+            Assert.That(Header(app, "X-Robots-Tag"), Is.EqualTo("noindex, nofollow"));
+            Assert.That(Header(probe, "X-Robots-Tag"), Is.EqualTo("noindex, nofollow"));
+        }
+    }
+
+    [Test]
     public async Task OnlyApiResponsesAreKeptOutOfEveryCache()
     {
         using var api = await this.client.GetAsync(new Uri("/api/nope", UriKind.Relative));
