@@ -23,7 +23,8 @@ nehlídají vzhled ([ADR-0024](0024-co-se-testuje.md)); doložit ho má pull req
 - Pull request, který mění obrazovku, nese snímky každé změněné obrazovky v desktopové
   i mobilní velikosti. Data na snímcích jsou smyšlená. Pořizuje je skript `pnpm screenshots`.
 - Snímky nejsou v diffu. Žijí na osiřelé větvi `docs/images` pod číslem pull requestu a popis
-  na ně odkazuje adresou vedenou přes větev.
+  na ně odkazuje adresou vedenou přes větev. Co snímky ukazují a jak v popisu stojí, určuje
+  [ADR-0061](0061-snimky-pred-a-po.md).
 - Návrhy obrazovek se kreslí mimo repozitář; repozitář předlohy nenese
   ([ADR-0041](0041-plan-navrh-a-rada-pull-requestu.md)).
 
