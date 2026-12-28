@@ -17,3 +17,5 @@ An exception stands in the repository's own rules.
 - A tooltip or hover never carries information alone.
 - The app keeps its icons in one place, only the ones it uses.
 - TypeScript is strict, without `any` or `@ts-ignore`.
+- ESLint without warnings and Prettier check every TypeScript file of ours, locally and in CI.
+- `package.json` names an exact version of every package.
