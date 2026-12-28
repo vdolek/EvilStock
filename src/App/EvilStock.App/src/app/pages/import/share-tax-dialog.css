@@ -83,4 +83,10 @@ app-segmented {
   .parts {
     grid-template-columns: minmax(0, 1fr) 6rem 6rem;
   }
+
+  .delete {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    margin-right: 0;
+  }
 }

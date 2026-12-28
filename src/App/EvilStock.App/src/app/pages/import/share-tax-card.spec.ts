@@ -76,6 +76,20 @@ describe('ShareTaxCard', () => {
     expect(request.request.body).toEqual({ ...years.defaults[1] });
     await respond('GET', url, years);
   });
+
+  it('deletes a set year from the footer of the dialog', async () => {
+    const user = userEvent.setup();
+    await setup();
+
+    await user.click(await screen.findByRole('button', { name: 'Upravit sazbu roku 2025' }));
+    const dialog = screen.getByRole('dialog', { name: 'Zdanění přidělení · 2025' });
+    const remove = within(dialog).getByRole('button', { name: 'Smazat rok' });
+    expect(remove.closest('footer'), 'the delete button is projected among the dialog actions').not.toBeNull();
+    await user.click(remove);
+
+    await respond('DELETE', `${url}/2025`, null, 204);
+    await respond('GET', url, years);
+  });
 });
 
 describe('parsePercent', () => {

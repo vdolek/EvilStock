@@ -139,22 +139,20 @@
       }
     </form>
   }
-  @if (year(); as year) {
-    @if (setting()) {
-      <button
-        dialogActions
-        appButton
-        type="button"
-        class="delete"
-        variant="ghost"
-        icon="trash"
-        [busy]="deleting()"
-        [waiting]="form().submitting()"
-        (click)="delete(year)"
-      >
-        Smazat rok
-      </button>
-    }
+  @if (setting() && year(); as year) {
+    <button
+      dialogActions
+      appButton
+      type="button"
+      class="delete"
+      variant="ghost"
+      icon="trash"
+      [busy]="deleting()"
+      [waiting]="form().submitting()"
+      (click)="delete(year)"
+    >
+      Smazat rok
+    </button>
   }
   <button
     dialogActions
