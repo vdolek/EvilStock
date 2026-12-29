@@ -16,7 +16,19 @@
       } @else {
         <span class="spacer"></span>
       }
-      <span class="heading">{{ shown.year }}</span>
+      @if (headings()) {
+        <button
+          type="button"
+          class="heading"
+          aria-label="Vybrat celý rok {{ shown.year }}"
+          [disabled]="!shown.allowed"
+          (click)="chooseYear(shown.year)"
+        >
+          {{ shown.year }}
+        </button>
+      } @else {
+        <span class="heading">{{ shown.year }}</span>
+      }
       @if (last) {
         <button
           appButton
@@ -58,7 +70,11 @@
   }
 </div>
 <footer>
-  <span class="hint"><app-icon name="click" />Klikněte na první a poslední měsíc</span>
+  <span class="hint"
+    ><app-icon name="click" />{{
+      headings() ? 'První a poslední měsíc, nebo celý rok' : 'Klikněte na první a poslední měsíc'
+    }}</span
+  >
   @if (text(); as text) {
     <span class="chosen">{{ text }}</span>
   }

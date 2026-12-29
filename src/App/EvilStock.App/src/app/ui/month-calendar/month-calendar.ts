@@ -22,8 +22,9 @@ interface MonthCell {
 
 /**
  * The months of `years` years in rows of quarters, which choose a range of whole months between `min` and `max` by
- * two clicks; the range ends on the last day of its last month and starts on the first day of its first one, both
- * inside the limits. Days go in and out in the API's form, `2026-12-08`. The arrows move by a year.
+ * two clicks, or a whole year by its heading; the range ends on the last day of its last month and starts on the
+ * first day of its first one, both inside the limits. Days go in and out in the API's form, `2026-12-08`. The arrows
+ * move by a year.
  */
 @Component({
   selector: 'app-month-calendar',
@@ -35,6 +36,8 @@ export class MonthCalendar {
   readonly from = input('');
   readonly to = input('');
   readonly years = input<1 | 2>(2);
+  /** Whether the heading of a year chooses the year. */
+  readonly headings = input(true);
   readonly min = input<string>();
   readonly max = input<string>();
   readonly rangeChange = output<DayRange>();
@@ -64,7 +67,10 @@ export class MonthCalendar {
   protected readonly shown = computed(() => {
     const last = this.lastYear();
     const years = Array.from({ length: this.years() }, (_, index) => last - this.years() + 1 + index);
-    return years.map((year) => ({ year, months: this.monthsOf(year) }));
+    return years.map((year) => {
+      const months = this.monthsOf(year);
+      return { year, months, allowed: months.some((month) => !month.disabled) };
+    });
   });
 
   protected readonly text = computed(() => {
@@ -98,6 +104,16 @@ export class MonthCalendar {
     const [first, last] = start <= month ? [start, month] : [month, start];
     this.chosen.set({ first, last });
     this.rangeChange.emit(monthRange(first, last, this.minDay(), this.maxDay()));
+  }
+
+  /** The whole year, inside the limits, in place of two clicks. */
+  protected chooseYear(year: number): void {
+    const first = `${String(year)}-01-01`;
+    const last = `${String(year)}-12-01`;
+    const range = monthRange(first, last, this.minDay(), this.maxDay() ?? this.today);
+    this.start.set(undefined);
+    this.chosen.set({ first: monthOf(range.from), last: monthOf(range.to) });
+    this.rangeChange.emit(range);
   }
 
   private monthsOf(year: number): MonthCell[] {

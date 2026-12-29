@@ -51,22 +51,36 @@
   </span>
 </ng-template>
 
+<ng-template #heading let-month>
+  @if (headings()) {
+    <button
+      type="button"
+      class="heading"
+      aria-label="Vybrat celý měsíc {{ month.name }} {{ month.year }}"
+      [disabled]="!month.allowed"
+      (click)="chooseMonth(month.day)"
+    >
+      {{ month.name }} <span class="year">{{ month.year }}</span>
+    </button>
+  } @else {
+    <span class="heading" aria-hidden="true"
+      >{{ month.name }} <span class="year">{{ month.year }}</span></span
+    >
+  }
+</ng-template>
+
 @if (mode() === 'range') {
   @let first = firstMonth();
   @let second = secondMonth();
   <header class="months">
     <span class="month first">
       <ng-container [ngTemplateOutlet]="back" />
-      <span class="heading" aria-hidden="true"
-        >{{ first.name }} <span class="year">{{ first.year }}</span></span
-      >
+      <ng-container [ngTemplateOutlet]="heading" [ngTemplateOutletContext]="{ $implicit: first }" />
       <span class="spacer"></span>
     </span>
     <span class="month second">
       <span class="spacer"></span>
-      <span class="heading" aria-hidden="true"
-        >{{ second.name }} <span class="year">{{ second.year }}</span></span
-      >
+      <ng-container [ngTemplateOutlet]="heading" [ngTemplateOutletContext]="{ $implicit: second }" />
       <ng-container [ngTemplateOutlet]="forward" />
     </span>
   </header>
@@ -96,7 +110,11 @@
     </calendar-range>
   }
   <footer>
-    <span class="hint"><app-icon name="click" />Klikněte na první a poslední den</span>
+    <span class="hint"
+      ><app-icon name="click" />{{
+        headings() ? 'První a poslední den, nebo celý měsíc' : 'Klikněte na první a poslední den'
+      }}</span
+    >
     @if (start(); as start) {
       <span class="chosen"
         >Začátek <span class="numeric">{{ formatDay(start) }}</span>, vyberte konec</span

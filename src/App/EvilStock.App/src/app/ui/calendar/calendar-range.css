@@ -18,6 +18,30 @@ calendar-range::part(months) {
   min-height: var(--calendar-arrow-size);
 }
 
+button.heading {
+  min-height: var(--calendar-arrow-size);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+button.heading:hover:enabled {
+  background: var(--color-surface-muted);
+}
+
+button.heading:focus-visible {
+  outline: var(--focus-width) solid var(--color-focus);
+  outline-offset: calc(-1 * var(--focus-width));
+}
+
+button.heading:disabled {
+  color: var(--color-day-disabled);
+  cursor: default;
+}
+
 .spacer {
   flex: none;
   width: calc(2 * var(--calendar-arrow-size));
@@ -97,6 +121,11 @@ calendar-month::part(range-end) {
 }
 
 @media (max-width: 40rem) {
+  /* A touch screen has no hover to show that the heading is a button. */
+  button.heading:enabled {
+    background: var(--color-surface-muted);
+  }
+
   .hint {
     display: none;
   }

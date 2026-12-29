@@ -215,6 +215,16 @@ describe('Projection', () => {
     expect(screen.getByRole('button', { name: 'prosinec 2023', hidden: true })).toHaveProperty('disabled', false);
   });
 
+  it('offers no whole year or month, which would not span today', async () => {
+    await setup(`/?horizon=custom&since=2024-01-01&until=${tenYears}`);
+    await respond();
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Vybrat období v kalendáři' }));
+    expect(screen.queryByRole('button', { name: /^Vybrat celý rok/, hidden: true })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Dny', hidden: true }));
+    expect(screen.queryByRole('button', { name: /^Vybrat celý měsíc/, hidden: true })).toBeNull();
+  });
+
   it('asks nothing for a custom start that is not a day and says why', async () => {
     await setup(`/?horizon=custom&until=${tenYears}`);
     await respond();

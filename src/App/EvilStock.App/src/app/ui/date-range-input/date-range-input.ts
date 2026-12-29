@@ -53,6 +53,8 @@ export class DateRangeInput {
   readonly label = input.required<string>();
   readonly from = input.required<string>();
   readonly to = input.required<string>();
+  /** Whether the headings of the calendar choose a whole year or month. */
+  readonly headings = input(true);
   readonly min = input<string>();
   readonly max = input<string>();
   readonly error = input<string>();

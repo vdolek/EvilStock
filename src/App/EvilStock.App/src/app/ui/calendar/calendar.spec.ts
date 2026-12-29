@@ -97,6 +97,20 @@ describe('Calendar in the range mode', () => {
     expect(screen.getByText(/· 8 dní$/)).toBeTruthy();
   });
 
+  it('chooses a whole month by its heading, inside the limits, in place of a started range', async () => {
+    const chosen = await setupRange({ from: '2026-11-03', to: '2026-12-09', min: '2026-11-02', max: '2026-12-15' });
+    const user = userEvent.setup();
+
+    await user.click((await days(1)).getByRole('button', { name: '10. prosince' }));
+    await user.click(screen.getByRole('button', { name: 'Vybrat celý měsíc prosinec 2026' }));
+    expect(chosen).toHaveBeenLastCalledWith({ from: '2026-12-01', to: '2026-12-15' });
+    expect(screen.queryByText(/^Začátek/), 'the started range is dropped').toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'Vybrat celý měsíc listopad 2026' }));
+    expect(chosen).toHaveBeenLastCalledWith({ from: '2026-11-02', to: '2026-11-30' });
+    expect(chosen).toHaveBeenCalledTimes(2);
+  });
+
   it('shows the month of the end and the one before it, offering no day after max', async () => {
     await setupRange({ from: '2026-11-03', to: '2026-12-09', max: '2026-12-15' });
 

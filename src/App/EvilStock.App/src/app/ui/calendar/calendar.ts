@@ -4,6 +4,7 @@ import { CUSTOM_ELEMENTS_SCHEMA, Component, computed, input, linkedSignal, outpu
 import { Button } from '../button/button';
 import { formatCount, formatDay, plural } from '../format';
 import { Icon } from '../icon/icon';
+import { monthRange } from '../month-calendar/months';
 import { DayRange, addMonths, clampDay, monthOf, pageAfterFocus, pragueDay, realDay } from './day';
 
 const monthName = new Intl.DateTimeFormat('cs-CZ', { month: 'long', timeZone: 'UTC' });
@@ -27,7 +28,7 @@ function monthEdges(day: Date): string {
  * A month of days from Monday, with today marked, that chooses a day between `min` and `max`; days go in and out in
  * the API's form, `2026-12-08`. The arrows move by a month and by a year; the keyboard moves as cally's grid does. In
  * the `range` mode it shows `months` months, the last one holding the end of the range, and chooses a range by two
- * clicks.
+ * clicks, or a whole month by its heading.
  */
 @Component({
   selector: 'app-calendar',
@@ -44,6 +45,8 @@ export class Calendar {
   readonly from = input('');
   readonly to = input('');
   readonly months = input<1 | 2>(2);
+  /** Whether the heading of a month chooses the month in the `range` mode. */
+  readonly headings = input(true);
   readonly min = input<string>();
   readonly max = input<string>();
   readonly valueChange = output<string>();
@@ -90,8 +93,8 @@ export class Calendar {
     const inPage = [realDay(this.from()), realDay(this.to())].find((day) => day && monthOf(day) === page);
     return clampDay(inPage ?? page, this.minDay(), this.maxDay());
   });
-  protected readonly firstMonth = computed(() => this.monthText(this.page()));
-  protected readonly secondMonth = computed(() => this.monthText(addMonths(this.page(), 1)));
+  protected readonly firstMonth = computed(() => this.monthHeading(this.page()));
+  protected readonly secondMonth = computed(() => this.monthHeading(addMonths(this.page(), 1)));
   protected readonly rangeText = computed(() => {
     const chosen = this.chosen();
     if (!chosen) return undefined;
@@ -142,6 +145,14 @@ export class Calendar {
     this.rangeChange.emit({ from, to });
   }
 
+  /** The whole month, inside the limits, in place of two clicks. */
+  protected chooseMonth(month: string): void {
+    const range = monthRange(month, month, this.minDay(), this.maxDay());
+    this.start.set(undefined);
+    this.chosen.set(range);
+    this.rangeChange.emit(range);
+  }
+
   protected startRange(event: Event): void {
     const day = eventDay(event);
     this.start.set(day);
@@ -158,6 +169,14 @@ export class Calendar {
     const min = this.minDay();
     const last = max ? addMonths(monthOf(max), 1 - this.months()) : undefined;
     return clampDay(page, min && monthOf(min), last);
+  }
+
+  /** The heading of a month of the range mode, which chooses it when a day of it lies inside the limits. */
+  private monthHeading(month: string): { day: string; name: string; year: string; allowed: boolean } {
+    const min = this.minDay();
+    const max = this.maxDay();
+    const allowed = (!min || month >= monthOf(min)) && (!max || month <= max);
+    return { day: month, ...this.monthText(month), allowed };
   }
 
   private monthText(day: string): { name: string; year: string } {
