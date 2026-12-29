@@ -43,6 +43,7 @@ Rejstřík generuje skript. Společná ADR se needitují tady, mění se ve spol
 | [SHR-0037](SHR-0037-notifikace-po-delsi-praci.md) | Po delší práci pošle agent vlastníkovi jednu notifikaci na telefon | Práce s AI | 2026-12-28 | Platí | `all` |
 | [SHR-0039](SHR-0039-obecne-zmeny-pres-evilbrains.md) | Obecnou změnu podřízený projekt navrhne EvilBrains a sám ji nezavádí | Práce s AI | 2026-12-28 | Platí | `all` |
 | [SHR-0040](SHR-0040-renovate.md) | Závislosti posouvá Renovate a drobné aktualizace se po úspěšné CI slučují samy | CI, verze a závislosti | 2026-12-28 | Platí | `deployed-app`, `typescript` |
+| [SHR-0041](SHR-0041-kdy-se-otevre-aktualizace.md) | Aktualizace čeká den od vydání a nová hlavní verze jazyka nebo frameworku na zaškrtnutí | CI, verze a závislosti | 2026-12-29 | Platí | `deployed-app`, `typescript` |
 
 ## Zrušená a nahrazená
 

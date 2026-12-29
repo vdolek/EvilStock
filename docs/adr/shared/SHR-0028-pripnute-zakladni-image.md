@@ -47,8 +47,9 @@ počítaný od posledního odeslání tagu by nový digest často odesílaného 
 - V .NET připíná `global.json` verzi SDK s `rollForward: latestFeature`, takže SDK v image nesmí být
   starší. CI to ověřuje v připnutém image SDK, který spustí bez sítě: pull request, který zvedá
   `global.json`, neprojde, dokud se nesloučí image s tímto SDK.
-- Nová hlavní verze SDK potřebuje image i `global.json` v jednom pull requestu. Image přijde hned,
-  `global.json` po odkladu; do té doby pull request neprojde CI.
+- Nová hlavní verze SDK potřebuje image i `global.json` v jednom pull requestu, který se otevře
+  po zaškrtnutí ([SHR-0041](SHR-0041-kdy-se-otevre-aktualizace.md)). Zaškrtnutý dřív než den po
+  vydání může být bez `global.json` a neprojde CI.
 
 ## Zdroje
 
