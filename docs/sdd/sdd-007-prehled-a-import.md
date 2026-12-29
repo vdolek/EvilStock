@@ -266,7 +266,8 @@ se zadává v modalu: přidělení nebo prodej, den a počet kusů, u prodeje i 
 v měně akcie. Den je předvyplněn dneškem. Zápis jde smazat;
 smazání se potvrzuje v modalu. Odmítnutý zápis ukáže důvod a nic neuloží. Pod zápisy je karta
 Zdanění přidělení: rok, způsob, mezní sazba, příjem z přidělení a daň a pojistné; rok se přidá
-nebo upraví v modalu ([SDD-013](sdd-013-dane.md)).
+nebo upraví v modalu ([SDD-013](sdd-013-dane.md)). Nastavený rok jde smazat v řádku tabulky;
+smazání se potvrzuje v modalu.
 
 ### Import: ceny a kurzy
 

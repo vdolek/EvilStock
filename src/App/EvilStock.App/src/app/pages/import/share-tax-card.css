@@ -8,5 +8,17 @@
 
 .actions {
   width: 1%;
-  text-align: right;
+  white-space: nowrap;
+}
+
+.lead {
+  margin: 0;
+}
+
+/* On a phone the buttons keep their width, so they wrap instead of leaving the row. */
+@media (max-width: 40rem) {
+  .actions {
+    width: auto;
+    margin-left: auto;
+  }
 }

@@ -76,6 +76,34 @@ describe('ShareTaxCard', () => {
     expect(request.request.body).toEqual({ ...years.defaults[1] });
     await respond('GET', url, years);
   });
+
+  it('deletes a set year only after a confirmation', async () => {
+    const user = userEvent.setup();
+    await setup();
+
+    await user.click(await screen.findByRole('button', { name: 'Smazat rok 2025' }));
+    expect(screen.queryByRole('button', { name: 'Smazat rok 2026' }), 'a year without a setting').toBeNull();
+    const dialog = screen.getByRole('dialog', { name: 'Smazat rok 2025?' });
+    TestBed.inject(HttpTestingController).expectNone({ method: 'DELETE' });
+    await user.click(within(dialog).getByRole('button', { name: 'Smazat rok' }));
+
+    await respond('DELETE', `${url}/2025`, null, 204);
+    await respond('GET', url, years);
+  });
+
+  it('takes a year that is already gone as deleted', async () => {
+    const user = userEvent.setup();
+    await setup();
+
+    await user.click(await screen.findByRole('button', { name: 'Smazat rok 2025' }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Smazat rok' }));
+
+    await respond('DELETE', `${url}/2025`, {}, 404);
+    await respond('GET', url, years);
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+  });
 });
 
 describe('parsePercent', () => {

@@ -73,6 +73,21 @@
                   [attr.aria-label]="'Upravit sazbu roku ' + year.year"
                   (click)="edit(year)"
                 ></button>
+                @if (year.setting) {
+                  <button
+                    appButton
+                    type="button"
+                    variant="ghost"
+                    icon="trash"
+                    [small]="true"
+                    [iconOnly]="true"
+                    appTooltip="Smazat"
+                    aria-haspopup="dialog"
+                    [disabled]="privateMode.sample()"
+                    [attr.aria-label]="'Smazat rok ' + year.year"
+                    (click)="confirm(year)"
+                  ></button>
+                }
               </td>
             </tr>
           }
@@ -98,3 +113,34 @@
     />
   }
 </app-card>
+
+<app-dialog
+  icon="trash"
+  [heading]="'Smazat rok ' + (confirming()?.year ?? '') + '?'"
+  [danger]="true"
+  [open]="confirming() !== undefined"
+  (openChange)="closeDelete($event)"
+  [busy]="deleting()"
+>
+  <span dialogSubtitle>{{ accountName() }}</span>
+  <p class="lead">
+    Smaže se nastavené zdanění roku. Rok s přidělením zůstane v tabulce jako Nenastaveno a daň se u něj neodhadne.
+  </p>
+  @if (deleteFailed()) {
+    <app-alert tone="error">Rok se nepodařilo smazat. Zkuste to znovu.</app-alert>
+  }
+  <button dialogActions appButton type="button" icon="x" [waiting]="deleting()" (click)="confirming.set(undefined)">
+    Zrušit
+  </button>
+  <button
+    dialogActions
+    appButton
+    type="button"
+    variant="danger"
+    icon="trash"
+    [busy]="deleting()"
+    (click)="deleteYear(confirming()!)"
+  >
+    Smazat rok
+  </button>
+</app-dialog>
