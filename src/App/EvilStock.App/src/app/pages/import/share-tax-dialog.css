@@ -75,10 +75,6 @@ app-segmented {
   color: var(--color-text-muted);
 }
 
-.delete {
-  margin-right: auto;
-}
-
 @media (max-width: 40rem) {
   .parts {
     grid-template-columns: minmax(0, 1fr) 6rem 6rem;

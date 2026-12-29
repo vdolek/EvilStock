@@ -37,7 +37,7 @@ function text(value: number): string {
   return String(value).replace('.', ',');
 }
 
-/** Sets or deletes how the grants of a year are taxed. */
+/** Sets how the grants of a year are taxed. */
 @Component({
   selector: 'app-share-tax-dialog',
   imports: [Alert, Button, Dialog, Field, FormField, FormRoot, InputFrame, Segmented, Switch],
@@ -57,14 +57,13 @@ export class ShareTaxDialog {
   readonly defaults = input.required<readonly ShareTaxYearSetting[]>();
   /** The years already set, which a new year may not repeat. */
   readonly takenYears = input<readonly number[]>([]);
-  /** After a save or a delete. */
+  /** After a save. */
   readonly changed = output();
 
   protected readonly methods = methods;
   protected readonly method = signal<ShareTaxMethod>(ShareTaxMethod.Business);
   protected readonly custom = computed(() => this.method() === ShareTaxMethod.Custom);
   protected readonly aboveMaximum = signal(false);
-  protected readonly deleting = signal(false);
   protected readonly failed = signal<string | undefined>(undefined);
 
   private readonly model = signal<RateForm>({
@@ -144,23 +143,7 @@ export class ShareTaxDialog {
   }
 
   protected close(open: boolean): void {
-    if (!open && !this.form().submitting() && !this.deleting()) this.open.set(false);
-  }
-
-  protected async delete(year: number): Promise<void> {
-    if (this.deleting()) return;
-    this.deleting.set(true);
-    this.failed.set(undefined);
-    try {
-      await firstValueFrom(this.years.deleteShareTaxYear(this.accountId(), year));
-    } catch (error) {
-      this.failed.set(messageOf(error));
-      return;
-    } finally {
-      this.deleting.set(false);
-    }
-    this.open.set(false);
-    this.changed.emit();
+    if (!open && !this.form().submitting()) this.open.set(false);
   }
 
   private formOf(setting: ShareTaxYearSetting | undefined, year: number | undefined): RateForm {
@@ -190,7 +173,7 @@ export class ShareTaxDialog {
 }
 
 function messageOf(error: unknown): string {
-  if (error instanceof HttpErrorResponse && error.status === 404) return 'Účet nebo rok už neexistuje.';
+  if (error instanceof HttpErrorResponse && error.status === 404) return 'Účet už neexistuje.';
   if (error instanceof HttpErrorResponse && error.status === 400)
     return 'Server sazbu odmítl. Zkontrolujte rok a sazby.';
   return 'Spojení se serverem selhalo. Zkuste to znovu.';

@@ -3,7 +3,7 @@
   [heading]="year() === undefined ? 'Zdanění přidělení · nový rok' : 'Zdanění přidělení · ' + year()"
   [open]="open()"
   (openChange)="close($event)"
-  [busy]="form().submitting() || deleting()"
+  [busy]="form().submitting()"
 >
   <span dialogSubtitle>{{ accountName() }}</span>
   @if (open()) {
@@ -139,31 +139,7 @@
       }
     </form>
   }
-  @if (year(); as year) {
-    @if (setting()) {
-      <button
-        dialogActions
-        appButton
-        type="button"
-        class="delete"
-        variant="ghost"
-        icon="trash"
-        [busy]="deleting()"
-        [waiting]="form().submitting()"
-        (click)="delete(year)"
-      >
-        Smazat rok
-      </button>
-    }
-  }
-  <button
-    dialogActions
-    appButton
-    type="button"
-    icon="x"
-    [waiting]="form().submitting() || deleting()"
-    (click)="open.set(false)"
-  >
+  <button dialogActions appButton type="button" icon="x" [waiting]="form().submitting()" (click)="open.set(false)">
     Zrušit
   </button>
   <button
@@ -174,7 +150,6 @@
     variant="primary"
     icon="device-floppy"
     [busy]="form().submitting()"
-    [waiting]="deleting()"
   >
     Uložit
   </button>
