@@ -67,10 +67,12 @@ Prvek, který se na stránkách opakuje, je komponenta, ne kopie stylu.
   (`app-calendar`) jen u období, které nezačíná prvním a nekončí posledním dnem měsíce. Chybu
   ukáže bublina pod polem.
 - `app-month-calendar` — měsíce roku v řádcích po čtvrtletích, na desktopu dva roky vedle sebe.
-  Vybírá období celých měsíců dvěma kliky; začíná prvním a končí posledním dnem, obojí uvnitř
-  povoleného rozsahu. Zvýrazní aktuální měsíc a měsíc mimo povolený rozsah vybrat nejde.
+  Vybírá období celých měsíců dvěma kliky, nebo celý rok kliknutím na jeho nadpis; začíná prvním
+  a končí posledním dnem, obojí uvnitř povoleného rozsahu. Zvýrazní aktuální měsíc a měsíc mimo
+  povolený rozsah vybrat nejde.
 - `app-calendar` — kalendář po měsících s týdnem od pondělí. Vybírá den, nebo období dvěma
-  kliky ve dvou měsících vedle sebe; zvýrazní dnešek a den mimo povolený rozsah vybrat nejde.
+  kliky ve dvou měsících vedle sebe, nebo celý měsíc kliknutím na jeho nadpis; z neúplného měsíce
+  vybere část uvnitř povoleného rozsahu. Zvýrazní dnešek a den mimo povolený rozsah vybrat nejde.
   Na desktopu se otevírá v plovoucím panelu u pole, na mobilu vyjede od spodního okraje.
 - `app-password-toggle` — tlačítko na konci pole s heslem, které heslo ukáže a znovu skryje.
 - `app-alert` — hláška v tónu chyba, varování, úspěch nebo informace, s ikonou a nejvýš jednou

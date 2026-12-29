@@ -15,7 +15,10 @@ const horizonOptions: readonly SegmentedOption<Horizon>[] = [
   { value: 'custom', label: 'Vlastní' },
 ];
 
-/** The period of the projection, with its range from the start; on a phone in a sheet behind a button. */
+/**
+ * The period of the projection, with its range from the start; on a phone in a sheet behind a button. The range spans
+ * today, which a single year or month seldom does, so the headings of its calendar choose nothing.
+ */
 @Component({
   selector: 'app-horizon-picker',
   imports: [DateRangeInput, Icon, Segmented, Sheet],
@@ -39,6 +42,7 @@ const horizonOptions: readonly SegmentedOption<Horizon>[] = [
             label="Období projekce"
             [from]="start() ?? ''"
             [to]="state.range().to"
+            [headings]="false"
             [min]="first() ?? firstDay"
             [max]="state.latest()"
             [error]="state.rangeError()"

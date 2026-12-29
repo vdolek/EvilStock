@@ -18,8 +18,8 @@ nemění. Období projekce vede přes minulost do budoucnosti: část do dneška
 se odhad počítá, část od dneška do konce období je projekce. Předvolby jsou Od začátku +5 let,
 +10 let a +20 let; začínají první transakcí výběru a končí posledním dnem měsíce za 5, 10 nebo
 20 let od dneška. Výchozí je +10 let. Vlastní období se vybírá stejným kalendářem jako na
-Přehledu a povolí měsíce v budoucnu. Konec období je po dnešku a nejvýš 30 let od dneška.
-Období, volba vkladů a volba výnosu jsou součástí adresy.
+Přehledu a povolí měsíce v budoucnu; nadpis roku ani měsíce v něm nic nevybírá. Konec období je
+po dnešku a nejvýš 30 let od dneška. Období, volba vkladů a volba výnosu jsou součástí adresy.
 
 ### Historie
 

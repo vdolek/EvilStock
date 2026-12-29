@@ -40,6 +40,18 @@
   text-align: center;
 }
 
+button.heading {
+  height: auto;
+  min-height: var(--calendar-arrow-size);
+  color: inherit;
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-semibold);
+}
+
+button.heading:disabled {
+  color: var(--color-day-disabled);
+}
+
 .grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -159,6 +171,11 @@ footer {
 }
 
 @media (max-width: 40rem) {
+  /* A touch screen has no hover to show that the heading is a button. */
+  button.heading:enabled {
+    background: var(--color-surface-muted);
+  }
+
   :host {
     width: 100%;
     --cell-width: var(--calendar-cell-width-mobile);
