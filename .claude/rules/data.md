@@ -15,4 +15,8 @@ paths:
 ## Migrations
 
 - `dotnet r check-migrations` passes: the model has no change without a migration.
+- The previous version of the application keeps reading and writing correctly on the migrated schema
+  (`docs/adr/ES-0038-migrace-slucitelna-s-predchozi-verzi.md`). A new column is nullable or has a
+  database default. A column, table or enum value is dropped or renamed, a constraint tightened and
+  a new enum value written only in the release after the one that stopped depending on the old shape.
 - A committed migration passes `dotnet r format-check`.
