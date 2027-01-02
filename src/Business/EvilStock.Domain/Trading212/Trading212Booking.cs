@@ -33,7 +33,7 @@ public static class Trading212Booking
         BookOrders(input, holdings, transactions, new Notes(warnings, unstored));
         BookSplits(input, holdings, transactions);
         BookDividends(input, holdings, transactions);
-        BookCash(input, transactions, unstored);
+        BookCash(input, transactions, new Notes(warnings, unstored));
 
         return new Trading212BookingResult(transactions, warnings, unstored);
     }
@@ -168,7 +168,7 @@ public static class Trading212Booking
         {
             var ticker = dividend.Instrument.Ticker;
             var day = PragueCalendar.Day(dividend.PaidOn);
-            var kind = dividend.Type.Contains("RETURN_OF_CAPITAL", StringComparison.Ordinal) ? TransactionKind.CapitalReturn : TransactionKind.Dividend;
+            var kind = IsCapitalReturn(dividend) ? TransactionKind.CapitalReturn : TransactionKind.Dividend;
             var key = $"dividend:{dividend.Reference}";
             var holders = HeldBefore(holdings, ticker, day.AddDays(1));
             var total = holders.Sum(static holder => holder.Held);
@@ -215,20 +215,33 @@ public static class Trading212Booking
     }
 
     /// <summary>
-    /// A deposit without a fee in its minute and with a part of a unit is a correction of the tax withheld from
-    /// dividends.
+    /// The deposits with a part of a unit and without a fee in their minute; each may correct the tax withheld.
     /// </summary>
-    private static void BookCash(Trading212BookingInput input, List<PlannedTransaction> transactions, List<Trading212Unstored> unstored)
+    public static IEnumerable<Trading212CashTransaction> FractionalDeposits(IReadOnlyList<Trading212CashTransaction> transactions, IReadOnlyList<Trading212CashTransaction> readTransactions)
     {
-        var feeMinutes = input.ReadTransactions
+        var feeMinutes = readTransactions
             .Where(static transaction => string.Equals(transaction.Type, "FEE", StringComparison.Ordinal))
             .Select(static transaction => Minute(transaction.DateTime))
             .ToHashSet();
 
+        return transactions.Where(item => string.Equals(item.Type, "DEPOSIT", StringComparison.Ordinal)
+            && !feeMinutes.Contains(Minute(item.DateTime))
+            && decimal.Truncate(item.Amount) != item.Amount);
+    }
+
+    /// <summary>
+    /// A fractional deposit without a fee corrects the tax withheld from dividends, unless it is above the tax withheld
+    /// so far.
+    /// </summary>
+    private static void BookCash(Trading212BookingInput input, List<PlannedTransaction> transactions, Notes notes)
+    {
+        var fractional = FractionalDeposits(input.Transactions, input.ReadTransactions).ToHashSet();
+        var withheld = new Trading212WithheldTax(input.StoredPayouts.Concat(Payouts(input.Dividends)), input.CzkRate);
+
         foreach (var item in input.Transactions.OrderBy(static transaction => transaction.DateTime))
         {
             var day = PragueCalendar.Day(item.DateTime);
-            var taxCorrection = !feeMinutes.Contains(Minute(item.DateTime)) && decimal.Truncate(item.Amount) != item.Amount;
+            var taxCorrection = fractional.Contains(item) && CorrectsTax(item, day, withheld, notes);
 
             TransactionKind? kind = item.Type switch
             {
@@ -243,7 +256,7 @@ public static class Trading212Booking
 
             if (kind is not { } known)
             {
-                unstored.Add(new Trading212Unstored($"transaction:{item.Reference}", string.Create(CultureInfo.InvariantCulture, $"Pohyb {item.Type} {day:yyyy-MM-dd} se neukládá")));
+                notes.Unstored.Add(new Trading212Unstored($"transaction:{item.Reference}", string.Create(CultureInfo.InvariantCulture, $"Pohyb {item.Type} {day:yyyy-MM-dd} se neukládá")));
 
                 continue;
             }
@@ -256,6 +269,36 @@ public static class Trading212Booking
 
             transactions.Add(new PlannedTransaction(PieId: null, day, known, key, note, key, [new PlannedEntry(Ticker: null, item.Currency, item.Amount)]) { Gross = gross });
         }
+    }
+
+    private static bool CorrectsTax(Trading212CashTransaction item, DateOnly day, Trading212WithheldTax withheld, Notes notes)
+    {
+        var covered = withheld.Covers(item.Amount, item.Currency, day);
+
+        if (covered == false)
+            return false;
+
+        var warning = string.Create(CultureInfo.InvariantCulture, $"Vklad {item.Amount:0.##########} {item.Currency} {day:yyyy-MM-dd} je zapsán jako úprava srážkové daně");
+
+        notes.Warnings.Add(covered is null ? $"{warning}; sraženou daň nejde ověřit" : warning);
+        withheld.Add(new Trading212Payout(day, item.Amount, item.Currency, Gross: 0, item.Currency));
+
+        return true;
+    }
+
+    private static IEnumerable<Trading212Payout> Payouts(IReadOnlyList<Trading212Dividend> dividends)
+    {
+        return dividends.Where(static dividend => !IsCapitalReturn(dividend)).Select(static dividend =>
+        {
+            var gross = dividend.GrossOrDefault();
+
+            return new Trading212Payout(PragueCalendar.Day(dividend.PaidOn), dividend.Amount, dividend.Currency, gross?.Amount, gross?.Currency);
+        });
+    }
+
+    private static bool IsCapitalReturn(Trading212Dividend dividend)
+    {
+        return dividend.Type.Contains("RETURN_OF_CAPITAL", StringComparison.Ordinal);
     }
 
     /// <summary>

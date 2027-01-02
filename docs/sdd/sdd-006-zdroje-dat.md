@@ -49,7 +49,11 @@ prodej a dividenda je přesunou zpět. Akcie, kterou portfolio Hotovost už drž
 Zdroj u obchodu Pie neuvádí. Aplikace ho určí podle složení Pies a podle obchodů provedených ve
 stejnou chvíli. Dividenda se dělí mezi portfolia podle kusů držených v den výplaty; hrubá částka
 je hrubá částka na kus krát kusy, v měně akcie, a dělí se stejně. Úprava srážkové daně je dividenda
-s hrubou částkou nula. Dělení akcií
+s hrubou částkou nula. Je to vklad s neceloučíselnou částkou bez poplatku ve stejné minutě, který
+není vyšší než dosud sražená a nevrácená daň z dividend účtu s rezervou 10 % na rozdíl kurzů;
+vyšší takový vklad je vklad. Dříve uložená úprava vyšší než tato mez se do vrácené daně nepočítá.
+Každou úpravu stažení uvede ve varování. Daň se porovnává v korunách kurzem ČNB; bez kurzu nebo hrubé
+částky některé dividendy je vklad úpravou a varování to řekne. Dělení akcií
 se zapíše každému portfoliu, které akcii drží. Obchod akcie, kterou drží Pie, u kterého Pie určit
 nejde, připadne portfoliu akcie a stažení na něj upozorní. Přiřazení se později samo nemění.
 

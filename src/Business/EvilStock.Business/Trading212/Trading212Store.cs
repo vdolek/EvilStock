@@ -4,9 +4,11 @@ using System.Text.Json.Serialization;
 using EvilBrains.EvilStock.Business.Assets;
 using EvilBrains.EvilStock.Business.ImportRuns;
 using EvilBrains.EvilStock.Business.Prices;
+using EvilBrains.EvilStock.Business.Prices.Cnb;
 using EvilBrains.EvilStock.Data;
 using EvilBrains.EvilStock.Data.Entities;
 using EvilBrains.EvilStock.Domain.Investments;
+using EvilBrains.EvilStock.Domain.Prices.Cnb;
 using EvilBrains.EvilStock.Domain.Trading212;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -22,6 +24,7 @@ internal sealed class Trading212Store(
     ITrading212Client client,
     IOptions<Trading212Options> options,
     IOptions<DownloadOptions> downloads,
+    ICnbClient cnb,
     IImportRunRecorder runs) : ITrading212Store
 {
     // London quotes in pence; the asset is priced in pounds.
@@ -29,11 +32,17 @@ internal sealed class Trading212Store(
 
     private const string StockPrefix = "stock:";
 
+    private const string Koruna = "CZK";
+
+    private const int RateDays = 10;
+
     private static readonly JsonSerializerOptions BookedJson = new() { Converters = { new JsonStringEnumConverter(namingPolicy: null, allowIntegerValues: false) } };
 
     private List<Trading212TradableInstrument>? listed;
 
     private Exception? listFailure;
+
+    private readonly List<CnbRate> rates = [];
 
     public async Task<Account?> FindAccount(string name, CancellationToken token)
     {
@@ -70,6 +79,40 @@ internal sealed class Trading212Store(
         catch (Exception exception) when (exception is HttpRequestException or JsonException or TimeoutException or TaskCanceledException && !token.IsCancellationRequested)
         {
             this.listFailure = exception;
+        }
+    }
+
+    public async Task ReadRates(Account? account, Trading212Read read, CancellationToken token)
+    {
+        this.rates.Clear();
+
+        var deposits = Trading212Booking
+            .FractionalDeposits(read.Transactions.Select(static item => item.Value).ToArray(), read.ReadTransactions)
+            .ToList();
+
+        if (deposits.Count == 0)
+            return;
+
+        var stored = account is null ? [] : await this.ListPayouts(account.Id, token);
+
+        // A rate holds until the next one, so the first days of a year take the last of the year before.
+        var years = deposits.Select(static deposit => PragueCalendar.Day(deposit.DateTime))
+            .Concat(read.Dividends.Select(static item => PragueCalendar.Day(item.Value.PaidOn)))
+            .Concat(stored.Select(static payout => payout.Day))
+            .SelectMany(static day => new[] { day.AddDays(-RateDays).Year, day.Year })
+            .Distinct()
+            .Order()
+            .ToList();
+
+        try
+        {
+            foreach (var year in years)
+                this.rates.AddRange(await cnb.GetYearRates(year, token));
+        }
+        catch (Exception exception) when (SourceFailures.Is(exception))
+        {
+            // The booking warns about each deposit it cannot check.
+            this.rates.Clear();
         }
     }
 
@@ -188,7 +231,27 @@ internal sealed class Trading212Store(
             holdings,
             await this.ListSplits(tickersByAsset, known, token),
             unsupported,
-            account is null ? [] : await this.ListCashHeld(portfolios, tickersByAsset, token)));
+            account is null ? [] : await this.ListCashHeld(portfolios, tickersByAsset, token),
+            account is null ? [] : await this.ListPayouts(account.Id, token),
+            this.CzkRate));
+    }
+
+    private async Task<List<Trading212Payout>> ListPayouts(Guid accountId, CancellationToken token)
+    {
+        return await dbContext.Transactions
+            .Where(transaction => transaction.Portfolio!.AccountId == accountId && transaction.Kind == TransactionKind.Dividend)
+            .SelectMany(static transaction => transaction.Entries, static (transaction, entry) => new Trading212Payout(transaction.Day, entry.Quantity, entry.Asset!.Symbol, transaction.GrossAmount, transaction.GrossAsset!.Symbol))
+            .ToListAsync(token);
+    }
+
+    private decimal? CzkRate(string currency, DateOnly day)
+    {
+        if (string.Equals(currency, Koruna, StringComparison.Ordinal))
+            return 1;
+
+        var valid = this.rates.Where(rate => string.Equals(rate.CurrencyCode, currency, StringComparison.Ordinal) && rate.Day <= day && rate.Day >= day.AddDays(-RateDays));
+
+        return valid.MaxBy(static rate => rate.Day)?.Rate;
     }
 
     /// <summary>

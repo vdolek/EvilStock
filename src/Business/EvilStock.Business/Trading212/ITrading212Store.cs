@@ -17,5 +17,11 @@ internal interface ITrading212Store
     /// </summary>
     public Task ReadInstruments(Trading212Read read, CancellationToken token);
 
+    /// <summary>
+    /// Reads the CNB rates where a fractional deposit of the read has to be compared with the withheld tax, outside the
+    /// transaction of <see cref="Save"/>; without them the deposit corrects the tax.
+    /// </summary>
+    public Task ReadRates(Account? account, Trading212Read read, CancellationToken token);
+
     public Task<Trading212Saved> Save(Account? account, Trading212Read read, DateTime started, List<string> warnings, CancellationToken token);
 }
