@@ -32,6 +32,16 @@ internal sealed record HistoryInputs(IReadOnlyList<HistoryAsset> Assets, IReadOn
     }
 
     /// <summary>
+    /// The shown symbols of the assets, each once, in order.
+    /// </summary>
+    public IReadOnlyList<string> Symbols(IReadOnlyList<Guid> assetIds)
+    {
+        var symbols = this.Assets.ToDictionary(static asset => asset.Id, static asset => asset.ShownSymbol);
+
+        return assetIds.Select(assetId => symbols[assetId]).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray();
+    }
+
+    /// <summary>
     /// Only what pairs the transfers and values them on their day: the transfers, the prices of what they move and the
     /// trades that price it where the source does not. What a portfolio holds does not follow from these.
     /// </summary>

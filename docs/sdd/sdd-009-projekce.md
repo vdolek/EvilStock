@@ -90,6 +90,9 @@ a volatilitu předpokladu místo volatility historie. Tabulka Po letech má řá
 každého roku a konec období: vloženo, hodnota a zisk ve třech scénářích a pravděpodobnost
 ztráty. Na mobilu tabulka ukazuje jeden scénář podle přepínače, výchozí Realistický.
 
+Drží-li výběr dnes aktivum bez ceny, stojí nad dlaždicemi upozornění s jejich symboly; projekce s nimi
+nepočítá.
+
 S méně než 2 celými měsíci historie stránka místo projekce řekne, že historie nestačí.
 Částky skrývá soukromý režim.
 

@@ -222,7 +222,7 @@ internal sealed class SelectionTotals(InvestmentLedger ledger, IReadOnlySet<Guid
             moneyWeighted,
             moneyWeighted is { } rate ? AnnualReturn.OrDefault(rate, this.returnDayBefore, to) : null);
 
-        return new History(this.days, period, this.withoutPrice.Select(ledger.AssetId).ToArray(), this.unpairedTransfers, this.inflows, this.outflows, this.Held());
+        return new History(this.days, period, this.withoutPrice.Select(ledger.AssetId).ToArray(), this.unpairedTransfers, this.inflows, this.outflows, this.Held(), this.HeldWithoutPrice());
     }
 
     /// <summary>
@@ -311,6 +311,16 @@ internal sealed class SelectionTotals(InvestmentLedger ledger, IReadOnlySet<Guid
                 or TransactionKind.Reward or TransactionKind.StakingReward or TransactionKind.Exchange => new(0m, 0m, 0m, 0m, 0m),
             _ => throw new UnreachableException(),
         };
+    }
+
+    private Guid[] HeldWithoutPrice()
+    {
+        return this.portfolios
+            .SelectMany(portfolio => ledger.Valuation(portfolio).WithoutPrice)
+            .Distinct()
+            .Order()
+            .Select(ledger.AssetId)
+            .ToArray();
     }
 
     /// <summary>

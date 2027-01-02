@@ -50,6 +50,18 @@
       <app-selection-picker />
 
       <div class="side">
+        @if (data()?.assetsWithoutPrice; as unpriced) {
+          @if (unpriced.length > 0) {
+            <app-alert tone="info" iconName="coin-off">
+              <p>
+                <strong>{{ selectionWithoutPrice(unpriced) }}</strong> Jejich hodnota se počítá jako 0 Kč:
+                {{ unpriced.join(', ') }}. Výnos výběru vynechá dny, kdy se s nimi obchoduje, mění se jejich množství
+                nebo dostanou první cenu.
+              </p>
+            </app-alert>
+          }
+        }
+
         <div class="benchmarks">
           <span class="benchmarks-label" aria-hidden="true"><app-icon name="scale" />Benchmark</span>
           <app-chips

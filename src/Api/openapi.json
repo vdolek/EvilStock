@@ -4671,7 +4671,8 @@
           "value",
           "days",
           "years",
-          "benchmarks"
+          "benchmarks",
+          "assetsWithoutPrice"
         ],
         "type": "object",
         "properties": {
@@ -4710,6 +4711,13 @@
               "$ref": "#/components/schemas/BenchmarkItem"
             },
             "description": "The chosen benchmarks in the order asked."
+          },
+          "assetsWithoutPrice": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The symbols of what the selection held on a day of the period without a price."
           }
         },
         "description": "The selection over the period against the chosen benchmarks, amounts in CZK, returns as fractions."
@@ -6876,7 +6884,8 @@
         "required": [
           "history",
           "months",
-          "basis"
+          "basis",
+          "assetsWithoutPrice"
         ],
         "type": "object",
         "properties": {
@@ -6904,6 +6913,13 @@
                 "$ref": "#/components/schemas/ProjectionBasisItem"
               }
             ]
+          },
+          "assetsWithoutPrice": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The symbols of what the selection holds today without a price."
           }
         }
       },

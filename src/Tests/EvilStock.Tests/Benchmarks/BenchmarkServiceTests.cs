@@ -22,6 +22,8 @@ public class BenchmarkServiceTests
 
     private Guid emptyTagId;
 
+    private Guid unpricedTagId;
+
     [OneTimeSetUp]
     public async Task CreateDatabase()
     {
@@ -36,10 +38,16 @@ public class BenchmarkServiceTests
         var tag = new Tag { Name = "Tag" };
         var empty = new Portfolio { Account = account, Name = "Empty" };
         var emptyTag = new Tag { Name = "Empty" };
+        var unpriced = new Portfolio { Account = account, Name = "Unpriced" };
+        var coin = new Asset { Kind = AssetKind.Crypto, Symbol = "LUNA", QuoteAssetId = Asset.CzkId, PriceSource = PriceSource.None };
+        var unpricedTag = new Tag { Name = "Unpriced" };
 
-        context.Portfolios.AddRange(tagged, other, empty);
+        context.Portfolios.AddRange(tagged, other, empty, unpriced);
         context.Tags.AddRange(tag, emptyTag);
         context.PortfolioTags.AddRange(new PortfolioTag { Tag = tag, Portfolio = tagged }, new PortfolioTag { Tag = emptyTag, Portfolio = empty });
+        context.Assets.Add(coin);
+        context.PortfolioTags.Add(new PortfolioTag { Tag = unpricedTag, Portfolio = unpriced });
+        context.Transactions.Add(Transaction(unpriced, TransactionKind.Reward, (coin.Id, 5)));
         context.Prices.AddRange(
             new Price { Asset = fund, Day = Monday, Close = 100 },
             new Price { Asset = fund, Day = Tuesday, Close = 120 },
@@ -57,6 +65,7 @@ public class BenchmarkServiceTests
 
         this.tagId = tag.Id;
         this.emptyTagId = emptyTag.Id;
+        this.unpricedTagId = unpricedTag.Id;
     }
 
     [Test]
@@ -115,6 +124,19 @@ public class BenchmarkServiceTests
 
         // From Sunday the 4th to Tuesday the 6th of a month of 31 days with a change of 6 %.
         Assert.That(item.Benchmarks.Single().Result?.Return, Is.EqualTo(Math.Pow(1.06, 2d / 31) - 1).Within(1e-12));
+    }
+
+    [Test]
+    public async Task AHoldingWithoutAPriceIsListed()
+    {
+        var priced = await this.Compare([this.tagId], from: null);
+        var unpriced = await this.Compare([this.unpricedTagId], from: null);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(priced.AssetsWithoutPrice, Is.Empty);
+            Assert.That(unpriced.AssetsWithoutPrice, Is.EqualTo(["LUNA"]));
+        }
     }
 
     private static Transaction Transaction(Portfolio portfolio, TransactionKind kind, params (Guid AssetId, decimal Quantity)[] entries)

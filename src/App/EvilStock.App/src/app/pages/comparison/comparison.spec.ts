@@ -70,6 +70,7 @@ function comparison(benchmarks: BenchmarkItem[]): BenchmarkComparisonItem {
     days: [{ day: '2026-12-16', value: 1120, deposited: 1000, timeWeightedReturn: 0.12 }],
     years: [],
     benchmarks,
+    assetsWithoutPrice: [],
   };
 }
 
@@ -116,6 +117,14 @@ describe('Comparison', () => {
 
     expect(screen.getByRole('heading', { level: 1, name: 'Srovnání' })).toBeTruthy();
     expect(await screen.findByRole('table', { name: 'Srovnání za období' })).toBeTruthy();
+  });
+
+  it('warns about what the selection held without a price', async () => {
+    await setup();
+    await respond({ ...defaults, assetsWithoutPrice: ['ACME', 'LUNA'] });
+
+    const warning = await screen.findByText('2 aktiva výběru nemají cenu.');
+    expect(warning.parentElement?.textContent).toContain('ACME, LUNA');
   });
 
   it('compares with S&P 500 and MSCI World by default', async () => {

@@ -75,8 +75,6 @@ internal sealed class AllocationService(ApplicationDbContext dbContext, TimeProv
 
     private static AllocationItem Item(AllocationSet set, HistoryInputs inputs, Func<AllocationPart, AllocationPartItem> part)
     {
-        var symbols = inputs.Assets.ToDictionary(static asset => asset.Id, static asset => asset.ShownSymbol);
-
         return new AllocationItem
         {
             From = set.From,
@@ -87,7 +85,7 @@ internal sealed class AllocationService(ApplicationDbContext dbContext, TimeProv
             Days = set.Days,
             Totals = set.Totals.Select(Koruna.Round).ToArray(),
             Other = Values(set.Other),
-            AssetsWithoutPrice = set.AssetsWithoutPrice.Select(assetId => symbols[assetId]).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray(),
+            AssetsWithoutPrice = inputs.Symbols(set.AssetsWithoutPrice),
         };
     }
 

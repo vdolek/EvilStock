@@ -24,6 +24,8 @@ public class ProjectionServiceTests
 
     private Guid cashTagId;
 
+    private Guid unpricedPortfolioId;
+
     [OneTimeSetUp]
     public async Task CreateDatabase()
     {
@@ -43,6 +45,14 @@ public class ProjectionServiceTests
             Deposit(cash, new DateOnly(2026, 2, 1), 1000),
             Deposit(cash, new DateOnly(2026, 3, 1), 1000),
             Deposit(other, new DateOnly(2025, 11, 10), 5000));
+        var unpriced = new Portfolio { Account = account, Name = "Unpriced" };
+        var held = new Asset { Kind = AssetKind.Crypto, Symbol = "LUNA", QuoteAssetId = Asset.CzkId, PriceSource = PriceSource.None };
+        var sold = new Asset { Kind = AssetKind.Crypto, Symbol = "ACME", QuoteAssetId = Asset.CzkId, PriceSource = PriceSource.None };
+
+        context.Transactions.AddRange(
+            Coin(unpriced, new DateOnly(2026, 1, 1), held, 5),
+            Coin(unpriced, new DateOnly(2026, 1, 1), sold, 5),
+            Coin(unpriced, new DateOnly(2026, 2, 1), sold, -5));
         context.Tags.Add(cashTag);
         context.PortfolioTags.Add(new PortfolioTag { Tag = cashTag, Portfolio = cash });
 
@@ -50,6 +60,15 @@ public class ProjectionServiceTests
 
         this.cashPortfolioId = cash.Id;
         this.cashTagId = cashTag.Id;
+        this.unpricedPortfolioId = unpriced.Id;
+    }
+
+    [Test]
+    public async Task OnlyWhatIsHeldTodayWithoutAPriceIsListed()
+    {
+        var item = await this.Projection([this.unpricedPortfolioId], tagIds: null, from: null);
+
+        Assert.That(item.AssetsWithoutPrice, Is.EqualTo(["LUNA"]), "the coin sold since has no say");
     }
 
     [Test]
@@ -103,6 +122,17 @@ public class ProjectionServiceTests
             Day = day,
             Kind = TransactionKind.Deposit,
             Entries = [new Entry { AssetId = Asset.CzkId, Quantity = amount }],
+        };
+    }
+
+    private static Transaction Coin(Portfolio portfolio, DateOnly day, Asset coin, decimal quantity)
+    {
+        return new Transaction
+        {
+            Portfolio = portfolio,
+            Day = day,
+            Kind = TransactionKind.Reward,
+            Entries = [new Entry { Asset = coin, Quantity = quantity }],
         };
     }
 

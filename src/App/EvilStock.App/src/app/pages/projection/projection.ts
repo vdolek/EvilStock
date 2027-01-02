@@ -7,6 +7,7 @@ import { NoTransactions } from '../../investments/no-transactions/no-transaction
 import { daysBetween, firstDay } from '../../investments/period';
 import { Selection } from '../../investments/selection';
 import { SelectionPicker } from '../../investments/selection-picker';
+import { selectionWithoutPrice } from '../../investments/without-price';
 import { Alert } from '../../ui/alert/alert';
 import { BusyOverlay } from '../../ui/busy-overlay/busy-overlay';
 import { Button } from '../../ui/button/button';
@@ -256,6 +257,7 @@ export class Projection {
   protected readonly formatPercent = formatPercent;
   protected readonly formatShare = formatShare;
   protected readonly formatMonths = formatMonths;
+  protected readonly selectionWithoutPrice = selectionWithoutPrice;
 
   protected readonly help = {
     pessimistic: 'Hodnota na konci období, pod kterou skončí 10 % simulací. Zisk je hodnota minus investovaná částka.',

@@ -51,6 +51,7 @@ internal sealed class ProjectionService(ApplicationDbContext dbContext, IUserSet
                 .ToArray(),
             Months = months.Select(MonthItem).ToArray(),
             Basis = basis is null || expected is null ? null : BasisItem(basis, expected),
+            AssetsWithoutPrice = inputs.Symbols(history.WithoutPriceAtEnd),
         };
     }
 

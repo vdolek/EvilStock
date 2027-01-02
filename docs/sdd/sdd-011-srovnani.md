@@ -58,6 +58,9 @@ období. Vloženo je hodnota výběru na začátku období plus toky období.
 
 ### Stránka
 
+Drží-li výběr v některém dni období aktivum bez ceny, stojí nahoře upozornění s jejich symboly:
+jejich hodnota je 0 Kč a časově vážený výnos vynechá dny podle [SDD-005](sdd-005-ukazatele.md).
+
 Pod hlavičkou je řádek čipů benchmarků v jejich barvách s poznámkou „nejvýš 3 naráz“; při třech
 zvolených zbylé čipy zvolit nejde. Karta Srovnání za období má řádek Výběr a pod ním zvolené
 benchmarky seřazené sestupně podle výnosu, benchmark bez srovnání poslední. Sloupce: výnos za

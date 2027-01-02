@@ -30,4 +30,9 @@ public sealed record BenchmarkComparisonItem
     /// The chosen benchmarks in the order asked.
     /// </summary>
     public required IReadOnlyList<BenchmarkItem> Benchmarks { get; init; }
+
+    /// <summary>
+    /// The symbols of what the selection held on a day of the period without a price.
+    /// </summary>
+    public required IReadOnlyList<string> AssetsWithoutPrice { get; init; }
 }

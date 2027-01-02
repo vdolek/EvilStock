@@ -75,6 +75,7 @@ function projection(changes: Partial<ProjectionItem> = {}): ProjectionItem {
     ],
     months: [month('2027-12-31', 450_000), month(tenYears, 1_234_567)],
     basis,
+    assetsWithoutPrice: [],
     ...changes,
   };
 }
@@ -162,6 +163,14 @@ describe('Projection', () => {
 
     expect((await respond()).params.get('model')).toBe('Prior');
     expect(TestBed.inject(Router).url).toBe('/?model=prior');
+  });
+
+  it('warns about what the selection holds without a price', async () => {
+    await setup();
+    await respond(projection({ assetsWithoutPrice: ['LUNA'] }));
+
+    const warning = await screen.findByText('1 aktivum výběru nemá cenu.');
+    expect(warning.parentElement?.textContent).toContain('LUNA');
   });
 
   it('warns about a short history', async () => {

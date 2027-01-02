@@ -88,6 +88,6 @@ public class ProjectionBasisTests
 
         var period = new HistoryPeriod(first, last, 0, days[^1].Deposits - depositsBefore, 0, 0, 0, TimeWeightedReturnAnnual: null, MoneyWeightedReturn: null, MoneyWeightedReturnAnnual: null);
 
-        return new History(days, period, [], [], [], [], []);
+        return new History(days, period, [], [], [], [], [], []);
     }
 }

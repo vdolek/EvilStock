@@ -16,4 +16,9 @@ public sealed record ProjectionItem
     /// None with fewer than two whole months of history.
     /// </summary>
     public required ProjectionBasisItem? Basis { get; init; }
+
+    /// <summary>
+    /// The symbols of what the selection holds today without a price.
+    /// </summary>
+    public required IReadOnlyList<string> AssetsWithoutPrice { get; init; }
 }

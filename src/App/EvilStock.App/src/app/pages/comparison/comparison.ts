@@ -7,6 +7,7 @@ import { CopyLink } from '../../investments/copy-link';
 import { PeriodPicker } from '../../investments/period-picker';
 import { priceDownload } from '../../investments/price-download';
 import { PriceDownloadAlerts } from '../../investments/price-download-alerts';
+import { selectionWithoutPrice } from '../../investments/without-price';
 import { Selection } from '../../investments/selection';
 import { SelectionPicker } from '../../investments/selection-picker';
 import { analysisDefinition } from '../../shell/navigation';
@@ -211,6 +212,7 @@ export class Comparison {
     this.comparison.reload();
   });
 
+  protected readonly selectionWithoutPrice = selectionWithoutPrice;
   protected readonly formatMoney = formatMoney;
   protected readonly formatSignedMoney = formatSignedMoney;
   protected readonly formatPercent = formatPercent;

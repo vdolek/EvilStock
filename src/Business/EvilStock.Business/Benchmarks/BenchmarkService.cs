@@ -73,6 +73,7 @@ internal sealed class BenchmarkService(ApplicationDbContext dbContext, TimeProvi
                     };
                 })
                 .ToArray(),
+            AssetsWithoutPrice = inputs.Symbols(history.AssetsWithoutPrice),
         };
     }
 
