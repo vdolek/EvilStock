@@ -41,8 +41,10 @@ a volatilitu určuje volba Výnos:
   volba.
 - Jen historie: průměr měsíčních výnosů historie.
 
-U Ukotveného a Jen historie je volatilita výběrová směrodatná odchylka měsíčních logaritmických
-výnosů historie.
+U Jen historie je volatilita výběrová směrodatná odchylka měsíčních logaritmických výnosů
+historie. U Ukotveného je rozptyl vážený průměr rozptylu historie a rozptylu předpokladu; váha
+historie je n / (n + 12), po 12 měsících tedy polovina a po 5 letech 83 %. Nastavené m na ni vliv
+nemá.
 
 Dlouhodobý předpoklad je průměr měsíčních logaritmických výnosů předpokladů druhů aktiv
 vážený dnešní hodnotou výběru v každém druhu. Předpoklady jsou nominální roční výnosy, výchozí
@@ -82,7 +84,7 @@ výnosem projekce a podílem historie
 a předpokladu.
 
 Karta Z čeho projekce vychází má odkaz Upravit předpoklady do Nastavení › Předpoklady projekce a ukazuje délku a rozsah historie, roční výnos historie, roční
-volatilitu, průměrný měsíční vklad a trend vkladů za rok; u Ukotveného navíc dlouhodobý
+volatilitu historie, průměrný měsíční vklad a trend vkladů za rok; u Ukotveného navíc dlouhodobý
 předpoklad, váhu historie a roční výnos projekce; u Jen předpokladu navíc dlouhodobý předpoklad
 a volatilitu předpokladu místo volatility historie. Tabulka Po letech má řádek za konec
 každého roku a konec období: vloženo, hodnota a zisk ve třech scénářích a pravděpodobnost
@@ -103,6 +105,9 @@ S méně než 2 celými měsíci historie stránka místo projekce řekne, že h
   s přepínačem, výchozí ukotvený; krátká historie jinak promítá náhodu let do desetiletí.
 - Volatilita u Jen předpokladu: z historie / z předpokladu druhů. Platí z předpokladu, vážený
   průměr volatilit druhů bez diverzifikace.
+- Volatilita u Ukotveného: z historie / vyšší z historie a předpokladu do 12 měsíců / rozptyly
+  vážené n / (n + 12). Platí vážené; krátká klidná historie jinak zúží pás a skok ve 12. měsíci by
+  ho změnil naráz.
 - Nejistota průměru v simulaci: ano / ne. Platí ne; u krátké historie krypta by nafoukla
   optimistický scénář o řády.
 
