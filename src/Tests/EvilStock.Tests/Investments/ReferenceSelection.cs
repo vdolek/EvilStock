@@ -46,8 +46,6 @@ internal sealed class ReferenceSelection
 
     public decimal Income { get; private set; }
 
-    public decimal HighestValue { get; private set; }
-
     public IReadOnlyList<ReferenceDay> Days => this.days;
 
     public IReadOnlyList<ReferenceFlow> Flows => this.flows;
@@ -91,7 +89,6 @@ internal sealed class ReferenceSelection
             var dayPeak = Math.Max(peak, previousValue);
 
             peak = outflow > 0 && value + outflow > 0 ? Math.Max(dayPeak * value / (value + outflow), dayPeak * MinBaseShare) : dayPeak;
-            this.HighestValue = Math.Max(this.HighestValue, value);
 
             if (day == dayBefore)
                 (this.StartValue, startInvested) = (value, this.invested);
