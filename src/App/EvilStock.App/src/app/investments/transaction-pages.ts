@@ -4,6 +4,8 @@ import type { GetTransactionsParams, TransactionItem, TransactionListItem } from
 
 const pageSize = 50;
 
+const rowKey = (item: TransactionItem): string => item.transactionIds.join();
+
 /** The loaded pages of one query. */
 interface Loaded {
   query: string;
@@ -34,10 +36,16 @@ export function transactionPages(query: Signal<GetTransactionsParams | undefined
       const current = page();
       if (!value) return previous?.value;
       const kept = previous?.value;
-      if (kept?.query === key && kept.page === current) return kept;
-      if (current > 1 && kept?.query === key && kept.page === current - 1)
-        return { query: key, page: current, items: [...kept.items, ...value.items] };
-      return { query: key, page: current, items: value.items };
+      // A newer answer to a page already shown replaces its rows; the next page is appended to the earlier ones.
+      if (kept?.query !== key || (kept.page !== current && kept.page !== current - 1))
+        return { query: key, page: current, items: value.items };
+      const earlier = kept.items.slice(0, (current - 1) * pageSize);
+      const shown = new Set(earlier.map(rowKey));
+      return {
+        query: key,
+        page: current,
+        items: [...earlier, ...value.items.filter((item) => !shown.has(rowKey(item)))],
+      };
     },
   });
   return {

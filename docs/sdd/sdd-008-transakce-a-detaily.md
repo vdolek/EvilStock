@@ -39,7 +39,8 @@ Seznam je od nejnovější transakce, rozdělený po měsících. Měsíc nese p
 nákupů, prodejů, vkladů a výběrů. Řádek ukazuje den, druh, aktivum se symbolem a názvem,
 portfolio s účtem, kusy, cenu za kus a částku v korunách. Pod cenou je cena v původní měně, pod
 částkou poplatek nákupu, realizovaný zisk prodeje nebo částka dividendy v původní měně. Seznam
-ukazuje 50 transakcí a Načíst další přidá dalších 50.
+ukazuje 50 transakcí a Načíst další přidá dalších 50. Řádky se řídí poslední odpovědí serveru stejně
+jako součty, i když ji aplikace nejdřív zobrazila z paměti.
 
 Spárovaný přesun je jeden řádek, zdrojové portfolio → cílové portfolio. Spárovaný nákup
 z AnyCoinu je nákup. Odchod jedné mince spojený s příchodem jiné je výměna. Nespárovaný příchod
