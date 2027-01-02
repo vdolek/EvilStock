@@ -234,7 +234,8 @@ export class AccountUpload {
       const confirmation = confirmationOf(error);
       const file = files.at(0);
       if (confirmation && file) {
-        const subtitle = `Portu · ${account} · ${file.name}`;
+        const name = this.sourceAccounts().find((candidate) => candidate.id === accountId)?.name ?? account;
+        const subtitle = `Portu · ${name} · ${file.name}`;
         this.unconfirmed.set({ item: confirmation, accountId, file, subtitle });
         return;
       }
