@@ -25,6 +25,9 @@ internal sealed class RandomWorld
 
     private static readonly Guid Coin = Id(14);
 
+    // A coin bought for crowns or received as a reward; its source starts late or never.
+    private static readonly Guid Token = Id(15);
+
     private static readonly Guid[] Currencies = [Czk, Eur, Usd];
 
     private static readonly Guid[] Securities = [CzkFund, EurFund, Stock, Coin];
@@ -59,6 +62,11 @@ internal sealed class RandomWorld
 
     private readonly DateOnly splitDay;
 
+    // Every third world holds the token; its own random numbers leave the other worlds as they are.
+    private readonly Random? tokenRandom;
+
+    private readonly DateOnly? tokenPriced;
+
     private int transactionCount;
 
     public RandomWorld(int seed)
@@ -70,6 +78,12 @@ internal sealed class RandomWorld
 
         while (IsWeekend(this.splitDay))
             this.splitDay = this.splitDay.AddDays(1);
+
+        if (seed % 3 == 0)
+        {
+            this.tokenRandom = new Random((seed * 7919) + 3);
+            this.tokenPriced = seed % 2 == 0 ? this.First.AddDays(this.tokenRandom.Next(100, 300)) : null;
+        }
 
         for (var day = this.First.AddDays(-7); day <= this.Last; day = day.AddDays(1))
             this.Generate(day);
@@ -84,6 +98,7 @@ internal sealed class RandomWorld
         new(EurFund, AssetKind.Fund, Eur, "EURFUND"),
         new(Stock, AssetKind.Stock, Usd, "STOCK"),
         new(Coin, AssetKind.Crypto, Usd, "COIN"),
+        new(Token, AssetKind.Crypto, Usd, "TOKEN"),
     ];
 
     public static IReadOnlyList<Guid> PortfolioIds { get; } = [Id(101), Id(102), Id(103)];
@@ -137,8 +152,13 @@ internal sealed class RandomWorld
         {
             var age = day.DayNumber - this.First.DayNumber - this.starts[index];
 
-            if (age >= 0)
-                this.Act(day, PortfolioIds[index], age == 0);
+            if (age < 0)
+                continue;
+
+            this.Act(day, PortfolioIds[index], age == 0);
+
+            if (this.tokenRandom is { } numbers)
+                this.ActOnToken(day, PortfolioIds[index], numbers);
         }
     }
 
@@ -161,6 +181,30 @@ internal sealed class RandomWorld
 
             this.closes[asset.Id] = Math.Round((decimal)this.levels[asset.Id], asset.Id == Eur || asset.Id == Usd ? 3 : 4, MidpointRounding.ToEven);
             this.prices.Add(new HistoryPrice(asset.Id, day, this.closes[asset.Id]));
+        }
+
+        if (day >= this.tokenPriced)
+            this.prices.Add(new HistoryPrice(Token, day, 2 + (day.Day / 100m)));
+    }
+
+    private void ActOnToken(DateOnly day, Guid portfolioId, Random numbers)
+    {
+        var amount = Pieces(1 + (numbers.NextDouble() * 100));
+        var action = numbers.NextDouble();
+
+        if (action < 0.01)
+        {
+            this.Add(portfolioId, day, TransactionKind.Reward, new HistoryEntry(Token, amount));
+        }
+        else if (action < 0.02 && this.Held(portfolioId, Czk) > 500)
+        {
+            this.Add(portfolioId, day, TransactionKind.Buy, new HistoryEntry(Czk, -500), new HistoryEntry(Token, amount));
+        }
+        else if (action < 0.025 && this.Held(portfolioId, Czk) > 500)
+        {
+            // Bought and sold the same day: the quantity of the token does not change.
+            this.Add(portfolioId, day, TransactionKind.Buy, new HistoryEntry(Czk, -500), new HistoryEntry(Token, amount));
+            this.Add(portfolioId, day, TransactionKind.Sell, new HistoryEntry(Token, -amount), new HistoryEntry(Czk, 400));
         }
     }
 

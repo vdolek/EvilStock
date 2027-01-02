@@ -18,6 +18,8 @@ internal sealed class ReferenceSelection
 
     private readonly List<ReferenceFlow> flows = [];
 
+    private readonly HashSet<Guid> withoutPrice = [];
+
     private readonly Dictionary<string, decimal> exchangeEffects = [with(StringComparer.Ordinal)];
 
     private decimal deposits;
@@ -61,6 +63,8 @@ internal sealed class ReferenceSelection
     /// </summary>
     public bool Emptied => this.Days[^1].Value < this.highest * 0.01m && this.Days[^1].Value >= this.remaining * 0.01m;
 
+    public IReadOnlySet<Guid> WithoutPrice => this.withoutPrice;
+
     public IReadOnlyList<ReferenceDay> Days => this.days;
 
     public IReadOnlyList<ReferenceFlow> Flows => this.flows;
@@ -78,7 +82,7 @@ internal sealed class ReferenceSelection
             .Where(pair => this.portfolioIds.Contains(pair.Key.PortfolioId))
             .ToDictionary(
                 static pair => pair.Key,
-                pair => new ReferenceHolding(pair.Value, last.Costs.GetValueOrDefault(pair.Key), pair.Value * last.Rates[pair.Key.AssetId]));
+                pair => new ReferenceHolding(pair.Value, last.Costs.GetValueOrDefault(pair.Key), pair.Value * last.Rates.GetValueOrDefault(pair.Key.AssetId)));
     }
 
     private void Calculate()
@@ -90,6 +94,7 @@ internal sealed class ReferenceSelection
         decimal peak = 0;
         decimal netFlows = 0;
         double timeWeighted = 1;
+        var unpriced = new Dictionary<Guid, decimal>();
 
         var first = this.FirstTransactionDay < dayBefore ? this.FirstTransactionDay : dayBefore;
 
@@ -100,10 +105,18 @@ internal sealed class ReferenceSelection
 
             var value = state.Quantities
                 .Where(pair => this.portfolioIds.Contains(pair.Key.PortfolioId))
-                .Sum(pair => pair.Value * state.Rates[pair.Key.AssetId]);
+                .Sum(pair => pair.Value * state.Rates.GetValueOrDefault(pair.Key.AssetId));
+            var previousUnpriced = unpriced;
+
+            unpriced = this.Unpriced(state);
+
+            var tradedUnpriced = state.Bookings.Any(booking => this.portfolioIds.Contains(booking.PortfolioId)
+                && !(booking.OtherPortfolioId is { } other && this.portfolioIds.Contains(other))
+                && booking.Assets.Any(assetId => !state.Rates.ContainsKey(assetId)));
+            var unpricedChanged = tradedUnpriced || !unpriced.OrderBy(static pair => pair.Key).SequenceEqual(previousUnpriced.OrderBy(static pair => pair.Key));
             var dayPeak = Math.Max(peak, previousValue);
 
-            peak = outflow > 0 && value + outflow > 0 ? Math.Max(dayPeak * value / (value + outflow), dayPeak * MinBaseShare) : dayPeak;
+            peak = outflow > 0 && !unpricedChanged && value + outflow > 0 ? Math.Max(dayPeak * value / (value + outflow), dayPeak * MinBaseShare) : dayPeak;
 
             if (day == dayBefore)
                 (this.StartValue, startInvested, this.highest, this.remaining) = (value, this.invested, value, value);
@@ -115,12 +128,13 @@ internal sealed class ReferenceSelection
 
                 (this.highest, this.remaining) = (Math.Max(this.highest, value), Math.Max(this.remaining, value));
 
-                if (previousValue + inflow > 0 && value + outflow > 0 && previousValue + inflow >= dayPeak * MinBaseShare)
+                if (previousValue + inflow > 0 && value + outflow > 0 && previousValue + inflow >= dayPeak * MinBaseShare && !unpricedChanged)
                     timeWeighted *= (double)((value + outflow) / (previousValue + inflow));
 
                 this.AddFlow(day.DayNumber - this.ReturnDayBefore.DayNumber, inflow - outflow);
                 netFlows += inflow - outflow;
                 this.CountEffects(state);
+                this.withoutPrice.UnionWith(unpriced.Keys);
 
                 var periodProfit = value - this.StartValue - (fromStart ? this.invested - startInvested : netFlows);
 
@@ -154,6 +168,17 @@ internal sealed class ReferenceSelection
         }
 
         return (inflow, outflow);
+    }
+
+    /// <summary>
+    /// The quantities the selection holds of the assets without a price.
+    /// </summary>
+    private Dictionary<Guid, decimal> Unpriced(ReferenceLedgerDay state)
+    {
+        return state.Quantities
+            .Where(pair => this.portfolioIds.Contains(pair.Key.PortfolioId) && pair.Value != 0 && !state.Rates.ContainsKey(pair.Key.AssetId))
+            .GroupBy(static pair => pair.Key.AssetId)
+            .ToDictionary(static group => group.Key, static group => group.Sum(static pair => pair.Value));
     }
 
     /// <summary>

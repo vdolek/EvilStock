@@ -56,7 +56,7 @@ public class RandomPortfolioTests
             Assert.That(actual.Days.Select(static day => day.Profit), Is.EqualTo(expected.Days.Select(static day => day.Value - day.Invested)).Within(Tolerance), "profit");
             Assert.That(actual.Days.Select(static day => day.PeriodProfit), Is.EqualTo(expected.Days.Select(static day => day.PeriodProfit)).Within(Tolerance), "profit of the period");
             Assert.That(actual.Days.Select(static day => day.TimeWeightedReturn), Is.EqualTo(expected.Days.Select(static day => day.TimeWeightedReturn)).Within(ReturnTolerance), "time-weighted return");
-            Assert.That(actual.AssetsWithoutPrice, Is.Empty);
+            Assert.That(actual.AssetsWithoutPrice, Is.EquivalentTo(expected.WithoutPrice));
             Assert.That(actual.UnpairedTransfers, Is.Empty);
         }
     }
