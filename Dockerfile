@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 
-FROM mcr.microsoft.com/dotnet/sdk:11.0@sha256:d50f6bd1a60bcc7a16eb0ea542e5663a7ddba5308a35f106c53e5c4465873831 AS sdk
+FROM mcr.microsoft.com/dotnet/sdk:11.0@sha256:7de6e0973ac8baa9af23acc32c63d6de85604c5ca4371b5af729264520033bd8 AS sdk
 
 # Only what the restore reads: with no project file changed the output is byte for byte the same, so
 # the COPY of it below keeps its cache key and the restore stays cached.
