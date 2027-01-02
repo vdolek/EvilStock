@@ -43,7 +43,7 @@ public static class BenchmarkComparison
             .OrderBy(static flow => flow.Key)
             .Select(flow => new DayFlow(flow.Key.DayNumber - dayBefore.DayNumber, flow.Value))
             .ToList();
-        var moneyWeighted = MoneyWeightedReturn.Rate(period.StartValue, dayFlows, length, shadowValue);
+        var moneyWeighted = Peak(period.StartValue, days, flows).Emptied(shadowValue) ? null : MoneyWeightedReturn.Rate(period.StartValue, dayFlows, length, shadowValue);
 
         return new BenchmarkOutcome(
             days,
@@ -52,6 +52,18 @@ public static class BenchmarkComparison
             shadowValue,
             moneyWeighted,
             moneyWeighted is { } rate ? AnnualReturn.OrDefault(rate, dayBefore, period.To) : null);
+    }
+
+    private static ValuePeak Peak(decimal startValue, List<BenchmarkDay> days, Dictionary<DateOnly, decimal> flows)
+    {
+        var peak = new ValuePeak();
+
+        peak.Start(startValue);
+
+        foreach (var day in days)
+            peak.Add(day.ShadowValue, -flows.GetValueOrDefault(day.Day));
+
+        return peak;
     }
 
     /// <summary>

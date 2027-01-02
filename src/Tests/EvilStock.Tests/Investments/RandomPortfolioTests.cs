@@ -73,7 +73,9 @@ public class RandomPortfolioTests
             var length = expected.To.DayNumber - dayBefore.DayNumber;
             var rates = ReferenceRates.Solve(expected.StartValue, expected.Flows, length, expected.Days[^1].Value);
 
-            if (actual.MoneyWeightedReturn is { } rate)
+            if (expected.Emptied)
+                Assert.That(actual.MoneyWeightedReturn, Is.Null, "an emptied selection has no money-weighted return");
+            else if (actual.MoneyWeightedReturn is { } rate)
                 Assert.That(rates, Has.Some.EqualTo(rate).Within(ReturnTolerance * Math.Max(1, Math.Abs(rate))), "money-weighted return");
             else
                 Assert.That(rates, Is.Empty, "a money-weighted return exists");
