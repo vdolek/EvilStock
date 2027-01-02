@@ -949,6 +949,71 @@ public class InvestmentHistoryTests
         Assert.That(history.Period.MoneyWeightedReturn, Is.Zero.Within(1e-6));
     }
 
+    [Test]
+    public void AnAssetWithoutPriceDropsOnlyTheDaysThatChangeItsQuantity()
+    {
+        var history = Calculate(
+            [Price(Fund, "2026-01-05", 100), Price(Fund, "2026-01-07", 150), Price(Fund, "2026-01-09", 300)],
+            [.. Bought(Source, "2026-01-05", 10, 100), Transaction(Source, "2026-01-06", TransactionKind.Reward, (Token, 5))],
+            [Source],
+            from: null,
+            "2026-01-09");
+
+        Assert.That(history.Period.TimeWeightedReturn, Is.EqualTo(2).Within(Tolerance), "the unchanged holding without a price leaves the other days");
+    }
+
+    [Test]
+    public void TheDayOfTheFirstPriceHasNoReturn()
+    {
+        // The fund grows from 100 to 110 on the day the token gets its price.
+        var history = Calculate(
+            [Price(Fund, "2026-01-05", 100), Price(Fund, "2026-01-07", 110), Price(Token, "2026-01-07", 1000), Price(Fund, "2026-01-08", 121)],
+            [.. Bought(Source, "2026-01-05", 10, 100), Transaction(Source, "2026-01-05", TransactionKind.Reward, (Token, 1))],
+            [Source],
+            from: null,
+            "2026-01-08");
+
+        Assert.That(history.Period.TimeWeightedReturn, Is.EqualTo((2210d / 2100) - 1).Within(Tolerance), "only the day after the first price counts");
+    }
+
+    [Test]
+    public void AnOutflowLowersTheHighestValueBesideAnAssetWithoutPrice()
+    {
+        var history = Calculate(
+            [Price(Fund, "2026-01-05", 100), Price(Fund, "2026-01-08", 110)],
+            [
+                .. Bought(Source, "2026-01-05", 1000, 100),
+                Transaction(Source, "2026-01-05", TransactionKind.Reward, (Token, 1)),
+                Transaction(Source, "2026-01-06", TransactionKind.Sell, (Fund, -999.5m), (Czk, 99950)),
+                Withdrawal(Source, "2026-01-06", 99950),
+            ],
+            [Source],
+            from: null,
+            "2026-01-08");
+
+        Assert.That(history.Period.TimeWeightedReturn, Is.EqualTo(0.1).Within(Tolerance), "what is left still has its return");
+    }
+
+    [Test]
+    public void ADayTradingAnAssetWithoutPriceBackToTheSameQuantityHasNoReturn()
+    {
+        var history = Calculate(
+            [Price(Fund, "2026-01-05", 100), Price(Fund, "2026-01-07", 110)],
+            [
+                .. Bought(Source, "2026-01-05", 10, 100),
+                Deposit(Source, "2026-01-05", 500),
+                Transaction(Source, "2026-01-05", TransactionKind.Reward, (Token, 5)),
+                Transaction(Source, "2026-01-06", TransactionKind.Exchange, (Czk, -500), (Token, 1)),
+                Transaction(Source, "2026-01-06", TransactionKind.Exchange, (Token, -1), (Czk, 100)),
+            ],
+            [Source],
+            from: null,
+            "2026-01-07");
+
+        // Only the 7th counts: 1 100 and 100 of cash against 1 000 and 100.
+        Assert.That(history.Period.TimeWeightedReturn, Is.EqualTo((1200d / 1100) - 1).Within(Tolerance), "the loss on what has no price is no return");
+    }
+
     private static void AssertSameHistory(History actual, History expected, string rule)
     {
         using (Assert.EnterMultipleScope())

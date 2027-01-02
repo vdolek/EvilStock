@@ -51,7 +51,8 @@ internal sealed class SelectionTotals(InvestmentLedger ledger, IReadOnlySet<Guid
 
     private decimal value;
 
-    private bool complete = true;
+    // The quantities of the assets held without a price, by asset.
+    private Dictionary<int, decimal> unpriced = [];
 
     private decimal peak;
 
@@ -71,11 +72,17 @@ internal sealed class SelectionTotals(InvestmentLedger ledger, IReadOnlySet<Guid
         var inRange = day >= this.FirstDay;
         var (inflow, outflow, investedOutflow, counted) = this.BookTransactions(day, booked, inRange);
 
-        var (previousValue, previousComplete) = (this.value, this.complete);
+        var tradedUnpriced = booked.Exists(this.MovesUnpriced);
+        var (previousValue, previousUnpriced) = (this.value, this.unpriced);
 
-        (this.value, this.complete) = this.Value(inRange);
+        (this.value, this.unpriced) = this.Value(inRange);
+
+        // What has no price counts zero on both days, so the day's return holds unless the day trades it, changes its
+        // quantity or gives it its first price.
+        var unpricedChanged = tradedUnpriced || !SameHoldings(previousUnpriced, this.unpriced);
+
         var dayPeak = Math.Max(this.peak, previousValue);
-        this.peak = this.LoweredPeak(dayPeak, outflow);
+        this.peak = this.LoweredPeak(dayPeak, outflow, unpricedChanged);
 
         if (day == this.dayBefore)
             this.start = (this.deposits, this.withdrawals, this.invested, this.value);
@@ -89,12 +96,12 @@ internal sealed class SelectionTotals(InvestmentLedger ledger, IReadOnlySet<Guid
 
         this.periodPeak.Add(this.value, outflow - inflow);
 
-        // The day's return is cleared of its flows; a day with next to nothing to grow from or to end with, or valued
-        // without a price, has none.
+        // The day's return is cleared of its flows; a day with next to nothing to grow from or to end with, or with a
+        // change of what has no price, has none.
         var denominator = previousValue + inflow;
         var numerator = this.value + outflow;
 
-        if (denominator > 0 && numerator > 0 && denominator >= dayPeak * MinBaseShare && this.complete && previousComplete)
+        if (denominator > 0 && numerator > 0 && denominator >= dayPeak * MinBaseShare && !unpricedChanged)
             this.timeWeighted *= (double)(numerator / denominator);
 
         this.AddFlow(day, inflow - outflow);
@@ -114,6 +121,23 @@ internal sealed class SelectionTotals(InvestmentLedger ledger, IReadOnlySet<Guid
             this.periodInvestedOutflows,
             this.PeriodProfit(),
             this.timeWeighted - 1));
+    }
+
+    /// <summary>
+    /// Whether the transaction moves an asset without a price into, out of or within a portfolio of the selection; a
+    /// transfer within the selection moves nothing.
+    /// </summary>
+    private bool MovesUnpriced(BookedTransaction booked)
+    {
+        var transaction = booked.Transaction;
+
+        if (!portfolioIds.Contains(transaction.PortfolioId))
+            return false;
+
+        if (transaction.Kind is TransactionKind.TransferOut or TransactionKind.TransferIn && booked.OtherPortfolioId is { } other && portfolioIds.Contains(other))
+            return false;
+
+        return booked.Entries.Exists(entry => ledger.CzkPrice(entry.Asset) is null);
     }
 
     /// <summary>
@@ -160,12 +184,12 @@ internal sealed class SelectionTotals(InvestmentLedger ledger, IReadOnlySet<Guid
     }
 
     /// <summary>
-    /// The highest value after the day, lowered by an outflow in the share it took of a fully priced selection, at most
-    /// to <see cref="MinBaseShare"/> of itself.
+    /// The highest value after the day, lowered by an outflow in the share it took of the priced selection, at most
+    /// to <see cref="MinBaseShare"/> of itself; not on a day that changes what has no price.
     /// </summary>
-    private decimal LoweredPeak(decimal peak, decimal outflow)
+    private decimal LoweredPeak(decimal peak, decimal outflow, bool unpricedChanged)
     {
-        if (outflow <= 0 || !this.complete || this.value + outflow <= 0)
+        if (outflow <= 0 || unpricedChanged || this.value + outflow <= 0)
             return peak;
 
         return Math.Max(peak * this.value / (this.value + outflow), peak * MinBaseShare);
@@ -277,13 +301,13 @@ internal sealed class SelectionTotals(InvestmentLedger ledger, IReadOnlySet<Guid
     }
 
     /// <summary>
-    /// The value of the selection at the last booked day, and whether every asset it holds had a price; one without
+    /// The value of the selection at the last booked day and the quantities of what it holds without a price, which
     /// counts zero and is noted when <paramref name="noteWithoutPrice"/>.
     /// </summary>
     private Valuation Value(bool noteWithoutPrice)
     {
         decimal total = 0;
-        var priced = true;
+        var quantities = new Dictionary<int, decimal>();
 
         foreach (var portfolio in this.portfolios)
         {
@@ -291,16 +315,20 @@ internal sealed class SelectionTotals(InvestmentLedger ledger, IReadOnlySet<Guid
 
             total += portfolioValue;
 
-            if (withoutPrice.Count == 0)
-                continue;
-
-            priced = false;
+            foreach (var asset in withoutPrice)
+                quantities[asset] = quantities.GetValueOrDefault(asset) + ledger.Holding(portfolio, asset).Quantity;
 
             if (noteWithoutPrice)
                 this.withoutPrice.UnionWith(withoutPrice);
         }
 
-        return new Valuation(total, priced);
+        return new Valuation(total, quantities);
+    }
+
+    private static bool SameHoldings(Dictionary<int, decimal> before, Dictionary<int, decimal> after)
+    {
+        return before.Count == after.Count
+            && before.All(pair => after.TryGetValue(pair.Key, out var quantity) && quantity == pair.Value);
     }
 
     private readonly record struct TransactionChange(decimal Deposit, decimal Withdrawal, decimal Inflow, decimal Outflow, decimal InvestedChange);

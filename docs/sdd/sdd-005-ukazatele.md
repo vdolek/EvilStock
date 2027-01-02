@@ -55,8 +55,11 @@ Denní výnos je součet hodnoty na konci dne a odchozích toků dne dělený so
 předchozího dne a příchozích toků dne, minus jedna. Příchozí tok je vklad a přesun do výběru,
 odchozí tok výběr a přesun z výběru. Výnos nula má den, kdy je dělitel menší než jedno procento
 nejvyšší hodnoty výběru na konci některého z dřívějších dní, kdy čitatel není kladný, nebo kdy
-tento či předchozí den nemá některé držené aktivum cenu. Odchozí tok tuto nejvyšší hodnotu od
-dalšího dne sníží v poměru, v jakém zmenšil výběr, nejvýš na jedno procento; den bez ceny ji nesníží.
+transakce výběru pohne aktivem bez ceny (i když množství na konci dne je stejné), jeho množství se
+změní či aktivum dostane první cenu. V ostatní dny má aktivum bez
+ceny oba dny hodnotu nula a do výnosu nezasahuje. Odchozí tok tuto nejvyšší hodnotu od dalšího dne
+sníží v poměru, v jakém zmenšil výběr, nejvýš na jedno procento; den, který se kvůli aktivu bez ceny
+vynechává, ji nesníží.
 
 Oba výnosy se uvádějí za období a u období delšího než kalendářní rok také ročně. Dny před první
 transakcí výběru do období výnosu nepatří, ani do délky pro roční hodnotu. Peněžně vážený výnos
@@ -139,6 +142,9 @@ Zisk za období se dělí na díly podle měny a každý díl na cenu, výnosy a
 - Peněžně vážený výnos téměř prázdného výběru: číslo / pomlčka. Platí pomlčka u výběru
   vyprázdněného odchozími toky; míra ze zbytku roste s každým dalším dnem. Po propadu cen se ztráta
   ukáže.
+- Aktivum bez ceny v časově váženém výnosu: vynechat každý den, kdy je drženo / jen den, kdy se
+  s ním obchoduje, mění se jeho množství nebo dostane první cenu. Platí druhé; jedna mince bez ceny jinak zahodí výnos
+  celého výběru.
 - Cena dne v historii: po hodinách / závěrečná. Platí závěrečná; ukazatele se počítají po dnech.
 - Cena dneška: včerejší závěrečná / průběžná. Platí průběžná.
 - Přesun ve výnosech a v zisku za období: pořizovací cena / tržní cena dne. Platí tržní;

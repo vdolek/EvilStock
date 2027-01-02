@@ -29,7 +29,8 @@
       <app-alert tone="info" iconName="coin-off">
         <div class="warning-body">
           <p>
-            <strong>{{ assetsWithoutPrice(data) }}</strong> Počítá se s hodnotou 0 Kč.
+            <strong>{{ assetsWithoutPrice(data) }}</strong> Počítá se s hodnotou 0 Kč. Časově vážený výnos vynechá dny,
+            kdy se s nimi obchoduje, mění se jejich množství nebo dostanou první cenu.
           </p>
           <button
             appButton

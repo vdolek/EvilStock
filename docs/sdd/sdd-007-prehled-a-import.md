@@ -168,7 +168,8 @@ Varování je krátká hláška s odkazem tam, kde se řeší:
 - Stará data: účet, jehož den dat je o víc než 7 dní starší než poslední den období, se dnem dat
   a odkazem na stránku svého zdroje. Den dat portfolia i štítku, který je takto starý, je
   v tabulce zvýrazněný.
-- Aktiva bez ceny: počet a odkaz na Ceny a kurzy. Počítají se s hodnotou nula.
+- Aktiva bez ceny: počet a odkaz na Ceny a kurzy. Počítají se s hodnotou nula a časově vážený výnos
+  vynechá dny, kdy se s nimi obchoduje, mění se jejich množství nebo dostanou první cenu.
 
 Den dat portfolia je den posledního úspěšného nesmazaného nahrání nebo stažení transakcí jeho účtu.
 Nahrání AnyCoinu den dat nemění. Účet s ručním zápisem má dnem dat dnešek.

@@ -11,6 +11,7 @@ internal sealed class ReferenceLedger
     [
         TransactionKind.StockSplit,
         TransactionKind.Deposit,
+        TransactionKind.Reward,
         TransactionKind.Interest,
         TransactionKind.Dividend,
         TransactionKind.Buy,
@@ -122,7 +123,9 @@ internal sealed class ReferenceLedger
             Add(this.quantities, (portfolioId, entry.AssetId), entry.Quantity);
         }
 
-        return [new ReferenceBooking(portfolioId, OtherPortfolioId: null, kind, Math.Abs(cash), CostMoved: 0, Income(kind, cash, fee))];
+        var reward = kind == TransactionKind.Reward ? transaction.Entries.Sum(entry => entry.Quantity * rates.GetValueOrDefault(entry.AssetId)) : 0;
+
+        return [new ReferenceBooking(portfolioId, OtherPortfolioId: null, kind, Math.Abs(cash), CostMoved: 0, Income(kind, cash, fee) + reward, [.. transaction.Entries.Select(static entry => entry.AssetId)])];
     }
 
     /// <summary>
@@ -150,8 +153,8 @@ internal sealed class ReferenceLedger
 
         return
         [
-            new ReferenceBooking(transferOut.PortfolioId, transferIn.PortfolioId, TransactionKind.TransferOut, market, cost, Income: 0),
-            new ReferenceBooking(transferIn.PortfolioId, transferOut.PortfolioId, TransactionKind.TransferIn, market, cost, Income: 0),
+            new ReferenceBooking(transferOut.PortfolioId, transferIn.PortfolioId, TransactionKind.TransferOut, market, cost, Income: 0, [assetId]),
+            new ReferenceBooking(transferIn.PortfolioId, transferOut.PortfolioId, TransactionKind.TransferIn, market, cost, Income: 0, [assetId]),
         ];
     }
 
