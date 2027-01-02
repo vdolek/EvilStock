@@ -93,6 +93,30 @@ public class BenchmarkComparisonTests
     }
 
     [Test]
+    public void AnEmptiedShadowHasNoMoneyWeightedReturn()
+    {
+        // 9.95 of 10 units are sold and withdrawn; 6.60 is left of the highest 1 200.
+        var history = Calculate([.. Bought("2026-01-05", 10, 100), Sell("2026-01-08", 9.95m, 110), Withdrawal("2026-01-08", 1094.5m)], from: null);
+
+        var outcome = BenchmarkComparison.Calculate(history, Series())!;
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(outcome.MoneyWeightedReturn, Is.Null);
+            Assert.That(history.Period.MoneyWeightedReturn, Is.Null);
+        }
+    }
+
+    [Test]
+    public void AShadowThatFellInPriceHasItsLoss()
+    {
+        var history = Calculate([Deposit("2026-01-07", 1000)], from: null);
+        var series = new BenchmarkSeries(Day("2026-01-04"), [100, 100, 100, 100, 100, 0.5]);
+
+        Assert.That(BenchmarkComparison.Calculate(history, series)!.MoneyWeightedReturn, Is.Not.Null);
+    }
+
+    [Test]
     public void ABenchmarkWithoutALevelBeforeThePeriodHasNoOutcome()
     {
         var history = Calculate([Deposit("2026-01-05", 1000)], from: null);

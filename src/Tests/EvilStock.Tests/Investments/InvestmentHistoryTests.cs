@@ -902,6 +902,53 @@ public class InvestmentHistoryTests
         Assert.That(passed.Period.MoneyWeightedReturn, Is.EqualTo(plain.Period.MoneyWeightedReturn).Within(Tolerance), "a day's flows count net");
     }
 
+    [TestCase(1, false)]
+    [TestCase(0.99, true)]
+    [TestCase(0.001, true)]
+    [TestCase(0, true)]
+    public void ASelectionEmptiedBelowOnePercentOfItsHighestValueHasNoMoneyWeightedReturn(double left, bool dash)
+    {
+        var history = Calculate(
+            [],
+            [Deposit(Source, "2026-01-05", 100), Withdrawal(Source, "2026-01-06", 100 - (decimal)left)],
+            [Source],
+            from: null,
+            "2026-01-09");
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(history.Period.MoneyWeightedReturn is null, Is.EqualTo(dash));
+            Assert.That(history.Period.MoneyWeightedReturnAnnual, Is.Null);
+        }
+    }
+
+    [Test]
+    public void ACollapseInPriceWithoutOutflowsHasItsLoss()
+    {
+        var history = Calculate(
+            [Price(Fund, "2026-01-05", 100), Price(Fund, "2026-01-09", 0.5m)],
+            Bought(Source, "2026-01-05", 10, 100),
+            [Source],
+            from: null,
+            "2026-01-09");
+
+        Assert.That(history.Period.MoneyWeightedReturn, Is.EqualTo(-0.995).Within(1e-6));
+    }
+
+    [Test]
+    public void TheHighestValueOfALaterPeriodCountsFromItsStart()
+    {
+        // 1 000 was held before the period, which starts and ends with 1.
+        var history = Calculate(
+            [],
+            [Deposit(Source, "2026-01-05", 1000), Withdrawal(Source, "2026-01-06", 999)],
+            [Source],
+            "2026-01-08",
+            "2026-01-09");
+
+        Assert.That(history.Period.MoneyWeightedReturn, Is.Zero.Within(1e-6));
+    }
+
     private static void AssertSameHistory(History actual, History expected, string rule)
     {
         using (Assert.EnterMultipleScope())

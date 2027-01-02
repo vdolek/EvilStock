@@ -51,7 +51,8 @@ Stínové portfolio dostane na začátku období hodnotu výběru a každý den 
 toky, jak je bere časově vážený výnos: vklady, přidělení akcií, výběry i přesuny přes hranici
 výběru v tržní ceně dne. Za tok koupí nebo prodá benchmark za úroveň konce dne. Hodnota
 stínového portfolia může klesnout pod nulu. Jeho peněžně vážený výnos se počítá ze stejných
-toků, každý od konce svého dne, kdy za něj portfolio obchoduje. Rozdíl hodnoty je hodnota výběru minus hodnota stínového portfolia ke konci
+toků, každý od konce svého dne, kdy za něj portfolio obchoduje. Nemá hodnotu, když stínové portfolio vyprázdnily odchozí toky,
+podle stejného pravidla jako u výběru ([SDD-005](sdd-005-ukazatele.md)). Rozdíl hodnoty je hodnota výběru minus hodnota stínového portfolia ke konci
 období. Vloženo je hodnota výběru na začátku období plus toky období.
 
 ### Stránka

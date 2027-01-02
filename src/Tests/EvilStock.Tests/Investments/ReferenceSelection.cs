@@ -26,6 +26,11 @@ internal sealed class ReferenceSelection
 
     private decimal invested;
 
+    private decimal highest;
+
+    // The highest value lowered by each net outflow in its share.
+    private decimal remaining;
+
     public ReferenceSelection(ReferenceLedger ledger, RandomWorld world, IReadOnlySet<Guid> portfolioIds, DateOnly? from)
     {
         this.ledger = ledger;
@@ -50,6 +55,11 @@ internal sealed class ReferenceSelection
     public decimal StartValue { get; private set; }
 
     public decimal Income { get; private set; }
+
+    /// <summary>
+    /// Whether outflows left less than one percent of the period's highest value.
+    /// </summary>
+    public bool Emptied => this.Days[^1].Value < this.highest * 0.01m && this.Days[^1].Value >= this.remaining * 0.01m;
 
     public IReadOnlyList<ReferenceDay> Days => this.days;
 
@@ -96,10 +106,15 @@ internal sealed class ReferenceSelection
             peak = outflow > 0 && value + outflow > 0 ? Math.Max(dayPeak * value / (value + outflow), dayPeak * MinBaseShare) : dayPeak;
 
             if (day == dayBefore)
-                (this.StartValue, startInvested) = (value, this.invested);
+                (this.StartValue, startInvested, this.highest, this.remaining) = (value, this.invested, value, value);
 
             if (day >= this.From)
             {
+                if (outflow > inflow && value > inflow - outflow)
+                    this.remaining *= Math.Max(value, 0) / (value + outflow - inflow);
+
+                (this.highest, this.remaining) = (Math.Max(this.highest, value), Math.Max(this.remaining, value));
+
                 if (previousValue + inflow > 0 && value + outflow > 0 && previousValue + inflow >= dayPeak * MinBaseShare)
                     timeWeighted *= (double)((value + outflow) / (previousValue + inflow));
 

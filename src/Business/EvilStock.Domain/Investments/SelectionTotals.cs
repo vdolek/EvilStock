@@ -55,6 +55,9 @@ internal sealed class SelectionTotals(InvestmentLedger ledger, IReadOnlySet<Guid
 
     private decimal peak;
 
+    // The highest value of the period, from its start value.
+    private readonly ValuePeak periodPeak = new();
+
     private double timeWeighted = 1;
 
     public DateOnly FirstDay { get; } = firstDay;
@@ -78,7 +81,13 @@ internal sealed class SelectionTotals(InvestmentLedger ledger, IReadOnlySet<Guid
             this.start = (this.deposits, this.withdrawals, this.invested, this.value);
 
         if (day <= this.dayBefore)
+        {
+            this.periodPeak.Start(this.value);
+
             return;
+        }
+
+        this.periodPeak.Add(this.value, outflow - inflow);
 
         // The day's return is cleared of its flows; a day with next to nothing to grow from or to end with, or valued
         // without a price, has none.
@@ -176,7 +185,7 @@ internal sealed class SelectionTotals(InvestmentLedger ledger, IReadOnlySet<Guid
     public History History(DateOnly to)
     {
         var length = to.DayNumber - this.returnDayBefore.DayNumber;
-        var moneyWeighted = MoneyWeightedReturn.Rate(this.start.Value, this.flows, length, this.value);
+        var moneyWeighted = this.periodPeak.Emptied(this.value) ? null : MoneyWeightedReturn.Rate(this.start.Value, this.flows, length, this.value);
         var period = new HistoryPeriod(
             this.FirstDay,
             to,
