@@ -1,7 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import {
-  type ActivatedRouteSnapshot,
   NavigationEnd,
   NavigationError,
   Router,
@@ -100,7 +99,7 @@ export class Layout {
   }
 
   private pageData(): PageData {
-    let route: ActivatedRouteSnapshot = this.router.routerState.snapshot.root;
+    let route = this.router.routerState.snapshot.root;
     while (route.firstChild) route = route.firstChild;
     return route.data;
   }

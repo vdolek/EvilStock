@@ -197,7 +197,7 @@ export class ShareEntryDialog {
 export function detailOf(error: unknown): string | undefined {
   if (!(error instanceof HttpErrorResponse)) return undefined;
   if (error.status === 404) return 'Účet nebo zápis už neexistuje.';
-  const detail: unknown = (error.error as { detail?: unknown } | null)?.detail;
+  const detail = (error.error as { detail?: unknown } | null)?.detail;
   return error.status === 409 && typeof detail === 'string' ? detail : undefined;
 }
 

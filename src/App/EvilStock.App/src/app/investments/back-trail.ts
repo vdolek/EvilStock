@@ -1,6 +1,6 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { type ActivatedRouteSnapshot, NavigationEnd, type Params, Router } from '@angular/router';
+import { NavigationEnd, type Params, Router } from '@angular/router';
 import { filter } from 'rxjs';
 import type { PageData } from '../shell/navigation';
 import { PageScroll, type ReturnState } from '../shell/page-scroll';
@@ -73,7 +73,7 @@ export class BackTrail {
   }
 
   private visit(): void {
-    let route: ActivatedRouteSnapshot = this.router.routerState.snapshot.root;
+    let route = this.router.routerState.snapshot.root;
     while (route.firstChild) route = route.firstChild;
     const data: PageData = route.data;
     const url = this.router.url;

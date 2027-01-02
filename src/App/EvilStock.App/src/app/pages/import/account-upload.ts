@@ -310,6 +310,6 @@ function problemOf(error: unknown): string | undefined {
   if (error.status !== 400) return undefined;
   const errors: unknown = (error.error as { errors?: unknown } | null)?.errors;
   if (typeof errors !== 'object' || errors === null) return 'Server soubor odmítl.';
-  const first: unknown = Object.values(errors as Record<string, unknown>).flat()[0];
+  const first = Object.values(errors as Record<string, unknown>).flat()[0];
   return typeof first === 'string' ? first : 'Server soubor odmítl.';
 }
