@@ -6,6 +6,7 @@ using EvilBrains.EvilStock.Business.ImportRuns;
 using EvilBrains.EvilStock.Business.Lock;
 using EvilBrains.EvilStock.Business.Prices.Cnb;
 using EvilBrains.EvilStock.Business.Prices.Yahoo;
+using EvilBrains.EvilStock.Business.Shares;
 using EvilBrains.EvilStock.Business.Tracing;
 using EvilBrains.EvilStock.Business.Trading212;
 using EvilBrains.EvilStock.Data;
@@ -66,7 +67,8 @@ internal sealed class PriceDownloadService(
 
             var cnbRun = await this.Run(new PriceRun(DataSource.Cnb, started, CountsAssets: false, cnbAssets), audience, async report => await this.DownloadCnb(targets, today, report, token), token);
             var csuRun = await this.Run(new PriceRun(DataSource.Csu, clock.GetUtcNow().UtcDateTime, CountsAssets: false, []), audience, async report => await this.DownloadCsu(firstDay, report, token), token);
-            var yahooRun = await this.Run(new PriceRun(DataSource.Yahoo, clock.GetUtcNow().UtcDateTime, CountsAssets: true, yahooAssets), audience, async report => await this.DownloadYahooAndBenchmarks(targets, firstDay, today, report, token), token);
+            var yahooDownload = new YahooDownload(targets, firstDay, today, started);
+            var yahooRun = await this.Run(new PriceRun(DataSource.Yahoo, clock.GetUtcNow().UtcDateTime, CountsAssets: true, yahooAssets), audience, async report => await this.DownloadYahooSource(yahooDownload, report, token), token);
 
             // Trading 212 books a new split, and compares its pieces once its assets have prices; it reads the saved run.
             if (this.splitsChanged)
@@ -79,6 +81,46 @@ internal sealed class PriceDownloadService(
             Spans.Fail(span, exception);
 
             throw;
+        }
+    }
+
+    /// <summary>
+    /// The prices from Yahoo, then the splits they brought booked to employee shares, whose warnings the run keeps.
+    /// </summary>
+    private async Task DownloadYahooSource(YahooDownload download, PriceReport report, CancellationToken token)
+    {
+        await this.DownloadYahooAndBenchmarks(download.Targets, download.FirstDay, download.Today, report, token);
+        await this.BookShareSplits(download.Started, report, token);
+    }
+
+    /// <summary>
+    /// Books the stored splits of each employee shares stock to the portfolios holding it. The transactions are dated
+    /// at the start of the download, so they ask for no further one.
+    /// </summary>
+    private async Task BookShareSplits(DateTime started, PriceReport report, CancellationToken token)
+    {
+        var holders = await Owned(dbContext.Portfolios, allUsers: true)
+            .Where(portfolio => portfolio.Account!.Platform == Platform.EmployeeShares && dbContext.Splits.Any(split => split.AssetId == portfolio.Account.ShareAssetId))
+            .Select(static portfolio => new ShareHolder(portfolio.Id, portfolio.UserId, portfolio.Account!.ShareAssetId!.Value, portfolio.Account.ShareAsset!.Symbol))
+            .ToListAsync(token);
+
+        foreach (var holder in holders)
+        {
+            using var user = userContext.Enter(holder.UserId);
+
+            await using var transaction = await dbContext.Database.BeginTransactionAsync(token);
+            await locks.AcquireForTransaction(LockName.ShareEntry, token);
+
+            var booking = await ShareSplits.Book(dbContext, holder.PortfolioId, holder.AssetId, started, token);
+
+            await transaction.CommitAsync(token);
+
+            // Only the run that first books a split says so.
+            foreach (var split in booking.Added)
+                report.WarnUser(holder.UserId, string.Create(CultureInfo.InvariantCulture, $"{holder.Symbol}: dělení akcií {split.Day:yyyy-MM-dd} v poměru {split.Ratio:0.######} se zapsalo; kusy zapsané už v počtech po dělení opravte"));
+
+            foreach (var day in booking.LeftOut)
+                report.WarnUser(holder.UserId, string.Create(CultureInfo.InvariantCulture, $"{holder.Symbol}: dělení akcií {day:yyyy-MM-dd} se nezapsalo, některý zapsaný prodej by neměl dost kusů"));
         }
     }
 
@@ -555,4 +597,8 @@ internal sealed class PriceDownloadService(
     {
         return allUsers ? rows.IgnoreQueryFilters([ApplicationDbContext.UserFilter]) : rows;
     }
+
+    private sealed record ShareHolder(Guid PortfolioId, Guid UserId, Guid AssetId, string Symbol);
+
+    private sealed record YahooDownload(List<PriceTarget> Targets, DateOnly? FirstDay, DateOnly Today, DateTime Started);
 }

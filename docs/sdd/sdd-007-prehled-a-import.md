@@ -263,8 +263,9 @@ Uživatel vybere účet, nebo založí nový v modalu. V modalu hledá akcii pod
 v nabídce výsledků Yahoo Finance, nebo symbol napíše celý. Vybranou akcii aplikace ověří
 a ukáže její název, burzu, měnu a poslední cenu; neověřenou akcii odmítne s důvodem. Název
 účtu se předvyplní názvem firmy. Stránka ukazuje akcii účtu, počet kusů v držení a jejich
-hodnotu a seznam zápisů od nejnovějšího: den, druh, kusy a u prodeje cenu a poplatek. Nový zápis
-se zadává v modalu: přidělení nebo prodej, den a počet kusů, u prodeje i cena za kus a poplatek
+hodnotu a seznam zápisů od nejnovějšího: den, druh, kusy a u prodeje cenu a poplatek. Kusy se
+ukazují přesně. Nový zápis se zadává v modalu: přidělení nebo prodej, den a počet kusů (u prodeje
+smí být zlomek s desetinnou čárkou), u prodeje i cena za kus a poplatek
 v měně akcie. Den je předvyplněn dneškem. Zápis jde smazat;
 smazání se potvrzuje v modalu. Odmítnutý zápis ukáže důvod a nic neuloží. Pod zápisy je karta
 Zdanění přidělení: rok, způsob, mezní sazba, příjem z přidělení a daň a pojistné; rok se přidá

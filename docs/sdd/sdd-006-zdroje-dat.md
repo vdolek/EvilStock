@@ -113,9 +113,14 @@ Uživatel určí akcii účtu jejím symbolem u Yahoo Finance; aplikace mu ho po
 názvu firmy. Akcii aplikace před založením účtu ověří u Yahoo: musí to být akcie s denními
 cenami, obchodovaná v korunách, eurech nebo dolarech. Akcii, kterou už eviduje z jiného zdroje,
 použije znovu. Účet má jedno portfolio pojmenované symbolem akcie a nedrží hotovost. Uživatel
-zapisuje přidělení (den a počet kusů) a prodej (den, počet kusů, cena za kus a poplatek v měně
-akcie). Prodej je
+zapisuje přidělení (den a celý počet kusů) a prodej (den, počet kusů, který smí být zlomek, cena za
+kus a poplatek v měně akcie). Prodej je
 prodej a výběr čistého výnosu zároveň. Zápis nesmí v žádný den dostat držené kusy pod nulu.
+Dělení akcií ze zdroje cen, i dřívější, se samo zapíše do portfolia, které akcii v jeho den drží;
+kusy zapsané před ním jsou v počtu před dělením. Pořizovací cena celku se nemění, cena za kus se
+přepočte. Stažení cen, které dělení zapsalo, na to upozorní: kusy zapsané už v počtech po dělení je
+třeba opravit. Dělení, po kterém by některý zapsaný prodej neměl dost kusů, se nezapíše a stažení cen na
+to upozorní; zápis ani smazání pak nesmí chybějící kusy zvětšit.
 Oprava zápisu je jeho smazání a nový zápis.
 
 ### Ceny a kurzy

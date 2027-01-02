@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using EvilBrains.EvilStock.Api.Contract.Shares;
 using EvilBrains.EvilStock.Business.Investments;
 using EvilBrains.EvilStock.Business.Lock;
@@ -55,7 +54,7 @@ internal sealed class ShareEntryService(
             .Select(transaction => Item(transaction, fees))
             .ToList();
 
-        var held = (int)transactions.Sum(static transaction => transaction.Entries.Where(static entry => entry.Kind == AssetKind.Stock).Sum(static entry => entry.Quantity));
+        var held = transactions.Sum(static transaction => transaction.Entries.Where(static entry => entry.Kind == AssetKind.Stock).Sum(static entry => entry.Quantity));
         var price = await this.LastClose(account.AssetId, PragueCalendar.Today(clock), token);
         var rate = price is null || account.QuoteAssetId == Asset.CzkId ? 1 : (await this.LastClose(account.QuoteAssetId, price.Day, token))?.Close;
 
@@ -93,8 +92,8 @@ internal sealed class ShareEntryService(
                     Entries = [new Entry { AssetId = account.AssetId, Quantity = request.Quantity }],
                 },
             ],
-            static vesting => Item(vesting.Id, vesting.Day, ShareEntryKind.Vesting, quantity: (int)vesting.Entries.Single().Quantity, pricePerShare: null, fee: null),
-            static _ => throw new UnreachableException(),
+            static vesting => Item(vesting.Id, vesting.Day, ShareEntryKind.Vesting, quantity: vesting.Entries.Single().Quantity, pricePerShare: null, fee: null),
+            static shortfall => $"Po tomto přidělení by prodej z {Day(shortfall.Day)} neměl dost kusů.",
             token);
     }
 
@@ -108,11 +107,8 @@ internal sealed class ShareEntryService(
         if (this.DayFailure(request.Day) is { } invalid)
             return invalid;
 
-        if (decimal.Round(request.PricePerShare, ShareLimits.MaxDecimals, MidpointRounding.ToZero) != request.PricePerShare)
-            return ShareEntryFailure.PriceTooPrecise;
-
-        if (decimal.Round(request.Fee, ShareLimits.MaxDecimals, MidpointRounding.ToZero) != request.Fee)
-            return ShareEntryFailure.FeeTooPrecise;
+        if (PrecisionFailure(request) is { } imprecise)
+            return imprecise;
 
         var proceeds = request.Quantity * request.PricePerShare;
 
@@ -167,6 +163,8 @@ internal sealed class ShareEntryService(
         if (found is ShareEntryFailure failure)
             return failure;
 
+        var account = (ShareAccount)found.Value;
+
         await using var transaction = await dbContext.Database.BeginTransactionAsync(token);
         await locks.AcquireForTransaction(LockName.ShareEntry, token);
 
@@ -180,15 +178,21 @@ internal sealed class ShareEntryService(
         if (entry is null)
             return ShareEntryFailure.EntryNotFound;
 
+        var before = await ShareSplits.ListChanges(dbContext, entry.PortfolioId, account.AssetId, token);
+
         string[] parts = [entry.EntryId + FeeSuffix, entry.EntryId + WithdrawalSuffix];
 
         await dbContext.Transactions
             .Where(stored => stored.Id == entry.EntryId || (stored.PortfolioId == entry.PortfolioId && parts.Contains(stored.DedupeKey)))
             .ExecuteDeleteAsync(token);
 
+        var after = await ShareSplits.ListChanges(dbContext, entry.PortfolioId, account.AssetId, token);
+
         // Only a vesting adds shares, so only its delete can leave a later sale short.
-        if (ShareHoldings.FirstShortfall(await this.ListShareChanges(entry.PortfolioId, token)) is { } shortfall)
+        if (ShareHoldings.NewShortfall(before, after) is { } shortfall)
             return new ShareEntryRejection($"Bez přidělení z {Day(entry.Day)} by prodej z {Day(shortfall.Day)} neměl dost kusů.");
+
+        await ShareSplits.Book(dbContext, entry.PortfolioId, account.AssetId, clock.GetUtcNow().UtcDateTime, token);
 
         await dbContext.Portfolios
             .Where(portfolio => portfolio.Id == entry.PortfolioId && !dbContext.Transactions.Any(other => other.PortfolioId == portfolio.Id))
@@ -218,18 +222,24 @@ internal sealed class ShareEntryService(
             return ShareEntryFailure.AccountNotFound;
 
         var portfolioId = await this.ResolvePortfolio(account, token);
+        var before = await ShareSplits.ListChanges(dbContext, portfolioId, account.AssetId, token);
         var planned = plan(portfolioId);
 
         dbContext.Transactions.AddRange(planned);
         await dbContext.SaveChangesAsync(token);
         dbContext.ChangeTracker.Clear();
 
-        var changes = await this.ListShareChanges(portfolioId, token);
+        var changes = await ShareSplits.ListChanges(dbContext, portfolioId, account.AssetId, token);
 
-        if (ShareHoldings.FirstShortfall(changes) is { } shortfall)
+        if (ShareHoldings.NewShortfall(before, changes) is { } shortfall)
             return new ShareEntryRejection(reason(shortfall));
 
-        if (changes.Sum(static change => change.Quantity) > ShareLimits.MaxQuantity)
+        await ShareSplits.Book(dbContext, portfolioId, account.AssetId, clock.GetUtcNow().UtcDateTime, token);
+
+        // A split may have pushed the holding over the limit; only an entry that raises it is refused.
+        var held = changes.Sum(static change => change.Quantity);
+
+        if (held > ShareLimits.MaxQuantity && held > before.Sum(static change => change.Quantity))
             return ShareEntryFailure.HoldingAboveLimit;
 
         await transaction.CommitAsync(token);
@@ -290,12 +300,20 @@ internal sealed class ShareEntryService(
         return day < InvestmentSelection.FirstDay || day > PragueCalendar.Today(clock) ? ShareEntryFailure.DayOutOfRange : null;
     }
 
-    private async Task<List<ShareChange>> ListShareChanges(Guid portfolioId, CancellationToken token)
+    private static ShareEntryFailure? PrecisionFailure(ShareSaleCreate request)
     {
-        return await dbContext.Entries
-            .Where(entry => entry.Transaction!.PortfolioId == portfolioId && entry.Asset!.Kind == AssetKind.Stock)
-            .Select(static entry => new ShareChange(entry.Transaction!.Day, entry.Quantity))
-            .ToListAsync(token);
+        if (TooPrecise(request.Quantity))
+            return ShareEntryFailure.QuantityTooPrecise;
+
+        if (TooPrecise(request.PricePerShare))
+            return ShareEntryFailure.PriceTooPrecise;
+
+        return TooPrecise(request.Fee) ? ShareEntryFailure.FeeTooPrecise : null;
+
+        static bool TooPrecise(decimal value)
+        {
+            return decimal.Round(value, ShareLimits.MaxDecimals, MidpointRounding.ToZero) != value;
+        }
     }
 
     /// <summary>
@@ -326,9 +344,14 @@ internal sealed class ShareEntryService(
         if (shortfall.Day != request.Day)
             return $"Po tomto prodeji by prodej z {Day(shortfall.Day)} neměl dost kusů.";
 
-        var held = shortfall.Held + request.Quantity;
+        var held = Math.Max(shortfall.Held + request.Quantity, 0);
 
-        return string.Create(CultureInfo.InvariantCulture, $"K {Day(request.Day)} je v držení {held:0} ks, prodat {request.Quantity} ks nejde.");
+        return $"K {Day(request.Day)} je v držení {Pieces(held)} ks, prodat {Pieces(request.Quantity)} ks nejde.";
+    }
+
+    private static string Pieces(decimal quantity)
+    {
+        return quantity.ToString("0.######", CultureInfo.InvariantCulture).Replace('.', ',');
     }
 
     private static string Day(DateOnly day)
@@ -341,14 +364,14 @@ internal sealed class ShareEntryService(
         var shares = transaction.Entries.Where(static entry => entry.Kind == AssetKind.Stock).Sum(static entry => entry.Quantity);
 
         if (transaction.Kind == TransactionKind.Vesting)
-            return Item(transaction.Id, transaction.Day, ShareEntryKind.Vesting, (int)shares, pricePerShare: null, fee: null);
+            return Item(transaction.Id, transaction.Day, ShareEntryKind.Vesting, shares, pricePerShare: null, fee: null);
 
         var proceeds = transaction.Entries.Where(static entry => entry.Kind == AssetKind.Currency).Sum(static entry => entry.Quantity);
 
-        return Item(transaction.Id, transaction.Day, ShareEntryKind.Sale, (int)-shares, proceeds / -shares, fees.GetValueOrDefault(transaction.Id + FeeSuffix));
+        return Item(transaction.Id, transaction.Day, ShareEntryKind.Sale, -shares, proceeds / -shares, fees.GetValueOrDefault(transaction.Id + FeeSuffix));
     }
 
-    private static ShareEntryItem Item(Guid entryId, DateOnly day, ShareEntryKind kind, int quantity, decimal? pricePerShare, decimal? fee)
+    private static ShareEntryItem Item(Guid entryId, DateOnly day, ShareEntryKind kind, decimal quantity, decimal? pricePerShare, decimal? fee)
     {
         return new ShareEntryItem { Id = entryId, Day = day, Kind = kind, Quantity = quantity, PricePerShare = pricePerShare, Fee = fee };
     }

@@ -151,6 +151,91 @@ public class ShareEntryServiceTests
     }
 
     [Test]
+    public async Task AStoredSplitGrowsTheSharesHeldBeforeItAndGoesWithThem()
+    {
+        var accountId = await this.CreateAccount(Platform.EmployeeShares);
+
+        await using (var context = TestDatabase.CreateContext(this.connectionString))
+        {
+            context.Splits.Add(new Split { AssetId = (await context.Accounts.SingleAsync()).ShareAssetId!.Value, Day = new DateOnly(2026, 3, 1), Ratio = 2 });
+            await context.SaveChangesAsync();
+        }
+
+        var vesting = (ShareEntryItem)(await this.Run(async service => await service.AddVesting(accountId, Vesting("2026-02-15", 10), CancellationToken.None))).Value!;
+        var sale = await this.Run(async service => await service.AddSale(accountId, Sale("2026-05-20", 15, 12, 0), CancellationToken.None));
+        var listed = (ShareEntriesItem)(await this.Run(async service => await service.ListShareEntries(accountId, CancellationToken.None))).Value!;
+
+        await this.Delete(accountId, ((ShareEntryItem)sale.Value!).Id);
+        await this.Delete(accountId, vesting.Id);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(sale.Value, Is.InstanceOf<ShareEntryItem>(), "the split shares can be sold");
+            Assert.That(listed.Held, Is.EqualTo(5));
+            Assert.That(listed.Entries, Has.Count.EqualTo(2), "a split is no entry of the user");
+            Assert.That(await this.CountTransactions(), Is.Zero);
+        }
+    }
+
+    [Test]
+    public async Task ASplitThatLeftASaleShortLetsEveryEntryButAWorseningOneThrough()
+    {
+        var accountId = await this.CreateAccount(Platform.EmployeeShares);
+        var vesting = (ShareEntryItem)(await this.Run(async service => await service.AddVesting(accountId, Vesting("2026-01-15", 10), CancellationToken.None))).Value!;
+        var sale = (ShareEntryItem)(await this.Run(async service => await service.AddSale(accountId, Sale("2026-03-15", 8, 12, 0), CancellationToken.None))).Value!;
+        await this.AddSplit(new DateOnly(2026, 2, 1), 0.25m);
+
+        var added = await this.Run(async service => await service.AddVesting(accountId, Vesting("2026-01-20", 1), CancellationToken.None));
+        var worse = await this.Delete(accountId, vesting.Id);
+        var unrelated = await this.Delete(accountId, ((ShareEntryItem)added.Value!).Id);
+        var sold = await this.Delete(accountId, sale.Id);
+        var listed = (ShareEntriesItem)(await this.Run(async service => await service.ListShareEntries(accountId, CancellationToken.None))).Value!;
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(worse, Is.Not.Null, "the delete of the vesting worsens the shortfall");
+            Assert.That(unrelated, Is.Not.Null, "so does the delete of the smaller one");
+            Assert.That(sold, Is.Null);
+            Assert.That(listed.Held, Is.EqualTo(2.75m), "the split is booked once no sale is short");
+        }
+    }
+
+    [Test]
+    public async Task AFractionASplitLeftCanBeSold()
+    {
+        var accountId = await this.CreateAccount(Platform.EmployeeShares);
+        await this.AddSplit(new DateOnly(2026, 3, 1), 0.25m);
+        await this.Run(async service => await service.AddVesting(accountId, Vesting("2026-02-15", 10), CancellationToken.None));
+
+        await this.Run(async service => await service.AddSale(accountId, Sale("2026-05-20", 2.5m, 12, 0), CancellationToken.None));
+
+        var listed = (ShareEntriesItem)(await this.Run(async service => await service.ListShareEntries(accountId, CancellationToken.None))).Value!;
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(listed.Held, Is.Zero);
+            Assert.That(listed.Entries[0].Quantity, Is.EqualTo(2.5m));
+        }
+    }
+
+    [Test]
+    public async Task AHoldingASplitPushedOverTheLimitCanBeSoldAndNotRaised()
+    {
+        var accountId = await this.CreateAccount(Platform.EmployeeShares);
+        await this.Run(async service => await service.AddVesting(accountId, Vesting("2026-02-15", 900_000), CancellationToken.None));
+        await this.AddSplit(new DateOnly(2026, 3, 1), 2);
+
+        var raised = await this.Run(async service => await service.AddVesting(accountId, Vesting("2026-05-15", 1), CancellationToken.None));
+        var sold = await this.Run(async service => await service.AddSale(accountId, Sale("2026-05-20", 10, 12, 0), CancellationToken.None));
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(raised.Value, Is.EqualTo(ShareEntryFailure.HoldingAboveLimit));
+            Assert.That(sold.Value, Is.InstanceOf<ShareEntryItem>());
+        }
+    }
+
+    [Test]
     public async Task AnAccountEnteredByHandHasDataAsOfToday()
     {
         var accountId = await this.CreateAccount(Platform.EmployeeShares);
@@ -168,7 +253,7 @@ public class ShareEntryServiceTests
         return new ShareVestingCreate { Day = DateOnly.Parse(day, CultureInfo.InvariantCulture), Quantity = quantity };
     }
 
-    private static ShareSaleCreate Sale(string day, int quantity, decimal pricePerShare, decimal fee)
+    private static ShareSaleCreate Sale(string day, decimal quantity, decimal pricePerShare, decimal fee)
     {
         return new ShareSaleCreate { Day = DateOnly.Parse(day, CultureInfo.InvariantCulture), Quantity = quantity, PricePerShare = pricePerShare, Fee = fee };
     }
@@ -184,6 +269,14 @@ public class ShareEntryServiceTests
     private async Task<ShareEntryRefusal?> Delete(Guid accountId, Guid entryId)
     {
         return await this.Run(async service => await service.DeleteShareEntry(accountId, entryId, CancellationToken.None));
+    }
+
+    private async Task AddSplit(DateOnly day, decimal ratio)
+    {
+        await using var context = TestDatabase.CreateContext(this.connectionString);
+
+        context.Splits.Add(new Split { AssetId = (await context.Accounts.SingleAsync()).ShareAssetId!.Value, Day = day, Ratio = ratio });
+        await context.SaveChangesAsync();
     }
 
     private async Task<int> CountTransactions()

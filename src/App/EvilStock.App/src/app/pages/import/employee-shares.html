@@ -78,7 +78,7 @@
           label="V držení"
           icon="coins"
           [amount]="true"
-          [value]="formatQuantity(shares.held) + ' ks'"
+          [value]="formatExactQuantity(shares.held) + ' ks'"
           detail="přiděleno − prodáno"
           [compact]="true"
         />
@@ -198,7 +198,7 @@
   >
     @if (confirming(); as entry) {
       <p class="lead">
-        Zápis {{ kindName(entry) }} <span appPrivate>{{ formatQuantity(entry.quantity) }} ks</span> z
+        Zápis {{ kindName(entry) }} <span appPrivate>{{ formatExactQuantity(entry.quantity) }} ks</span> z
         {{ formatDay(entry.day) }} se odebere z evidence. Počet kusů v držení se přepočítá.
       </p>
     }

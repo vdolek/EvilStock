@@ -11,6 +11,7 @@ using EvilBrains.EvilStock.Domain.Benchmarks;
 using EvilBrains.EvilStock.Domain.Investments;
 using EvilBrains.EvilStock.Domain.Prices;
 using EvilBrains.EvilStock.Domain.Prices.Cnb;
+using EvilBrains.EvilStock.Domain.Shares;
 using EvilBrains.EvilStock.Domain.Users;
 using EvilBrains.EvilStock.Tests.Data;
 using EvilBrains.EvilStock.Tests.Prices.Cnb;
@@ -682,6 +683,97 @@ public class PriceDownloadServiceTests
             Assert.That((ownRun.HttpStatus, otherRun.HttpStatus), Is.EqualTo(((int?)null, (int?)429)), "only a failed run keeps a status");
             Assert.That(ownCnbRun.Warnings, Does.Contain("ČNB, rok 2015"));
             Assert.That(otherCnbRun.Warnings ?? "", Does.Not.Contain("2015"), "a year before the user's first transaction is not theirs");
+        }
+    }
+
+    [Test]
+    public async Task ADownloadBooksASplitToEmployeeSharesOnce()
+    {
+        var connection = await TestDatabase.CreateMigratedDatabase("price_download_shares");
+
+        await using (var context = TestDatabase.CreateContext(connection))
+        {
+            var share = new Asset { Kind = AssetKind.Stock, Symbol = "SHARE", QuoteAssetId = Asset.UsdId, PriceSource = PriceSource.Yahoo, PriceSymbol = "SHARE" };
+
+            context.Transactions.Add(new Transaction
+            {
+                Portfolio = new Portfolio { Name = "SHARE", Account = new Account { Platform = Platform.EmployeeShares, Name = "Employer", ShareAsset = share } },
+                Day = FirstEntry,
+                Kind = TransactionKind.Vesting,
+                Entries = [new Entry { Asset = share, Quantity = 10 }],
+            });
+            await context.SaveChangesAsync();
+        }
+
+        this.yahoo.Charts["SHARE"] = Chart("USD", 10) with { Splits = [new StockSplit(Today, 2)] };
+
+        for (var download = 0; download < 2; download++)
+        {
+            var nobody = new TestUserContext();
+            await using var context = TestDatabase.CreateContext(connection, nobody);
+
+            await this.Service(context, nobody).DownloadPrices(PriceDownloadTrigger.Manual, CancellationToken.None);
+        }
+
+        await using var check = TestDatabase.CreateContext(connection);
+        var splits = await check.Entries
+            .Where(static entry => entry.Transaction!.Kind == TransactionKind.StockSplit)
+            .Select(static entry => new ShareChange(entry.Transaction!.Day, entry.Quantity))
+            .ToListAsync();
+        var firstStarted = await check.ImportRuns
+            .IgnoreQueryFilters([ApplicationDbContext.UserFilter])
+            .Where(static run => run.Source == DataSource.Cnb)
+            .MinAsync(static run => run.Started);
+        var created = await check.Transactions
+            .Where(static transaction => transaction.Kind == TransactionKind.StockSplit)
+            .Select(static transaction => transaction.Created)
+            .SingleAsync();
+        var warnings = await check.ImportRuns
+            .Where(static run => run.Source == DataSource.Yahoo)
+            .Select(static run => run.Warnings)
+            .ToListAsync();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(splits, Is.EqualTo([new ShareChange(Today, 10)]));
+            Assert.That(created, Is.EqualTo(firstStarted), "a booked split asks for no further download");
+            Assert.That(warnings.Count(static warning => warning?.Contains("se zapsalo", StringComparison.Ordinal) == true), Is.EqualTo(1), "only the run that books a split says so");
+        }
+    }
+
+    [Test]
+    public async Task ADownloadLeavesOutAReverseSplitThatWouldLeaveASaleShortAndWarns()
+    {
+        var connection = await TestDatabase.CreateMigratedDatabase("price_download_short");
+
+        await using (var context = TestDatabase.CreateContext(connection))
+        {
+            var share = new Asset { Kind = AssetKind.Stock, Symbol = "SHARE", QuoteAssetId = Asset.UsdId, PriceSource = PriceSource.Yahoo, PriceSymbol = "SHARE" };
+            var portfolio = new Portfolio { Name = "SHARE", Account = new Account { Platform = Platform.EmployeeShares, Name = "Employer", ShareAsset = share } };
+
+            context.Transactions.AddRange(
+                new Transaction { Portfolio = portfolio, Day = FirstEntry, Kind = TransactionKind.Vesting, Entries = [new Entry { Asset = share, Quantity = 10 }] },
+                new Transaction { Portfolio = portfolio, Day = Today, Kind = TransactionKind.Sell, Entries = [new Entry { Asset = share, Quantity = -8 }] });
+            await context.SaveChangesAsync();
+        }
+
+        this.yahoo.Charts["SHARE"] = Chart("USD", 10) with { Splits = [new StockSplit(Today, 0.25m)] };
+
+        var nobody = new TestUserContext();
+
+        await using (var context = TestDatabase.CreateContext(connection, nobody))
+            await this.Service(context, nobody).DownloadPrices(PriceDownloadTrigger.Manual, CancellationToken.None);
+
+        await using var check = TestDatabase.CreateContext(connection);
+        var warnings = await check.ImportRuns
+            .Where(static run => run.Source == DataSource.Yahoo)
+            .Select(static run => run.Warnings)
+            .SingleAsync();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(await check.Transactions.CountAsync(static transaction => transaction.Kind == TransactionKind.StockSplit), Is.Zero);
+            Assert.That(warnings, Does.Contain("se nezapsalo"));
         }
     }
 

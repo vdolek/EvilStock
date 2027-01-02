@@ -9,7 +9,7 @@ import { Button } from '../../ui/button/button';
 import { DateInput } from '../../ui/date-input/date-input';
 import { Dialog } from '../../ui/dialog/dialog';
 import { Field } from '../../ui/field/field';
-import { formatQuantity } from '../../ui/format';
+import { formatExactQuantity } from '../../ui/format';
 import { Icon } from '../../ui/icon/icon';
 import { InputFrame } from '../../ui/input-frame/input-frame';
 import { Private } from '../../ui/private/private';
@@ -42,6 +42,12 @@ export function parseQuantity(text: string): number | undefined {
   return quantity >= 1 && quantity <= maxQuantity ? quantity : undefined;
 }
 
+/** A number of sold shares, which may be a fraction left by a split, or undefined. */
+export function parseSoldQuantity(text: string): number | undefined {
+  const quantity = parseDollars(text);
+  return quantity === 0 ? undefined : quantity;
+}
+
 /** An amount in the stock's currency with a decimal comma or point and at most 6 decimals, or undefined. */
 export function parseDollars(text: string): number | undefined {
   const amount = text.replace(/\s/g, '').replace(',', '.');
@@ -64,6 +70,7 @@ function today(): string {
 }
 
 const dayMessage = 'Zadejte den mezi 1. 1. 2000 a dneškem.';
+const soldQuantityMessage = 'Zadejte kladné číslo do milionu s nejvýš 6 desetinnými místy.';
 const priceMessage = 'Zadejte kladnou cenu do milionu s nejvýš 6 desetinnými místy.';
 const feeMessage = 'Zadejte poplatek do milionu s nejvýš 6 desetinnými místy.';
 const feeAboveProceedsMessage = 'Poplatek musí být menší než výnos prodeje.';
@@ -100,7 +107,7 @@ export class ShareEntryDialog {
   protected readonly sale = computed(() => this.kind() === ShareEntryKind.Sale);
   protected readonly today = today;
   protected readonly firstDay = firstDay;
-  protected readonly formatQuantity = formatQuantity;
+  protected readonly formatExactQuantity = formatExactQuantity;
 
   /** Why the server refused the last entry. */
   protected readonly refused = signal<Refusal | undefined>(undefined);
@@ -113,11 +120,17 @@ export class ShareEntryDialog {
       validate(path.day, ({ value }) =>
         value() === '' || value() < firstDay || value() > today() ? { kind: 'day', message: dayMessage } : undefined,
       );
-      validate(path.quantity, ({ value }) =>
-        parseQuantity(value()) === undefined
+      validate(path.quantity, ({ value }) => {
+        if (this.sale()) {
+          return parseSoldQuantity(value()) === undefined
+            ? { kind: 'quantity', message: soldQuantityMessage }
+            : undefined;
+        }
+
+        return parseQuantity(value()) === undefined
           ? { kind: 'quantity', message: 'Zadejte celé kladné číslo do milionu.' }
-          : undefined,
-      );
+          : undefined;
+      });
       validate(path.price, ({ value }) =>
         this.sale() && !(parseDollars(value()) ?? 0) ? { kind: 'price', message: priceMessage } : undefined,
       );
@@ -125,9 +138,10 @@ export class ShareEntryDialog {
         if (!this.sale() || value().trim() === '') return undefined;
         const fee = dollarMicros(value());
         if (fee === undefined) return { kind: 'fee', message: feeMessage };
-        const quantity = parseQuantity(valueOf(path.quantity));
+        const quantity = dollarMicros(valueOf(path.quantity));
         const price = dollarMicros(valueOf(path.price));
-        return quantity !== undefined && price !== undefined && fee >= BigInt(quantity) * price
+        // Both factors are in millionths.
+        return quantity !== undefined && price !== undefined && fee * 1_000_000n >= quantity * price
           ? { kind: 'fee', message: feeAboveProceedsMessage }
           : undefined;
       });
@@ -182,11 +196,13 @@ export class ShareEntryDialog {
 
   private send(entry: EntryForm) {
     const day = entry.day;
-    const quantity = parseQuantity(entry.quantity) ?? 0;
-    if (!this.sale()) return this.shares.createShareVesting(entry.accountId, { day, quantity });
+    if (!this.sale()) {
+      return this.shares.createShareVesting(entry.accountId, { day, quantity: parseQuantity(entry.quantity) ?? 0 });
+    }
+
     return this.shares.createShareSale(entry.accountId, {
       day,
-      quantity,
+      quantity: parseSoldQuantity(entry.quantity) ?? 0,
       pricePerShare: parseDollars(entry.price) ?? 0,
       fee: entry.fee.trim() === '' ? 0 : (parseDollars(entry.fee) ?? 0),
     });
@@ -210,6 +226,7 @@ const unknownOutcome: Refusal = {
 const fieldMessages: Readonly<Record<string, string>> = {
   accountId: 'Účet není účet zaměstnaneckých akcií.',
   Day: dayMessage,
+  Quantity: soldQuantityMessage,
   PricePerShare: priceMessage,
   Fee: `${feeAboveProceedsMessage} ${feeMessage}`,
 };

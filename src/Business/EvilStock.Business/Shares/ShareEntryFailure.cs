@@ -13,6 +13,8 @@ public enum ShareEntryFailure
     /// </summary>
     DayOutOfRange,
 
+    QuantityTooPrecise,
+
     PriceTooPrecise,
 
     FeeTooPrecise,

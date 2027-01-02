@@ -18,7 +18,7 @@ import {
   formatCurrencyUnitPrice,
   formatDay,
   formatMoney,
-  formatQuantity,
+  formatExactQuantity,
   plural,
   formatRate,
 } from '../../ui/format';
@@ -168,7 +168,7 @@ export class EmployeeShares {
   }
 
   protected quantity(entry: ShareEntryItem): string {
-    return `${entry.kind === ShareEntryKind.Vesting ? '+' : '−'}${formatQuantity(entry.quantity)}`;
+    return `${entry.kind === ShareEntryKind.Vesting ? '+' : '−'}${formatExactQuantity(entry.quantity)}`;
   }
 
   protected unitPrice(price: number | null | undefined, currency: string | undefined): string {
@@ -180,7 +180,7 @@ export class EmployeeShares {
   }
 
   protected readonly formatCount = formatCount;
-  protected readonly formatQuantity = formatQuantity;
+  protected readonly formatExactQuantity = formatExactQuantity;
   protected readonly formatDay = formatDay;
   protected readonly vesting = ShareEntryKind.Vesting;
 }
