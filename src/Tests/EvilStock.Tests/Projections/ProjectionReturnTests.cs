@@ -47,6 +47,20 @@ public class ProjectionReturnTests
         }
     }
 
+    [TestCase(12, 0.5)]
+    [TestCase(60, 5d / 6)]
+    public void TheAnchoredVolatilityLeansOnTheHistoryByItsLength(int months, double weight)
+    {
+        var basis = Basis with { Months = months };
+
+        var expected = ProjectionReturn.Of(basis, ProjectionModel.Anchored, [new KindValue(AssetKind.Crypto, 1)], ProjectionAssumptions.Default);
+
+        var prior = 0.70 / Math.Sqrt(12);
+        var variance = (weight * basis.Deviation * basis.Deviation) + ((1 - weight) * prior * prior);
+
+        Assert.That(expected.Deviation, Is.EqualTo(Math.Sqrt(variance)).Within(Tolerance), "the variances are weighed by the months against 12");
+    }
+
     [Test]
     public void TheHistoryModelTakesTheHistorysMean()
     {
