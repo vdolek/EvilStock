@@ -192,7 +192,7 @@ public class PortuImportServiceTests
 
         await this.Import(classicId, Deposit);
 
-        var result = await this.Service().ImportPortu(pensionId, Stream("06.01.2026;Pension;Vklad z bankovního účtu;;;;;;1,00;CZK;;", Deposit), CancellationToken.None);
+        var result = await this.Service().ImportPortu(pensionId, Stream("06.01.2026;Pension;Vklad z bankovního účtu;;;;;;1,00;CZK;;", Deposit), acceptMissing: false, CancellationToken.None);
 
         await using var context = TestDatabase.CreateContext(this.connectionString);
         var run = await context.ImportRuns
@@ -212,7 +212,7 @@ public class PortuImportServiceTests
     {
         var accountId = await this.CreateAccount(Platform.Revolut, "Crypto");
 
-        var result = await this.Service().ImportPortu(accountId, Stream(Deposit), CancellationToken.None);
+        var result = await this.Service().ImportPortu(accountId, Stream(Deposit), acceptMissing: false, CancellationToken.None);
 
         Assert.That(result.Value, Is.EqualTo(PortuImportFailure.NotPortuAccount));
     }
@@ -258,6 +258,43 @@ public class PortuImportServiceTests
         return new MemoryStream(Encoding.UTF8.GetBytes("﻿" + PortuCsv.Header + "\r\n" + string.Join("\r\n", rows) + "\r\n"));
     }
 
+    [Test]
+    public async Task AFileThatLacksStoredRowsOfItsDaysIsImportedOnlyWhenConfirmed()
+    {
+        var accountId = await this.CreateAccount(Platform.Portu, "Classic");
+        const string buy = "06.01.2026;Main;Nákup – ABC LN – 2 kusy;ABC LN;IE0000000001;2,0000;;8,0000;-16,00;GBP;;";
+        await this.Import(accountId, buy, Deposit);
+        string[] renamed = [buy.Replace(";Main;", ";Other;", StringComparison.Ordinal), Deposit];
+
+        var asked = await this.Service().ImportPortu(accountId, Stream(renamed), acceptMissing: false, CancellationToken.None);
+        var confirmation = (PortuImportConfirmationItem)asked.Value;
+
+        await using var context = TestDatabase.CreateContext(this.connectionString);
+        var stored = (await context.Transactions.CountAsync(), await context.Portfolios.CountAsync(), await context.ImportRuns.CountAsync());
+        var accepted = await this.Service().ImportPortu(accountId, Stream(renamed), acceptMissing: true, CancellationToken.None);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That((confirmation.MissingRows, confirmation.NewRows), Is.EqualTo((1, 1)));
+            Assert.That(
+                confirmation.Missing,
+                Is.EqualTo([new PortuMissingRowItem { Day = new DateOnly(2026, 1, 6), Kind = TransactionKind.Buy, Portfolio = "Main", Symbol = "ABC LN", Quantity = 2m, Amount = -16m, Currency = "GBP" }]));
+            Assert.That(stored, Is.EqualTo((2, 1, 1)), "an unconfirmed file changes nothing");
+            Assert.That(((PortuImportItem)accepted.Value).NewTransactions, Is.EqualTo(1));
+        }
+    }
+
+    [Test]
+    public async Task AFileOfOtherDaysLacksNothing()
+    {
+        var accountId = await this.CreateAccount(Platform.Portu, "Classic");
+        await this.Import(accountId, Deposit);
+
+        var item = await this.Import(accountId, Fee);
+
+        Assert.That(item.NewTransactions, Is.EqualTo(1), "a stored day outside the file is not missing from it");
+    }
+
     private PortuImportService Service()
     {
         var context = TestDatabase.CreateContext(this.connectionString);
@@ -273,7 +310,7 @@ public class PortuImportServiceTests
 
     private async Task<PortuImportItem> Import(Guid accountId, params string[] rows)
     {
-        var result = await this.Service().ImportPortu(accountId, Stream(rows), CancellationToken.None);
+        var result = await this.Service().ImportPortu(accountId, Stream(rows), acceptMissing: false, CancellationToken.None);
 
         return (PortuImportItem)result.Value;
     }

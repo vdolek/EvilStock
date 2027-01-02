@@ -186,6 +186,36 @@ describe('AccountUpload', () => {
     expect(uploaded).toHaveBeenCalledOnce();
   });
 
+  it('asks before a file that lacks stored rows and sends it again confirmed', async () => {
+    const uploaded = await setup(['Portu']);
+    const user = userEvent.setup();
+    const url = `/api/accounts/${classic.id}/portu-imports`;
+    await chooseFile();
+    await user.click(screen.getByRole('button', { name: 'Nahrát' }));
+    await respond(
+      'POST',
+      url,
+      {
+        missingRows: 2,
+        newRows: 5,
+        missing: [{ day: '2026-03-12', kind: 'Buy', portfolio: 'Akciové', symbol: 'XYZW', quantity: 4.2 }],
+      },
+      409,
+    );
+
+    const dialog = await screen.findByRole('dialog', { name: 'Nahrát soubor?' });
+    expect(within(dialog).getByText('Nákup XYZW · Akciové')).toBeTruthy();
+    expect(within(dialog).getByText('a další 1')).toBeTruthy();
+    expect(uploaded, 'nothing is stored yet').not.toHaveBeenCalled();
+
+    await user.click(within(dialog).getByRole('button', { name: 'Přesto nahrát' }));
+    const confirmed = await respond('POST', url, imported, 201);
+
+    expect((confirmed.request.body as FormData).get('acceptMissing')).toBe('true');
+    expect(await screen.findByRole('dialog', { name: 'Import je hotový' })).toBeTruthy();
+    expect(uploaded).toHaveBeenCalledOnce();
+  });
+
   it('refuses a file over 5 MB before sending it', async () => {
     await setup(['Portu']);
     const large = new File(['x'], 'velky.csv', { type: 'text/csv' });

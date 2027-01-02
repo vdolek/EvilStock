@@ -17,6 +17,7 @@ a z blockchainu vrací tytéž položky znovu.
   a chyby.
 - Řádky zdroje se ukládají tak, jak přišly, jako `jsonb`.
 - Transakce nese klíč, podle kterého ji zdroj pozná; druhé doručení nic nepřidá.
+- Soubor Portu, ve kterém chybí řádky už uložené z jeho období, uloží až potvrzení uživatele.
 - Soubor se uloží celý, nebo vůbec. Řádek, kterému import nerozumí, nahrání odmítne a ukáže.
 - Smazat jde jen poslední běh účtu. Zůstane v historii jako smazaný a jeho surové řádky se
   smažou.
@@ -39,7 +40,8 @@ Pravidla nese SDD-006, Nahrání souboru, a
 - Surové řádky drží data zdroje v plném znění; proto mizí se smazaným během
   ([#297](https://github.com/vdolek/EvilStock/pull/297)).
 - Zdroj bez identifikátoru potřebuje vlastní pravidlo klíče; u Portu je to otisk řádku a pořadí
-  mezi shodnými řádky dne ([#16](https://github.com/vdolek/EvilStock/pull/16)).
+  mezi shodnými řádky dne ([#16](https://github.com/vdolek/EvilStock/pull/16)). Řádek zapsaný jinak
+  nebo přejmenované portfolio dává jiný klíč; proto se chybějící uložené řádky potvrzují.
 
 ## Zdroje
 

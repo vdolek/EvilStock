@@ -36,6 +36,10 @@ dny. Aplikace si drží řádky tak, jak přišly, a umí je zpracovat znovu.
 Portfolio vzniká podle názvu v souboru. Převod mezi portfolii je v souborech na obou stranách
 a páruje se sám. Dividenda se eviduje po zdanění a nese hrubou dividendu ze souboru. Řádky nenesou čas.
 
+Soubor, ve kterém chybí řádky účtu už uložené ze dnů mezi jeho prvním a posledním dnem, se uloží
+až po potvrzení. Tak se ozve přejmenované portfolio i řádek, který Portu zapsalo jinak, protože by
+se takové transakce počítaly dvakrát.
+
 ### Trading 212
 
 Aplikace čte historii jednoho účtu: obchody, dividendy, vklady, výběry, úroky a poplatky. Klíč

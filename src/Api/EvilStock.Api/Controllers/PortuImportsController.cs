@@ -13,7 +13,8 @@ public class PortuImportsController : ControllerBase
     private const int MaxFileLength = 5 * 1024 * 1024;
 
     /// <summary>
-    /// Imports the transaction export of the Portu account; a row it does not understand refuses the whole file.
+    /// Imports the transaction export of the Portu account; a row it does not understand refuses the whole file, and a
+    /// file that lacks rows already stored answers 409 until it is confirmed.
     /// </summary>
     [HttpPost("")]
     [Consumes("multipart/form-data")]
@@ -22,6 +23,7 @@ public class PortuImportsController : ControllerBase
     [ProducesResponseType(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<PortuImportConfirmationItem>(StatusCodes.Status409Conflict, "application/json")]
     public async Task<ActionResult<PortuImportItem>> CreatePortuImport(
         [FromServices] IPortuImportService imports,
         [FromRoute] Guid accountId,
@@ -39,10 +41,13 @@ public class PortuImportsController : ControllerBase
 
         await using var content = file.OpenReadStream();
 
-        var result = await imports.ImportPortu(accountId, content, token);
+        var result = await imports.ImportPortu(accountId, content, form.AcceptMissing, token);
 
         if (result is PortuImportItem item)
             return this.StatusCode(StatusCodes.Status201Created, item);
+
+        if (result is PortuImportConfirmationItem confirmation)
+            return this.Conflict(confirmation);
 
         if (result is PortuImportFailure.AccountNotFound)
             return this.Problem(statusCode: StatusCodes.Status404NotFound, title: "The account does not exist");

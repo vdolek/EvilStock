@@ -1,0 +1,42 @@
+<app-dialog
+  icon="alert-triangle"
+  heading="Nahrát soubor?"
+  [open]="true"
+  [stacked]="true"
+  [busy]="busy()"
+  (openChange)="$event || dismissed.emit()"
+>
+  <span dialogSubtitle>{{ subtitle() }}</span>
+  <app-alert tone="warning">
+    <span
+      >V souboru <strong>chybí {{ missing() }}</strong
+      >, {{ stored() }}.</span
+    >
+  </app-alert>
+  <p>
+    Nejčastěji je to tím, že se v&nbsp;Portu přejmenovalo portfolio nebo že Portu některé řádky zapsalo jinak. Po
+    nahrání by se takové transakce počítaly dvakrát.
+  </p>
+  <ul>
+    @for (row of rows(); track $index) {
+      <li>
+        <span class="numeric">{{ row.day }}</span>
+        <span>{{ row.what }}</span>
+        <span class="numeric amount" appPrivate>{{ row.amount }}</span>
+      </li>
+    }
+    @if (more(); as more) {
+      <li class="more">{{ more }}</li>
+    }
+  </ul>
+  <p class="sum">
+    <app-icon name="info-circle" />Nových řádků v souboru:
+    <strong class="numeric">{{ formatCount(confirmation().newRows) }}</strong>
+  </p>
+  <button dialogActions appButton type="button" icon="x" [waiting]="busy()" (click)="dismissed.emit()">
+    Nenahrávat
+  </button>
+  <button dialogActions appButton type="button" variant="primary" icon="upload" [busy]="busy()" (click)="accept.emit()">
+    Přesto nahrát
+  </button>
+</app-dialog>

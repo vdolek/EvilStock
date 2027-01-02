@@ -10,4 +10,10 @@ public sealed record PortuImportForm
 {
     [FromForm(Name = "file")]
     public required IFormFile File { get; init; }
+
+    /// <summary>
+    /// The user confirmed a file that lacks rows already stored.
+    /// </summary>
+    [FromForm(Name = "acceptMissing")]
+    public bool AcceptMissing { get; init; }
 }

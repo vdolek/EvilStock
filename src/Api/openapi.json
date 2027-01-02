@@ -1301,7 +1301,7 @@
         "tags": [
           "PortuImports"
         ],
-        "summary": "Imports the transaction export of the Portu account; a row it does not understand refuses the whole file.",
+        "summary": "Imports the transaction export of the Portu account; a row it does not understand refuses the whole file, and a\nfile that lacks rows already stored answers 409 until it is confirmed.",
         "operationId": "CreatePortuImport",
         "parameters": [
           {
@@ -1315,6 +1315,7 @@
           }
         ],
         "requestBody": {
+          "description": "The user confirmed a file that lacks rows already stored.",
           "content": {
             "multipart/form-data": {
               "schema": {
@@ -1322,6 +1323,9 @@
                 "properties": {
                   "file": {
                     "$ref": "#/components/schemas/IFormFile"
+                  },
+                  "acceptMissing": {
+                    "type": "boolean"
                   }
                 }
               }
@@ -1356,6 +1360,16 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortuImportConfirmationItem"
                 }
               }
             }
@@ -6211,6 +6225,34 @@
           }
         }
       },
+      "PortuImportConfirmationItem": {
+        "required": [
+          "missingRows",
+          "missing",
+          "newRows"
+        ],
+        "type": "object",
+        "properties": {
+          "missingRows": {
+            "type": "integer",
+            "description": "How many stored rows the file lacks.",
+            "format": "int32"
+          },
+          "missing": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PortuMissingRowItem"
+            },
+            "description": "The oldest int PortuImportConfirmationItem.ShownRows of them, by day."
+          },
+          "newRows": {
+            "type": "integer",
+            "description": "The rows of the file not stored yet.",
+            "format": "int32"
+          }
+        },
+        "description": "A file that lacks rows stored from its days; nothing of it is saved until the user confirms it."
+      },
       "PortuImportItem": {
         "required": [
           "importRunId",
@@ -6280,6 +6322,53 @@
             }
           }
         }
+      },
+      "PortuMissingRowItem": {
+        "required": [
+          "day",
+          "kind",
+          "portfolio"
+        ],
+        "type": "object",
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/TransactionKind"
+          },
+          "portfolio": {
+            "type": "string"
+          },
+          "symbol": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "quantity": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "amount": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "currency": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "description": "A stored transaction: the units of its fund, or else its cash."
       },
       "PriceDownloadItem": {
         "required": [

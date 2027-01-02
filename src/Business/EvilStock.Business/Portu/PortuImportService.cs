@@ -24,7 +24,7 @@ internal sealed class PortuImportService(
     TimeProvider clock,
     ILogger<PortuImportService> logger) : IPortuImportService
 {
-    public async Task<PortuImportResult> ImportPortu(Guid accountId, Stream content, CancellationToken token)
+    public async Task<PortuImportResult> ImportPortu(Guid accountId, Stream content, bool acceptMissing, CancellationToken token)
     {
         var account = await AccountUploads.Check(dbContext, accountId, Platform.Portu, token);
 
@@ -49,7 +49,11 @@ internal sealed class PortuImportService(
             if (transaction is null)
                 return PortuImportFailure.AccountNotFound;
 
-            var item = await this.Import(accountId, rows, started, token);
+            var result = await this.Import(accountId, rows, acceptMissing, started, token);
+
+            // Nothing is committed without the confirmation.
+            if (result is not PortuImportItem item)
+                return result;
 
             await transaction.CommitAsync(token);
 
@@ -95,18 +99,22 @@ internal sealed class PortuImportService(
         };
     }
 
-    private async Task<PortuImportItem> Import(Guid accountId, IReadOnlyList<PortuRow> rows, DateTime started, CancellationToken token)
+    private async Task<PortuImportResult> Import(Guid accountId, IReadOnlyList<PortuRow> rows, bool acceptMissing, DateTime started, CancellationToken token)
     {
-        var run = runs.Start(DataSource.Portu, accountId, started);
         var (portfolios, newPortfolios) = await this.ResolvePortfolios(accountId, rows, token);
-        var (assets, newAssets) = await this.ResolveAssets(rows, token);
 
         var known = await dbContext.Transactions
             .Where(transaction => transaction.Portfolio!.AccountId == accountId && transaction.DedupeKey != null)
-            .Select(static transaction => new KnownRow(transaction.PortfolioId, transaction.DedupeKey!))
+            .Select(static transaction => new KnownRow(transaction.Id, transaction.PortfolioId, transaction.DedupeKey!, transaction.Day))
             .ToListAsync(token);
 
         var newRows = PortuImport.NewRows(rows, portfolios, known);
+
+        if (!acceptMissing && PortuImport.MissingRows(rows, portfolios, known) is { Count: > 0 } missing)
+            return await this.AskToConfirm(missing, newRows.Count, token);
+
+        var run = runs.Start(DataSource.Portu, accountId, started);
+        var (assets, newAssets) = await this.ResolveAssets(rows, token);
 
         this.AddTransactions(newRows, portfolios, assets, run);
         await dbContext.SaveChangesAsync(token);
@@ -133,6 +141,47 @@ internal sealed class PortuImportService(
             UnpairedTransfers = unpaired,
             Warnings = warnings,
         };
+    }
+
+    /// <summary>
+    /// How many stored rows the file lacks, and the oldest of them.
+    /// </summary>
+    private async Task<PortuImportConfirmationItem> AskToConfirm(List<KnownRow> missing, int newRows, CancellationToken token)
+    {
+        var ids = missing.ConvertAll(static row => row.TransactionId);
+
+        var shown = await dbContext.Transactions
+            .Where(transaction => ids.Contains(transaction.Id))
+            .OrderBy(static transaction => transaction.Day)
+            .ThenBy(static transaction => transaction.Id)
+            .Take(PortuImportConfirmationItem.ShownRows)
+            .Select(static transaction => new PortuMissingRowItem
+            {
+                Day = transaction.Day,
+                Kind = transaction.Kind,
+                Portfolio = transaction.Portfolio!.Name,
+                Symbol = transaction.SubjectAssetId != null
+                    ? transaction.SubjectAsset!.Symbol
+                    : transaction.Entries
+                        .Where(static entry => entry.Asset!.Kind != AssetKind.Currency)
+                        .Select(static entry => entry.Asset!.Symbol)
+                        .FirstOrDefault(),
+                Quantity = transaction.Entries
+                    .Where(static entry => entry.Asset!.Kind != AssetKind.Currency)
+                    .Select(static entry => (decimal?)Math.Abs(entry.Quantity))
+                    .FirstOrDefault(),
+                Amount = transaction.Entries
+                    .Where(static entry => entry.Asset!.Kind == AssetKind.Currency)
+                    .Select(static entry => (decimal?)entry.Quantity)
+                    .FirstOrDefault(),
+                Currency = transaction.Entries
+                    .Where(static entry => entry.Asset!.Kind == AssetKind.Currency)
+                    .Select(static entry => entry.Asset!.Symbol)
+                    .FirstOrDefault(),
+            })
+            .ToListAsync(token);
+
+        return new PortuImportConfirmationItem { MissingRows = missing.Count, Missing = shown, NewRows = newRows };
     }
 
     private void AddTransactions(List<PortuRow> rows, Dictionary<string, Guid> portfolios, Dictionary<AssetKey, Asset> assets, ImportRun run)

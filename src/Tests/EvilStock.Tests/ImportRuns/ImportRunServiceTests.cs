@@ -357,7 +357,7 @@ public class ImportRunServiceTests
             TimeProvider.System,
             NullLogger<PortuImportService>.Instance);
 
-        return await service.ImportPortu(accountId, Stream(rows), CancellationToken.None);
+        return await service.ImportPortu(accountId, Stream(rows), acceptMissing: false, CancellationToken.None);
     }
 
     private ApplicationDbContext CreateContext()

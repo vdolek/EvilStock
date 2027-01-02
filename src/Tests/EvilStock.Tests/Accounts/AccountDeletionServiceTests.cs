@@ -165,7 +165,7 @@ public class AccountDeletionServiceTests
             TimeProvider.System,
             NullLogger<PortuImportService>.Instance);
 
-        var result = await service.ImportPortu(accountId, Stream(rows), CancellationToken.None);
+        var result = await service.ImportPortu(accountId, Stream(rows), acceptMissing: false, CancellationToken.None);
 
         Assert.That(result.Value, Is.TypeOf<PortuImportItem>());
     }

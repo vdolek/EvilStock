@@ -27,6 +27,7 @@ import {
 import type {
   AccountItem,
   AnyCoinImportItem,
+  PortuImportConfirmationItem,
   PortuImportItem,
   RevolutImportItem,
   TrezorImportItem,
@@ -41,6 +42,7 @@ import { Segmented } from '../../ui/segmented/segmented';
 import type { SegmentedOption } from '../../ui/segmented/segmented';
 import { Select } from '../../ui/select/select';
 import { NewAccountDialog } from './new-account-dialog';
+import { PortuConfirm } from './portu-confirm';
 import { UploadResult } from './upload-result';
 
 const maxFileBytes = 5 * 1024 * 1024;
@@ -64,6 +66,14 @@ export type Upload =
   | { kind: 'failed' };
 
 type SavedUpload = Extract<Upload, { kind: 'saved' }>;
+
+/** A Portu file the server saves only with the user's confirmation. */
+interface Unconfirmed {
+  item: PortuImportConfirmationItem;
+  accountId: string;
+  file: File;
+  subtitle: string;
+}
 
 interface SourceText {
   label: string;
@@ -126,6 +136,7 @@ const platformNames: Partial<Record<Platform, string>> = {
     FormField,
     FormRoot,
     NewAccountDialog,
+    PortuConfirm,
     Segmented,
     Select,
     UploadResult,
@@ -177,6 +188,8 @@ export class AccountUpload {
   protected readonly maxFileBytes = maxFileBytes;
   protected readonly maxFiles = computed(() => (this.source() === 'Trezor' ? maxTrezorFiles : 1));
   protected readonly upload = signal<Upload | undefined>(undefined);
+  protected readonly unconfirmed = signal<Unconfirmed | undefined>(undefined);
+  protected readonly confirming = signal(false);
   protected readonly addingAccount = signal(false);
 
   private readonly accountSelect = viewChild<ElementRef<HTMLSelectElement>>('accountSelect');
@@ -198,17 +211,7 @@ export class AccountUpload {
           if (files.length === 0) return undefined;
           this.upload.set(undefined);
 
-          const account = this.accountName(accountId);
-          try {
-            this.upload.set(await this.send(accountId, files, account));
-            field().reset({ accountId, files: [] });
-          } catch (error) {
-            const reason = problemOf(error);
-            this.upload.set(reason === undefined ? { kind: 'failed' } : { kind: 'rejected', reason });
-            if (!(error instanceof HttpErrorResponse && error.status > 0)) return undefined;
-          }
-
-          this.uploaded.emit();
+          await this.store(accountId, files, false);
           return undefined;
         },
       },
@@ -221,12 +224,46 @@ export class AccountUpload {
     this.accountAdded.emit();
   }
 
+  /** Uploads the files, shows how it ended and clears them once saved. */
+  private async store(accountId: string, files: readonly File[], acceptMissing: boolean): Promise<void> {
+    const account = this.accountName(accountId);
+    try {
+      this.upload.set(await this.send(accountId, files, account, acceptMissing));
+      this.form().reset({ accountId, files: [] });
+    } catch (error) {
+      const confirmation = confirmationOf(error);
+      const file = files.at(0);
+      if (confirmation && file) {
+        const subtitle = `Portu · ${account} · ${file.name}`;
+        this.unconfirmed.set({ item: confirmation, accountId, file, subtitle });
+        return;
+      }
+      const reason = problemOf(error);
+      this.upload.set(reason === undefined ? { kind: 'failed' } : { kind: 'rejected', reason });
+      if (!(error instanceof HttpErrorResponse && error.status > 0)) return;
+    }
+
+    this.uploaded.emit();
+  }
+
+  protected async confirmUpload({ accountId, file }: Unconfirmed): Promise<void> {
+    this.confirming.set(true);
+    await this.store(accountId, [file], true);
+    this.confirming.set(false);
+    this.unconfirmed.set(undefined);
+  }
+
   /** Sends the files to the chosen source. */
-  private async send(accountId: string, files: readonly File[], account: string): Promise<SavedUpload> {
+  private async send(
+    accountId: string,
+    files: readonly File[],
+    account: string,
+    acceptMissing: boolean,
+  ): Promise<SavedUpload> {
     const [file] = files as [File];
     switch (this.source()) {
       case 'Portu': {
-        const item = await firstValueFrom(this.portuImports.createPortuImport(accountId, { file }));
+        const item = await firstValueFrom(this.portuImports.createPortuImport(accountId, { file, acceptMissing }));
         return { kind: 'saved', source: 'Portu', item, account, files: files.length, finished: new Date() };
       }
       case 'Revolut': {
@@ -276,6 +313,10 @@ export class AccountUpload {
     this.form.files().markAsTouched();
   }
 
+  protected dismissUpload(): void {
+    this.unconfirmed.set(undefined);
+  }
+
   protected closeResult(): void {
     this.upload.set(undefined);
   }
@@ -300,6 +341,13 @@ export class AccountUpload {
     const account = this.sourceAccounts().find((candidate) => candidate.id === accountId);
     return account ? this.accountLabel(account) : this.platformName();
   }
+}
+
+/** What the server asks to confirm. */
+function confirmationOf(error: unknown): PortuImportConfirmationItem | undefined {
+  if (!(error instanceof HttpErrorResponse) || error.status !== 409) return undefined;
+  const body = error.error as PortuImportConfirmationItem | null;
+  return body && body.missingRows > 0 ? body : undefined;
 }
 
 /** The reason the server gave for refusing the file. */

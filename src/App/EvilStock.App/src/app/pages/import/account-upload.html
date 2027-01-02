@@ -103,6 +103,16 @@
   <app-upload-result [upload]="upload" (uploadAnother)="uploadAnother()" (closed)="closeResult()" />
 }
 
+@if (unconfirmed(); as unconfirmed) {
+  <app-portu-confirm
+    [confirmation]="unconfirmed.item"
+    [subtitle]="unconfirmed.subtitle"
+    [busy]="confirming()"
+    (accept)="confirmUpload(unconfirmed)"
+    (dismissed)="dismissUpload()"
+  />
+}
+
 <app-new-account-dialog
   [platform]="text().platform"
   [platformName]="platformName()"

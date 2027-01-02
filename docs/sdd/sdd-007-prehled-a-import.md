@@ -245,6 +245,10 @@ názvu, a přiloží soubor CSV do 5 MB přetažením nebo výběrem. Větší s
 odesláním. U Trezoru jde přiložit až 20 souborů najednou; uloží se všechny, nebo žádný. AnyCoin
 se nahrává k účtu Trezor.
 
+U souboru Portu, ve kterém chybí uložené řádky jeho období, se nic neuloží a modal „Nahrát
+soubor?“ ukáže jejich počet, první tři a počet nových řádků. „Přesto nahrát“ pošle soubor znovu
+s potvrzením, „Nenahrávat“ nechá soubor vybraný.
+
 Výsledek nahrání se ukáže v modalu: počet nových a už známých transakcí, nová portfolia, nová
 aktiva, spárované přesuny, přesuny čekající na druhou stranu a varování. Čekající přesun je
 vypsán se dnem a protistranou a modal nabízí otevřít Přesuny. Odmítnutý soubor ukáže, že se nic
