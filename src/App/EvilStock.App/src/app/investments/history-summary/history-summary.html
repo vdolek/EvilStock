@@ -1,6 +1,8 @@
 @let stale = staleAccounts(history());
 @let data = history();
-@if (stale.length > 0 || data.assetsWithoutPrice.length > 0 || data.unpairedTransfers > 0) {
+@if (
+  stale.length > 0 || data.stalePrices.length > 0 || data.assetsWithoutPrice.length > 0 || data.unpairedTransfers > 0
+) {
   <div class="warnings">
     @if (data.unpairedTransfers > 0) {
       <app-alert tone="warning" iconName="arrows-exchange">
@@ -23,6 +25,33 @@
             Do Importu
           </a>
         </div>
+      </app-alert>
+    }
+    @if (data.stalePrices.length > 0) {
+      <app-alert tone="warning" iconName="calendar-exclamation">
+        <div class="warning-body">
+          <p>
+            <strong>{{ stalePrices(data) }}</strong> Počítá se s poslední známou.
+          </p>
+          <button
+            appButton
+            type="button"
+            variant="ghost"
+            [small]="true"
+            [icon]="staleShown() ? 'eye-off' : 'eye'"
+            [attr.aria-expanded]="staleShown()"
+            (click)="staleShown.set(!staleShown())"
+          >
+            {{ staleShown() ? 'Skrýt' : 'Zobrazit' }}
+          </button>
+        </div>
+        @if (staleShown()) {
+          <ul class="warning-list">
+            @for (asset of data.stalePrices; track asset.symbol) {
+              <li>{{ asset.symbol }} · cena z {{ formatDay(asset.day) }}</li>
+            }
+          </ul>
+        }
       </app-alert>
     }
     @if (data.assetsWithoutPrice.length > 0) {

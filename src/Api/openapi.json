@@ -5523,6 +5523,7 @@
           "portfolios",
           "tags",
           "assetsWithoutPrice",
+          "stalePrices",
           "inflows",
           "outflows",
           "unpairedTransfers"
@@ -5562,6 +5563,13 @@
               "$ref": "#/components/schemas/AssetWithoutPriceItem"
             },
             "description": "What the selection held in the range with no price to value it, by symbol and portfolio."
+          },
+          "stalePrices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StalePriceItem"
+            },
+            "description": "What the selection holds at the last day whose newest price is over a week older than that day, by symbol."
           },
           "inflows": {
             "type": "array",
@@ -7136,6 +7144,23 @@
           }
         },
         "description": "The state of one source of data."
+      },
+      "StalePriceItem": {
+        "required": [
+          "symbol",
+          "day"
+        ],
+        "type": "object",
+        "properties": {
+          "symbol": {
+            "type": "string"
+          },
+          "day": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "description": "A held asset valued at an old price: DateOnly StalePriceItem.Day is the day of the newest one."
       },
       "StockHolderItem": {
         "required": [

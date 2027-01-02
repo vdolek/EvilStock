@@ -250,6 +250,21 @@ public class InvestmentHistoryServiceTests
         }
     }
 
+    [Test]
+    public async Task AHeldAssetWithoutAPriceForOverAWeekIsReported()
+    {
+        var week = await this.History([this.fundPortfolioId], to: Tuesday.AddDays(7));
+        var over = await this.History([this.fundPortfolioId], to: Tuesday.AddDays(8));
+        var cash = await this.History([this.cashPortfolioId], to: Tuesday.AddDays(8));
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(week.StalePrices, Is.Empty, "a week without a price is not reported yet");
+            Assert.That(over.StalePrices, Is.EqualTo([new StalePriceItem { Symbol = "FUND", Day = Tuesday }]));
+            Assert.That(cash.StalePrices, Is.Empty, "only what the selection holds is reported");
+        }
+    }
+
     private static Transaction Transaction(Portfolio portfolio, TransactionKind kind, params (Guid AssetId, decimal Quantity)[] entries)
     {
         return new Transaction
@@ -261,12 +276,12 @@ public class InvestmentHistoryServiceTests
         };
     }
 
-    private async Task<InvestmentHistoryItem> History(Guid[] portfolioIds, DateOnly? from = null)
+    private async Task<InvestmentHistoryItem> History(Guid[] portfolioIds, DateOnly? from = null, DateOnly? to = null)
     {
         await using var context = TestDatabase.CreateContext(this.connectionString);
         var service = new InvestmentHistoryService(context, TimeProvider.System);
 
-        var result = await service.GetInvestmentHistory(new SelectionQuery(portfolioIds, TagIds: null, Untagged: false, AllTags: false), from, Tuesday, CancellationToken.None);
+        var result = await service.GetInvestmentHistory(new SelectionQuery(portfolioIds, TagIds: null, Untagged: false, AllTags: false), from, to ?? Tuesday, CancellationToken.None);
 
         return (InvestmentHistoryItem)result.Value;
     }

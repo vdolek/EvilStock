@@ -4,7 +4,7 @@ namespace EvilBrains.EvilStock.Domain.Investments;
 /// The days and the period of a selection; <c>AssetsWithoutPrice</c> lists what it held on a day of the range with no
 /// price to value it, <c>UnpairedTransfers</c> lists its transfers taken as a deposit or a withdrawal for want of
 /// their other side, and <c>Inflows</c> and <c>Outflows</c> what came into and left it within the range, in the order
-/// booked.
+/// booked. <c>HeldAtEnd</c> lists what it holds at the end of the last day.
 /// </summary>
 public sealed record History(
     IReadOnlyList<HistoryDay> Days,
@@ -12,4 +12,5 @@ public sealed record History(
     IReadOnlyList<Guid> AssetsWithoutPrice,
     IReadOnlyList<Guid> UnpairedTransfers,
     IReadOnlyList<HistoryInflow> Inflows,
-    IReadOnlyList<HistoryOutflow> Outflows);
+    IReadOnlyList<HistoryOutflow> Outflows,
+    IReadOnlyList<Guid> HeldAtEnd);

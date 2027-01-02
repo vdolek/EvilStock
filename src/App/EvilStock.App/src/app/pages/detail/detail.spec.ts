@@ -91,6 +91,7 @@ function history(): InvestmentHistoryItem {
     ],
     tags: [],
     assetsWithoutPrice: [],
+    stalePrices: [],
     inflows: [],
     outflows: [],
     unpairedTransfers: 0,

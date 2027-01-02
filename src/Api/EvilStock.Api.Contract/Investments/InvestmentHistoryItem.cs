@@ -27,6 +27,11 @@ public sealed record InvestmentHistoryItem
     public required IReadOnlyList<AssetWithoutPriceItem> AssetsWithoutPrice { get; init; }
 
     /// <summary>
+    /// What the selection holds at the last day whose newest price is over a week older than that day, by symbol.
+    /// </summary>
+    public required IReadOnlyList<StalePriceItem> StalePrices { get; init; }
+
+    /// <summary>
     /// What came into the selection within the range, by day.
     /// </summary>
     public required IReadOnlyList<InvestmentInflowItem> Inflows { get; init; }

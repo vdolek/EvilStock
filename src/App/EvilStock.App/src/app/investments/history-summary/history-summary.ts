@@ -42,10 +42,12 @@ export class HistorySummary {
   protected readonly periodName = computed(() => periodNames[this.period()]);
   protected readonly lastDay = computed(() => this.history().days.at(-1));
   protected readonly expanded = signal(false);
+  protected readonly staleShown = signal(true);
 
   protected readonly formatMoney = formatMoney;
   protected readonly formatSignedMoney = formatSignedMoney;
   protected readonly formatPercent = formatPercent;
+  protected readonly formatDay = formatDay;
 
   /** The end of the second line of a return tile: the annual return from the start when there is one. */
   protected sinceStart(plain: number | null, annual: number | null): string {
@@ -83,6 +85,11 @@ export class HistorySummary {
   protected assetsWithoutPrice(history: InvestmentHistoryItem): string {
     const count = new Set(history.assetsWithoutPrice.map((asset) => asset.symbol)).size;
     return `${formatCount(count)} ${plural(count, 'aktivum nemá', 'aktiva nemají', 'aktiv nemá')} cenu.`;
+  }
+
+  protected stalePrices(history: InvestmentHistoryItem): string {
+    const count = history.stalePrices.length;
+    return `${formatCount(count)} ${plural(count, 'aktivum nemá', 'aktiva nemají', 'aktiv nemá')} 7 dní novou cenu.`;
   }
 
   protected unpairedTransfers(count: number): string {

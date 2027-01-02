@@ -152,6 +152,7 @@ function history(changes: Partial<InvestmentHistoryItem> = {}): InvestmentHistor
     portfolios: [portfolio('Akciové', today)],
     tags: [],
     assetsWithoutPrice: [],
+    stalePrices: [],
     inflows: [],
     outflows: [],
     unpairedTransfers: 0,
@@ -884,6 +885,14 @@ describe('Overview', () => {
     await userEvent.setup().click(await screen.findByRole('button', { name: 'Zobrazit' }));
 
     expect(screen.getByText('XYZW v portfoliu Akciové')).toBeTruthy();
+  });
+
+  it('lists the held assets with an old price', async () => {
+    await setup();
+    await respondHistory(history({ stalePrices: [{ symbol: 'XYZW', day: '2026-12-01' }] }));
+
+    expect(await screen.findByText('XYZW · cena z 1. 12. 2026')).toBeTruthy();
+    expect(screen.getByText('1 aktivum nemá 7 dní novou cenu.')).toBeTruthy();
   });
 
   it('reloads the overview after downloading prices', async () => {

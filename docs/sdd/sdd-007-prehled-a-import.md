@@ -168,6 +168,9 @@ Varování je krátká hláška s odkazem tam, kde se řeší:
 - Stará data: účet, jehož den dat je o víc než 7 dní starší než poslední den období, se dnem dat
   a odkazem na stránku svého zdroje. Den dat portfolia i štítku, který je takto starý, je
   v tabulce zvýrazněný.
+- Stará cena: aktivum, které výběr drží na konci období a jehož poslední uložená cena je o víc než
+  7 dní starší než ten den, se dnem ceny. Seznam je zobrazený a dá se skrýt. Počítá se s poslední
+  známou cenou. Aktivum bez jediné ceny patří mezi aktiva bez ceny.
 - Aktiva bez ceny: počet a odkaz na Ceny a kurzy. Počítají se s hodnotou nula a časově vážený výnos
   vynechá dny, kdy se s nimi obchoduje, mění se jejich množství nebo dostanou první cenu.
 

@@ -53,6 +53,7 @@ internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, T
                 .OrderBy(static asset => asset.Symbol, StringComparer.Ordinal)
                 .ThenBy(static asset => asset.Portfolio, StringComparer.Ordinal)
                 .ToArray(),
+            StalePrices = StalePrices(inputs, history, lastDay),
             Inflows = flows.Inflows,
             Outflows = flows.Outflows,
             UnpairedTransfers = history.UnpairedTransfers.Count,
@@ -68,6 +69,18 @@ internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, T
         span?.SetTag("parts", parts.Count);
 
         return InvestmentHistory.Calculate(inputs.Assets, inputs.Prices, inputs.Transactions, selection, parts, from, lastDay);
+    }
+
+    private static StalePriceItem[] StalePrices(HistoryInputs inputs, History history, DateOnly lastDay)
+    {
+        var assets = inputs.Assets.ToDictionary(static asset => asset.Id);
+
+        // Rows of one stock from different sources warn once, from the oldest price.
+        return PriceWarnings.Stale(history.HeldAtEnd, inputs.Prices, lastDay)
+            .GroupBy(stale => assets[stale.AssetId].ShownSymbol, StringComparer.Ordinal)
+            .Select(static group => new StalePriceItem { Symbol = group.Key, Day = group.Min(static stale => stale.Day) })
+            .OrderBy(static stale => stale.Symbol, StringComparer.Ordinal)
+            .ToArray();
     }
 
     /// <summary>

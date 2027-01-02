@@ -222,7 +222,20 @@ internal sealed class SelectionTotals(InvestmentLedger ledger, IReadOnlySet<Guid
             moneyWeighted,
             moneyWeighted is { } rate ? AnnualReturn.OrDefault(rate, this.returnDayBefore, to) : null);
 
-        return new History(this.days, period, this.withoutPrice.Select(ledger.AssetId).ToArray(), this.unpairedTransfers, this.inflows, this.outflows);
+        return new History(this.days, period, this.withoutPrice.Select(ledger.AssetId).ToArray(), this.unpairedTransfers, this.inflows, this.outflows, this.Held());
+    }
+
+    /// <summary>
+    /// The assets the selection holds at the last booked day.
+    /// </summary>
+    private Guid[] Held()
+    {
+        return this.portfolios
+            .SelectMany(portfolio => ledger.Assets(portfolio).Where(asset => ledger.Holding(portfolio, asset).Quantity != 0))
+            .Distinct()
+            .Order()
+            .Select(ledger.AssetId)
+            .ToArray();
     }
 
     /// <summary>
