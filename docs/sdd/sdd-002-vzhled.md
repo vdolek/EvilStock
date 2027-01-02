@@ -185,6 +185,10 @@ Mimo produkci stojí vedle loga varovný odznak s názvem prostředí, bez ikony
 V pravém dolním rohu okna je nad obsahem každé stránky drobným tlumeným textem bez ikony verze
 aplikace, na mobilu jen vpravo na konci Přehledu. Otevře okno s logem, názvem a verzí v záhlaví,
 commitem, jeho datem a datem sestavení.
+
+Když se nenačte modul stránky nebo grafu,
+protože ho nasazení nahradilo, načte se aplikace znovu sama: jen s připojením a jednou, dokud se
+modul nenačte. Bez připojení zůstane hláška na stránce.
 Obsah je vpravo od panelu, vystředěný a nejvýš 1560 px široký, na Přehledu 1760 px.
 
 Pod šířkou 640 px se zmenší nadpis stránky, tlačítko formuláře se roztáhne přes celou šířku

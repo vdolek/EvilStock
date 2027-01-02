@@ -16,6 +16,8 @@ import type { EChartsType } from 'echarts/core';
 import { axisLabels, columnLabels } from './axis';
 import { ChartBand, bandHeights } from './band';
 import { DayRange } from '../calendar/day';
+import { PageLoad } from '../../errors/page-load';
+import { isModuleLoadFailure } from '../../errors/unexpected-errors';
 import { RangeDrag, columnRange } from './range';
 import { ChartMarkers, MarkerGroup, groupMarkers } from './markers';
 import { placeTooltip } from './tooltip-place';
@@ -282,6 +284,7 @@ export class LineChart {
   }
 
   private destroyed = false;
+  private readonly pageLoad = inject(PageLoad);
   private observer?: ResizeObserver;
   private drawn = false;
   private readonly drag = new RangeDrag();
@@ -325,8 +328,17 @@ export class LineChart {
   }
 
   private async load(): Promise<void> {
-    const { init } = await import('./echarts');
+    let library: typeof import('./echarts');
+    try {
+      library = await import('./echarts');
+    } catch (error) {
+      if (!isModuleLoadFailure(error)) throw error;
+      this.pageLoad.recover('chart');
+      return;
+    }
+    this.pageLoad.loaded('chart');
     if (this.destroyed) return;
+    const { init } = library;
     const plot = this.host.querySelector<HTMLElement>('.chart-plot');
     if (!plot) return;
     const chart = init(plot, undefined, { renderer: 'canvas' });
