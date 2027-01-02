@@ -637,6 +637,14 @@ internal sealed class Trading212Store(
             .Select(static item => string.Create(CultureInfo.InvariantCulture, $"order:{item.Value.Fill!.Id}"))
             .ToList();
 
+        // An item the user entered as a spin-off or a merger warns no more.
+        var entered = await dbContext.CorporateEvents
+            .Where(stored => stored.AccountId == accountId)
+            .Select(static stored => stored.SourceKeys)
+            .ToListAsync(token);
+
+        booked.AddRange(entered.SelectMany(static keys => keys));
+
         return await this.UnstoredRecords(accountId)
             .Where(record => !booked.Contains(record.SourceKey!))
             .OrderBy(static record => record.ImportRun!.Started)

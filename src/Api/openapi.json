@@ -2945,6 +2945,187 @@
         }
       }
     },
+    "/api/trading212-events": {
+      "get": {
+        "tags": [
+          "Trading212Events"
+        ],
+        "summary": "The spin-offs and mergers that wait to be entered and those entered.",
+        "operationId": "ListTrading212Events",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Trading212EventsItem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Trading212Events"
+        ],
+        "summary": "Enters a waiting event.",
+        "operationId": "CreateTrading212Event",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Trading212EventSave"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/trading212-events/{eventId}": {
+      "put": {
+        "tags": [
+          "Trading212Events"
+        ],
+        "summary": "Enters an entered event again.",
+        "operationId": "UpdateTrading212Event",
+        "parameters": [
+          {
+            "name": "eventId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Trading212EventSave"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Trading212Events"
+        ],
+        "summary": "Takes an entered event back; it waits again.",
+        "operationId": "DeleteTrading212Event",
+        "parameters": [
+          {
+            "name": "eventId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/transactions": {
       "get": {
         "tags": [
@@ -4829,6 +5010,13 @@
           }
         },
         "description": "One page of the transfers the user decided about, an exchange once by its transfer out, newest first."
+      },
+      "CorporateEventKind": {
+        "enum": [
+          "SpinOff",
+          "Merger"
+        ],
+        "description": "A company event the user enters by hand."
       },
       "CurrencyEffectItem": {
         "required": [
@@ -8408,6 +8596,158 @@
           }
         }
       },
+      "Trading212EventItem": {
+        "required": [
+          "id",
+          "day",
+          "accountName",
+          "cashCurrency",
+          "heldTitles",
+          "newTitles",
+          "entry"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "None while the event waits.",
+            "format": "uuid"
+          },
+          "day": {
+            "type": "string",
+            "format": "date"
+          },
+          "accountName": {
+            "type": "string"
+          },
+          "cashCurrency": {
+            "type": "string"
+          },
+          "heldTitles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Trading212HeldTitleItem"
+            },
+            "description": "What the account held before the day of the event."
+          },
+          "newTitles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Trading212NewTitleItem"
+            }
+          },
+          "entry": {
+            "description": "What the user entered, or for a waiting event what its items suggest.",
+            "$ref": "#/components/schemas/Trading212EventSave"
+          }
+        }
+      },
+      "Trading212EventSave": {
+        "required": [
+          "sourceKeys",
+          "kind",
+          "keepsAcquisitionDay"
+        ],
+        "type": "object",
+        "properties": {
+          "sourceKeys": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The downloaded items the event stands for."
+          },
+          "kind": {
+            "$ref": "#/components/schemas/CorporateEventKind"
+          },
+          "fromAssetId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "toTitle": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "fromQuantity": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "The pieces a merger takes away.",
+            "format": "double"
+          },
+          "toQuantity": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "costPercent": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "The share of the cost that passes to the new title of a spin-off, in percent.",
+            "format": "double"
+          },
+          "cash": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "The cash a merger pays, in the currency of the account's cash.",
+            "format": "double"
+          },
+          "keepsAcquisitionDay": {
+            "type": "boolean"
+          }
+        }
+      },
+      "Trading212EventsItem": {
+        "required": [
+          "events"
+        ],
+        "type": "object",
+        "properties": {
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Trading212EventItem"
+            }
+          }
+        },
+        "description": "The spin-offs and mergers that wait to be entered and those entered, newest first."
+      },
+      "Trading212HeldTitleItem": {
+        "required": [
+          "assetId",
+          "symbol",
+          "quantity"
+        ],
+        "type": "object",
+        "properties": {
+          "assetId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "symbol": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
       "Trading212KeySave": {
         "required": [
           "apiKey",
@@ -8423,6 +8763,22 @@
           "apiSecret": {
             "maxLength": 200,
             "minLength": 0,
+            "type": "string"
+          }
+        }
+      },
+      "Trading212NewTitleItem": {
+        "required": [
+          "value",
+          "symbol"
+        ],
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string",
+            "description": "What string? Trading212EventSave.ToTitle names the title by."
+          },
+          "symbol": {
             "type": "string"
           }
         }
@@ -9223,6 +9579,9 @@
     },
     {
       "name": "Trading212Downloads"
+    },
+    {
+      "name": "Trading212Events"
     },
     {
       "name": "TransactionList"

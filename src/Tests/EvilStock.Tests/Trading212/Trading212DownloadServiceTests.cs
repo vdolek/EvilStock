@@ -515,6 +515,57 @@ public class Trading212DownloadServiceTests
         Assert.That(inTransaction, Is.EqualTo([false]), "the instruments are read once, before the transaction of the save opens");
     }
 
+    [Test]
+    public async Task AnEnteredSpinOffSharesItsPiecesStopsWarningAndCanBeTakenBack()
+    {
+        var spunOff = new Trading212Instrument("NEW_US_EQ", "US0000000009", "USD");
+
+        this.client.Histories["orders"].Add(new Trading212OrderItem(
+            new Trading212Order(9, "BUY", spunOff),
+            new Trading212Fill(99, new DateTimeOffset(2026, 3, 11, 9, 0, 0, TimeSpan.Zero), 0.5m, "SPIN_OFF", new Trading212WalletImpact("CZK", 0))));
+
+        await this.Download();
+        var waiting = await this.Events(static async service => await service.ListTrading212Events(CancellationToken.None));
+        var entry = waiting.Events.Single().Entry with { FromAssetId = waiting.Events.Single().HeldTitles.Single().AssetId, CostPercent = 25 };
+        var failure = await this.Events(async service => await service.SaveTrading212Event(eventId: null, entry, CancellationToken.None));
+        await this.Download();
+
+        var entered = (await this.Events(static async service => await service.ListTrading212Events(CancellationToken.None))).Events.Single();
+
+        await using var context = TestDatabase.CreateContext(this.connectionString);
+        var booked = await context.Entries
+            .Where(static stored => stored.Transaction!.CorporateEventId != null)
+            .Select(static stored => new { Portfolio = stored.Transaction!.Portfolio!.Name, stored.Asset!.Symbol, stored.Quantity })
+            .SingleAsync();
+        var warnings = await context.ImportRuns.OrderBy(static run => run.Started).ThenBy(static run => run.Id).Select(static run => run.Warnings).ToListAsync();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(failure, Is.Null);
+            Assert.That((booked.Portfolio, booked.Symbol, booked.Quantity), Is.EqualTo(("Growth", "NEW_US_EQ", 0.5m)));
+            Assert.That(warnings[0], Does.Contain("SPIN_OFF"));
+            Assert.That(warnings[^1] ?? "", Does.Not.Contain("SPIN_OFF"), "an entered event warns no more");
+            Assert.That((entered.Id, entered.Entry.CostPercent), Is.EqualTo((entered.Id, (decimal?)25)));
+            Assert.That(entered.Id, Is.Not.Null);
+        }
+
+        await this.Events(async service => await service.DeleteTrading212Event(entered.Id!.Value, CancellationToken.None));
+        var again = await this.Events(static async service => await service.ListTrading212Events(CancellationToken.None));
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(again.Events.Single().Id, Is.Null, "a deleted event waits again");
+            Assert.That(await context.Transactions.AnyAsync(static stored => stored.CorporateEventId != null), Is.False);
+        }
+    }
+
+    private async Task<TResult> Events<TResult>(Func<ITrading212EventService, Task<TResult>> call)
+    {
+        await using var context = TestDatabase.CreateContext(this.connectionString);
+
+        return await call(new Trading212EventService(context, new PostgresDistributedLock(context, TestUserContext.Default()), Options.Create(new Trading212Options())));
+    }
+
     private async Task Download(Action<DbContext>? watch = null)
     {
         await using var context = TestDatabase.CreateContext(this.connectionString);

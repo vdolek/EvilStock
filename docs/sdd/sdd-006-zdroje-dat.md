@@ -65,7 +65,11 @@ Poplatek za převod měny u obchodu je poplatek nákupu nebo prodeje. Převod me
 je vklad nebo výběr. Titul, který chybí v seznamu nástrojů zdroje, je akcie; titul, který seznam vede
 jinak než jako akcii nebo ETF, se neuloží. Obchody, které dřívější stažení
 u takového titulu přeskočilo, se zapíšou spolu s jeho dalším obchodem, jakmile se titul ukládá.
-Událost, kterou aplikace nezná, se neuloží a každé stažení na ni upozorní. Zůstatek se se zdrojem porovnává za každé portfolio. Akcie bez
+Událost, kterou aplikace nezná, se neuloží a každé stažení na ni upozorní. Spin-off
+(`SPIN_OFF`, `STOCK_DISTRIBUTION`, `CUSTOM_STOCK_DISTRIBUTION`) a fúzi (`STOCK_ACQUISITION`,
+`CASH_AND_STOCK_ACQUISITION`) uživatel zapíše ručně (ES-0039); každá distribuce je jedna událost,
+provedení akvizice jednoho dne jsou jedna fúze. Zapsaná událost už neupozorňuje. Držení se bere ke
+dni před událostí, doplatek je v měně hotovosti provedení a za běžícího stažení zapsat nejde. Zůstatek se se zdrojem porovnává za každé portfolio. Akcie bez
 cen se porovná až po prvním stažení cen, které ji zahrnulo, protože s cenami se stahuje i dělení
 akcií. Nové dělení akcií nebo první ceny akcie spustí stažení Trading 212.
 

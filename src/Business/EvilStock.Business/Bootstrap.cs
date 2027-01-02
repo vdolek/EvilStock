@@ -211,6 +211,7 @@ public static class Bootstrap
         services.AddScoped<ITrezorImportService, TrezorImportService>();
         services.AddScoped<ITrezorLedger, TrezorLedger>();
         services.AddScoped<ITrading212Store, Trading212Store>();
+        services.AddScoped<ITrading212EventService, Trading212EventService>();
         services.AddScoped<IWalletAddressService, WalletAddressService>();
         services.AddScoped<IWalletDownloadService, WalletDownloadService>();
     }
