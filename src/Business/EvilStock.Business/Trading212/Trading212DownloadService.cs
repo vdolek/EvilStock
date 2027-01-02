@@ -151,6 +151,7 @@ internal sealed class Trading212DownloadService(
             var read = await this.Read(known, warnings, deadline.Token);
 
             await store.ReadInstruments(read, deadline.Token);
+            await store.ReadRates(account, read, deadline.Token);
 
             await using var transaction = await dbContext.Database.BeginTransactionAsync(token);
 

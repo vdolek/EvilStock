@@ -230,7 +230,7 @@ public class Trading212BookingTests
             Cash("g", "SOMETHING_NEW", 1, "2026-03-12T12:00:00Z"),
         ];
 
-        var result = Book(transactions: transactions);
+        var result = Book(transactions: transactions, stored: [new Trading212Payout(new DateOnly(2026, 3, 1), 80, "CZK", 100, "CZK")]);
 
         (TransactionKind, DateOnly, decimal)[] expected =
         [
@@ -247,6 +247,92 @@ public class Trading212BookingTests
             Assert.That(result.Transactions.Select(static transaction => (transaction.Kind, transaction.Day, transaction.Entries[0].Quantity)), Is.EqualTo(expected), "23:30 UTC is the next day in Prague");
             Assert.That(result.Unstored, Has.Count.EqualTo(1));
             Assert.That(result.Transactions[2].Gross, Is.EqualTo(new PlannedGross(0, "CZK")), "a correction of the tax pays nothing gross");
+        }
+    }
+
+    [Test]
+    public void AFractionalDepositAboveTheTaxWithheldSoFarIsADeposit()
+    {
+        // 1 USD withheld at 20 CZK before the deposits, and 2 USD only after them.
+        Trading212Payout[] stored =
+        [
+            new(new DateOnly(2026, 3, 1), 80, "CZK", 5, "USD"),
+            new(new DateOnly(2026, 4, 1), 60, "CZK", 5, "USD"),
+        ];
+        Trading212CashTransaction[] transactions =
+        [
+            Cash("a", "DEPOSIT", 2500.5m, "2026-03-10T10:00:00Z"),
+            Cash("b", "DEPOSIT", 15.5m, "2026-03-11T10:00:00Z"),
+            Cash("c", "DEPOSIT", 15.5m, "2026-03-12T10:00:00Z"),
+        ];
+
+        var result = Book(transactions: transactions, stored: stored);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(
+                result.Transactions.Select(static transaction => transaction.Kind),
+                Is.EqualTo([TransactionKind.Deposit, TransactionKind.Dividend, TransactionKind.Deposit]),
+                "a correction takes from the withheld tax what it paid back");
+            Assert.That(result.Warnings, Is.EqualTo(["Vklad 15.5 CZK 2026-03-11 je zapsán jako úprava srážkové daně"]));
+        }
+    }
+
+    [Test]
+    public void AFractionalDepositWhoseWithheldTaxHasNoRateCorrectsTheTaxAndSaysSo()
+    {
+        var result = Book(
+            transactions: [Cash("a", "DEPOSIT", 2500.5m, "2026-03-10T10:00:00Z")],
+            stored: [new Trading212Payout(new DateOnly(2026, 3, 1), 80, "CZK", 5, "USD")],
+            foreignRate: null);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result.Transactions.Single().Kind, Is.EqualTo(TransactionKind.Dividend));
+            Assert.That(result.Warnings.Single(), Does.EndWith("sraženou daň nejde ověřit"));
+        }
+    }
+
+    [TestCase("109.5", TransactionKind.Dividend)]
+    [TestCase("110.5", TransactionKind.Deposit)]
+    public void ARefundMayExceedTheWithheldTaxByATenth(decimal amount, TransactionKind kind)
+    {
+        var result = Book(
+            transactions: [Cash("a", "DEPOSIT", amount, "2026-03-10T10:00:00Z")],
+            stored: [new Trading212Payout(new DateOnly(2026, 3, 1), 400, "CZK", 500, "CZK")]);
+
+        Assert.That(result.Transactions.Single().Kind, Is.EqualTo(kind));
+    }
+
+    [Test]
+    public void AStoredCorrectionAboveTheWithheldTaxTakesNothingFromIt()
+    {
+        Trading212Payout[] stored =
+        [
+            new(new DateOnly(2026, 3, 1), 80, "CZK", 100, "CZK"),
+            new(new DateOnly(2026, 3, 2), 2500.5m, "CZK", 0, "CZK"),
+        ];
+
+        var result = Book(transactions: [Cash("a", "DEPOSIT", 15.5m, "2026-03-10T10:00:00Z")], stored: stored);
+
+        Assert.That(result.Transactions.Single().Kind, Is.EqualTo(TransactionKind.Dividend), "the refund is within the tax withheld");
+    }
+
+    [Test]
+    public void ADividendWithoutAGrossAmountLeavesTheWithheldTaxUnknownAndAReturnOfCapitalHasNone()
+    {
+        var instrument = new Trading212Instrument("SHARED_US_EQ", "US0000000001", "USD");
+        var day = new DateTimeOffset(2026, 3, 1, 10, 0, 0, TimeSpan.Zero);
+        Trading212CashTransaction[] transactions = [Cash("a", "DEPOSIT", 2500.5m, "2026-03-10T10:00:00Z")];
+
+        var unknown = Book(dividends: [new Trading212Dividend("v1", 20, "CZK", day, "DIVIDEND", instrument)], transactions: transactions);
+        var returned = Book(dividends: [new Trading212Dividend("v2", 20, "CZK", day, "RETURN_OF_CAPITAL", instrument)], transactions: transactions);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(unknown.Transactions[^1].Kind, Is.EqualTo(TransactionKind.Dividend));
+            Assert.That(unknown.Warnings.Single(), Does.EndWith("sraženou daň nejde ověřit"));
+            Assert.That(returned.Transactions[^1].Kind, Is.EqualTo(TransactionKind.Deposit), "a return of capital has no tax withheld");
         }
     }
 
@@ -308,7 +394,9 @@ public class Trading212BookingTests
         IReadOnlyList<Trading212Split>? splits = null,
         IReadOnlyList<string>? unsupported = null,
         IReadOnlyList<Trading212PieComposition>? pies = null,
-        IReadOnlyList<string>? cashHeld = null)
+        IReadOnlyList<string>? cashHeld = null,
+        IReadOnlyList<Trading212Payout>? stored = null,
+        decimal? foreignRate = 20)
     {
         return Trading212Booking.Book(new Trading212BookingInput(
             orders ?? [],
@@ -319,7 +407,9 @@ public class Trading212BookingTests
             holdings ?? [],
             splits ?? [],
             (unsupported ?? []).ToHashSet(StringComparer.Ordinal),
-            (cashHeld ?? []).ToHashSet(StringComparer.Ordinal)));
+            (cashHeld ?? []).ToHashSet(StringComparer.Ordinal),
+            stored ?? [],
+            (currency, _) => string.Equals(currency, "CZK", StringComparison.Ordinal) ? 1 : foreignRate));
     }
 
     private static Trading212PieComposition[] TwinPies(decimal olderOwns, decimal newerOwns)

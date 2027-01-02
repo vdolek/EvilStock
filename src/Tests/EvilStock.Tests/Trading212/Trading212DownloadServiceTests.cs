@@ -5,11 +5,13 @@ using EvilBrains.EvilStock.Business.Prices;
 using EvilBrains.EvilStock.Business.Trading212;
 using EvilBrains.EvilStock.Data.Entities;
 using EvilBrains.EvilStock.Domain.Investments;
+using EvilBrains.EvilStock.Domain.Prices.Cnb;
 using EvilBrains.EvilStock.Domain.SourceKeys;
 using EvilBrains.EvilStock.Domain.Trading212;
 using EvilBrains.EvilStock.Tests.Data;
 using EvilBrains.EvilStock.Tests.ImportRuns;
 using EvilBrains.EvilStock.Tests.Prices;
+using EvilBrains.EvilStock.Tests.Prices.Cnb;
 using EvilBrains.EvilStock.Tests.SourceKeys;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -33,6 +35,8 @@ public class Trading212DownloadServiceTests
 
     private FakeTrading212Client client = null!;
 
+    private FakeCnbClient cnb = null!;
+
     [OneTimeSetUp]
     public async Task CreateDatabase()
     {
@@ -49,6 +53,7 @@ public class Trading212DownloadServiceTests
         await context.Accounts.ExecuteDeleteAsync();
         await context.Assets.Where(static asset => asset.Kind == AssetKind.Stock).ExecuteDeleteAsync();
 
+        this.cnb = new FakeCnbClient();
         this.client = new FakeTrading212Client { Summary = new Trading212Summary("CZK", new Trading212Cash(4000, 0, 0)) };
         this.client.Pies.Add(new Trading212PieDetail([new Trading212PieInstrument(Stock.Ticker, 2)], new Trading212PieSettings(PieId, "Growth")));
         this.client.Positions.Add(new Trading212Position(Stock, 2, 2));
@@ -168,6 +173,29 @@ public class Trading212DownloadServiceTests
             Assert.That(dividend.GrossAmount, Is.EqualTo(1m));
             Assert.That(dividend.Currency, Is.EqualTo("USD"));
         }
+    }
+
+    [Test]
+    public async Task ADepositAboveTheTaxWithheldFromStoredDividendsIsADeposit()
+    {
+        this.cnb.Rates.Add(new CnbRate("USD", new DateOnly(2026, 3, 12), 20));
+        this.client.Histories["dividends"].Add(new Trading212Dividend("v1", 16, "CZK", new DateTimeOffset(2026, 3, 12, 15, 0, 0, TimeSpan.Zero), "DIVIDEND", Stock, 0.5m, 2));
+
+        await this.Download();
+
+        this.client.Histories["transactions"].Insert(0, new Trading212CashTransaction("d3", "DEPOSIT", 100.5m, "CZK", new DateTimeOffset(2026, 3, 14, 9, 0, 0, TimeSpan.Zero)));
+        this.client.Histories["transactions"].Insert(0, new Trading212CashTransaction("d2", "DEPOSIT", 3.5m, "CZK", new DateTimeOffset(2026, 3, 13, 9, 0, 0, TimeSpan.Zero)));
+
+        await this.Download();
+
+        await using var context = TestDatabase.CreateContext(this.connectionString);
+        var booked = await context.Transactions
+            .Where(static transaction => transaction.Day > new DateOnly(2026, 3, 12))
+            .OrderBy(static transaction => transaction.Day)
+            .Select(static transaction => transaction.Kind)
+            .ToListAsync();
+
+        Assert.That(booked, Is.EqualTo([TransactionKind.Dividend, TransactionKind.Deposit]), "4 CZK were withheld from the stored dividend");
     }
 
     [Test]
@@ -454,7 +482,7 @@ public class Trading212DownloadServiceTests
             TestUserContext.Default(),
             new PostgresDistributedLock(context, TestUserContext.Default()),
             this.client,
-            new Trading212Store(context, this.client, options, Options.Create(new DownloadOptions()), runs),
+            new Trading212Store(context, this.client, options, Options.Create(new DownloadOptions()), this.cnb, runs),
             new Trading212DownloadSignal(),
             runs,
             FakeSourceKeyStore.With(KeySource.Trading212, "key", "secret"),
