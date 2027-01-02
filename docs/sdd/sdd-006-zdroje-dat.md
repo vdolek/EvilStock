@@ -80,7 +80,7 @@ zašifrován, se Bitcoin nečte, stažení to uvede v upozornění a nastavení 
 nečitelný. Klíč zadaný znovu bez šifrovacího klíče nasazení se při startu s klíčem smaže a platí
 zašifrovaná kopie. Čtou se sítě Bitcoin, Ethereum, BNB Smart Chain, Solana a XRP a tokeny, které
 aplikace umí ocenit; token se pozná podle kontraktu, ne podle názvu. Čtou se jen potvrzené
-transakce. Z přesunu mezi vlastními adresami je ztrátou jen jeho poplatek. Výměna v peněžence je
+transakce, u Solany včetně transakcí verze 1. Z přesunu mezi vlastními adresami je ztrátou jen jeho poplatek. Výměna v peněžence je
 výměna aktiva: získaná mince převezme pořizovací cenu odevzdané.
 
 Ethereum a BNB Smart Chain se čtou přes službu s klíčem, který uživatel zadává v Nastavení. Bez
