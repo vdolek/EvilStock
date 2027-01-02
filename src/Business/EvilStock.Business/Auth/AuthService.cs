@@ -27,7 +27,7 @@ internal sealed class AuthService(
     private static readonly TimeSpan ReplayGracePeriod = TimeSpan.FromSeconds(30);
 
     // PBKDF2 with HMAC-SHA512 at the OWASP iteration count for it.
-    private static readonly PasswordHasher<User> PasswordHasher = new(Options.Create(new PasswordHasherOptions { IterationCount = 210_000 }));
+    private static readonly PasswordHasher<User> PasswordHasher = new(Options.Create(new PasswordHasherOptions { IterationCount = 220_000 }));
 
     private static readonly JsonWebTokenHandler TokenHandler = new();
 
@@ -55,6 +55,7 @@ internal sealed class AuthService(
 
     /// <summary>
     /// Verified against when the e-mail is unknown, so the response time does not tell known e-mails from unknown ones.
+    /// A hash of fewer iterations answers about 5 % faster until its user's next sign-in rehashes it.
     /// </summary>
     private static readonly Lazy<string> DecoyHash = new(static () => PasswordHasher.HashPassword(null!, "decoy password of no user"));
 

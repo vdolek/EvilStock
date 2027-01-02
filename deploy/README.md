@@ -115,7 +115,7 @@ cat > hash.cs <<'X'
 #:sdk Microsoft.NET.Sdk.Web
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Options;
-Console.WriteLine(new PasswordHasher<object>(Options.Create(new PasswordHasherOptions { IterationCount = 210_000 })).HashPassword(null!, Console.ReadLine()!));
+Console.WriteLine(new PasswordHasher<object>(Options.Create(new PasswordHasherOptions { IterationCount = 220_000 })).HashPassword(null!, Console.ReadLine()!));
 X
 read -rs password && printf '%s\n' "$password" | dotnet run hash.cs; unset password
 ```

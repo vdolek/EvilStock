@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using System.Security.Cryptography;
 using System.Text;
 using EvilBrains.EvilStock.Api.Contract.Auth;
@@ -6,6 +7,7 @@ using EvilBrains.EvilStock.Business.Lock;
 using EvilBrains.EvilStock.Data;
 using EvilBrains.EvilStock.Tests.Data;
 using EvilBrains.EvilStock.Tests.Hosting;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
@@ -518,6 +520,27 @@ public class AuthServiceTests
         {
             Assert.That(fresh.Value, Is.EqualTo(LoginFailure.LockedOut));
             Assert.That(changed, Is.EqualTo(PasswordChangeOutcome.Changed), "a signed-in device changes the password while the e-mail is locked");
+        }
+    }
+
+    [Test]
+    public async Task ASignInRehashesAHashOfFewerIterations()
+    {
+        var old = new PasswordHasher<EvilStock.Data.Entities.User>(Options.Create(new PasswordHasherOptions { IterationCount = 210_000 })).HashPassword(null!, Password);
+
+        await using var context = TestDatabase.CreateContext(this.connectionString);
+        await context.Users.ExecuteUpdateAsync(setters => setters.SetProperty(static user => user.PasswordHash, old));
+
+        var session = await this.Login(Password);
+
+        var stored = Convert.FromBase64String(await context.Users.Select(static user => user.PasswordHash).SingleAsync());
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(session.Value, Is.InstanceOf<AuthSession>());
+
+            // The iteration count follows the format marker and the algorithm.
+            Assert.That(BinaryPrimitives.ReadUInt32BigEndian(stored.AsSpan(5)), Is.EqualTo(220_000));
         }
     }
 
