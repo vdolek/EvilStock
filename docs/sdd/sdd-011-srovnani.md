@@ -33,6 +33,7 @@ benchmarky jsou součástí adresy.
 Benchmark je denní úroveň v korunách. Cena ETF a Bitcoinu se přepočte kurzem ČNB dne, takže
 výnos benchmarku nese i pohyb kurzu koruny jako výnos výběru. Inflace řetězí měsíční změny
 indexu; uvnitř měsíce roste rovnoměrně v poměru dnů a po posledním zveřejněném měsíci stojí.
+Měsíc, uprostřed kterého období končí, se do něj počítá, je-li zveřejněný.
 Spořicí účet se úročí každý kalendářní den sazbou platnou ten den dělenou 365, bez daně. Den bez
 hodnoty má poslední známou. Benchmark, který na začátku období hodnotu nemá, srovnání nemá
 a stránka ukáže den, od kterého data má.
