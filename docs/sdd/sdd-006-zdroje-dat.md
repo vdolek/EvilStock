@@ -58,8 +58,10 @@ se zapíše každému portfoliu, které akcii drží. Obchod akcie, kterou drž�
 nejde, připadne portfoliu akcie a stažení na něj upozorní. Přiřazení se později samo nemění.
 
 Poplatek za převod měny u obchodu je poplatek nákupu nebo prodeje. Převod mezi účty Trading 212
-je vklad nebo výběr. Událost, kterou aplikace nezná, se neuloží
-a každé stažení na ni upozorní. Zůstatek se se zdrojem porovnává za každé portfolio. Akcie bez
+je vklad nebo výběr. Titul, který chybí v seznamu nástrojů zdroje, je akcie; titul, který seznam vede
+jinak než jako akcii nebo ETF, se neuloží. Obchody, které dřívější stažení
+u takového titulu přeskočilo, se zapíšou spolu s jeho dalším obchodem, jakmile se titul ukládá.
+Událost, kterou aplikace nezná, se neuloží a každé stažení na ni upozorní. Zůstatek se se zdrojem porovnává za každé portfolio. Akcie bez
 cen se porovná až po prvním stažení cen, které ji zahrnulo, protože s cenami se stahuje i dělení
 akcií. Nové dělení akcií nebo první ceny akcie spustí stažení Trading 212.
 

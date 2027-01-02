@@ -127,9 +127,11 @@ internal sealed class Trading212Store(
         var tickersByAsset = assets.ToDictionary(static pair => pair.Value.Id, static pair => pair.Key);
         var portfolios = account is null ? [] : await this.ListPortfolios(account.Id, token);
         var kinds = await this.FindKinds(read, assets, token);
+        read = await this.AddSkippedFills(account, read, kinds, token);
+
         var booking = await this.Book(account, read, portfolios, tickersByAsset, kinds, token);
 
-        var remembered = account is null ? [] : await this.ListUnstoredWarnings(account.Id, token);
+        var remembered = account is null ? [] : await this.ListUnstoredWarnings(account.Id, read, token);
 
         warnings.AddRange(booking.Warnings);
         warnings.AddRange(booking.Unstored
@@ -435,8 +437,8 @@ internal sealed class Trading212Store(
     }
 
     /// <summary>
-    /// The kind of each traded instrument without an asset as the source lists it; none where it is neither a stock nor
-    /// an ETF.
+    /// The kind of each traded instrument without an asset as the source lists it, a stock where it lists none; none where
+    /// it is neither a stock nor an ETF.
     /// </summary>
     private async Task<Dictionary<string, AssetKind?>> FindKinds(Trading212Read read, Dictionary<string, Asset> assets, CancellationToken token)
     {
@@ -455,7 +457,8 @@ internal sealed class Trading212Store(
 
         return missing.ToDictionary(
             static ticker => ticker,
-            ticker => types.GetValueOrDefault(ticker) switch
+            // A title the list leaves out, as a delisted one, is a stock.
+            ticker => types.GetValueOrDefault(ticker, "STOCK") switch
             {
                 "STOCK" => AssetKind.Stock,
                 "ETF" => (AssetKind?)AssetKind.Fund,
@@ -598,9 +601,44 @@ internal sealed class Trading212Store(
         }
     }
 
-    private async Task<List<string>> ListUnstoredWarnings(Guid accountId, CancellationToken token)
+    /// <summary>
+    /// The read with the traded fills that earlier downloads skipped for a title they did not store, of the titles it
+    /// trades and now stores; a sale booked without them would leave pieces below zero.
+    /// </summary>
+    private async Task<Trading212Read> AddSkippedFills(Account? account, Trading212Read read, Dictionary<string, AssetKind?> kinds, CancellationToken token)
     {
+        if (account is null)
+            return read;
+
+        var tickers = read.Orders
+            .Select(static item => item.Value.Order.Instrument.Ticker)
+            .Where(ticker => kinds.GetValueOrDefault(ticker, AssetKind.Stock) is not null)
+            .ToHashSet(StringComparer.Ordinal);
+
+        var contents = await this.UnstoredRecords(account.Id)
+            .Where(static record => record.SourceKey!.StartsWith("order:"))
+            .Select(static record => record.Content)
+            .ToListAsync(token);
+
+        var skipped = contents
+            .Select(static content => new Trading212Item<Trading212OrderItem>(JsonSerializer.Deserialize<Trading212OrderItem>(content, SourceJson.Options)!, content))
+            .Where(item => item.Value is { Fill.Type: "TRADE", Order.Side: "BUY" or "SELL" } && tickers.Contains(item.Value.Order.Instrument.Ticker))
+            .DistinctBy(static item => item.Value.Fill!.Id);
+
+        return read with { Orders = [.. read.Orders, .. skipped] };
+    }
+
+    /// <summary>
+    /// The warnings of the items still not stored, but those the read brings back to book.
+    /// </summary>
+    private async Task<List<string>> ListUnstoredWarnings(Guid accountId, Trading212Read read, CancellationToken token)
+    {
+        var booked = read.Orders
+            .Select(static item => string.Create(CultureInfo.InvariantCulture, $"order:{item.Value.Fill!.Id}"))
+            .ToList();
+
         return await this.UnstoredRecords(accountId)
+            .Where(record => !booked.Contains(record.SourceKey!))
             .OrderBy(static record => record.ImportRun!.Started)
             .ThenBy(static record => record.Line)
             .Select(static record => record.UnstoredWarning!)
@@ -615,7 +653,8 @@ internal sealed class Trading212Store(
         return dbContext.RawRecords.Where(record => record.ImportRun!.Source == DataSource.Trading212
             && record.ImportRun.AccountId == accountId
             && record.ImportRun.Deleted == null
-            && record.UnstoredWarning != null);
+            && record.UnstoredWarning != null
+            && !dbContext.Transactions.Any(transaction => transaction.Portfolio!.AccountId == accountId && transaction.DedupeKey == record.SourceKey));
     }
 
     /// <summary>
