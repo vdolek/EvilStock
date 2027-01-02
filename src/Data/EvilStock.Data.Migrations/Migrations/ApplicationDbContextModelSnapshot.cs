@@ -21,7 +21,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20270102185309_TaxYearRates";
+    public override string LastMigrationId => "20270102200326_CorporateEvents";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -32,6 +32,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "AssetKind", new[] { "Currency", "Fund", "Stock", "Crypto" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "Benchmark", new[] { "Sp500", "MsciWorld", "MsciAcwi", "Nasdaq100", "Bitcoin", "CzechInflation", "SavingsAccount" });
+        NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "CorporateEventKind", new[] { "SpinOff", "Merger" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "DataSource", new[] { "Cnb", "Yahoo", "Portu", "Trading212", "Revolut", "Trezor", "AnyCoin", "Blockchain", "Csu" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "ImportOutcome", new[] { "Succeeded", "SucceededWithWarnings", "Failed" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "KeySource", new[] { "Trading212", "NodeReal" });
@@ -179,6 +180,70 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Benchmark", "Day");
 
                 b.ToTable("BenchmarkValues");
+            });
+
+        modelBuilder.Entity("EvilBrains.EvilStock.Data.Entities.CorporateEvent", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("AccountId")
+                    .HasColumnType("uuid");
+
+                b.Property<decimal?>("Cash")
+                    .HasPrecision(38, 18)
+                    .HasColumnType("numeric(38,18)");
+
+                b.Property<decimal>("CostShare")
+                    .HasPrecision(38, 18)
+                    .HasColumnType("numeric(38,18)");
+
+                b.Property<DateTime>("Created")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("timestamp with time zone")
+                    .HasDefaultValueSql("now()");
+
+                b.Property<DateOnly>("Day")
+                    .HasColumnType("date");
+
+                b.Property<Guid>("FromAssetId")
+                    .HasColumnType("uuid");
+
+                b.Property<decimal>("FromQuantity")
+                    .HasPrecision(38, 18)
+                    .HasColumnType("numeric(38,18)");
+
+                b.Property<bool>("KeepsAcquisitionDay")
+                    .HasColumnType("boolean");
+
+                b.Property<CorporateEventKind>("Kind")
+                    .HasColumnType("\"CorporateEventKind\"");
+
+                b.PrimitiveCollection<string[]>("SourceKeys")
+                    .IsRequired()
+                    .HasColumnType("text[]");
+
+                b.Property<Guid>("ToAssetId")
+                    .HasColumnType("uuid");
+
+                b.Property<decimal>("ToQuantity")
+                    .HasPrecision(38, 18)
+                    .HasColumnType("numeric(38,18)");
+
+                b.Property<Guid>("UserId")
+                    .IsConcurrencyToken()
+                    .HasColumnType("uuid");
+
+                b.HasKey("Id");
+
+                b.HasIndex("FromAssetId");
+
+                b.HasIndex("ToAssetId");
+
+                b.HasIndex("UserId", "AccountId");
+
+                b.ToTable("CorporateEvents");
             });
 
         modelBuilder.Entity("EvilBrains.EvilStock.Data.Entities.Entry", b =>
@@ -651,6 +716,9 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Property<bool>("Confirmed")
                     .HasColumnType("boolean");
 
+                b.Property<Guid?>("CorporateEventId")
+                    .HasColumnType("uuid");
+
                 b.Property<DateTime>("Created")
                     .ValueGeneratedOnAdd()
                     .HasColumnType("timestamp with time zone")
@@ -710,6 +778,8 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("PortfolioId", "DedupeKey")
                     .IsUnique();
+
+                b.HasIndex("UserId", "CorporateEventId");
 
                 b.HasIndex("UserId", "PortfolioId");
 
@@ -829,6 +899,40 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Restrict);
 
                 b.Navigation("QuoteAsset");
+            });
+
+        modelBuilder.Entity("EvilBrains.EvilStock.Data.Entities.CorporateEvent", b =>
+            {
+                b.HasOne("EvilBrains.EvilStock.Data.Entities.Asset", "FromAsset")
+                    .WithMany()
+                    .HasForeignKey("FromAssetId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("EvilBrains.EvilStock.Data.Entities.Asset", "ToAsset")
+                    .WithMany()
+                    .HasForeignKey("ToAssetId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("EvilBrains.EvilStock.Data.Entities.User", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("EvilBrains.EvilStock.Data.Entities.Account", "Account")
+                    .WithMany()
+                    .HasForeignKey("UserId", "AccountId")
+                    .HasPrincipalKey("UserId", "Id")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Account");
+
+                b.Navigation("FromAsset");
+
+                b.Navigation("ToAsset");
             });
 
         modelBuilder.Entity("EvilBrains.EvilStock.Data.Entities.Entry", b =>
@@ -1049,12 +1153,20 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
 
+                b.HasOne("EvilBrains.EvilStock.Data.Entities.CorporateEvent", "CorporateEvent")
+                    .WithMany()
+                    .HasForeignKey("UserId", "CorporateEventId")
+                    .HasPrincipalKey("UserId", "Id")
+                    .OnDelete(DeleteBehavior.Cascade);
+
                 b.HasOne("EvilBrains.EvilStock.Data.Entities.Portfolio", "Portfolio")
                     .WithMany()
                     .HasForeignKey("UserId", "PortfolioId")
                     .HasPrincipalKey("UserId", "Id")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
+
+                b.Navigation("CorporateEvent");
 
                 b.Navigation("GrossAsset");
 
