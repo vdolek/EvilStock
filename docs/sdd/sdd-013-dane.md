@@ -72,7 +72,8 @@ tří let splní. V roce 2025 platí pro test strop 40 000 000 Kč osvobozených
 
 Dílčí základ je zdanitelný příjem minus výdaje zdanitelných dávek, nejméně nula; ztráta jednoho
 prodeje se započte se zisky jiných prodejů cenných papírů téhož roku. Výdaje se uplatní nejvýš do
-zdanitelných příjmů; dlaždice uvede, kolik lze uplatnit a jaká ztráta se neuplatní. Odhad daně je základ krát
+zdanitelných příjmů; dlaždice uvede, kolik lze uplatnit a jaká ztráta se neuplatní. Prodej se
+zdanitelným příjmem do přiznání patří i při nulovém základu a dlaždice to řekne. Odhad daně je základ krát
 sazba daně stránky.
 
 | Stav prodeje | Kdy |
@@ -167,7 +168,7 @@ patří jen sazba přečtená v textu smlouvy.
 ### Odměny kryptoaktiv
 
 Odměna je příjem podle § 10 v hodnotě dne připsání zvoleným kurzem; odměna bez ceny dne má hodnotu
-nula a stránka označí chybějící cenu. Odměna ze stakingu je příjem z kapitálového majetku (druh F),
+nula a stránka označí chybějící cenu. Odměna ze stakingu je ostatní příjem podle § 10 odst. 1 písm. r) (druh F),
 ostatní odměny (Revolut Learn) jsou bezúplatný příjem (druh G).
 
 | Druh | Úhrn pro limit | Osvobození |
@@ -175,7 +176,8 @@ ostatní odměny (Revolut Learn) jsou bezúplatný příjem (druh G).
 | Staking | všechny platformy | úhrn do 50 000 Kč za rok |
 | Bezúplatná odměna | jedna platforma (poskytovatel) | úhrn do 50 000 Kč od téhož poskytovatele za rok |
 
-Úhrn nad limitem je zdanitelný celý; výdaje nemá. Odhad daně je zdanitelný příjem krát sazba daně
+Limit stakingu platí pro úhrn všech příjmů téhož druhu; ostatní aplikace nezná a karta u stakingu
+vyzve k jejich připočtení. Úhrn nad limitem je zdanitelný celý; výdaje nemá. Odhad daně je zdanitelný příjem krát sazba daně
 stránky.
 
 ### Zaměstnanecké akcie

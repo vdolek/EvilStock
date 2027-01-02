@@ -249,7 +249,12 @@ export class Taxes {
     if (section.income === 0) return 'žádné prodeje';
     if (this.privateMode.mode() === 'blur') return 'daň ze základu';
     if (this.exemptByLimit(section)) return 'vše osvobozeno limitem, do přiznání nic';
-    return section.base > 0 ? `daň ${String(this.data()?.taxRate ?? '')} % ze základu` : 'základ nula, do přiznání nic';
+    if (section.base > 0) return `daň ${String(this.data()?.taxRate ?? '')} % ze základu`;
+    // A taxable sale goes into the return even where its expenses leave nothing to tax.
+    if (section.taxableIncome > 0) {
+      return `základ nula${section.unclaimedLoss > 0 ? ' kvůli ztrátě' : ''}, prodeje do přiznání patří`;
+    }
+    return 'základ nula, do přiznání nic';
   }
 
   private update(queryParams: Record<string, string | null>): void {

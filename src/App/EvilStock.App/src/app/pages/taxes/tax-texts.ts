@@ -38,7 +38,7 @@ export const rewardTexts: Record<TaxRewardKind, { name: string; kind: string; sc
   [TaxRewardKind.Staking]: {
     name: 'Staking',
     kind: '§ 10 odst. 1 písm. r · druh F',
-    scope: 'limit za všechny platformy',
+    scope: 'limit je společný s dalšími příjmy téhož druhu, ty připočtěte',
   },
   [TaxRewardKind.Gift]: {
     name: 'Bezúplatná odměna',

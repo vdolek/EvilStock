@@ -363,6 +363,20 @@ describe('Taxes', () => {
     expect(screen.queryByText('Čistá hodnota po dani')).toBeNull();
   });
 
+  it('keeps a sale at a loss in the return', async () => {
+    await setup();
+    const loss = {
+      income: 160_000,
+      withinLimit: false,
+      taxableIncome: 120_000,
+      expenses: 180_000,
+      unclaimedLoss: 60_000,
+    };
+    await respond(report({ securities: section('Securities', loss) }));
+
+    expect(await screen.findByText('základ nula kvůli ztrátě, prodeje do přiznání patří')).toBeTruthy();
+  });
+
   it('asks for the year and the tax rate chosen and keeps them in the address', async () => {
     const user = userEvent.setup();
     await setup('/?year=2026');
