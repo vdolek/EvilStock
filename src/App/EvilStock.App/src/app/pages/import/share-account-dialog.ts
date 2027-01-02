@@ -43,7 +43,7 @@ const unavailableMessage = 'Yahoo Finance teď neodpovídá, akcii nejde vyhleda
 export function stockRefusal(error: unknown, symbol: string): string {
   if (!(error instanceof HttpErrorResponse)) return unavailableMessage;
   if (error.status === 422) {
-    const detail: unknown = (error.error as { detail?: unknown } | null)?.detail;
+    const detail = (error.error as { detail?: unknown } | null)?.detail;
     if (typeof detail === 'string') return detail;
   }
   if (error.status === 404 || error.status === 400) return `Yahoo akcii ${symbol} nezná nebo k ní nemá ceny.`;
