@@ -4,6 +4,7 @@ using EvilBrains.EvilStock.Domain.Investments;
 using EvilBrains.EvilStock.Domain.Trezor;
 using EvilBrains.EvilStock.Domain.Wallets;
 using EvilBrains.EvilStock.Domain.Wallets.Solana;
+using EvilBrains.EvilStock.Tests.Trading212;
 using NBitcoin.DataEncoders;
 
 namespace EvilBrains.EvilStock.Tests.Wallets;
@@ -75,6 +76,31 @@ public class SolanaTests
             Assert.That(reads[0].Moves.Select(static move => move.TransactionId), Is.EquivalentTo(Enumerable.Range(1, 200).Select(Signature)), "the oldest transactions come first");
             Assert.That(booked, Is.EquivalentTo(Enumerable.Range(1, SolanaClient.PageSize + 5).Select(Signature)), "every transaction is read once across the downloads");
             Assert.That(reads[0].Balances.Single(), Is.EqualTo(new CoinBalance("SOL", 1.5m)));
+        }
+    }
+
+    [Test]
+    public async Task ATransactionOfVersion1IsAskedForAndRead()
+    {
+        var handler = new FakeHandler();
+
+        var answer = $$"""
+            {"jsonrpc":"2.0","id":1,"result":{"slot":1,"blockTime":{{BlockTime}},"version":1,
+              "meta":{"fee":5000,"preBalances":[1000000000,0],"postBalances":[749995000,250000000]},
+              "transaction":{"signatures":["{{Signature(1)}}"],"message":{"accountKeys":[{"pubkey":"{{Other}}","signer":true},{"pubkey":"{{Own}}","signer":false}],"instructions":[],"transactionConfig":{} } } } }
+            """;
+
+        handler.Responses.Enqueue(FakeHandler.Json(answer));
+
+        using var http = new HttpClient(handler) { BaseAddress = new Uri("https://node.example/") };
+
+        var transaction = await new SolanaClient(http).GetTransaction(Signature(1), CancellationToken.None);
+        var request = await handler.Requests.Single().Content!.ReadAsStringAsync();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(request, Does.Contain("\"maxSupportedTransactionVersion\":1"), "a node refuses a version above the one asked for");
+            Assert.That(SolanaBooking.Book(Own, new SolanaSignature(Signature(1), 1), transaction!).Single().Quantity, Is.EqualTo(0.25m));
         }
     }
 

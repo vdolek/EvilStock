@@ -31,7 +31,7 @@ internal sealed class SolanaClient(HttpClient http) : ISolanaClient
         var options = new Dictionary<string, object>(StringComparer.Ordinal)
         {
             ["encoding"] = "jsonParsed",
-            ["maxSupportedTransactionVersion"] = 0,
+            ["maxSupportedTransactionVersion"] = 1,
             ["commitment"] = Finalized,
         };
 
