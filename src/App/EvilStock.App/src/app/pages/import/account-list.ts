@@ -1,6 +1,7 @@
 import { freshRead } from '../../cache/api-cache';
 import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
+import { HttpErrorResponse } from '@angular/common/http';
 import { AccountsService, listAccountsResource, previewAccountDeleteResource } from '../../api/generated';
 import type { AccountItem, Platform } from '../../api/generated/model';
 import { Alert } from '../../ui/alert/alert';
@@ -48,7 +49,8 @@ export class AccountList {
   protected readonly renaming = signal<AccountItem | undefined>(undefined);
   protected readonly confirming = signal<AccountItem | undefined>(undefined);
   protected readonly deleting = signal(false);
-  protected readonly deleteFailed = signal(false);
+  /** Why the last delete failed. */
+  protected readonly deleteError = signal<string | undefined>(undefined);
   private readonly preview = previewAccountDeleteResource(
     computed(() => this.confirming()?.id),
     { context: freshRead() },
@@ -108,7 +110,7 @@ export class AccountList {
   }
 
   protected confirm(account: AccountItem): void {
-    this.deleteFailed.set(false);
+    this.deleteError.set(undefined);
     this.confirming.set(account);
   }
 
@@ -118,11 +120,15 @@ export class AccountList {
 
   protected async deleteAccount(account: AccountItem): Promise<void> {
     this.deleting.set(true);
-    this.deleteFailed.set(false);
+    this.deleteError.set(undefined);
     try {
       await firstValueFrom(this.accountsService.deleteAccount(account.id));
-    } catch {
-      this.deleteFailed.set(true);
+    } catch (error) {
+      this.deleteError.set(
+        error instanceof HttpErrorResponse && error.status === 409
+          ? 'Právě probíhá stahování. Smažte účet po jeho dokončení.'
+          : 'Účet se nepodařilo smazat.',
+      );
       return;
     } finally {
       this.deleting.set(false);

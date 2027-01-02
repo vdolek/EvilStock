@@ -93,4 +93,17 @@ describe('AccountList', () => {
     expect(screen.queryByRole('dialog', { name: 'Smazat účet?' })).toBeNull();
     expect(changed).toHaveBeenCalledOnce();
   });
+
+  it('says that a running download keeps the account', async () => {
+    await setup('Trading212', [invest], false);
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: 'Smazat účet Invest' }));
+    await respond('GET', `/api/accounts/${invest.id}/deletion`, deletion);
+    const dialog = await screen.findByRole('dialog', { name: 'Smazat účet?' });
+    await user.click(within(dialog).getByRole('button', { name: 'Smazat účet' }));
+    await respond('DELETE', `/api/accounts/${invest.id}`, null, 409);
+
+    expect(await within(dialog).findByText('Právě probíhá stahování. Smažte účet po jeho dokončení.')).toBeTruthy();
+  });
 });

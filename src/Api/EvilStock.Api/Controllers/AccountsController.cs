@@ -100,6 +100,7 @@ public class AccountsController : ControllerBase
     [HttpDelete("{accountId:guid}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
     public async Task<ActionResult> DeleteAccount([FromServices] IAccountDeletionService deletion, [FromRoute] Guid accountId, CancellationToken token)
     {
         return await deletion.DeleteAccount(accountId, token) is { } failure ? this.Fail(failure) : this.NoContent();
@@ -119,6 +120,7 @@ public class AccountsController : ControllerBase
             AccountFailure.NotFound => this.Problem(statusCode: StatusCodes.Status404NotFound, title: "The account does not exist"),
             AccountFailure.DuplicateName => this.Problem(statusCode: StatusCodes.Status409Conflict, title: "The platform already has an account of this name"),
             AccountFailure.NotRenamable => this.Problem(statusCode: StatusCodes.Status409Conflict, title: "A Trading 212 account cannot be renamed"),
+            AccountFailure.DownloadRunning => this.Problem(statusCode: StatusCodes.Status409Conflict, title: "A download of the account is running"),
             AccountFailure.InvalidName => throw new UnreachableException(),
             _ => throw new UnreachableException(),
         };

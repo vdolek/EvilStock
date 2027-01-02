@@ -12,4 +12,9 @@ public enum AccountFailure
     /// The Trading 212 download finds its account by the configured name.
     /// </summary>
     NotRenamable,
+
+    /// <summary>
+    /// A download holds the lock a delete of the account needs.
+    /// </summary>
+    DownloadRunning,
 }

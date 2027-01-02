@@ -61,7 +61,8 @@ internal sealed class AccountDeletionService(
         if (platform is null)
             return AccountFailure.NotFound;
 
-        await this.LockForDelete(platform.Value, token);
+        if (!await this.LockForDelete(platform.Value, token))
+            return AccountFailure.DownloadRunning;
 
         var owned = this.Owned(accountId);
 
@@ -112,21 +113,25 @@ internal sealed class AccountDeletionService(
     }
 
     /// <summary>
-    /// Takes the locks of a delete, always in this order: a download holds its own lock before the import lock.
+    /// Takes the locks of a delete, always in this order: a download holds its own lock before the import lock. Answers
+    /// <see langword="false"/> while a download of the platform runs.
     /// </summary>
-    private async Task LockForDelete(Platform platform, CancellationToken token)
+    private async Task<bool> LockForDelete(Platform platform, CancellationToken token)
     {
-        // A download that read the known items before the delete would write into the deleted account.
-        if (platform == Platform.Trading212)
-            await locks.AcquireForTransaction(LockName.Trading212Download, token);
+        // A download that read the known items before the delete would write into the deleted account. It can run for
+        // hours, so the delete does not wait for it.
+        if (platform == Platform.Trading212 && !await locks.TryAcquireForTransaction(LockName.Trading212Download, token))
+            return false;
 
-        if (platform == Platform.Trezor)
-            await locks.AcquireForTransaction(LockName.WalletDownload, token);
+        if (platform == Platform.Trezor && !await locks.TryAcquireForTransaction(LockName.WalletDownload, token))
+            return false;
 
         if (platform == Platform.EmployeeShares)
             await locks.AcquireForTransaction(LockName.ShareEntry, token);
 
         await locks.AcquireForTransaction(LockName.PortuImport, token);
         await locks.AcquireForTransaction(LockName.CryptoImport, token);
+
+        return true;
     }
 }
