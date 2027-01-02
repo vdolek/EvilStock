@@ -178,7 +178,7 @@ internal sealed class RevolutImportService(
     /// </summary>
     private async Task<RevolutImportRejection> Reject(Guid accountId, DateTime started, RevolutFormatException exception, CancellationToken token)
     {
-        await runs.Fail(DataSource.Revolut, accountId, started, string.Create(CultureInfo.InvariantCulture, $"Řádek {exception.Line}: {exception.Reason}"), token);
+        await runs.Fail(DataSource.Revolut, accountId, started, string.Create(CultureInfo.InvariantCulture, $"Řádek {exception.Line}: {exception.Reason}"), httpStatus: null, token);
 
         logger.LogWarning("Revolut import into account {AccountId} refused at line {Line}", accountId, exception.Line);
 

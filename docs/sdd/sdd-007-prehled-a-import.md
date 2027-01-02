@@ -198,6 +198,8 @@ nových řádků a poznámka s chybou nebo prvním varováním. Běh s více var
 odkaz s počtem dalších, který ukáže všechna varování v modalu; stejně je to u posledního běhu
 na kartách zdrojů. Výsledek je V pořádku, S varováním, Odmítnuto
 u nahrání, které soubor odmítlo, Selhalo u stažení, které selhalo, a Smazáno u smazaného běhu.
+Poznámka selhaného stažení říká, že zdroj odmítl přístup (HTTP 401 a 403) nebo příliš mnoho
+požadavků (HTTP 429).
 U zdroje, který se stahuje sám, vypínač Skrýt běhy beze změn skryje úspěšná stažení bez nových
 řádků a bez varování a ukáže jejich počet; je zapnutý. Historie se obnoví po nahrání, po stažení
 a tlačítkem.

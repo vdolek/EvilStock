@@ -5065,6 +5065,14 @@
             ],
             "description": "What stopped the run."
           },
+          "httpStatus": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "The HTTP status a source answered a failed run with.",
+            "format": "int32"
+          },
           "warnings": {
             "type": "array",
             "items": {

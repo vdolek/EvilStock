@@ -31,6 +31,11 @@ public sealed record ImportRunItem
     /// </summary>
     public string? Error { get; init; }
 
+    /// <summary>
+    /// The HTTP status a source answered a failed run with.
+    /// </summary>
+    public int? HttpStatus { get; init; }
+
     public required IReadOnlyList<string> Warnings { get; init; }
 
     /// <summary>

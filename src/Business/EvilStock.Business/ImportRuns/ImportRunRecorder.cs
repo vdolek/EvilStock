@@ -37,9 +37,15 @@ internal sealed class ImportRunRecorder(ApplicationDbContext dbContext, IUserCon
         await this.Update(run.Id, Outcome(warnings), newRows, warnings, setters => setters.SetProperty(static importRun => importRun.AccountId, accountId), token);
     }
 
-    public async Task FinishWith(ImportRun run, ImportOutcome outcome, int newRows, IReadOnlyList<string> warnings, string? error, CancellationToken token)
+    public async Task FinishWith(ImportRun run, ImportOutcome outcome, int newRows, IReadOnlyList<string> warnings, string? error, int? httpStatus, CancellationToken token)
     {
-        await this.Update(run.Id, outcome, newRows, warnings, setters => setters.SetProperty(static importRun => importRun.Error, error), token);
+        await this.Update(
+            run.Id,
+            outcome,
+            newRows,
+            warnings,
+            setters => setters.SetProperty(static importRun => importRun.Error, error).SetProperty(static importRun => importRun.HttpStatus, httpStatus),
+            token);
     }
 
     public async Task AnnounceNewRows(Guid importRunId)
@@ -51,7 +57,7 @@ internal sealed class ImportRunRecorder(ApplicationDbContext dbContext, IUserCon
         priceDownloads.Request(userId: null);
     }
 
-    public async Task Fail(DataSource source, Guid? accountId, DateTime started, string error, CancellationToken token)
+    public async Task Fail(DataSource source, Guid? accountId, DateTime started, string error, int? httpStatus, CancellationToken token)
     {
         dbContext.ChangeTracker.Clear();
         dbContext.ImportRuns.Add(new ImportRun
@@ -63,6 +69,7 @@ internal sealed class ImportRunRecorder(ApplicationDbContext dbContext, IUserCon
             Finished = clock.GetUtcNow().UtcDateTime,
             Outcome = ImportOutcome.Failed,
             Error = error,
+            HttpStatus = httpStatus,
         });
 
         await dbContext.SaveChangesAsync(token);

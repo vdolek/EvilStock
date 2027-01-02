@@ -133,7 +133,7 @@ internal sealed class AnyCoinImportService(
     /// </summary>
     private async Task<AnyCoinImportRejection> Reject(Guid accountId, DateTime started, AnyCoinFormatException exception, CancellationToken token)
     {
-        await runs.Fail(DataSource.AnyCoin, accountId, started, string.Create(CultureInfo.InvariantCulture, $"Řádek {exception.Line}: {exception.Reason}"), token);
+        await runs.Fail(DataSource.AnyCoin, accountId, started, string.Create(CultureInfo.InvariantCulture, $"Řádek {exception.Line}: {exception.Reason}"), httpStatus: null, token);
 
         logger.LogWarning("AnyCoin import into account {AccountId} refused at line {Line}", accountId, exception.Line);
 

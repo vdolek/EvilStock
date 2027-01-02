@@ -17,6 +17,7 @@ internal static class ImportRunItems
         Outcome = run.Outcome,
         NewRows = run.NewRows,
         Error = run.Error,
+        HttpStatus = run.HttpStatus,
         Warnings = run.Warnings == null ? Array.Empty<string>() : run.Warnings.Split('\n', StringSplitOptions.None),
         Deleted = run.Deleted,
         Deletable = false,

@@ -87,6 +87,25 @@ describe('RunHistory', () => {
     expect(within(row).getByText('Řádek 214: Neznámý typ transakce.')).toBeTruthy();
   });
 
+  it.each([
+    [403, 'Zdroj odmítl přístup (HTTP 403).'],
+    [429, 'Zdroj odmítl příliš mnoho požadavků (HTTP 429).'],
+    [503, 'Zdroj neodpověděl nebo odpověděl nečekaně.'],
+  ])('says what status %i of a failed download means', async (httpStatus, note) => {
+    await setup(
+      ['Trading212'],
+      [{ ...trading212Run, outcome: 'Failed', error: 'HttpRequestException', httpStatus, warnings: [] }],
+    );
+
+    expect(await screen.findByText(note)).toBeTruthy();
+  });
+
+  it('offers every warning of a run whose note is its status', async () => {
+    await setup(['Yahoo'], [{ ...trading212Run, source: 'Yahoo', outcome: 'Failed', httpStatus: 429 }]);
+
+    expect(await screen.findByRole('button', { name: 'a 1 další' })).toBeTruthy();
+  });
+
   it('lists every warning of a run in a dialog', async () => {
     await setup(['Blockchain'], [walletRun]);
 

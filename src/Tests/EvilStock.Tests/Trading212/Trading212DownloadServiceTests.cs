@@ -237,6 +237,7 @@ public class Trading212DownloadServiceTests
         {
             Assert.That(run.Outcome, Is.EqualTo(ImportOutcome.Failed));
             Assert.That(run.Error, Is.EqualTo(nameof(HttpRequestException)));
+            Assert.That(run.HttpStatus, Is.EqualTo(503));
             Assert.That(await context.Transactions.AnyAsync(), Is.False);
         }
     }

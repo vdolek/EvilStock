@@ -23,7 +23,7 @@ internal interface IImportRunRecorder
     /// <summary>
     /// Ends the run with its own outcome and error.
     /// </summary>
-    public Task FinishWith(ImportRun run, ImportOutcome outcome, int newRows, IReadOnlyList<string> warnings, string? error, CancellationToken token);
+    public Task FinishWith(ImportRun run, ImportOutcome outcome, int newRows, IReadOnlyList<string> warnings, string? error, int? httpStatus, CancellationToken token);
 
     /// <summary>
     /// Wakes the price download; the run ends after the commit, so a download that listed its assets before is not
@@ -34,5 +34,5 @@ internal interface IImportRunRecorder
     /// <summary>
     /// Records a run that stored nothing: a refused file or a failed download.
     /// </summary>
-    public Task Fail(DataSource source, Guid? accountId, DateTime started, string error, CancellationToken token);
+    public Task Fail(DataSource source, Guid? accountId, DateTime started, string error, int? httpStatus, CancellationToken token);
 }

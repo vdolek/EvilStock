@@ -53,19 +53,35 @@ export function sourceLabel(run: ImportRunItem, names?: PortfolioNames): string 
   }
 }
 
+/** What the HTTP status of a failed run says, where it says more than that the source failed. */
+function statusNote(run: ImportRunItem): string | undefined {
+  switch (run.httpStatus) {
+    case 401:
+    case 403:
+      return `Zdroj odmítl přístup (HTTP ${String(run.httpStatus)}).`;
+    case 429:
+      return 'Zdroj odmítl příliš mnoho požadavků (HTTP 429).';
+    default:
+      return undefined;
+  }
+}
+
 /**
  * The error of a run, or its first warning; a download keeps only the type of its error, so it gets a sentence. The
  * warnings of a deleted upload are gone with its transactions.
  */
 export function runNote(run: ImportRunItem): string {
   if (run.deleted) return '';
+  const status = statusNote(run);
+  if (status) return status;
   if (run.error) return runKind(run) === 'download' ? 'Zdroj neodpověděl nebo odpověděl nečekaně.' : run.error;
   return run.warnings[0] ?? '';
 }
 
 /** The warnings of a run beyond its note. */
 export function moreWarnings(run: ImportRunItem): number {
-  return run.deleted || run.error ? 0 : Math.max(run.warnings.length - 1, 0);
+  if (run.deleted || run.error) return 0;
+  return Math.max(run.warnings.length - (statusNote(run) ? 0 : 1), 0);
 }
 
 export function isUpload(run: ImportRunItem): boolean {

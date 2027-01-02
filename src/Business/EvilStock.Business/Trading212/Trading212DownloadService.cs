@@ -164,7 +164,7 @@ internal sealed class Trading212DownloadService(
         catch (Exception exception) when ((IsSourceFailure(exception) || exception is OperationCanceledException) && !token.IsCancellationRequested)
         {
             // The record keeps the type, never content.
-            await runs.Fail(DataSource.Trading212, account?.Id, started, exception.GetType().Name, token);
+            await runs.Fail(DataSource.Trading212, account?.Id, started, exception.GetType().Name, SourceFailures.HttpStatus(exception), token);
 
             Spans.Fail(span, exception);
 

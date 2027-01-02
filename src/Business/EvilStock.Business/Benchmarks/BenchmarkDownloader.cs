@@ -29,6 +29,7 @@ internal sealed class BenchmarkDownloader(ApplicationDbContext dbContext, ICnbCl
             .ToDictionaryAsync(static range => range.Benchmark, token);
         var newRows = 0;
         var succeeded = 0;
+        int? httpStatus = null;
 
         foreach (var benchmark in BenchmarkSymbols.Priced)
         {
@@ -43,6 +44,7 @@ internal sealed class BenchmarkDownloader(ApplicationDbContext dbContext, ICnbCl
             catch (Exception exception) when (SourceFailures.Is(exception))
             {
                 warnings.Add($"{symbol}: {exception.GetType().Name}");
+                httpStatus ??= SourceFailures.HttpStatus(exception);
 
                 continue;
             }
@@ -58,7 +60,7 @@ internal sealed class BenchmarkDownloader(ApplicationDbContext dbContext, ICnbCl
             succeeded++;
         }
 
-        return new BenchmarkDownload(newRows, succeeded);
+        return new BenchmarkDownload(newRows, succeeded, httpStatus);
     }
 
     public async Task<BenchmarkDownload> DownloadInflation(CancellationToken token)
@@ -80,7 +82,7 @@ internal sealed class BenchmarkDownloader(ApplicationDbContext dbContext, ICnbCl
         {
             warnings.Add($"ČNB, repo sazba: {exception.GetType().Name}");
 
-            return new BenchmarkDownload(0, 0);
+            return new BenchmarkDownload(0, 0, SourceFailures.HttpStatus(exception));
         }
 
         return new BenchmarkDownload(await this.Save(Benchmark.SavingsAccount, rates, token), 1);

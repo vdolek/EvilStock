@@ -243,6 +243,7 @@ internal sealed class PriceDownloadService(
             logger.LogError(exception, "Prices from {Source} failed", run.Source);
             dbContext.ChangeTracker.Clear();
             report.Error = exception.GetType().Name;
+            report.ErrorHttpStatus = SourceFailures.HttpStatus(exception);
         }
 
         await this.SaveRuns(run, report, audience, token);
@@ -280,6 +281,7 @@ internal sealed class PriceDownloadService(
                 Outcome = item.Outcome,
                 NewRows = item.NewRows,
                 Error = report.Error,
+                HttpStatus = item.Outcome == ImportOutcome.Failed ? report.HttpStatus(viewer) : null,
                 Warnings = joined.Length == 0 ? null : joined[..Math.Min(joined.Length, ImportRun.WarningsMaxLength - 1)],
             });
 
@@ -309,7 +311,7 @@ internal sealed class PriceDownloadService(
             }
             catch (Exception exception) when (SourceFailures.Is(exception))
             {
-                report.WarnYear(year, string.Create(CultureInfo.InvariantCulture, $"ČNB, rok {year}: {exception.GetType().Name}"));
+                report.WarnYear(year, string.Create(CultureInfo.InvariantCulture, $"ČNB, rok {year}: {exception.GetType().Name}"), SourceFailures.HttpStatus(exception));
                 failedYears.Add(year);
             }
         }
@@ -344,6 +346,7 @@ internal sealed class PriceDownloadService(
         var repo = await benchmarks.DownloadRepoRates(report.General, token);
 
         report.GeneralRows += repo.NewRows;
+        report.GeneralHttpStatus = repo.HttpStatus;
     }
 
     private async Task DownloadYahoo(List<PriceTarget> targets, DateOnly today, PriceReport report, CancellationToken token)
@@ -369,7 +372,7 @@ internal sealed class PriceDownloadService(
             }
             catch (Exception exception) when (SourceFailures.Is(exception))
             {
-                report.Warn(target.AssetId, $"{target.PriceSymbol ?? target.Symbol}: {exception.GetType().Name}");
+                report.Warn(target.AssetId, $"{target.PriceSymbol ?? target.Symbol}: {exception.GetType().Name}", SourceFailures.HttpStatus(exception));
 
                 continue;
             }
@@ -413,6 +416,7 @@ internal sealed class PriceDownloadService(
 
         report.GeneralRows += prices.NewRows;
         report.GeneralSucceeded = prices.Succeeded;
+        report.GeneralHttpStatus = prices.HttpStatus;
     }
 
     /// <summary>

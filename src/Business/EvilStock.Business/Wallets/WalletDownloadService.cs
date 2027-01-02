@@ -5,6 +5,7 @@ using EvilBrains.EvilStock.Business.Crypto;
 using EvilBrains.EvilStock.Business.Downloads;
 using EvilBrains.EvilStock.Business.ImportRuns;
 using EvilBrains.EvilStock.Business.Lock;
+using EvilBrains.EvilStock.Business.Prices;
 using EvilBrains.EvilStock.Business.SourceKeys;
 using EvilBrains.EvilStock.Business.Tracing;
 using EvilBrains.EvilStock.Business.Trezor;
@@ -181,7 +182,7 @@ internal sealed class WalletDownloadService(
     {
         var byNetwork = readers.ToDictionary(static reader => reader.Network);
         var reads = new List<AddressRead>();
-        var unread = new Unread([], [], []);
+        var unread = new Unread([], [], [], []);
 
         foreach (var network in addresses.GroupBy(static address => address.Network))
         {
@@ -229,6 +230,7 @@ internal sealed class WalletDownloadService(
             catch (Exception exception) when ((IsSourceFailure(exception) || exception is OperationCanceledException) && !token.IsCancellationRequested)
             {
                 unread.Failed.Add(network.Key);
+                unread.HttpStatuses.Add(SourceFailures.HttpStatus(exception));
                 Spans.Fail(span, exception);
                 logger.LogWarning(exception, "Wallet download of account {AccountId} could not read {Network}", accountId, network.Key);
             }
@@ -277,7 +279,16 @@ internal sealed class WalletDownloadService(
             _ => ImportOutcome.SucceededWithWarnings,
         };
 
-        await runs.FinishWith(run, outcome, added.Count, warnings, outcome == ImportOutcome.Failed ? "Žádnou síť se nepodařilo přečíst." : null, token);
+        var failed = outcome == ImportOutcome.Failed;
+
+        await runs.FinishWith(
+            run,
+            outcome,
+            added.Count,
+            warnings,
+            failed ? "Žádnou síť se nepodařilo přečíst." : null,
+            failed ? unread.HttpStatuses.Find(static status => status is not null) : null,
+            token);
 
         return new SavedRun(run.Id, added.Count, warnings.Count);
     }
@@ -342,7 +353,7 @@ internal sealed class WalletDownloadService(
 
     private sealed record NetworkReads(List<AddressRead> Reads, Unread Unread);
 
-    private sealed record Unread(List<WalletNetwork> Failed, List<WalletNetwork> Unsupported, List<UnconfiguredNetwork> Unconfigured);
+    private sealed record Unread(List<WalletNetwork> Failed, List<WalletNetwork> Unsupported, List<UnconfiguredNetwork> Unconfigured, List<int?> HttpStatuses);
 
     private sealed record UnconfiguredNetwork(WalletNetwork Network, string Setting);
 
