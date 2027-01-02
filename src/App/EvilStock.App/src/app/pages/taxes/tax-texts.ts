@@ -89,7 +89,7 @@ const warningTexts: Record<TaxReportWarningKind, { tone: AlertTone; text: string
   },
   ExcessWithholding: {
     tone: 'info',
-    text: 'Sraženo víc než smluvní sazba 15 %. Do přiznání jde 15 %, rozdíl lze nárokovat jen v zahraničí.',
+    text: 'Sraženo víc, než dovoluje smlouva se zemí zdroje. Do přiznání jde nejvýš smluvní sazba, rozdíl lze nárokovat jen v zahraničí.',
   },
   IncomeWithoutCash: { tone: 'warning', text: 'Dividenda nemá připsanou hotovost a do přiznání nejde.' },
   ProvisionalRate: {
@@ -113,18 +113,30 @@ const warningTexts: Record<TaxReportWarningKind, { tone: AlertTone; text: string
     tone: 'info',
     text: 'U roku přidělení akcií není zvolený kurz. Nabývací cena se počítá výhodnějším kurzem toho roku.',
   },
+  UnverifiedTreatyRate: {
+    tone: 'info',
+    text: 'Strop zápočtu podle smlouvy se zemí zdroje není ověřený, počítá se 15 %.',
+  },
   UnknownForm: {
     tone: 'info',
     text: 'Tiskopis přiznání za tento rok není ověřený, řádky platí podle posledního známého.',
   },
 };
 
+const countryNames = new Intl.DisplayNames('cs', { type: 'region' });
+
+/** The source country of a treaty warning, with its rate where it is verified: `Nizozemsko 10 %`. */
+function countryItem({ country, treatyRate }: TaxWarningItem): string | undefined {
+  if (!country) return undefined;
+  const name = countryNames.of(country) ?? country;
+  return treatyRate == null ? name : `${name} ${String(treatyRate)}\u00a0%`;
+}
+
 /** What a warning concerns: `BTC · Trezor · 4. 6. 2026`. */
 function warningItem(warning: TaxWarningItem): string {
   const grantYear = warning.year ? `přidělení ${String(warning.year)}` : undefined;
-  return [warning.symbol, warning.accountName, grantYear, warning.day ? formatDay(warning.day) : undefined]
-    .filter((part) => part)
-    .join(' · ');
+  const day = warning.day ? formatDay(warning.day) : undefined;
+  return [warning.symbol, warning.accountName, grantYear, countryItem(warning), day].filter((part) => part).join(' · ');
 }
 
 /** The way to the oldest allocation year that waits for its rate; no link for other warnings. */

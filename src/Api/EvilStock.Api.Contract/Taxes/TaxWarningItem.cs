@@ -23,4 +23,14 @@ public sealed record TaxWarningItem
     /// The allocation year an unchosen grant rate concerns.
     /// </summary>
     public int? Year { get; init; }
+
+    /// <summary>
+    /// The ISO code of the source country a treaty warning concerns.
+    /// </summary>
+    public string? Country { get; init; }
+
+    /// <summary>
+    /// The treaty rate of the country in percent, where it is verified.
+    /// </summary>
+    public decimal? TreatyRate { get; init; }
 }

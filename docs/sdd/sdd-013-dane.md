@@ -99,10 +99,68 @@ Mezinárodní ISIN (XS, EU, QS) zemi neurčuje: země zdroje je neznámá a str�
 Základ je hrubá částka v korunách zaokrouhlená na celá sta dolů, daň 15 % ze základu. Podíl
 sražené daně na hrubé částce se počítá jako v [SDD-012](sdd-012-prijmy.md) vždy denním kurzem a
 na koruny se sražená daň převede zvoleným kurzem jako hrubá částka. Do přiznání jde po zemích nejvýš
-15 % hrubé částky země; srážku nad 15 % stránka označí, rozdíl se nárokuje jen v zahraničí.
+smluvní sazba z hrubé částky země ([Smluvní sazby](#smluvní-sazby)); srážku nad ni stránka označí,
+rozdíl se nárokuje jen v zahraničí. U výplaty v jiné měně než hrubá částka se označí přesah nad
+1 % hrubé částky. Země bez ověřené smlouvy a neznámá země mají strop 15 % a stránka u sražené daně
+řekne, že strop není ověřený.
 Zápočet je nejvýš 15 % příjmů zemí, které daň srazily, a nejvýš daň ze základu; doplatek se
 zaokrouhlí na celé koruny nahoru. Dividenda a úrok z českého zdroje a navrácení kapitálu do přiznání
 nejdou.
+
+#### Smluvní sazby
+
+Nejvyšší sazba srážky z portfoliové dividendy fyzické osoby, rezidenta ČR. Ověřeno 2. 1. 2027
+v textech smluv na zakonyprolidi.cz podle přehledu smluv Ministerstva financí (stav k 19. 11. 2026).
+Mnohostranná úmluva 32/2020 Sb. m. s. tyto sazby nemění. Do tabulky i do kódu (`TreatyRates`)
+patří jen sazba přečtená v textu smlouvy.
+
+| Země | Sazba | Zdroj (dividendy: čl. 10 odst. 2) |
+| --- | --- | --- |
+| Austrálie (AU) | 15 % | 5/1996 Sb. |
+| Belgie (BE) | 15 % | 95/2000 Sb. m. s. |
+| Brazílie (BR) | 15 % | 200/1991 Sb. |
+| Bulharsko (BG) | 10 % | 203/1999 Sb. |
+| Chorvatsko (HR) | 5 % | 42/2000 Sb. m. s. |
+| Dánsko (DK) | 15 % | 14/2013 Sb. m. s. |
+| Estonsko (EE) | 15 % | 184/1995 Sb. |
+| Finsko (FI) | 15 % | 43/1996 Sb. (odst. 1) |
+| Francie (FR) | 10 % | 79/2005 Sb. m. s. |
+| Hongkong (HK) | 5 % | 49/2012 Sb. m. s. |
+| Indie (IN) | 10 % | 301/1999 Sb. |
+| Irsko (IE) | 15 % | 163/1996 Sb. |
+| Island (IS) | 15 % | 11/2001 Sb. m. s. |
+| Itálie (IT) | 15 % | 17/1985 Sb. |
+| Izrael (IL) | 15 % | 21/1995 Sb. |
+| Japonsko (JP) | 15 % | 46/1979 Sb. |
+| Jihoafrická republika (ZA) | 15 % | 7/1998 Sb. |
+| Kanada (CA) | 15 % | 83/2002 Sb. m. s. |
+| Korejská republika (KR) | 5 % | 1/2020 Sb. m. s. |
+| Kypr (CY) | 5 % | 120/2009 Sb. m. s. |
+| Lichtenštejnsko (LI) | 15 % | 8/2016 Sb. m. s. |
+| Litva (LT) | 15 % | 230/1995 Sb. |
+| Lotyšsko (LV) | 15 % | 170/1995 Sb. |
+| Lucembursko (LU) | 10 % | 51/2014 Sb. m. s. |
+| Maďarsko (HU) | 15 % | 22/1995 Sb. |
+| Mexiko (MX) | 10 % | 7/2003 Sb. m. s. |
+| Nizozemsko (NL) | 10 % | 138/1974 Sb., protokoly 112/1997 Sb. a 58/2013 Sb. m. s. čl. 10 nemění |
+| Norsko (NO) | 15 % | 121/2005 Sb. m. s. |
+| Nový Zéland (NZ) | 15 % | 75/2008 Sb. m. s. |
+| Německo (DE) | 15 % | 18/1984 Sb. |
+| Polsko (PL) | 5 % | 102/2012 Sb. m. s. |
+| Portugalsko (PT) | 15 % | 275/1997 Sb. |
+| Rakousko (AT) | 10 % | 31/2007 Sb. m. s. |
+| Rumunsko (RO) | 10 % | 180/1994 Sb. |
+| Singapur (SG) | 5 % | 224/1998 Sb., protokol 64/2014 Sb. m. s. sazbu nemění |
+| Slovensko (SK) | 15 % | 100/2003 Sb. m. s. |
+| Slovinsko (SI) | 15 % | 214/1998 Sb. |
+| Tchaj-wan (TW) | 10 % | zákon 45/2020 Sb. |
+| USA (US) | 15 % | 32/1994 Sb. |
+| Velká Británie (GB) | 15 % | 89/1992 Sb. |
+| Čína (CN) | 10 % | 65/2011 Sb. m. s. |
+| Řecko (GR) | 15 % | 98/1989 Sb. (smlouva strop neurčuje) |
+| Španělsko (ES) | 15 % | 23/1982 Sb. |
+| Švédsko (SE) | 10 % | 9/1981 Sb. |
+| Švýcarsko (CH) | 15 % | 281/1996 Sb., protokol 99/2013 Sb. m. s. |
 
 ### Odměny kryptoaktiv
 

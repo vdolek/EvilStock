@@ -348,6 +348,30 @@ public class TaxReportTests
         }
     }
 
+    // 500 dollars at 20, 15 % withheld: the credit stops at the treaty rate of the country.
+    [TestCase("US0000000001", 1_500, false, false)]
+    [TestCase("NL0000000001", 1_000, true, false)]
+    [TestCase("KY0000000001", 1_500, false, true)]
+    public void TheCreditStopsAtTheTreatyRateOfTheCountry(string isin, int credit, bool excess, bool unverified)
+    {
+        var dividend = Dividend(Stock, "2026-03-01", net: 425, gross: 500);
+        var assets = Assets.Select(asset => asset.Id == Stock ? asset with { Isin = isin } : asset).ToArray();
+        var lots = new TaxLotSet([], [], [], [], [], []);
+        var rates = new TaxRates(assets, FlatRates, Day("2026-12-31"));
+        var portfolios = new[] { new TaxPortfolio(Portfolio, Account, Platform.Trading212) };
+        var input = new TaxReportInput(2026, lots, rates, assets, [dividend], portfolios, new Dictionary<Guid, decimal>());
+
+        var report = TaxReport.Calculate(input, TaxRateKind.Daily, 0.23m);
+        var kinds = report.Warnings.ConvertAll(static warning => warning.Kind);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(report.Foreign.PaidAbroad, Is.EqualTo((decimal)credit));
+            Assert.That(kinds.Contains(TaxReportWarningKind.ExcessWithholding), Is.EqualTo(excess));
+            Assert.That(kinds.Contains(TaxReportWarningKind.UnverifiedTreatyRate), Is.EqualTo(unverified), "a rate nobody read in the treaty is said");
+        }
+    }
+
     [Test]
     public void TheCreditNeverExceedsTheTaxOfTheBaseRoundedDown()
     {

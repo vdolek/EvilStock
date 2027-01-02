@@ -258,6 +258,8 @@ internal sealed class TaxReportService(ApplicationDbContext dbContext, IUserCont
             AccountName = warning.AccountId is { } accountId ? accounts.GetValueOrDefault(accountId)?.Name : null,
             Symbol = warning.AssetId is { } assetId ? assets.GetValueOrDefault(assetId)?.ShownSymbol : null,
             Year = warning.Year,
+            Country = warning.Country,
+            TreatyRate = warning.TreatyRate,
         };
     }
 }

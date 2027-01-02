@@ -22,6 +22,9 @@ internal static class TaxForeign
     // A withholding this far above the treaty rate is not a rounding of the gross currency.
     private const decimal WithholdingTolerance = 1;
 
+    // Where the payout is in another currency, a difference this small against the gross is the exchange.
+    private const decimal ConversionTolerance = 0.01m;
+
     public static TaxForeignIncome Calculate(TaxReportInput input, TaxConverter converter, List<TaxReportWarning> warnings)
     {
         var isins = input.Assets.ToDictionary(static asset => asset.Id, static asset => asset.Isin);
@@ -30,6 +33,7 @@ internal static class TaxForeign
             .Select(static asset => asset.Id)
             .ToHashSet();
         var platforms = input.Portfolios.ToDictionary(static portfolio => portfolio.PortfolioId, static portfolio => portfolio.Platform);
+        var accounts = input.Portfolios.ToDictionary(static portfolio => portfolio.PortfolioId, static portfolio => portfolio.AccountId);
         var payouts = new List<CountryPayout>();
 
         foreach (var transaction in input.Transactions.Where(transaction => transaction.Day.Year == input.Year && transaction.Kind is TransactionKind.Dividend or TransactionKind.Interest))
@@ -54,7 +58,7 @@ internal static class TaxForeign
 
             var net = converter.Czk(new TaxAmount(cash.AssetId, cash.Quantity), transaction.Day);
 
-            payouts.Add(Payout(transaction, country, cash, net, converter, warnings));
+            payouts.Add(Payout(transaction, country, cash, net, converter, warnings) with { AccountId = accounts[transaction.PortfolioId] });
         }
 
         var countries = payouts
@@ -70,10 +74,35 @@ internal static class TaxForeign
             .ToList();
 
         warnings.AddRange(payouts
-            .Where(static payout => payout.InGrossCurrency && payout.Withheld - (payout.Gross * TaxRate) > WithholdingTolerance)
-            .Select(static payout => new TaxReportWarning(TaxReportWarningKind.ExcessWithholding, payout.TransactionId, payout.Day, AssetId: payout.AssetId)));
+            .Where(Excessive)
+            .Select(static payout => TreatyWarning(TaxReportWarningKind.ExcessWithholding, payout)));
+        warnings.AddRange(payouts
+            .Where(static payout => payout.Country.Length > 0 && payout.Withheld > 0 && TreatyRates.Of(payout.Country) is null)
+            .Select(static payout => TreatyWarning(TaxReportWarningKind.UnverifiedTreatyRate, payout)));
 
         return Income(countries);
+    }
+
+    // A country without a verified treaty, or an unknown one, takes the Czech rate.
+    private static decimal CapRate(string country)
+    {
+        return TreatyRates.Of(country) ?? TaxRate;
+    }
+
+    private static bool Excessive(CountryPayout payout)
+    {
+        var tolerance = payout.InGrossCurrency ? WithholdingTolerance : payout.Gross * ConversionTolerance;
+
+        return payout.Withheld - (payout.Gross * CapRate(payout.Country)) > tolerance;
+    }
+
+    private static TaxReportWarning TreatyWarning(TaxReportWarningKind kind, CountryPayout payout)
+    {
+        return new TaxReportWarning(kind, payout.TransactionId, payout.Day, payout.AccountId, payout.AssetId)
+        {
+            Country = payout.Country.Length > 0 ? payout.Country : null,
+            TreatyRate = TreatyRates.Of(payout.Country) * Hundred,
+        };
     }
 
     /// <summary>
@@ -107,7 +136,7 @@ internal static class TaxForeign
     {
         var gross = payouts.Sum(static payout => payout.Gross);
 
-        return Math.Min(payouts.Sum(static payout => payout.Withheld), gross * TaxRate);
+        return Math.Min(payouts.Sum(static payout => payout.Withheld), gross * CapRate(payouts[0].Country));
     }
 
     private static decimal Whole(decimal value)
@@ -202,5 +231,8 @@ internal static class TaxForeign
     /// A payout of a country; `InGrossCurrency` where its cash is in the currency of its gross amount, so that what is
     /// withheld holds no conversion.
     /// </summary>
-    private sealed record CountryPayout(string Country, decimal Gross, decimal Withheld, Guid TransactionId, DateOnly Day, Guid? AssetId, bool InGrossCurrency);
+    private sealed record CountryPayout(string Country, decimal Gross, decimal Withheld, Guid TransactionId, DateOnly Day, Guid? AssetId, bool InGrossCurrency)
+    {
+        public Guid AccountId { get; init; }
+    }
 }

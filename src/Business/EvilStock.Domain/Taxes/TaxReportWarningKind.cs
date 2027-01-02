@@ -27,7 +27,7 @@ public enum TaxReportWarningKind
     UnknownCountry,
 
     /// <summary>
-    /// A dividend withheld above the treaty rate of 15 %; the return credits 15 %, the rest is claimed abroad.
+    /// A dividend withheld above the treaty rate of its country; the return credits that rate, the rest is claimed abroad.
     /// </summary>
     ExcessWithholding,
 
@@ -65,4 +65,9 @@ public enum TaxReportWarningKind
     /// A taxable sale of employee shares whose allocation year has no chosen rate kind.
     /// </summary>
     UnchosenGrantRate,
+
+    /// <summary>
+    /// Tax withheld in a country whose treaty rate is not verified; the credit takes 15 %.
+    /// </summary>
+    UnverifiedTreatyRate,
 }

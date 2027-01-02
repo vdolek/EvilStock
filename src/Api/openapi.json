@@ -7785,7 +7785,8 @@
           "MissingShareRate",
           "ExemptNotice",
           "UnknownForm",
-          "UnchosenGrantRate"
+          "UnchosenGrantRate",
+          "UnverifiedTreatyRate"
         ]
       },
       "TaxRewardItem": {
@@ -8207,6 +8208,21 @@
             ],
             "description": "The allocation year an unchosen grant rate concerns.",
             "format": "int32"
+          },
+          "country": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The ISO code of the source country a treaty warning concerns."
+          },
+          "treatyRate": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "The treaty rate of the country in percent, where it is verified.",
+            "format": "double"
           }
         },
         "description": "A warning of the report with the transaction, the day, the account and the asset it concerns, where it concerns one."
