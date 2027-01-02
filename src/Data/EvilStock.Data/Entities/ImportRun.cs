@@ -48,6 +48,11 @@ public sealed record ImportRun : IUserEntity
     public string? Error { get; init; }
 
     /// <summary>
+    /// The HTTP status a source answered a failed run with, where it answered one.
+    /// </summary>
+    public int? HttpStatus { get; init; }
+
+    /// <summary>
     /// One warning a line.
     /// </summary>
     [MaxLength(WarningsMaxLength)]

@@ -137,6 +137,7 @@ Stažení jde spustit i ručně; ruční stažení Trading 212 a peněženek st�
 ho spustil, a probíhající stažení vidí jen jeho uživatel.
 
 Každé stažení a nahrání zanechá záznam: zdroj, čas, výsledek, počet nových transakcí a chybu.
+Selhané stažení nese i stavový kód HTTP, když ho zdroj vrátil.
 Po stažení se dopočtený stav porovná se zůstatkem, který hlásí zdroj; rozdíl je varování.
 Přehled u každého portfolia ukáže den, ke kterému má data.
 

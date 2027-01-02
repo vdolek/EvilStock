@@ -162,7 +162,7 @@ internal sealed class TrezorImportService(
     /// </summary>
     private async Task<TrezorImportRejection> Reject(Guid accountId, DateTime started, string file, TrezorFormatException exception, CancellationToken token)
     {
-        await runs.Fail(DataSource.Trezor, accountId, started, string.Create(CultureInfo.InvariantCulture, $"{file}, řádek {exception.Line}: {exception.Reason}"), token);
+        await runs.Fail(DataSource.Trezor, accountId, started, string.Create(CultureInfo.InvariantCulture, $"{file}, řádek {exception.Line}: {exception.Reason}"), httpStatus: null, token);
 
         logger.LogWarning("Trezor import into account {AccountId} refused at line {Line}", accountId, exception.Line);
 

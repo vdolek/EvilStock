@@ -176,7 +176,7 @@ internal sealed class PortuImportService(
     /// </summary>
     private async Task<PortuImportRejection> Reject(Guid accountId, DateTime started, PortuFormatException exception, CancellationToken token)
     {
-        await runs.Fail(DataSource.Portu, accountId, started, string.Create(CultureInfo.InvariantCulture, $"Řádek {exception.Line}: {exception.Reason}"), token);
+        await runs.Fail(DataSource.Portu, accountId, started, string.Create(CultureInfo.InvariantCulture, $"Řádek {exception.Line}: {exception.Reason}"), httpStatus: null, token);
 
         logger.LogWarning("Portu import into account {AccountId} refused at line {Line}", accountId, exception.Line);
 

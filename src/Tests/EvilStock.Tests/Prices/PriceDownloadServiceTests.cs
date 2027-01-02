@@ -411,6 +411,19 @@ public class PriceDownloadServiceTests
     }
 
     [Test]
+    public async Task ASourceThatFailsAsAWholeKeepsTheStatusItAnswered()
+    {
+        this.csu.Failure = new HttpRequestException("forbidden", inner: null, HttpStatusCode.Forbidden);
+
+        await this.Download();
+
+        await using var context = TestDatabase.CreateContext(this.connectionString);
+        var run = await context.ImportRuns.SingleAsync(static run => run.Source == DataSource.Csu);
+
+        Assert.That((run.Outcome, run.HttpStatus), Is.EqualTo((ImportOutcome.Failed, 403)));
+    }
+
+    [Test]
     public async Task ACurrencyTheCnbDoesNotListIsAWarning()
     {
         this.cnb.Rates.RemoveAll(static rate => string.Equals(rate.CurrencyCode, "EUR", StringComparison.Ordinal));
@@ -666,6 +679,7 @@ public class PriceDownloadServiceTests
             Assert.That(ownRun.Outcome, Is.EqualTo(ImportOutcome.Succeeded));
             Assert.That(otherRun.Warnings, Is.EqualTo("OTHER: HttpRequestException"));
             Assert.That(otherRun.Outcome, Is.EqualTo(ImportOutcome.Failed), "no asset of the other user was priced");
+            Assert.That((ownRun.HttpStatus, otherRun.HttpStatus), Is.EqualTo(((int?)null, (int?)429)), "only a failed run keeps a status");
             Assert.That(ownCnbRun.Warnings, Does.Contain("ČNB, rok 2015"));
             Assert.That(otherCnbRun.Warnings ?? "", Does.Not.Contain("2015"), "a year before the user's first transaction is not theirs");
         }

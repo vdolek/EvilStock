@@ -35,17 +35,27 @@ internal sealed class PriceReport
 
     public string? Error { get; set; }
 
-    public void Warn(Guid assetId, string text)
+    /// <summary>
+    /// The HTTP status of the request behind <see cref="Error"/>.
+    /// </summary>
+    public int? ErrorHttpStatus { get; set; }
+
+    /// <summary>
+    /// The HTTP status of a failed request behind a <see cref="General"/> warning.
+    /// </summary>
+    public int? GeneralHttpStatus { get; set; }
+
+    public void Warn(Guid assetId, string text, int? httpStatus = null)
     {
-        this.assetWarnings.Add(new AssetWarning(assetId, text));
+        this.assetWarnings.Add(new AssetWarning(assetId, text, httpStatus));
     }
 
     /// <summary>
     /// A warning about a year of rates, seen by the users whose transactions reach it.
     /// </summary>
-    public void WarnYear(int year, string text)
+    public void WarnYear(int year, string text, int? httpStatus)
     {
-        this.yearWarnings.Add(new YearWarning(year, text));
+        this.yearWarnings.Add(new YearWarning(year, text, httpStatus));
     }
 
     public void AddRows(Guid assetId, int rows)
@@ -87,6 +97,18 @@ internal sealed class PriceReport
     }
 
     /// <summary>
+    /// The HTTP status a failed run keeps for a user: that of what stopped it, else of the first failed request they see.
+    /// </summary>
+    public int? HttpStatus(PriceViewer viewer)
+    {
+        return this.ErrorHttpStatus
+            ?? this.yearWarnings.Where(warning => viewer.ShowsYear(warning.Year)).Select(static warning => warning.HttpStatus)
+                .Append(this.GeneralHttpStatus)
+                .Concat(this.assetWarnings.Where(warning => viewer.ShowsAsset(warning.AssetId)).Select(static warning => warning.HttpStatus))
+                .FirstOrDefault(static status => status is not null);
+    }
+
+    /// <summary>
     /// The warnings a user sees, without the error.
     /// </summary>
     public List<string> Warnings(PriceViewer viewer)
@@ -99,7 +121,7 @@ internal sealed class PriceReport
             .ToList();
     }
 
-    private sealed record AssetWarning(Guid AssetId, string Text);
+    private sealed record AssetWarning(Guid AssetId, string Text, int? HttpStatus);
 
-    private sealed record YearWarning(int Year, string Text);
+    private sealed record YearWarning(int Year, string Text, int? HttpStatus);
 }

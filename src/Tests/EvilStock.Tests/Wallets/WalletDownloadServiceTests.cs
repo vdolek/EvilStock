@@ -1,3 +1,4 @@
+using System.Net;
 using System.Text;
 using EvilBrains.EvilStock.Business.AnyCoin;
 using EvilBrains.EvilStock.Business.Crypto;
@@ -94,6 +95,18 @@ public class WalletDownloadServiceTests
             Assert.That((nextRun.Outcome, nextRun.NewRows), Is.EqualTo((ImportOutcome.Succeeded, 1)), "a transaction read again is not booked again");
             Assert.That(await this.Holdings(accountId), Is.EqualTo(["BTC:0.5", "ETH:2"]).AsCollection);
         }
+    }
+
+    [Test]
+    public async Task ADownloadThatReadNoNetworkKeepsTheStatusASourceAnswered()
+    {
+        var accountId = await this.CreateAccount();
+        await this.AddAddress(accountId, WalletNetwork.Ethereum, "eth-address");
+
+        await this.Download(new FakeReader(WalletNetwork.Ethereum, "ETH") { Failing = true });
+        var run = await this.LastRun();
+
+        Assert.That((run.Outcome, run.HttpStatus), Is.EqualTo((ImportOutcome.Failed, 429)));
     }
 
     [Test]
@@ -391,7 +404,7 @@ public class WalletDownloadServiceTests
                 await this.WhileReading();
 
             if (this.Failing)
-                throw new HttpRequestException("The source is down.");
+                throw new HttpRequestException("The source is down.", inner: null, HttpStatusCode.TooManyRequests);
 
             var balance = this.Balance ?? this.Moves.Sum(static move => move.Quantity);
 
