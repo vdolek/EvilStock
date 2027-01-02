@@ -70,4 +70,9 @@ public enum TaxReportWarningKind
     /// Tax withheld in a country whose treaty rate is not verified; the credit takes 15 %.
     /// </summary>
     UnverifiedTreatyRate,
+
+    /// <summary>
+    /// An e-money token exempted by the holding test; the Financial Administration has not commented on it.
+    /// </summary>
+    ExemptStablecoin,
 }

@@ -22,7 +22,6 @@ public static class TaxOutlook
         var ahead = today.AddMonths(AheadMonths);
 
         var lots = input.Lots.Open
-            .Where(lot => !Emoney(assets[lot.AssetId]))
             .Select(lot => Lot(lot, input, converter, assets[lot.AssetId].Kind == AssetKind.Crypto ? TaxCategory.Crypto : TaxCategory.Securities))
             .Where(lot => lot.ExemptFrom > today && lot.ExemptFrom <= ahead)
             .GroupBy(static lot => new LotKey(lot.AccountId, lot.AssetId, lot.Acquired))
@@ -54,11 +53,6 @@ public static class TaxOutlook
     private static decimal? Sum(List<TaxOutlookLot> lots, Func<TaxOutlookLot, decimal?> part)
     {
         return lots.TrueForAll(lot => part(lot) is not null) ? lots.Sum(lot => part(lot)!.Value) : null;
-    }
-
-    private static bool Emoney(HistoryAsset asset)
-    {
-        return asset.Kind == AssetKind.Crypto && EmoneyTokens.Contains(asset.Symbol);
     }
 
     private static decimal? Left(TaxSection section)

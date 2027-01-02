@@ -122,19 +122,22 @@ public class TaxReportTests
     }
 
     [Test]
-    public void AnEmoneyTokenIsOutsideTheLimitAndTheTest()
+    public void AnEmoneyTokenIsOutsideTheLimitButPassesTheHoldingTest()
     {
         var report = Calculate(
         [
             Sale(Coin, "2026-05-01", 1000, Lot("2025-01-05", 1, 500)),
-            Sale(Usdc, "2026-05-01", 1000, Lot("2022-01-05", 1000, 1000)),
+            Sale(Usdc, "2026-05-01", 1000, Lot("2025-01-05", 1000, 1000)),
+            Sale(Usdc, "2026-05-02", 1000, Lot("2022-01-05", 1000, 1100)),
         ]);
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(report.Crypto.LimitIncome, Is.EqualTo(20_000m));
-            Assert.That(report.Crypto.Sales.Select(static sale => sale.Status), Is.EqualTo([TaxSaleStatus.ExemptLimit, TaxSaleStatus.Taxable]));
-            Assert.That(report.Crypto.TaxableIncome, Is.EqualTo(20_000m));
+            Assert.That(report.Crypto.LimitIncome, Is.EqualTo(20_000m), "a token does not count towards the limit");
+            Assert.That(report.Crypto.Sales.Select(static sale => sale.Status), Is.EqualTo([TaxSaleStatus.ExemptLimit, TaxSaleStatus.Taxable, TaxSaleStatus.ExemptTest]));
+            Assert.That(report.Crypto.Base, Is.Zero, "the loss of an exempt sale offsets nothing");
+            Assert.That(report.Crypto.Expenses, Is.EqualTo(20_000m));
+            Assert.That(report.Warnings.Single(static warning => warning.Kind == TaxReportWarningKind.ExemptStablecoin).Day, Is.EqualTo(Day("2026-05-02")));
         }
     }
 

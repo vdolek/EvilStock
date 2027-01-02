@@ -1,8 +1,8 @@
 namespace EvilBrains.EvilStock.Domain.Taxes;
 
 /// <summary>
-/// The crypto-assets that reference one official currency (e-money tokens); the exemptions of crypto-assets do not
-/// apply to them.
+/// The crypto-assets that reference one official currency (e-money tokens); the limit of crypto-assets does not apply
+/// to them.
 /// </summary>
 public static class EmoneyTokens
 {

@@ -95,7 +95,7 @@ public class TaxOutlookTests
     }
 
     [Test]
-    public void AnEMoneyTokenNeverPassesTheTestAndALotWithoutARateHasNoGain()
+    public void AnEMoneyTokenPassesTheTestAndALotWithoutARateHasNoGain()
     {
         var outlook = Calculate(
             [
@@ -104,11 +104,12 @@ public class TaxOutlookTests
             ],
             Platform.Trading212);
 
-        var lot = outlook.Lots.Single();
+        var lot = outlook.Lots[1];
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(lot.Acquired, Is.EqualTo(new DateOnly(2024, 1, 11)), "an e-money token is not listed");
+            Assert.That(outlook.Lots[0].AssetId, Is.EqualTo(Usdc), "the holding test applies to an e-money token");
+            Assert.That(lot.Acquired, Is.EqualTo(new DateOnly(2024, 1, 11)));
             Assert.That(lot.Cost, Is.Null, "a cost without a rate is unknown, not zero");
             Assert.That(lot.Gain, Is.Null);
         }

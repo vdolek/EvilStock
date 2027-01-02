@@ -35,6 +35,7 @@ public static class TaxReport
         warnings.AddRange(GrantRateWarnings(securities));
         warnings.AddRange(LotWarnings(input));
         warnings.AddRange(StablecoinWarnings(input, crypto));
+        warnings.AddRange(ExemptStablecoinWarnings(input, crypto));
         warnings.AddRange(converter.Missing.Select(static currencyId => new TaxReportWarning(TaxReportWarningKind.MissingRate, AssetId: currencyId)));
 
         if (rate == TaxRateKind.Uniform && converter.Provisional(input.Year))
@@ -179,6 +180,18 @@ public static class TaxReport
             .Distinct()
             .Where(assetId => EmoneyTokens.LooksLikeOne(symbols[assetId]))
             .Select(static assetId => new TaxReportWarning(TaxReportWarningKind.UnknownStablecoin, AssetId: assetId));
+    }
+
+    /// <summary>
+    /// E-money tokens the holding test exempts, which the Financial Administration has not commented on.
+    /// </summary>
+    private static IEnumerable<TaxReportWarning> ExemptStablecoinWarnings(TaxReportInput input, TaxSection crypto)
+    {
+        var symbols = input.Assets.ToDictionary(static asset => asset.Id, static asset => asset.Symbol);
+
+        return crypto.Sales
+            .Where(sale => sale.Status != TaxSaleStatus.ExemptLimit && EmoneyTokens.Contains(symbols[sale.AssetId]) && sale.Lots.Exists(static lot => lot.Exempt))
+            .Select(static sale => new TaxReportWarning(TaxReportWarningKind.ExemptStablecoin, sale.TransactionId, sale.Day, sale.AccountId, sale.AssetId));
     }
 
     /// <summary>

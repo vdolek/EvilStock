@@ -7786,7 +7786,8 @@
           "ExemptNotice",
           "UnknownForm",
           "UnchosenGrantRate",
-          "UnverifiedTreatyRate"
+          "UnverifiedTreatyRate",
+          "ExemptStablecoin"
         ]
       },
       "TaxRewardItem": {

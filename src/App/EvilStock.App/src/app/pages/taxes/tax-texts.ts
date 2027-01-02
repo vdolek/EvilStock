@@ -117,6 +117,10 @@ const warningTexts: Record<TaxReportWarningKind, { tone: AlertTone; text: string
     tone: 'info',
     text: 'Strop zápočtu podle smlouvy se zemí zdroje není ověřený, počítá se 15 %.',
   },
+  ExemptStablecoin: {
+    tone: 'info',
+    text: 'Stablecoin držený přes 3 roky je osvobozený podle § 4 odst. 1 písm. zk). Finanční správa se k tomu zatím nevyjádřila.',
+  },
   UnknownForm: {
     tone: 'info',
     text: 'Tiskopis přiznání za tento rok není ověřený, řádky platí podle posledního známého.',
