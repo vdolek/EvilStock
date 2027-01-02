@@ -98,7 +98,7 @@ public class ShareEntriesController : ControllerBase
             ShareEntryFailure.AccountNotFound => (StatusCodes.Status404NotFound, "The account does not exist"),
             ShareEntryFailure.EntryNotFound => (StatusCodes.Status404NotFound, "The entry does not exist"),
             ShareEntryFailure.HoldingAboveLimit => (StatusCodes.Status409Conflict, "The account would hold more than 1000000 shares"),
-            ShareEntryFailure.NotEmployeeSharesAccount or ShareEntryFailure.DayOutOfRange or ShareEntryFailure.PriceTooPrecise
+            ShareEntryFailure.NotEmployeeSharesAccount or ShareEntryFailure.DayOutOfRange or ShareEntryFailure.QuantityTooPrecise or ShareEntryFailure.PriceTooPrecise
                 or ShareEntryFailure.FeeTooPrecise or ShareEntryFailure.FeeNotBelowProceeds => (StatusCodes.Status400BadRequest, null),
             _ => throw new UnreachableException(),
         };
@@ -110,6 +110,7 @@ public class ShareEntriesController : ControllerBase
         {
             ShareEntryFailure.NotEmployeeSharesAccount => ("accountId", "The account is not an employee shares account."),
             ShareEntryFailure.DayOutOfRange => (nameof(ShareSaleCreate.Day), "The day lies before 2000 or after today."),
+            ShareEntryFailure.QuantityTooPrecise => (nameof(ShareSaleCreate.Quantity), "The quantity has more than 6 decimal places."),
             ShareEntryFailure.PriceTooPrecise => (nameof(ShareSaleCreate.PricePerShare), "The price has more than 6 decimal places."),
             ShareEntryFailure.FeeTooPrecise => (nameof(ShareSaleCreate.Fee), "The fee has more than 6 decimal places."),
             ShareEntryFailure.FeeNotBelowProceeds => (nameof(ShareSaleCreate.Fee), "The fee is not less than the proceeds."),

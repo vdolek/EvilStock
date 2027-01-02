@@ -6659,8 +6659,8 @@
         "type": "object",
         "properties": {
           "held": {
-            "type": "integer",
-            "format": "int32"
+            "type": "number",
+            "format": "double"
           },
           "entries": {
             "type": "array",
@@ -6723,8 +6723,8 @@
             "$ref": "#/components/schemas/ShareEntryKind"
           },
           "quantity": {
-            "type": "integer",
-            "format": "int32"
+            "type": "number",
+            "format": "double"
           },
           "pricePerShare": {
             "type": [
@@ -6766,9 +6766,10 @@
           },
           "quantity": {
             "maximum": 1000000,
-            "minimum": 1,
-            "type": "integer",
-            "format": "int32"
+            "exclusiveMinimum": 0,
+            "type": "number",
+            "description": "May be a fraction, as a split leaves one.",
+            "format": "double"
           },
           "pricePerShare": {
             "maximum": 1000000,

@@ -5,7 +5,7 @@ namespace EvilBrains.EvilStock.Api.Contract.Shares;
 /// </summary>
 public sealed record ShareEntriesItem
 {
-    public required int Held { get; init; }
+    public required decimal Held { get; init; }
 
     public required IReadOnlyList<ShareEntryItem> Entries { get; init; }
 

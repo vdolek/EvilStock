@@ -9,8 +9,11 @@ public sealed record ShareSaleCreate
 {
     public required DateOnly Day { get; init; }
 
-    [Range(1, ShareLimits.MaxQuantity)]
-    public required int Quantity { get; init; }
+    /// <summary>
+    /// May be a fraction, as a split leaves one.
+    /// </summary>
+    [Range(typeof(decimal), "0", ShareLimits.MaxShares, MinimumIsExclusive = true)]
+    public required decimal Quantity { get; init; }
 
     /// <summary>
     /// In the stock's currency.

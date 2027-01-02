@@ -11,7 +11,7 @@ public sealed record ShareEntryItem
 
     public required ShareEntryKind Kind { get; init; }
 
-    public required int Quantity { get; init; }
+    public required decimal Quantity { get; init; }
 
     /// <summary>
     /// Of a sale, in the stock's currency.

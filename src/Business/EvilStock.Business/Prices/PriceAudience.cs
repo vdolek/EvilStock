@@ -18,6 +18,7 @@ internal sealed record PriceAudience(
 
         return new PriceViewer(
             assetId => !this.Holders.TryGetValue(assetId, out var holders) || holders.Contains(userId),
-            year => firstDay is { } first && first.Year - 1 <= year);
+            year => firstDay is { } first && first.Year - 1 <= year,
+            user => user == userId);
     }
 }

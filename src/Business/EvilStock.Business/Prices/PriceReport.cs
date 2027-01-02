@@ -12,6 +12,8 @@ internal sealed class PriceReport
 
     private readonly List<YearWarning> yearWarnings = [];
 
+    private readonly List<(Guid UserId, string Text)> userWarnings = [];
+
     private readonly Dictionary<Guid, int> assetRows = [];
 
     private readonly HashSet<Guid> pricedAssets = [];
@@ -48,6 +50,14 @@ internal sealed class PriceReport
     public void Warn(Guid assetId, string text, int? httpStatus = null)
     {
         this.assetWarnings.Add(new AssetWarning(assetId, text, httpStatus));
+    }
+
+    /// <summary>
+    /// A warning about one user's own records.
+    /// </summary>
+    public void WarnUser(Guid userId, string text)
+    {
+        this.userWarnings.Add((userId, text));
     }
 
     /// <summary>
@@ -118,6 +128,7 @@ internal sealed class PriceReport
             .Select(static warning => warning.Text)
             .Concat(this.General)
             .Concat(this.assetWarnings.Where(warning => viewer.ShowsAsset(warning.AssetId)).Select(static warning => warning.Text))
+            .Concat(this.userWarnings.Where(warning => viewer.ShowsUser(warning.UserId)).Select(static warning => warning.Text))
             .ToList();
     }
 

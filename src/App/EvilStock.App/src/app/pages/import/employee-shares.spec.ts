@@ -192,6 +192,26 @@ describe('EmployeeShares', () => {
     expect(changed).toHaveBeenCalledOnce();
   });
 
+  it('sells a fraction of a share and vests whole shares only', async () => {
+    await setup();
+    const user = userEvent.setup();
+
+    await openEntry(user);
+    await user.type(screen.getByLabelText(/^Počet kusů/), '2,5');
+    await user.tab();
+    expect(await screen.findByText('Zadejte celé kladné číslo do milionu.')).toBeTruthy();
+
+    await user.click(screen.getByRole('button', { name: 'Prodej' }));
+    await user.type(screen.getByLabelText(/^Cena za kus/), '12');
+    await user.click(screen.getByRole('button', { name: 'Zapsat prodej' }));
+
+    const sale = await respond('POST', `/api/accounts/${account.id}/share-sales`, entries.entries[0], 201);
+    await respond('GET', entriesUrl, entries);
+    await respond('GET', taxYearsUrl, { years: [], defaults: [] });
+
+    expect(sale.request.body).toEqual(expect.objectContaining({ quantity: 2.5 }));
+  });
+
   it('compares the fee with the proceeds exactly', async () => {
     await setup();
     const user = userEvent.setup();
