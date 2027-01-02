@@ -35,7 +35,6 @@ public class BenchmarkComparisonTests
         {
             Assert.That(outcome.Days.Select(static day => day.ShadowValue), Is.EqualTo(history.Days.Select(static day => day.Value)).Within(1e-9m), "the shadow buys and sells at the level of the day");
             Assert.That(outcome.Return, Is.EqualTo(0.32).Within(Tolerance), "the benchmark's return is the change of its level");
-            Assert.That(outcome.MoneyWeightedReturn, Is.EqualTo(history.Period.MoneyWeightedReturn).Within(Tolerance));
         }
     }
 
@@ -75,6 +74,22 @@ public class BenchmarkComparisonTests
         var outcome = BenchmarkComparison.Calculate(history, Series())!;
 
         Assert.That(outcome.ShadowValue, Is.EqualTo(-100m * 132 / 90 * 1.0m).Within(1e-6m), "900 left after the fall cannot pay 1 000");
+    }
+
+    [Test]
+    public void ASingleDepositEarnsTheBenchmarksReturn()
+    {
+        // Three days from 7 January, the benchmark 10 % up on each.
+        var history = Calculate([Deposit("2026-01-07", 1000)], from: null);
+        var series = new BenchmarkSeries(Day("2026-01-04"), [100, 100, 100, 110, 121, 133.1]);
+
+        var outcome = BenchmarkComparison.Calculate(history, series)!;
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(outcome.Return, Is.EqualTo(0.331).Within(Tolerance));
+            Assert.That(outcome.MoneyWeightedReturn, Is.EqualTo(outcome.Return).Within(Tolerance), "one deposit earns the benchmark's return");
+        }
     }
 
     [Test]

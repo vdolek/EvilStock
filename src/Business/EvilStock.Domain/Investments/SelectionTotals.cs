@@ -17,6 +17,11 @@ internal sealed class SelectionTotals(InvestmentLedger ledger, IReadOnlySet<Guid
     // A range from the selection's first transaction counts its profit as the total does.
     private readonly bool fromStart = ledger.FirstDayOf(portfolioIds) is not { } first || firstDay <= first;
 
+    // The returns count no days before the selection's first transaction.
+    private readonly DateOnly returnDayBefore = ledger.FirstDayOf(portfolioIds) is { } opening && opening > firstDay
+        ? opening.AddDays(-1)
+        : firstDay.AddDays(-1);
+
     private readonly List<Guid> unpairedTransfers = [];
 
     private readonly SortedSet<int> withoutPrice = [];
@@ -83,8 +88,7 @@ internal sealed class SelectionTotals(InvestmentLedger ledger, IReadOnlySet<Guid
         if (denominator > 0 && numerator > 0 && denominator >= dayPeak * MinBaseShare && this.complete && previousComplete)
             this.timeWeighted *= (double)(numerator / denominator);
 
-        if (inflow != outflow)
-            this.flows.Add(new DayFlow(day.DayNumber - this.dayBefore.DayNumber, inflow - outflow));
+        this.AddFlow(day, inflow - outflow);
 
         this.periodOutflows += outflow;
         this.periodInvestedOutflows += investedOutflow;
@@ -101,6 +105,20 @@ internal sealed class SelectionTotals(InvestmentLedger ledger, IReadOnlySet<Guid
             this.periodInvestedOutflows,
             this.PeriodProfit(),
             this.timeWeighted - 1));
+    }
+
+    /// <summary>
+    /// The day's net flow for the money-weighted return: what comes in counts from the start of the day, what goes out
+    /// until its end, as in the day's return.
+    /// </summary>
+    private void AddFlow(DateOnly day, decimal net)
+    {
+        if (net == 0)
+            return;
+
+        var offset = day.DayNumber - this.returnDayBefore.DayNumber;
+
+        this.flows.Add(new DayFlow(net > 0 ? offset - 1 : offset, net));
     }
 
     /// <summary>
@@ -157,7 +175,7 @@ internal sealed class SelectionTotals(InvestmentLedger ledger, IReadOnlySet<Guid
 
     public History History(DateOnly to)
     {
-        var length = to.DayNumber - this.dayBefore.DayNumber;
+        var length = to.DayNumber - this.returnDayBefore.DayNumber;
         var moneyWeighted = MoneyWeightedReturn.Rate(this.start.Value, this.flows, length, this.value);
         var period = new HistoryPeriod(
             this.FirstDay,
@@ -167,9 +185,9 @@ internal sealed class SelectionTotals(InvestmentLedger ledger, IReadOnlySet<Guid
             this.withdrawals - this.start.Withdrawals,
             this.PeriodProfit(),
             this.timeWeighted - 1,
-            AnnualReturn.OrDefault(this.timeWeighted - 1, this.dayBefore, to),
+            AnnualReturn.OrDefault(this.timeWeighted - 1, this.returnDayBefore, to),
             moneyWeighted,
-            moneyWeighted is { } rate ? AnnualReturn.OrDefault(rate, this.dayBefore, to) : null);
+            moneyWeighted is { } rate ? AnnualReturn.OrDefault(rate, this.returnDayBefore, to) : null);
 
         return new History(this.days, period, this.withoutPrice.Select(ledger.AssetId).ToArray(), this.unpairedTransfers, this.inflows, this.outflows);
     }

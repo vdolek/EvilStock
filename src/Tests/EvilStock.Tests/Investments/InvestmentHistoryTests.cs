@@ -725,7 +725,7 @@ public class InvestmentHistoryTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(history.Period.MoneyWeightedReturn, Is.EqualTo(Math.Pow(1.1, 1.5) - 1).Within(1e-6), "10 % over two of the three days");
+            Assert.That(history.Period.MoneyWeightedReturn, Is.EqualTo(0.1).Within(1e-6), "the deposit counts from the start of its day");
             Assert.That(history.Period.MoneyWeightedReturnAnnual, Is.Null);
         }
     }
@@ -735,8 +735,8 @@ public class InvestmentHistoryTests
     {
         // 1000 grows two years at 10 % and 1000 one year: 1210 + 1100 = 2310 = 20 units at 115.5.
         var grown = Calculate(
-            [Price(Fund, "2024-01-01", 100), Price(Fund, "2025-12-31", 115.5m)],
-            [.. Bought(Source, "2024-01-01", 10, 100), .. Bought(Source, "2024-12-31", 10, 100)],
+            [Price(Fund, "2024-01-02", 100), Price(Fund, "2025-12-31", 115.5m)],
+            [.. Bought(Source, "2024-01-02", 10, 100), .. Bought(Source, "2025-01-01", 10, 100)],
             [Source],
             from: null,
             to: "2025-12-31");
@@ -745,7 +745,7 @@ public class InvestmentHistoryTests
         {
             Assert.That(grown.Days[^1].Value, Is.EqualTo(2310m));
             Assert.That(grown.Period.MoneyWeightedReturnAnnual, Is.EqualTo(0.1).Within(1e-6));
-            Assert.That(grown.Period.MoneyWeightedReturn, Is.EqualTo(Math.Pow(1.1, 731d / 365) - 1).Within(1e-6), "the period of 731 days");
+            Assert.That(grown.Period.MoneyWeightedReturn, Is.EqualTo(0.21).Within(1e-6), "the period of 730 days");
         }
     }
 
@@ -858,6 +858,48 @@ public class InvestmentHistoryTests
 
             AssertSameHistory(together.Total, total, "the total is the selection from its first transaction");
         }
+    }
+
+    [Test]
+    public void TheReturnsCountNoDaysBeforeTheFirstTransaction()
+    {
+        HistoryPrice[] prices = [Price(Fund, "2026-07-01", 100), Price(Fund, "2026-12-29", 110)];
+        var transactions = Bought(Source, "2026-07-01", 10, 100);
+
+        var fromStart = Calculate(prices, transactions, [Source], from: null, "2026-12-29");
+        var earlier = Calculate(prices, transactions, [Source], "2024-01-01", "2026-12-29");
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(earlier.Period.MoneyWeightedReturn, Is.EqualTo(fromStart.Period.MoneyWeightedReturn).Within(Tolerance));
+            Assert.That(earlier.Period.MoneyWeightedReturnAnnual, Is.Null, "half a year of history has no annual return");
+            Assert.That(earlier.Period.TimeWeightedReturnAnnual, Is.Null);
+        }
+    }
+
+    [Test]
+    public void OneDepositHasTheSameMoneyAndTimeWeightedReturn()
+    {
+        var history = Calculate(
+            [Price(Fund, "2026-01-05", 101), Price(Fund, "2026-01-06", 111.1m)],
+            Bought(Source, "2026-01-05", 10, 100),
+            [Source],
+            from: null,
+            "2026-01-06");
+
+        Assert.That(history.Period.MoneyWeightedReturn, Is.EqualTo(history.Period.TimeWeightedReturn).Within(Tolerance), "a deposit counts from the start of its day");
+    }
+
+    [Test]
+    public void MoneyInAndOutTheSameDayDoesNotMoveTheMoneyWeightedReturn()
+    {
+        HistoryPrice[] prices = [Price(Fund, "2026-01-05", 100), Price(Fund, "2026-01-09", 110)];
+        var bought = Bought(Source, "2026-01-05", 10, 100);
+
+        var plain = Calculate(prices, bought, [Source], from: null, "2026-01-09");
+        var passed = Calculate(prices, [.. bought, Deposit(Source, "2026-01-07", 100000), Withdrawal(Source, "2026-01-07", 100000)], [Source], from: null, "2026-01-09");
+
+        Assert.That(passed.Period.MoneyWeightedReturn, Is.EqualTo(plain.Period.MoneyWeightedReturn).Within(Tolerance), "a day's flows count net");
     }
 
     private static void AssertSameHistory(History actual, History expected, string rule)

@@ -58,7 +58,9 @@ nejvyšší hodnoty výběru na konci některého z dřívějších dní, kdy č
 tento či předchozí den nemá některé držené aktivum cenu. Odchozí tok tuto nejvyšší hodnotu od
 dalšího dne sníží v poměru, v jakém zmenšil výběr, nejvýš na jedno procento; den bez ceny ji nesníží.
 
-Oba výnosy se uvádějí za období a u období delšího než kalendářní rok také ročně.
+Oba výnosy se uvádějí za období a u období delšího než kalendářní rok také ročně. Dny před první
+transakcí výběru do období výnosu nepatří, ani do délky pro roční hodnotu. Peněžně vážený výnos
+počítá s čistým tokem dne: příchozí od začátku dne a odchozí do jeho konce.
 
 Denní řady zisku za období a časově váženého výnosu začínají před prvním dnem období na nule.
 Odchozí toky za období jsou výběry a přesuny z výběru od prvního dne období v hodnotě dne.
@@ -127,6 +129,9 @@ Zisk za období se dělí na díly podle měny a každý díl na cenu, výnosy a
 - Výnos: prostý podíl zisku a vkladů / peněžně a časově vážený. Platí oba vážené; prostý podíl
   po výběru části peněz nic neříká.
 - Kurz: kurz platformy / kurz ČNB. Platí ČNB; všechny platformy se oceňují stejně.
+- Tok v peněžně váženém výnosu: od konce dne / čistý tok dne, příchozí od začátku dne a odchozí do
+  konce. Platí druhé; jeden vklad má pak oba výnosy shodné a peníze, které týž den přišly a odešly,
+  výnos nemění.
 - Cena dne v historii: po hodinách / závěrečná. Platí závěrečná; ukazatele se počítají po dnech.
 - Cena dneška: včerejší závěrečná / průběžná. Platí průběžná.
 - Přesun ve výnosech a v zisku za období: pořizovací cena / tržní cena dne. Platí tržní;
