@@ -44,6 +44,19 @@ internal sealed class PostgresDistributedLock(ApplicationDbContext dbContext, IU
         }
     }
 
+    public async Task<bool> TryAcquireForTransaction(LockName name, CancellationToken token)
+    {
+        if (dbContext.Database.CurrentTransaction is null)
+            throw new InvalidOperationException("A transaction lock needs a transaction.");
+
+        var space = this.Space(name);
+        var key = Key(name);
+
+        return await dbContext.Database
+            .SqlQuery<bool>($"SELECT pg_try_advisory_xact_lock({space}, {key}) AS \"Value\"")
+            .SingleAsync(token);
+    }
+
     public async Task AcquireForTransaction(LockName name, CancellationToken token)
     {
         if (dbContext.Database.CurrentTransaction is null)

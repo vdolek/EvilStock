@@ -90,8 +90,8 @@
     }
     Smazání nejde vrátit.
   </p>
-  @if (deleteFailed()) {
-    <app-alert tone="error">Účet se nepodařilo smazat.</app-alert>
+  @if (deleteError(); as error) {
+    <app-alert tone="error">{{ error }}</app-alert>
   }
   <button dialogActions appButton type="button" icon="x" [waiting]="deleting()" (click)="confirming.set(undefined)">
     Zrušit

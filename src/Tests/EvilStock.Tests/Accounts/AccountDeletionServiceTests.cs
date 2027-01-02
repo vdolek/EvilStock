@@ -94,6 +94,36 @@ public class AccountDeletionServiceTests
         }
     }
 
+    [TestCase(Platform.Trading212, "Trading212Download")]
+    [TestCase(Platform.Trezor, "WalletDownload")]
+    public async Task ADeleteDuringADownloadOfItsSourceAnswersAtOnceAndKeepsTheAccount(Platform platform, string downloadLock)
+    {
+        Guid accountId;
+
+        await using (var context = TestDatabase.CreateContext(this.connectionString))
+        {
+            var account = new Account { Platform = platform, Name = "Downloading" };
+
+            context.Accounts.Add(account);
+            await context.SaveChangesAsync();
+            accountId = account.Id;
+        }
+
+        await using var download = TestDatabase.CreateContext(this.connectionString);
+        await using var held = await new PostgresDistributedLock(download, TestUserContext.Default()).TryAcquire(Enum.Parse<LockName>(downloadLock), CancellationToken.None);
+
+        using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        var failure = await this.Service().DeleteAccount(accountId, limit.Token);
+
+        await using var check = TestDatabase.CreateContext(this.connectionString);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(failure, Is.EqualTo(AccountFailure.DownloadRunning));
+            Assert.That(await check.Accounts.AnyAsync(account => account.Id == accountId, limit.Token), Is.True);
+        }
+    }
+
     [Test]
     public async Task AMissingAccountIsReported()
     {

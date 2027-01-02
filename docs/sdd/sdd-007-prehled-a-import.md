@@ -222,7 +222,8 @@ smazání se potvrzuje v modalu, který vyjmenuje, co zmizí: portfolia, transak
 importů, adresy peněženky, rozpojené přesuny jiných účtů a nákupy AnyCoinu bez příchodu. Smaže
 se účet, jeho portfolia s transakcemi a štítky portfolií, všechny jeho běhy i se surovými řádky,
 adresy peněženky a zdanění přidělení. Přesun jiného účtu spárovaný s jeho transakcí čeká na
-druhou stranu znovu. Štítky, aktiva a ceny zůstanou. Smazaný účet Trading 212 další stažení
+druhou stranu znovu. Štítky, aktiva a ceny zůstanou. Účet, jehož zdroj se právě stahuje, smazat
+nejde a stránka to hned řekne. Smazaný účet Trading 212 další stažení
 založí znovu a stáhne celou historii.
 
 ### Import: nahrání souboru
