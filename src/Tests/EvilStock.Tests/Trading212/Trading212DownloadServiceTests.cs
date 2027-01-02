@@ -199,6 +199,52 @@ public class Trading212DownloadServiceTests
     }
 
     [Test]
+    public async Task ATitleMissingFromTheInstrumentListIsStoredAsAStock()
+    {
+        this.client.Instruments.Clear();
+
+        await this.Download();
+
+        await using var context = TestDatabase.CreateContext(this.connectionString);
+        var asset = await context.Assets.SingleAsync(static asset => asset.Isin == "US0000000001");
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That((asset.Kind, asset.ShownSymbol), Is.EqualTo((AssetKind.Stock, "AAA_US_EQ")));
+            Assert.That(await context.Transactions.AnyAsync(static transaction => transaction.Kind == TransactionKind.Buy), Is.True);
+        }
+    }
+
+    [Test]
+    public async Task ABuySkippedBeforeIsBookedWithTheLaterSale()
+    {
+        this.client.Instruments.Clear();
+        this.client.Instruments.Add(new Trading212TradableInstrument(Stock.Ticker, "WARRANT", Stock.Isin, Stock.Currency));
+        await this.Download();
+
+        this.client.Instruments.Clear();
+        this.client.Pies.Clear();
+        this.client.Positions.Clear();
+        this.client.Summary = new Trading212Summary("CZK", new Trading212Cash(5200, 0, 0));
+        var sale = new Trading212OrderItem(
+            new Trading212Order(2, "SELL", Stock),
+            new Trading212Fill(12, new DateTimeOffset(2026, 3, 11, 10, 0, 0, TimeSpan.Zero), 2, "TRADE", new Trading212WalletImpact("CZK", 1200)));
+        this.client.Histories["orders"].Insert(0, sale);
+
+        await this.Download();
+
+        await using var context = TestDatabase.CreateContext(this.connectionString);
+        var run = await context.ImportRuns.OrderByDescending(static run => run.Started).ThenByDescending(static run => run.NewRows).FirstAsync();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(run.Outcome, Is.EqualTo(ImportOutcome.Succeeded), run.Warnings);
+            Assert.That(await context.Transactions.CountAsync(static transaction => transaction.Kind == TransactionKind.Buy), Is.EqualTo(1));
+            Assert.That(await context.Entries.Where(static entry => entry.Asset!.Symbol == "AAA_US_EQ").SumAsync(static entry => entry.Quantity), Is.Zero, "the sale is not booked alone");
+        }
+    }
+
+    [Test]
     public async Task SecondDownloadStopsAtTheStoredPageAndAddsNothing()
     {
         this.client.PageSize = 1;
