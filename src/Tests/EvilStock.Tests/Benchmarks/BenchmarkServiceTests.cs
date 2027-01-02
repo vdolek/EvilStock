@@ -50,7 +50,8 @@ public class BenchmarkServiceTests
             Transaction(other, TransactionKind.Deposit, (Asset.CzkId, 500)));
         context.BenchmarkValues.AddRange(
             new BenchmarkValue { Benchmark = Benchmark.Sp500, Day = Sunday, Value = 10 },
-            new BenchmarkValue { Benchmark = Benchmark.Sp500, Day = Tuesday, Value = 11 });
+            new BenchmarkValue { Benchmark = Benchmark.Sp500, Day = Tuesday, Value = 11 },
+            new BenchmarkValue { Benchmark = Benchmark.CzechInflation, Day = new DateOnly(2026, 1, 31), Value = 6 });
 
         await context.SaveChangesAsync();
 
@@ -105,6 +106,15 @@ public class BenchmarkServiceTests
             Assert.That((item.Benchmarks[0].FirstDay, item.Benchmarks[0].Result), Is.EqualTo(((DateOnly?)null, (BenchmarkResultItem?)null)));
             Assert.That((item.Benchmarks[1].FirstDay, item.Benchmarks[1].LastDay), Is.EqualTo(((DateOnly?)Sunday, (DateOnly?)Tuesday)));
         }
+    }
+
+    [Test]
+    public async Task InflationCountsTheMonthThePeriodEndsIn()
+    {
+        var item = await this.Compare([this.tagId], from: null, Benchmark.CzechInflation);
+
+        // From Sunday the 4th to Tuesday the 6th of a month of 31 days with a change of 6 %.
+        Assert.That(item.Benchmarks.Single().Result?.Return, Is.EqualTo(Math.Pow(1.06, 2d / 31) - 1).Within(1e-12));
     }
 
     private static Transaction Transaction(Portfolio portfolio, TransactionKind kind, params (Guid AssetId, decimal Quantity)[] entries)

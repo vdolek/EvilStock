@@ -33,8 +33,11 @@ internal sealed class BenchmarkService(ApplicationDbContext dbContext, TimeProvi
         var inputs = await HistoryInputs.Load(dbContext, lastDay, token);
         var (history, firstDay) = Calculate(inputs, selection, from, lastDay);
         var chosen = benchmarks.Distinct().ToList();
+
+        // Inflation is dated to the last day of its month, so the month the range ends in is read too.
+        var monthEnd = new DateOnly(lastDay.Year, lastDay.Month, DateTime.DaysInMonth(lastDay.Year, lastDay.Month));
         var values = await dbContext.BenchmarkValues
-            .Where(value => chosen.Contains(value.Benchmark) && value.Day <= lastDay)
+            .Where(value => chosen.Contains(value.Benchmark) && value.Day <= (value.Benchmark == Benchmark.CzechInflation ? monthEnd : lastDay))
             .OrderBy(static value => value.Day)
             .ToListAsync(token);
         var euroRates = inputs.Prices
