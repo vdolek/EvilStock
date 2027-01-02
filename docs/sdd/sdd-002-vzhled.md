@@ -133,7 +133,7 @@ Prvek, který se na stránkách opakuje, je komponenta, ne kopie stylu.
   nuly; plochu nebo čáru dílu umí zvýraznit a ostatní ztlumit. Skládané sloupce umí šrafovat
   v jejich barvě (odhad), nad sloupci ukázat částku a změnu, u úzkých sloupců zkrácenou a u ještě
   užších žádnou, a sloupce, které se nevejdou, posunout posuvníkem pod grafem; vidět jsou poslední. Denní řadu delší než dva roky kreslí po týdnech uzávěrkou
-  neděle, s prvním a posledním dnem a dny popisků, značek a obchodů. Barvy a písma bere z tokenů. Nadpis a legenda stojí mimo graf.
+  neděle, s prvním a posledním dnem a dny popisků, značek a obchodů. Osa takové řady měří dny, takže stejná doba zabírá stejnou šířku. Barvy a písma bere z tokenů. Nadpis a legenda stojí mimo graf.
 
 ### Stálost rozvržení
 

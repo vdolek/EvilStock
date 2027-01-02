@@ -22,6 +22,7 @@ import { RangeDrag, columnRange } from './range';
 import { ChartMarkers, MarkerGroup, groupMarkers } from './markers';
 import { placeTooltip } from './tooltip-place';
 import { ChartTooltipRow, dayTooltip } from './tooltip-html';
+import { byDay, drawnAtDay } from './time';
 import { ChartTone, faded, lineWeight, toneTokens } from './tones';
 import { weekSample } from './weeks';
 import { amountScale } from '../private/amount-scale';
@@ -272,6 +273,11 @@ export class LineChart {
     };
   });
 
+  /** Where the axis puts a drawn index: a sampled chart's axis counts days, else the index itself. */
+  private axisAt(index: number): number {
+    return this.kept()?.[index] ?? index;
+  }
+
   /** The values at the drawn days. */
   private pick<T>(values: readonly T[]): readonly T[] {
     const kept = this.kept();
@@ -440,7 +446,9 @@ export class LineChart {
     if (!chart || !this.drawn || chart.isDisposed()) return undefined;
     const x = event.clientX - this.host.getBoundingClientRect().left;
     const [index] = chart.convertFromPixel({ gridIndex: 0 }, [x, 0]);
-    return Number.isFinite(index) ? index : undefined;
+    if (!Number.isFinite(index)) return undefined;
+    const kept = this.kept();
+    return kept ? drawnAtDay(kept, index) : index;
   }
 
   private showRange(): void {
@@ -455,8 +463,8 @@ export class LineChart {
       .sort((a, b) => a - b);
     // A column's band reaches halfway to its neighbours.
     const half = this.columns() ? this.columnWidth(chart) / 2 : 0;
-    const [left] = chart.convertToPixel({ gridIndex: 0 }, [first, 0]);
-    const [right] = chart.convertToPixel({ gridIndex: 0 }, [last, 0]);
+    const [left] = chart.convertToPixel({ gridIndex: 0 }, [this.axisAt(first), 0]);
+    const [right] = chart.convertToPixel({ gridIndex: 0 }, [this.axisAt(last), 0]);
     band.style.setProperty('--range-left', `${String(left - half)}px`);
     band.style.setProperty('--range-width', `${String(right - left + 2 * half)}px`);
     const [from, to] = band.children;
@@ -479,7 +487,7 @@ export class LineChart {
     const days = this.drawnDays();
     const placed = markers.items
       .filter((marker) => marker.index >= 0 && marker.index < days.length)
-      .map((marker) => ({ marker, x: chart.convertToPixel({ gridIndex: 0 }, [marker.index, 0])[0] }));
+      .map((marker) => ({ marker, x: chart.convertToPixel({ gridIndex: 0 }, [this.axisAt(marker.index), 0])[0] }));
     const groups = groupMarkers(placed, markerGap);
     const key = JSON.stringify(groups.map((group) => [group.x, group.markers]));
     if (key === this.railKey && rail.childElementCount === groups.length) return;
@@ -702,16 +710,21 @@ export class LineChart {
     const valueClass = this.amounts() ? 'chart-value private-value' : 'chart-value';
     // The lines of a label below its first are smaller.
     const labelOf = new Map(days.map((day, index) => [day, (labels[index] ?? '').replace(/\n(.+)/g, '\n{note|$1}')]));
+    const kept = this.kept();
+    const labelled = kept?.flatMap((day, index) => (labels[index] ? [day] : []));
     const xAxis = {
-      type: 'category' as const,
-      data: [...days],
-      boundaryGap: columns !== undefined,
+      ...(kept
+        ? { type: 'value' as const, min: 0, max: kept.at(-1), splitLine: { show: false } }
+        : { type: 'category' as const, data: [...days], boundaryGap: columns !== undefined }),
       axisLine: { show: false },
       axisTick: { show: false },
       axisLabel: {
         // A zoomed axis counts the formatter's index from its first shown day, so the day leads to the label.
-        interval: (_: number, day: string) => (labelOf.get(day) ?? '') !== '',
-        formatter: (day: string) => labelOf.get(day) ?? '',
+        ...(kept
+          ? { customValues: labelled }
+          : { interval: (_: number, day: string) => (labelOf.get(day) ?? '') !== '' }),
+        formatter: (at: string | number) =>
+          (kept ? labelOf.get(days[Math.round(drawnAtDay(kept, Number(at)))]) : labelOf.get(String(at))) ?? '',
         color: token('--color-text-muted'),
         fontFamily: font,
         // Labelled columns show every label.
@@ -725,6 +738,8 @@ export class LineChart {
       scale: !columns && max === undefined && !this.drawnSeries().some((series) => series.kind === 'stacked'),
       ...(max === undefined ? {} : { min: 0, max, interval: max / 4 }),
       splitNumber: 4,
+      axisLine: { show: false },
+      axisTick: { show: false },
       // Room above the highest column for its text.
       ...(this.tops() ? { boundaryGap: [0, '18%'] } : {}),
       splitLine: { lineStyle: { color: token('--color-divider') } },
@@ -786,7 +801,7 @@ export class LineChart {
             this.positionTooltip(chart, pointer, params, dom, size),
           axisPointer: columns
             ? { type: 'shadow', shadowStyle: { color: token('--color-chart-column') } }
-            : { type: 'line', lineStyle: { color: token('--color-border-dashed'), type: 'solid' } },
+            : { type: 'line', snap: true, lineStyle: { color: token('--color-border-dashed'), type: 'solid' } },
           formatter: (params: unknown) => {
             const index = Array.isArray(params)
               ? (params[0] as { dataIndex?: number } | undefined)?.dataIndex
@@ -848,7 +863,7 @@ export class LineChart {
                 type: 'line',
                 name: series.name,
                 ...(series.key === undefined ? {} : { id: keyPrefix + series.key, triggerLineEvent: true }),
-                data: [...series.values],
+                data: byDay(this.kept(), series.values),
                 showSymbol: false,
                 symbolSize: 7,
                 emphasis:
@@ -884,7 +899,7 @@ export class LineChart {
               return {
                 type: 'line',
                 name: series.name,
-                data: [...series.values],
+                data: byDay(this.kept(), series.values),
                 showSymbol: false,
                 symbolSize: 8,
                 z: 3,
@@ -898,7 +913,7 @@ export class LineChart {
               return {
                 type: 'line',
                 name: series.name,
-                data: [...series.values],
+                data: byDay(this.kept(), series.values),
                 showSymbol: false,
                 symbolSize: 7,
                 lineStyle: { color: token(line), width: 1.4, opacity: 0.35 },
@@ -909,7 +924,7 @@ export class LineChart {
               ? {
                   type: 'line',
                   name: series.name,
-                  data: [...series.values],
+                  data: byDay(this.kept(), series.values),
                   showSymbol: false,
                   symbolSize: 9,
                   z: series.weight === 'bold' ? 4 : 2,
@@ -933,7 +948,7 @@ export class LineChart {
               : {
                   type: 'line',
                   name: series.name,
-                  data: [...series.values],
+                  data: byDay(this.kept(), series.values),
                   step: 'end',
                   showSymbol: false,
                   symbolSize: 7,
@@ -963,14 +978,15 @@ export class LineChart {
     { contentSize, viewSize }: TooltipSize,
   ): [number, number] {
     const index = Array.isArray(params) ? (params[0] as { dataIndex?: number } | undefined)?.dataIndex : undefined;
-    const lineX = index === undefined ? pointerX : chart.convertToPixel({ gridIndex: 0 }, [index, 0])[0];
+    const lineX = index === undefined ? pointerX : chart.convertToPixel({ gridIndex: 0 }, [this.axisAt(index), 0])[0];
     const value =
       index === undefined
         ? undefined
         : this.shown().series.find(
             (series) => series.kind !== 'bar' && series.kind !== 'level' && series.values[index] != null,
           )?.values[index];
-    const pointY = value == null ? pointerY : chart.convertToPixel({ gridIndex: 0 }, [index ?? 0, value])[1];
+    const pointY =
+      value == null ? pointerY : chart.convertToPixel({ gridIndex: 0 }, [this.axisAt(index ?? 0), value])[1];
     const place = placeTooltip(lineX, pointY, contentSize, viewSize, tooltipGap);
     if (dom instanceof HTMLElement) {
       dom.dataset['tooltipSide'] = place.side;
@@ -993,12 +1009,12 @@ export class LineChart {
     return [
       ...(band
         ? [
-            { type: 'line', name: 'Pás dolní', stack: 'band', data: [...band.lower], z: 1, ...hidden },
+            { type: 'line', name: 'Pás dolní', stack: 'band', data: byDay(this.kept(), band.lower), z: 1, ...hidden },
             {
               type: 'line',
               name: 'Pás',
               stack: 'band',
-              data: bandHeights(band),
+              data: byDay(this.kept(), bandHeights(band)),
               z: 1,
               ...hidden,
               areaStyle: { color: token('--color-chart-band') },
@@ -1028,7 +1044,7 @@ export class LineChart {
                   borderColor: token('--color-border'),
                   backgroundColor: token('--color-surface-raised'),
                 },
-                data: [{ xAxis: this.drawnDays()[mark.index] }],
+                data: [{ xAxis: this.kept() ? this.axisAt(mark.index) : this.drawnDays()[mark.index] }],
               },
             },
           ]
@@ -1043,7 +1059,7 @@ export class LineChart {
               symbol: 'triangle',
               symbolSize: 10,
               data: points.map((point) => ({
-                value: [point.index, point.value],
+                value: [this.axisAt(point.index), point.value],
                 symbolRotate: point.up ? 0 : 180,
                 itemStyle: {
                   color: token(point.up ? '--color-kind-buy' : '--color-kind-sell'),
@@ -1063,7 +1079,7 @@ export class LineChart {
               yAxisIndex: 1,
               step: 'end',
               showSymbol: false,
-              data: [...strip.values],
+              data: byDay(this.kept(), strip.values),
               lineStyle: { color: token('--color-chart-profit'), width: 1.2 },
               itemStyle: { color: token('--color-chart-profit') },
               areaStyle: { color: token('--color-chart-profit-area') },
