@@ -1,0 +1,140 @@
+<app-dialog
+  icon="arrows-split-2"
+  [heading]="merger() ? 'Zapsat fúzi' : 'Zapsat spin-off'"
+  [open]="true"
+  [busy]="busy()"
+  (openChange)="$event || dismissed.emit()"
+>
+  <span dialogSubtitle>{{ subtitle() }}</span>
+  <form id="trading212-event" class="fields" (submit)="save($event)">
+    <app-segmented label="Událost" [options]="kinds" [(value)]="kind" [disabled]="busy()" />
+
+    <div class="grid">
+      <app-field
+        for="event-from"
+        [label]="merger() ? 'Zaniklý titul' : 'Původní titul'"
+        [hint]="heldHint()"
+        [error]="errors().from"
+      >
+        <app-select icon="chart-candle">
+          <select id="event-from" (change)="from.set($any($event.target).value)">
+            <option value="" [selected]="!from()">Vyberte</option>
+            @for (title of item().heldTitles; track title.assetId) {
+              <option [value]="title.assetId" [selected]="title.assetId === from()">{{ title.symbol }}</option>
+            }
+          </select>
+        </app-select>
+      </app-field>
+
+      @if (merger()) {
+        <app-field for="event-removed" label="Odepsané kusy" [error]="errors().fromQuantity">
+          <app-input-frame icon="hash">
+            <input
+              id="event-removed"
+              class="numeric"
+              inputmode="decimal"
+              autocomplete="off"
+              appPrivate
+              [value]="fromQuantity()"
+              (input)="fromQuantity.set($any($event.target).value)"
+            />
+            <span inputEnd class="unit">ks</span>
+          </app-input-frame>
+        </app-field>
+      } @else {
+        <app-field
+          for="event-share"
+          label="Přejde z pořizovací ceny"
+          hint="Podíl uvádí emitent"
+          [error]="errors().percent"
+        >
+          <app-input-frame icon="percentage">
+            <input
+              id="event-share"
+              class="numeric"
+              inputmode="decimal"
+              autocomplete="off"
+              [value]="percent()"
+              (input)="percent.set($any($event.target).value)"
+            />
+            <span inputEnd class="unit">%</span>
+          </app-input-frame>
+        </app-field>
+      }
+
+      <app-field for="event-to" label="Nový titul" [error]="errors().to">
+        <app-select icon="chart-candle">
+          <select id="event-to" (change)="to.set($any($event.target).value)">
+            <option value="" [selected]="!to()">Vyberte</option>
+            @for (title of item().newTitles; track title.value) {
+              <option [value]="title.value" [selected]="title.value === to()">{{ title.symbol }}</option>
+            }
+          </select>
+        </app-select>
+      </app-field>
+
+      <app-field for="event-added" label="Připsané kusy" [error]="errors().toQuantity">
+        <app-input-frame icon="hash">
+          <input
+            id="event-added"
+            class="numeric"
+            inputmode="decimal"
+            autocomplete="off"
+            appPrivate
+            [value]="toQuantity()"
+            (input)="toQuantity.set($any($event.target).value)"
+          />
+          <span inputEnd class="unit">ks</span>
+        </app-input-frame>
+      </app-field>
+
+      @if (merger()) {
+        <app-field for="event-cash" label="Doplatek v hotovosti" hint="Nepovinný" [error]="errors().cash">
+          <app-input-frame icon="cash">
+            <input
+              id="event-cash"
+              class="numeric"
+              inputmode="decimal"
+              autocomplete="off"
+              placeholder="0,00"
+              appPrivate
+              [value]="cash()"
+              (input)="cash.set($any($event.target).value)"
+            />
+            <span inputEnd class="unit">{{ item().cashCurrency }}</span>
+          </app-input-frame>
+        </app-field>
+      }
+    </div>
+
+    <app-switch [(checked)]="keeps">Převzít den nabytí z původních kusů</app-switch>
+
+    <p class="note">
+      <app-icon name="info-circle" />
+      <span>
+        @if (merger()) {
+          Pořizovací cena přejde na nový titul celá, zisk se událostí nezmění.
+        } @else {
+          {{ shares() }} Zisk se událostí nezmění.
+        }
+        Bez převzetí dne běží 3 roky do osvobození znovu ode dne události.
+      </span>
+    </p>
+
+    @if (failure(); as failure) {
+      <app-alert tone="error">{{ failure }}</app-alert>
+    }
+  </form>
+  <button dialogActions appButton type="button" icon="x" [waiting]="busy()" (click)="dismissed.emit()">Zrušit</button>
+  <button
+    dialogActions
+    appButton
+    type="submit"
+    form="trading212-event"
+    variant="primary"
+    icon="device-floppy"
+    [busy]="busy()"
+  >
+    Zapsat
+  </button>
+</app-dialog>

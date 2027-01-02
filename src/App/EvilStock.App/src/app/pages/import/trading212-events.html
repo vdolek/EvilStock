@@ -1,0 +1,122 @@
+@if (resource.error()) {
+  <app-alert tone="error">
+    Události se nepodařilo načíst.
+    <button appButton type="button" icon="refresh" variant="ghost" [small]="true" (click)="reload()">
+      Zkusit znovu
+    </button>
+  </app-alert>
+} @else if (rows().length > 0) {
+  <app-card
+    heading="Události k zapsání"
+    icon="arrows-split-2"
+    subtitle="Fúze a spin-offy, které stažení neumí zapsat samo"
+    [flush]="true"
+  >
+    <table appDataList aria-label="Události k zapsání">
+      <thead>
+        <tr>
+          <th scope="col">Den</th>
+          <th scope="col">Událost</th>
+          <th scope="col">Co se stalo</th>
+          <th scope="col">Stav</th>
+          <th scope="col" aria-label="Akce"></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of rows(); track row.key) {
+          <tr>
+            <th scope="row" class="numeric">{{ row.day }}</th>
+            <td class="event">{{ row.event }}</td>
+            <td class="what">
+              @if (row.from; as from) {
+                {{ from.symbol }}
+                @if (from.verb) {
+                  · {{ from.verb }}
+                }
+                <span class="numeric" appPrivate>{{ from.quantity }}</span>
+              }
+              @if (row.from && row.to) {
+                →
+              }
+              @if (row.to; as to) {
+                {{ to.symbol }}
+                @if (to.verb) {
+                  · {{ to.verb }}
+                }
+                <span class="numeric" appPrivate>{{ to.quantity }}</span>
+              }
+            </td>
+            <td class="state">
+              @if (row.item.id) {
+                <app-badge tone="success">Zapsáno</app-badge>
+              } @else {
+                <app-badge tone="warning">Čeká na zápis</app-badge>
+              }
+            </td>
+            <td class="end actions">
+              @if (row.item.id) {
+                <button
+                  appButton
+                  type="button"
+                  variant="ghost"
+                  icon="pencil"
+                  [small]="true"
+                  [iconOnly]="true"
+                  aria-label="Upravit"
+                  (click)="editing.set(row.item)"
+                ></button>
+                <button
+                  appButton
+                  type="button"
+                  variant="ghost"
+                  icon="trash"
+                  [small]="true"
+                  [iconOnly]="true"
+                  aria-label="Smazat"
+                  (click)="askDelete(row.item)"
+                ></button>
+              } @else {
+                <button appButton type="button" icon="pencil" [small]="true" (click)="editing.set(row.item)">
+                  Zapsat
+                </button>
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </app-card>
+}
+
+@if (editing(); as item) {
+  <app-trading212-event-dialog [item]="item" (saved)="saved()" (dismissed)="editing.set(undefined)" />
+}
+
+@if (deleting(); as item) {
+  <app-dialog
+    icon="trash"
+    heading="Smazat zápis?"
+    [open]="true"
+    [busy]="removing()"
+    (openChange)="$event || deleting.set(undefined)"
+  >
+    <p>Zapsané kusy se vrátí a událost bude znovu čekat na zápis.</p>
+    @if (deleteFailed()) {
+      <app-alert tone="error">Zápis se nepodařilo smazat.</app-alert>
+    }
+    <button dialogActions appButton type="button" icon="x" [waiting]="removing()" (click)="deleting.set(undefined)">
+      Zrušit
+    </button>
+    <button
+      dialogActions
+      appButton
+      type="button"
+      variant="danger"
+      icon="trash"
+      [busy]="removing()"
+      (click)="remove(item.id!)"
+    >
+      Smazat
+    </button>
+  </app-dialog>
+}

@@ -263,6 +263,12 @@ varování a čas dalšího plánovaného stažení. Stáhnout teď stažení vy
 a stránka do jeho konce ukazuje, že se stahuje. Bez klíče stránka odkáže na Připojení a stažení
 nenabízí.
 
+Karta Události k zapsání je vidět, jen když fúze nebo spin-off čeká nebo je zapsaná. Řádek nese
+den, událost, co se stalo a stav. Čekající událost se zapíše v modalu, předvyplněném z provedení:
+původní titul z držených ke dni události, nový titul, kusy, u spin-offu podíl pořizovací ceny,
+u fúze odepsané kusy a nepovinný doplatek, a přepínač převzetí dne nabytí, zapnutý. Zapsanou událost
+jde upravit a po potvrzení smazat; smazaná znovu čeká.
+
 ### Import: Trezor
 
 Stránka ukazuje výsledek a čas posledního stažení z veřejných adres, počet nových transakcí,

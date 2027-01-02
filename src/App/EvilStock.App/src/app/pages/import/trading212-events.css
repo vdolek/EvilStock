@@ -1,0 +1,41 @@
+:host {
+  display: block;
+}
+
+:host:empty {
+  display: none;
+}
+
+td {
+  white-space: nowrap;
+}
+
+p {
+  margin: 0;
+}
+
+@media (max-width: 40rem) {
+  tbody tr {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: var(--space-1) var(--space-3);
+  }
+
+  tbody td.what {
+    grid-column: 1 / 3;
+    grid-row: 2;
+    white-space: normal;
+  }
+
+  tbody td.state {
+    grid-column: 3;
+    grid-row: 1;
+  }
+
+  tbody td.actions {
+    grid-column: 3;
+    grid-row: 2;
+    justify-self: end;
+  }
+}

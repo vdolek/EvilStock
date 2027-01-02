@@ -11,6 +11,7 @@ describe('Trading212', () => {
     await respond('GET', '/api/trading212-downloads', trading212Off);
     await respond('GET', '/api/price-downloads', state);
     await respond('GET', runsUrl(['Trading212'], true), runsPage([]));
+    await respond('GET', '/api/trading212-events', { events: [] });
 
     expect(screen.getByRole('heading', { level: 1, name: 'Trading 212' })).toBeTruthy();
   });
