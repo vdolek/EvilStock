@@ -49,6 +49,19 @@ internal sealed class TaxConverter(TaxRates rates, TaxRateKind kind, int year)
     }
 
     /// <summary>
+    /// The amount in korunas at the daily rate whatever the rate kind; none without a rate.
+    /// </summary>
+    public decimal? DailyCzk(TaxAmount amount, DateOnly day)
+    {
+        if (rates.Daily(amount.CurrencyId, day) is { } rate)
+            return amount.Amount * rate;
+
+        this.Missing.Add(amount.CurrencyId);
+
+        return null;
+    }
+
+    /// <summary>
     /// Whether the uniform rate of a converted currency is provisional in the year.
     /// </summary>
     public bool Provisional(int year)

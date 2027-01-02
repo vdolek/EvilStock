@@ -87,8 +87,9 @@ symbol vypadá jako stablecoin a v seznamu není, stránka označí upozornění
 
 Dividenda je ze zahraničí, když ISIN aktiva začíná jinou zemí než CZ; úrok podle sídla platformy.
 Mezinárodní ISIN (XS, EU, QS) zemi neurčuje: země zdroje je neznámá a stránka to označí.
-Základ je hrubá částka v korunách zaokrouhlená na celá sta dolů, daň 15 % ze základu. Sražená daň
-se počítá jako v [SDD-012](sdd-012-prijmy.md) zvoleným kurzem a do přiznání jde po zemích nejvýš
+Základ je hrubá částka v korunách zaokrouhlená na celá sta dolů, daň 15 % ze základu. Podíl
+sražené daně na hrubé částce se počítá jako v [SDD-012](sdd-012-prijmy.md) vždy denním kurzem a
+na koruny se sražená daň převede zvoleným kurzem jako hrubá částka. Do přiznání jde po zemích nejvýš
 15 % hrubé částky země; srážku nad 15 % stránka označí, rozdíl se nárokuje jen v zahraničí.
 Zápočet je nejvýš 15 % příjmů zemí, které daň srazily, a nejvýš daň ze základu; doplatek se
 zaokrouhlí na celé koruny nahoru. Dividenda a úrok z českého zdroje a navrácení kapitálu do přiznání

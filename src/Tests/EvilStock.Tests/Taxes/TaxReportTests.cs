@@ -293,6 +293,29 @@ public class TaxReportTests
         }
     }
 
+    // Uniform rate 22, daily 24 in March and 20 in September; paid in korunas.
+    [TestCase("2026-09-01", 2000, 0)]
+    [TestCase("2026-03-02", 2040, 330)]
+    public void TheShareWithheldFromAPayoutInAnotherCurrencyIsTakenAtTheDailyRate(string day, int netKorunas, int withheld)
+    {
+        HistoryPrice[] prices =
+        [
+            .. Enumerable.Range(1, 12).Select(static month => new HistoryPrice(Usd, new DateOnly(2026, month, 28), 22)),
+            new(Usd, new DateOnly(2026, 3, 2), 24),
+            new(Usd, new DateOnly(2026, 9, 1), 20),
+        ];
+        var dividend = Dividend(Stock, day, net: netKorunas, gross: 100) with { Entries = [new HistoryEntry(Czk, netKorunas)] };
+
+        var daily = Calculate([], [dividend], prices: prices);
+        var uniform = Calculate([], [dividend], prices: prices, rate: TaxRateKind.Uniform);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(uniform.Foreign.Withheld, Is.EqualTo((decimal)withheld), "the share of the daily rate, not the gap between the rates");
+            Assert.That(daily.Foreign.Withheld, Is.EqualTo(withheld == 0 ? 0m : 360m));
+        }
+    }
+
     [Test]
     public void TaxWithheldAboveTheTreatyRateGoesIntoTheReturnAtFifteenPercentAndWarns()
     {

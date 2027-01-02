@@ -136,11 +136,29 @@ internal static class TaxForeign
         return new CountryPayout(
             country,
             gross * rate,
-            Withholding.Tax(gross, grossAssetId, rate, cash, net),
+            Withheld(gross, grossAssetId, rate, cash, transaction.Day, converter),
             transaction.Id,
             transaction.Day,
             transaction.SubjectAssetId,
             cash.AssetId == grossAssetId);
+    }
+
+    /// <summary>
+    /// The tax withheld in korunas at <paramref name="rate"/>. Its share of the gross is taken at the daily rates, so a
+    /// payout in another currency holds no difference between the uniform rate and the day's.
+    /// </summary>
+    private static decimal Withheld(decimal gross, Guid grossAssetId, decimal rate, HistoryEntry cash, DateOnly day, TaxConverter converter)
+    {
+        if (cash.AssetId == grossAssetId)
+            return (gross - cash.Quantity) * rate;
+
+        var daily = converter.DailyCzk(new TaxAmount(grossAssetId, 1), day);
+        var net = converter.DailyCzk(new TaxAmount(cash.AssetId, cash.Quantity), day);
+
+        if (daily is null or 0 || net is null)
+            return 0;
+
+        return Withholding.Tax(gross, grossAssetId, daily.Value, cash, net.Value) / daily.Value * rate;
     }
 
     /// <summary>
