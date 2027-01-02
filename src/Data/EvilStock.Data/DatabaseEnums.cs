@@ -15,6 +15,7 @@ internal static class DatabaseEnums
     [
         typeof(AssetKind),
         typeof(Benchmark),
+        typeof(CorporateEventKind),
         typeof(DataSource),
         typeof(ImportOutcome),
         typeof(KeySource),

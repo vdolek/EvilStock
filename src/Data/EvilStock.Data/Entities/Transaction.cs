@@ -75,6 +75,13 @@ public sealed record Transaction : IUserEntity
 
     public RawRecord? RawRecord { get; init; }
 
+    /// <summary>
+    /// The spin-off or merger a split belongs to.
+    /// </summary>
+    public Guid? CorporateEventId { get; init; }
+
+    public CorporateEvent? CorporateEvent { get; init; }
+
     public ICollection<Entry> Entries { get; init; } = [];
 
     public DateTime Created { get; init; }

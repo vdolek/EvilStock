@@ -24,6 +24,8 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
 
     public DbSet<BenchmarkValue> BenchmarkValues => this.Set<BenchmarkValue>();
 
+    public DbSet<CorporateEvent> CorporateEvents => this.Set<CorporateEvent>();
+
     public DbSet<Entry> Entries => this.Set<Entry>();
 
     public DbSet<ImportRun> ImportRuns => this.Set<ImportRun>();
@@ -107,6 +109,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
         ConfigureUserKeys(modelBuilder);
         ConfigureAccountRelations(modelBuilder);
         ConfigurePortfolioRelations(modelBuilder);
+        ConfigureCorporateEvents(modelBuilder);
 
         modelBuilder
             .Entity<Asset>()
@@ -169,6 +172,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
         modelBuilder.Entity<Portfolio>().HasAlternateKey(static portfolio => new { portfolio.UserId, portfolio.Id });
         modelBuilder.Entity<Transaction>().HasAlternateKey(static transaction => new { transaction.UserId, transaction.Id });
         modelBuilder.Entity<Tag>().HasAlternateKey(static tag => new { tag.UserId, tag.Id });
+        modelBuilder.Entity<CorporateEvent>().HasAlternateKey(static entered => new { entered.UserId, entered.Id });
     }
 
     private static void ConfigureAccountRelations(ModelBuilder modelBuilder)
@@ -195,6 +199,38 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             .WithMany()
             .HasForeignKey(static year => new { year.UserId, year.AccountId })
             .HasPrincipalKey(static account => new { account.UserId, account.Id })
+            .OnDelete(DeleteBehavior.Cascade);
+    }
+
+    private static void ConfigureCorporateEvents(ModelBuilder modelBuilder)
+    {
+        modelBuilder
+            .Entity<CorporateEvent>()
+            .HasOne(static entered => entered.Account)
+            .WithMany()
+            .HasForeignKey(static entered => new { entered.UserId, entered.AccountId })
+            .HasPrincipalKey(static account => new { account.UserId, account.Id })
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder
+            .Entity<CorporateEvent>()
+            .HasOne(static entered => entered.FromAsset)
+            .WithMany()
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder
+            .Entity<CorporateEvent>()
+            .HasOne(static entered => entered.ToAsset)
+            .WithMany()
+            .OnDelete(DeleteBehavior.Restrict);
+
+        // Deleting an event takes its transactions.
+        modelBuilder
+            .Entity<Transaction>()
+            .HasOne(static transaction => transaction.CorporateEvent)
+            .WithMany()
+            .HasForeignKey(static transaction => new { transaction.UserId, transaction.CorporateEventId })
+            .HasPrincipalKey(static entered => new { entered.UserId, entered.Id })
             .OnDelete(DeleteBehavior.Cascade);
     }
 
