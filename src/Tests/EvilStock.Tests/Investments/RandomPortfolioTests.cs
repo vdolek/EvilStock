@@ -65,14 +65,10 @@ public class RandomPortfolioTests
     {
         using (Assert.EnterMultipleScope())
         {
-            var dayBefore = expected.From.AddDays(-1);
+            var dayBefore = expected.ReturnDayBefore;
 
             Assert.That(actual.StartValue, Is.EqualTo(expected.StartValue).Within(Tolerance));
             Assert.That(actual.TimeWeightedReturn, Is.EqualTo(expected.Days[^1].TimeWeightedReturn).Within(ReturnTolerance));
-
-            // A period starting before the selection's first transaction is left out of what depends on its length.
-            if (expected.From < expected.FirstTransactionDay)
-                return;
 
             var length = expected.To.DayNumber - dayBefore.DayNumber;
             var rates = ReferenceRates.Solve(expected.StartValue, expected.Flows, length, expected.Days[^1].Value);

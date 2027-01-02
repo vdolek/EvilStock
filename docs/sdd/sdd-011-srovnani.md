@@ -50,8 +50,8 @@ výběru minus výnos benchmarku v procentních bodech, u období delšího než
 Stínové portfolio dostane na začátku období hodnotu výběru a každý den jeho příchozí a odchozí
 toky, jak je bere časově vážený výnos: vklady, přidělení akcií, výběry i přesuny přes hranici
 výběru v tržní ceně dne. Za tok koupí nebo prodá benchmark za úroveň konce dne. Hodnota
-stínového portfolia může klesnout pod nulu. Jeho peněžně vážený výnos se počítá jako u výběru
-ze stejných toků. Rozdíl hodnoty je hodnota výběru minus hodnota stínového portfolia ke konci
+stínového portfolia může klesnout pod nulu. Jeho peněžně vážený výnos se počítá ze stejných
+toků, každý od konce svého dne, kdy za něj portfolio obchoduje. Rozdíl hodnoty je hodnota výběru minus hodnota stínového portfolia ke konci
 období. Vloženo je hodnota výběru na začátku období plus toky období.
 
 ### Stránka

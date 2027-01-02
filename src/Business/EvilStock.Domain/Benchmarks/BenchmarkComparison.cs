@@ -38,6 +38,7 @@ public static class BenchmarkComparison
         var length = period.To.DayNumber - dayBefore.DayNumber;
         var periodReturn = days.Count > 0 ? days[^1].Return : 0;
         var shadowValue = days.Count > 0 ? days[^1].ShadowValue : period.StartValue;
+        // The shadow trades at the level of the day's end, so its flows count from there.
         var dayFlows = flows
             .OrderBy(static flow => flow.Key)
             .Select(flow => new DayFlow(flow.Key.DayNumber - dayBefore.DayNumber, flow.Value))

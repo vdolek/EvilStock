@@ -42,6 +42,11 @@ internal sealed class ReferenceSelection
 
     public DateOnly To { get; }
 
+    /// <summary>
+    /// The day before the first day the returns count: no day before the selection's first transaction.
+    /// </summary>
+    public DateOnly ReturnDayBefore => (this.From > this.FirstTransactionDay ? this.From : this.FirstTransactionDay).AddDays(-1);
+
     public decimal StartValue { get; private set; }
 
     public decimal Income { get; private set; }
@@ -98,7 +103,7 @@ internal sealed class ReferenceSelection
                 if (previousValue + inflow > 0 && value + outflow > 0 && previousValue + inflow >= dayPeak * MinBaseShare)
                     timeWeighted *= (double)((value + outflow) / (previousValue + inflow));
 
-                this.AddFlows(day.DayNumber - dayBefore.DayNumber, inflow, outflow);
+                this.AddFlow(day.DayNumber - this.ReturnDayBefore.DayNumber, inflow - outflow);
                 netFlows += inflow - outflow;
                 this.CountEffects(state);
 
@@ -137,12 +142,12 @@ internal sealed class ReferenceSelection
     }
 
     /// <summary>
-    /// A day's flows count from the end of the day.
+    /// A day's net inflow counts from the start of the day, a net outflow until its end.
     /// </summary>
-    private void AddFlows(int day, decimal inflow, decimal outflow)
+    private void AddFlow(int day, decimal net)
     {
-        if (inflow != outflow)
-            this.flows.Add(new ReferenceFlow(day, inflow - outflow));
+        if (net != 0)
+            this.flows.Add(new ReferenceFlow(net > 0 ? day - 1 : day, net));
     }
 
     /// <summary>
