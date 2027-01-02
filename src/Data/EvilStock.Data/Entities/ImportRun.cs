@@ -1,12 +1,16 @@
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 using EvilBrains.EvilStock.Domain.Investments;
+using Microsoft.EntityFrameworkCore;
 
 namespace EvilBrains.EvilStock.Data.Entities;
 
 /// <summary>
 /// One download or upload from one source.
 /// </summary>
+// The first is for the last run of a source, which every page asks for; the second keeps the index of the user.
+[Index(nameof(UserId), nameof(Source), nameof(Started), nameof(Id), IsDescending = [false, false, true, true])]
+[Index(nameof(UserId))]
 public sealed record ImportRun : IUserEntity
 {
     public const int ErrorMaxLength = 2000;

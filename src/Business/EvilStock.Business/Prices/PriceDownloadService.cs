@@ -196,19 +196,28 @@ internal sealed class PriceDownloadService(
     /// </summary>
     private async Task<List<PriceTarget>> ListTargets(bool allUsers, CancellationToken token)
     {
+        // An explicit join: a group by over the navigation is a subquery for each asset.
         var firstDays = await Owned(dbContext.Entries, allUsers)
+            .Join(Owned(dbContext.Transactions, allUsers), static entry => entry.TransactionId, static transaction => transaction.Id, static (entry, transaction) => new { entry.AssetId, transaction.Day })
             .GroupBy(static entry => entry.AssetId)
-            .Select(static group => new AssetFirstDay(group.Key, group.Min(static entry => entry.Transaction!.Day)))
+            .Select(static group => new AssetFirstDay(group.Key, group.Min(static entry => entry.Day)))
             .ToListAsync(token);
 
         // The benchmark comparison needs a EUR rate on the day before the first transaction.
         if (firstDays.Count > 0)
             firstDays.Add(new AssetFirstDay(Asset.EurId, firstDays.Min(static first => first.Day).AddDays(-1)));
 
-        var stored = await dbContext.Prices
-            .GroupBy(static price => price.AssetId)
-            .Select(static group => new StoredPriceRange(group.Key, group.Min(static price => price.Day), group.Max(static price => price.Day)))
+        // Each end of an asset's prices is one read of their key, where a group by reads every price.
+        var ranges = await dbContext.Assets
+            .Select(asset => new
+            {
+                asset.Id,
+                First = dbContext.Prices.Where(price => price.AssetId == asset.Id).Min(static price => (DateOnly?)price.Day),
+                Last = dbContext.Prices.Where(price => price.AssetId == asset.Id).Max(static price => (DateOnly?)price.Day),
+            })
+            .Where(static range => range.First != null)
             .ToListAsync(token);
+        var stored = ranges.ConvertAll(static range => new StoredPriceRange(range.Id, range.First!.Value, range.Last!.Value));
 
         return PriceTargets.List(firstDays, stored, await this.ListPricedAssets(token));
     }
