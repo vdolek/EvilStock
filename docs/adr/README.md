@@ -97,6 +97,7 @@ Oblast určuje téma rozhodnutí, ne místo, kde se projeví:
 | [ES-0036](ES-0036-jeden-predkompilovany-image.md) | Image staví `Dockerfile` ve třech fázích, s ReadyToRun a vypnutým `TieredPGO` | Nasazení a provoz | 2026-12-26 | Platí |
 | [ES-0037](ES-0037-bez-exportu-dat.md) | Aplikace záměrně nenabízí export dat uživatele | Data | 2026-12-28 | Platí |
 | [ES-0038](ES-0038-kurz-roku-se-pamatuje.md) | Druh kurzu se pamatuje po letech a rok přidělení určuje nabývací cenu akcií | Data | 2027-01-02 | Platí |
+| [ES-0039](ES-0039-fuze-a-spin-off-zapisuje-uzivatel.md) | Fúzi a spin-off zapisuje uživatel a cena i den nabytí přecházejí na nový titul | Data | 2027-01-02 | Platí |
 
 ### Zrušená a nahrazená
 

@@ -277,7 +277,7 @@ internal sealed class InvestmentLedger
     {
         if (transaction.Kind == TransactionKind.StockSplit)
         {
-            var split = this.Split(transaction);
+            var split = transaction.Corporate is { } corporate ? this.Reorganize(transaction, corporate) : this.Split(transaction);
 
             return new BookedTransaction(transaction, Market: 0, CostMoved: 0, Dust: false, OtherPortfolioId: null, Priced: true, split);
         }
@@ -331,6 +331,51 @@ internal sealed class InvestmentLedger
         }
 
         return entries;
+    }
+
+    /// <summary>
+    /// A spin-off or a merger moves cost from the old asset to the new one and realizes nothing; its cash moves as it
+    /// is.
+    /// </summary>
+    private List<BookedEntry> Reorganize(HistoryTransaction transaction, CorporateAction corporate)
+    {
+        var portfolio = this.portfolioIndex[transaction.PortfolioId];
+        var quantity = this.quantities[portfolio];
+        var from = this.assetIndex[corporate.FromAssetId];
+        var to = this.assetIndex[corporate.ToAssetId];
+        var entries = new List<BookedEntry>(transaction.Entries.Count);
+        var moved = transaction.Entries.Any(entry => entry.AssetId == corporate.ToAssetId)
+            ? this.MovedCost(transaction, corporate, portfolio, from)
+            : 0;
+
+        this.costs[portfolio][from] -= moved;
+        this.costs[portfolio][to] += moved;
+
+        foreach (var entry in transaction.Entries)
+        {
+            var asset = this.assetIndex[entry.AssetId];
+            var cost = 0m;
+
+            if (asset == to)
+                cost = moved;
+            else if (asset == from)
+                cost = -moved;
+
+            quantity[asset] += entry.Quantity;
+            entries.Add(new BookedEntry(asset, entry.Quantity, Math.Abs(entry.Quantity) * (this.czkPrices[asset] ?? 0), cost, Realized: 0));
+        }
+
+        return entries;
+    }
+
+    private decimal MovedCost(HistoryTransaction transaction, CorporateAction corporate, int portfolio, int from)
+    {
+        if (corporate.Kind == CorporateEventKind.SpinOff)
+            return this.costs[portfolio][from] * corporate.CostShare;
+
+        var removed = -transaction.Entries.Where(entry => entry.AssetId == corporate.FromAssetId).Sum(static entry => entry.Quantity);
+
+        return AverageCost.Share(this.costs[portfolio][from], this.quantities[portfolio][from], removed);
     }
 
     /// <summary>

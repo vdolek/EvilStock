@@ -15,6 +15,9 @@ internal sealed class TaxLotBook(InvestmentLedger ledger, IReadOnlyList<HistoryA
     // The lots each paired transfer out took, for its transfer in.
     private readonly Dictionary<Guid, Transit> inTransit = [];
 
+    // A spin-off or a merger moves the account's lots once, whichever of its transactions comes first.
+    private readonly HashSet<Guid> reorganized = [];
+
     public List<TaxDisposal> Disposals { get; } = [];
 
     public List<TaxGrant> Grants { get; } = [];
@@ -43,7 +46,7 @@ internal sealed class TaxLotBook(InvestmentLedger ledger, IReadOnlyList<HistoryA
                 or TransactionKind.Vesting => () => this.Move(transaction),
             TransactionKind.TransferOut => () => this.Leave(booked),
             TransactionKind.TransferIn => () => this.Enter(booked),
-            TransactionKind.StockSplit => () => this.Split(transaction),
+            TransactionKind.StockSplit => () => this.SplitOrReorganize(transaction),
             _ => throw new UnreachableException(),
         };
 
@@ -296,6 +299,59 @@ internal sealed class TaxLotBook(InvestmentLedger ledger, IReadOnlyList<HistoryA
 
             if (warn)
                 this.Warn(TaxWarningKind.UnpairedOutflow, transaction, entry.AssetId);
+        }
+    }
+
+    private void SplitOrReorganize(HistoryTransaction transaction)
+    {
+        if (transaction.Corporate is not { } corporate)
+            this.Split(transaction);
+        else if (this.reorganized.Add(corporate.EventId))
+            this.Reorganize(transaction, corporate);
+    }
+
+    /// <summary>
+    /// The lots of the new asset take their cost from the lots of the old one, and their day of acquisition where the
+    /// event keeps it; a merger takes the old lots away, oldest first.
+    /// </summary>
+    private void Reorganize(HistoryTransaction transaction, CorporateAction corporate)
+    {
+        var accountId = accounts[transaction.PortfolioId];
+        List<TaxLot> sources;
+
+        if (corporate.Kind == CorporateEventKind.Merger)
+        {
+            sources = this.Take(transaction, corporate.FromAssetId, corporate.FromQuantity);
+        }
+        else
+        {
+            var held = this.lots.GetValueOrDefault(new LotKey(accountId, corporate.FromAssetId)) ?? [];
+
+            sources = held.ConvertAll(lot => lot with { Cost = Scaled(lot.Cost, corporate.CostShare) });
+
+            for (var index = 0; index < held.Count; index++)
+                held[index] = held[index] with { Cost = Scaled(held[index].Cost, 1 - corporate.CostShare) };
+        }
+
+        var total = sources.Sum(static lot => lot.Quantity);
+
+        if (total == 0)
+        {
+            this.Add(transaction, corporate.ToAssetId, corporate.ToQuantity, cost: null);
+            this.Warn(TaxWarningKind.MissingLots, transaction, corporate.FromAssetId);
+            return;
+        }
+
+        var remaining = corporate.ToQuantity;
+
+        for (var index = 0; index < sources.Count; index++)
+        {
+            // The last lot takes the rest, so the lots add up to the pieces credited exactly.
+            var pieces = index == sources.Count - 1 ? remaining : corporate.ToQuantity * sources[index].Quantity / total;
+            var acquired = corporate.KeepsAcquisitionDay ? sources[index].Acquired : transaction.Day;
+
+            remaining -= pieces;
+            this.Insert(new TaxLot(accountId, corporate.ToAssetId, acquired, pieces, sources[index].Cost));
         }
     }
 

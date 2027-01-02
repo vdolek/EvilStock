@@ -40,4 +40,8 @@ public enum JournalKind
     Vesting,
 
     StakingReward,
+
+    SpinOff,
+
+    Merger,
 }

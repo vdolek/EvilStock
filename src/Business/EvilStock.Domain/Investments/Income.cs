@@ -283,7 +283,7 @@ public static class Income
         private void Split(List<BookedTransaction> selected)
         {
             var split = selected
-                .FindAll(static transaction => transaction.Transaction.Kind == TransactionKind.StockSplit)
+                .FindAll(static transaction => transaction.Transaction is { Kind: TransactionKind.StockSplit, Corporate: null })
                 .SelectMany(static transaction => transaction.Entries)
                 .GroupBy(entry => this.keys[entry.Asset], StringComparer.Ordinal);
 

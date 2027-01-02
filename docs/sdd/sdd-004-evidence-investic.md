@@ -45,6 +45,12 @@ ubere hotovost a přidá kusy. Druhy: vklad, výběr, nákup, prodej, směna mě
 dividenda, navrácení kapitálu, úrok, odměna ze stakingu, odměna, poplatek, daň, přesun ven, přesun dovnitř,
 přidělení akcií, dělení akcií a oprava. Dělení akcií mění jen počet kusů aktiva.
 
+Fúze a spin-off jsou dělení s událostí, kterou zapisuje uživatel (ES-0039). Fúze odepíše kusy
+zaniklého titulu, připíše kusy nového a přenese na něj celou pořizovací cenu odepsaných kusů; doplatek
+v hotovosti přibude portfoliu hotovosti. Spin-off připíše kusy nového titulu a přenese na něj
+zadaný podíl pořizovací ceny původního. Zisk, vklady ani vložená částka se událostí nemění. Kusy
+a doplatek se mezi portfolia držící původní titul dělí poměrem držených kusů.
+
 Nákup nese poplatek, který za něj platforma strhla, pokud ho zdroj uvádí. Dividenda a navrácení
 kapitálu nesou aktivum, ze kterého plynou. Dividenda nese hrubou částku před srážkovou daní a její
 měnu, pokud ji zdroj uvádí.

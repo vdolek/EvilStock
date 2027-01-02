@@ -5932,7 +5932,9 @@
           "CurrencyExchange",
           "StockSplit",
           "Vesting",
-          "StakingReward"
+          "StakingReward",
+          "SpinOff",
+          "Merger"
         ],
         "description": "What a row of the transaction list is to the user."
       },

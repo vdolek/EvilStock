@@ -115,7 +115,18 @@ internal sealed record HistoryInputs(IReadOnlyList<HistoryAsset> Assets, IReadOn
                 pair.transaction.Note,
                 pair.transaction.GrossAmount,
                 pair.transaction.GrossAssetId,
-                pair.entry == null ? null : new HistoryEntry(pair.entry.AssetId, pair.entry.Quantity)))
+                pair.entry == null ? null : new HistoryEntry(pair.entry.AssetId, pair.entry.Quantity),
+                pair.transaction.CorporateEvent == null
+                    ? null
+                    : new CorporateAction(
+                        pair.transaction.CorporateEvent.Id,
+                        pair.transaction.CorporateEvent.Kind,
+                        pair.transaction.CorporateEvent.FromAssetId,
+                        pair.transaction.CorporateEvent.ToAssetId,
+                        pair.transaction.CorporateEvent.FromQuantity,
+                        pair.transaction.CorporateEvent.ToQuantity,
+                        pair.transaction.CorporateEvent.CostShare,
+                        pair.transaction.CorporateEvent.KeepsAcquisitionDay)))
             .ToListAsync(token);
 
         return rows
@@ -143,7 +154,8 @@ internal sealed record HistoryInputs(IReadOnlyList<HistoryAsset> Assets, IReadOn
             first.Fee,
             first.Note,
             first.GrossAmount,
-            first.GrossAssetId);
+            first.GrossAssetId,
+            first.Corporate);
     }
 
     /// <summary>
@@ -161,5 +173,6 @@ internal sealed record HistoryInputs(IReadOnlyList<HistoryAsset> Assets, IReadOn
         string? Note,
         decimal? GrossAmount,
         Guid? GrossAssetId,
-        HistoryEntry? Entry);
+        HistoryEntry? Entry,
+        CorporateAction? Corporate);
 }

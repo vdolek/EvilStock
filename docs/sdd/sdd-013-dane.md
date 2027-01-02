@@ -39,6 +39,11 @@ nabytí, kusy a nabývací cenu v měně, ve které byla zaplacena.
 | Přesun uvnitř účtu | nic | |
 | Výběr aktiva, nespárovaný odchod, poplatek v kusech | ubere nejstarší dávky | žádný |
 | Dělení akcií | kusy dávek v poměru dělení, cena beze změny | |
+| Fúze | ubere nejstarší dávky, nové dávky převezmou jejich cenu a den nabytí | žádný |
+| Spin-off | dávky původního titulu dají novým dávkám podíl ceny a den nabytí | žádný |
+
+Převzetí dne nabytí lze u události vypnout; dávky nového titulu pak mají den události. Doplatek
+fúze v hotovosti se do daní nezapočítá.
 
 Výdaj prodeje je nabývací cena ubraných dávek a poplatek prodeje. Hotovost, směna měn
 a navrácení kapitálu dávky nemají.

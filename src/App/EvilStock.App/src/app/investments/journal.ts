@@ -31,6 +31,8 @@ export const kindLooks: Record<JournalKind, JournalLook> = {
   [JournalKind.Exchange]: { label: 'Výměna', icon: 'replace', tone: neutral },
   [JournalKind.CurrencyExchange]: { label: 'Směna měny', icon: 'exchange', tone: neutral },
   [JournalKind.StockSplit]: { label: 'Rozdělení akcií', icon: 'arrows-split-2', tone: neutral },
+  [JournalKind.SpinOff]: { label: 'Spin-off', icon: 'arrows-split-2', tone: neutral },
+  [JournalKind.Merger]: { label: 'Fúze', icon: 'replace', tone: neutral },
   [JournalKind.Vesting]: { label: 'Přidělení akcií', icon: 'briefcase', tone: 'kind-vesting' },
 };
 

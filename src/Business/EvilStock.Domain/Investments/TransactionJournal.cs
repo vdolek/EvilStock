@@ -53,7 +53,7 @@ public static class TransactionJournal
             JournalKind.Dividend or JournalKind.CapitalReturn or JournalKind.Interest or JournalKind.Reward or JournalKind.StakingReward => JournalGroup.Income,
             JournalKind.Fee => JournalGroup.Fees,
             JournalKind.Transfer => JournalGroup.Transfers,
-            JournalKind.Exchange or JournalKind.CurrencyExchange or JournalKind.StockSplit => JournalGroup.Other,
+            JournalKind.Exchange or JournalKind.CurrencyExchange or JournalKind.StockSplit or JournalKind.SpinOff or JournalKind.Merger => JournalGroup.Other,
             _ => throw new UnreachableException(),
         };
     }
@@ -213,6 +213,16 @@ public static class TransactionJournal
         return Described(ledger, row, given, pieces.Count > 0 ? pieces[0] : null) with { Amount = given.Sum(static entry => entry.Market) };
     }
 
+    private static JournalKind SplitKind(CorporateAction? corporate)
+    {
+        return corporate?.Kind switch
+        {
+            CorporateEventKind.SpinOff => JournalKind.SpinOff,
+            CorporateEventKind.Merger => JournalKind.Merger,
+            _ => JournalKind.StockSplit,
+        };
+    }
+
     private static JournalRow Single(InvestmentLedger ledger, BookedTransaction booked)
     {
         var transaction = booked.Transaction;
@@ -230,7 +240,7 @@ public static class TransactionJournal
             TransactionKind.Fee => JournalKind.Fee,
             TransactionKind.Exchange => JournalKind.Exchange,
             TransactionKind.CurrencyExchange => JournalKind.CurrencyExchange,
-            TransactionKind.StockSplit => JournalKind.StockSplit,
+            TransactionKind.StockSplit => SplitKind(transaction.Corporate),
             TransactionKind.Vesting => JournalKind.Vesting,
             _ => throw new UnreachableException(),
         };
@@ -253,10 +263,11 @@ public static class TransactionJournal
             transaction.Note);
 
         var pieces = booked.Entries.FindAll(entry => ledger.Asset(entry.Asset).Kind != AssetKind.Currency);
-        var main = kind == JournalKind.Exchange ? Piece(pieces, received: true) : Piece(pieces, received: null);
+        var swaps = kind is JournalKind.Exchange or JournalKind.Merger;
+        var main = swaps ? Piece(pieces, received: true) : Piece(pieces, received: null);
         var described = Described(ledger, row, booked.Entries, main);
 
-        if (kind == JournalKind.Exchange && Piece(pieces, received: false) is { } given)
+        if (swaps && Piece(pieces, received: false) is { } given)
             described = described with { GivenAssetId = ledger.AssetId(given.Asset), GivenQuantity = -given.Quantity, Amount = main?.Market ?? described.Amount };
 
         // A dividend is about the asset it comes from.
