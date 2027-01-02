@@ -11,6 +11,7 @@ import {
   formatDay,
   formatMoney,
   formatPercent,
+  formatQuantity,
   formatSignedMoney,
   formatTime,
   plural,
@@ -48,6 +49,7 @@ export class HistorySummary {
   protected readonly formatSignedMoney = formatSignedMoney;
   protected readonly formatPercent = formatPercent;
   protected readonly formatDay = formatDay;
+  protected readonly formatQuantity = formatQuantity;
 
   /** The end of the second line of a return tile: the annual return from the start when there is one. */
   protected sinceStart(plain: number | null, annual: number | null): string {

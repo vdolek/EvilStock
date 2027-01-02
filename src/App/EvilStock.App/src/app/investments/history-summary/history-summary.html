@@ -1,7 +1,11 @@
 @let stale = staleAccounts(history());
 @let data = history();
 @if (
-  stale.length > 0 || data.stalePrices.length > 0 || data.assetsWithoutPrice.length > 0 || data.unpairedTransfers > 0
+  stale.length > 0 ||
+  data.stalePrices.length > 0 ||
+  data.priceJumps.length > 0 ||
+  data.assetsWithoutPrice.length > 0 ||
+  data.unpairedTransfers > 0
 ) {
   <div class="warnings">
     @if (data.unpairedTransfers > 0) {
@@ -52,6 +56,19 @@
             }
           </ul>
         }
+      </app-alert>
+    }
+    @for (jump of data.priceJumps; track jump.assetKey) {
+      <app-alert tone="warning" iconName="activity">
+        <div class="warning-body">
+          <p>
+            <strong>Cena {{ jump.symbol }} se od minula změnila {{ formatQuantity(jump.factor) }}×.</strong> Může jít o
+            chybu zdroje nebo dělení akcií. Cena se používá.
+          </p>
+          <a appButton variant="ghost" icon="arrow-right" [small]="true" [routerLink]="['/assets', jump.assetKey]">
+            Zkontrolovat
+          </a>
+        </div>
       </app-alert>
     }
     @if (data.assetsWithoutPrice.length > 0) {

@@ -265,6 +265,38 @@ public class InvestmentHistoryServiceTests
         }
     }
 
+    [Test]
+    public async Task AJumpOfAHeldPriceIsReportedAndStillUsed()
+    {
+        var connection = await TestDatabase.CreateMigratedDatabase("price_jumps");
+
+        await using var context = TestDatabase.CreateContext(connection);
+
+        var portfolio = new Portfolio { Account = new Account { Platform = Platform.Portu, Name = "Main" }, Name = "Funds" };
+        var split = new Asset { Kind = AssetKind.Stock, Symbol = "SPLIT", QuoteAssetId = Asset.CzkId, PriceSource = PriceSource.Yahoo };
+        var wrong = new Asset { Kind = AssetKind.Stock, Symbol = "WRONG", Isin = "XS0000000001", QuoteAssetId = Asset.CzkId, PriceSource = PriceSource.Yahoo };
+
+        context.AddRange(portfolio, split, wrong);
+        context.Prices.AddRange(
+            new Price { Asset = split, Day = Monday, Close = 100 },
+            new Price { Asset = split, Day = Tuesday, Close = 25 },
+            new Price { Asset = wrong, Day = Monday, Close = 10 },
+            new Price { Asset = wrong, Day = Tuesday, Close = 98 });
+        context.Splits.Add(new Split { Asset = split, Day = Tuesday, Ratio = 4 });
+        context.Transactions.Add(Transaction(portfolio, TransactionKind.TransferIn, (split.Id, 1), (wrong.Id, 2)));
+        await context.SaveChangesAsync();
+
+        var service = new InvestmentHistoryService(context, TimeProvider.System);
+        var result = await service.GetInvestmentHistory(new SelectionQuery(PortfolioIds: null, TagIds: null, Untagged: false, AllTags: false), from: null, Tuesday, CancellationToken.None);
+        var item = (InvestmentHistoryItem)result.Value;
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(item.PriceJumps, Is.EqualTo([new PriceJumpItem { Symbol = "WRONG", AssetKey = "isin-XS0000000001", Factor = 9.8m }]));
+            Assert.That(item.Days[^1].Value, Is.EqualTo(221m), "the price is used");
+        }
+    }
+
     private static Transaction Transaction(Portfolio portfolio, TransactionKind kind, params (Guid AssetId, decimal Quantity)[] entries)
     {
         return new Transaction

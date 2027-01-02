@@ -41,6 +41,7 @@ internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, T
         var rows = await this.ListPortfolioRows(inputs, portfolios, calculated.Parts, token);
         var pricesAsOf = await this.PricesAsOf(token);
         var flows = await this.ListFlows(history, token);
+        var jumps = await this.PriceJumps(inputs, history, lastDay, token);
 
         return new InvestmentHistoryItem
         {
@@ -54,6 +55,7 @@ internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, T
                 .ThenBy(static asset => asset.Portfolio, StringComparer.Ordinal)
                 .ToArray(),
             StalePrices = StalePrices(inputs, history, lastDay),
+            PriceJumps = jumps,
             Inflows = flows.Inflows,
             Outflows = flows.Outflows,
             UnpairedTransfers = history.UnpairedTransfers.Count,
@@ -80,6 +82,24 @@ internal sealed class InvestmentHistoryService(ApplicationDbContext dbContext, T
             .GroupBy(stale => assets[stale.AssetId].ShownSymbol, StringComparer.Ordinal)
             .Select(static group => new StalePriceItem { Symbol = group.Key, Day = group.Min(static stale => stale.Day) })
             .OrderBy(static stale => stale.Symbol, StringComparer.Ordinal)
+            .ToArray();
+    }
+
+    private async Task<PriceJumpItem[]> PriceJumps(HistoryInputs inputs, History history, DateOnly lastDay, CancellationToken token)
+    {
+        var held = history.HeldAtEnd;
+        var splits = await dbContext.Splits
+            .Where(split => held.Contains(split.AssetId) && split.Day <= lastDay)
+            .Select(static split => new AssetSplit(split.AssetId, split.Day, split.Ratio))
+            .ToListAsync(token);
+        var assets = inputs.Assets.ToDictionary(static asset => asset.Id);
+
+        // Rows of one stock from different sources warn once.
+        return PriceWarnings.Jumps(held, inputs.Prices, splits, lastDay)
+            .GroupBy(jump => AssetKey.Of(assets[jump.AssetId]), StringComparer.Ordinal)
+            .Select(static group => new { group.Key, Jump = group.MaxBy(static jump => jump.Day)! })
+            .Select(pair => new PriceJumpItem { Symbol = assets[pair.Jump.AssetId].ShownSymbol, AssetKey = pair.Key, Factor = decimal.Round(pair.Jump.Factor, 1, MidpointRounding.ToEven) })
+            .OrderBy(static jump => jump.Symbol, StringComparer.Ordinal)
             .ToArray();
     }
 

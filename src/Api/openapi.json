@@ -5524,6 +5524,7 @@
           "tags",
           "assetsWithoutPrice",
           "stalePrices",
+          "priceJumps",
           "inflows",
           "outflows",
           "unpairedTransfers"
@@ -5570,6 +5571,13 @@
               "$ref": "#/components/schemas/StalePriceItem"
             },
             "description": "What the selection holds at the last day whose newest price is over a week older than that day, by symbol."
+          },
+          "priceJumps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PriceJumpItem"
+            },
+            "description": "What the selection holds at the last day whose price doubled or halved in the two weeks before, by symbol."
           },
           "inflows": {
             "type": "array",
@@ -6355,6 +6363,27 @@
             "description": "Whether an import added transactions after the last download started, so a download is about to run or running;\nnever while scheduled downloads are off."
           }
         }
+      },
+      "PriceJumpItem": {
+        "required": [
+          "symbol",
+          "assetKey",
+          "factor"
+        ],
+        "type": "object",
+        "properties": {
+          "symbol": {
+            "type": "string"
+          },
+          "assetKey": {
+            "type": "string"
+          },
+          "factor": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "description": "A held asset whose price changed decimal PriceJumpItem.Factor times against the one before, up or down."
       },
       "PriceSourceStateItem": {
         "required": [

@@ -153,6 +153,7 @@ function history(changes: Partial<InvestmentHistoryItem> = {}): InvestmentHistor
     tags: [],
     assetsWithoutPrice: [],
     stalePrices: [],
+    priceJumps: [],
     inflows: [],
     outflows: [],
     unpairedTransfers: 0,
@@ -893,6 +894,14 @@ describe('Overview', () => {
 
     expect(await screen.findByText('XYZW · cena z 1. 12. 2026')).toBeTruthy();
     expect(screen.getByText('1 aktivum nemá 7 dní novou cenu.')).toBeTruthy();
+  });
+
+  it('warns about a price jump with a link to the asset', async () => {
+    await setup();
+    await respondHistory(history({ priceJumps: [{ symbol: 'XYZW', assetKey: 'stock-XYZW', factor: 9.8 }] }));
+
+    expect(await screen.findByText('Cena XYZW se od minula změnila 9,8×.')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Zkontrolovat' }).getAttribute('href')).toBe('/assets/stock-XYZW');
   });
 
   it('reloads the overview after downloading prices', async () => {

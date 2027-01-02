@@ -32,6 +32,11 @@ public sealed record InvestmentHistoryItem
     public required IReadOnlyList<StalePriceItem> StalePrices { get; init; }
 
     /// <summary>
+    /// What the selection holds at the last day whose price doubled or halved in the two weeks before, by symbol.
+    /// </summary>
+    public required IReadOnlyList<PriceJumpItem> PriceJumps { get; init; }
+
+    /// <summary>
     /// What came into the selection within the range, by day.
     /// </summary>
     public required IReadOnlyList<InvestmentInflowItem> Inflows { get; init; }
