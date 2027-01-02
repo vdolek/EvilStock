@@ -363,20 +363,43 @@ describe('Taxes', () => {
     expect(screen.queryByText('Čistá hodnota po dani')).toBeNull();
   });
 
-  it('asks for the rate, the year and the tax rate chosen and keeps them in the address', async () => {
+  it('asks for the year and the tax rate chosen and keeps them in the address', async () => {
     const user = userEvent.setup();
     await setup('/?year=2026');
     const first = await respond();
     expect(first.params.get('year')).toBe('2026');
 
-    await user.click(await screen.findByRole('button', { name: /Denní kurz ČNB/ }));
-    const daily = await respond(report({ rate: 'Daily' }));
-    expect(daily.params.get('rate')).toBe('Daily');
-
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Sazba daně' }), '15');
-    const lower = await respond(report({ rate: 'Daily', taxRate: 15 }));
+    await user.selectOptions(await screen.findByRole('combobox', { name: 'Sazba daně' }), '15');
+    const lower = await respond(report({ taxRate: 15 }));
     expect(lower.params.get('taxRate')).toBe('15');
-    expect(TestBed.inject(Router).url).toBe('/?year=2026&rate=daily&taxRate=15');
+    expect(TestBed.inject(Router).url).toBe('/?year=2026&taxRate=15');
+  });
+
+  it.each([
+    ['the other kind', /Denní kurz ČNB/, 'Daily'],
+    ['the preselected kind', /Jednotný kurz/, 'Uniform'],
+  ])('remembers %s for the year and calculates the report again', async (_, name, kind) => {
+    const user = userEvent.setup();
+    await setup();
+    await respond();
+
+    await user.click(await screen.findByRole('button', { name }));
+    const save = http.expectOne('/api/tax-report/2026/rate');
+    expect(save.request.method).toBe('PUT');
+    expect(save.request.body).toEqual({ kind });
+    save.flush(null);
+
+    const again = await respond();
+    expect(again.params.has('rate')).toBe(false);
+  });
+
+  it('leads to the allocation year whose rate is not chosen', async () => {
+    await setup('/?year=2026');
+    await respond(report({ warnings: [{ kind: 'UnchosenGrantRate', symbol: 'ACME', year: 2025 }] }));
+
+    const link = await screen.findByRole('link', { name: 'Zvolit kurz' });
+    expect(link.getAttribute('href')).toBe('/taxes?year=2025');
+    expect(screen.getByText('ACME · přidělení 2025')).toBeTruthy();
   });
 
   it('downloads the report shown at its year, rate and tax rate', async () => {

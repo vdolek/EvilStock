@@ -21,7 +21,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20270102171817_ImportRunSourceIndex";
+    public override string LastMigrationId => "20270102185309_TaxYearRates";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -38,6 +38,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "Platform", new[] { "Portu", "Trading212", "Revolut", "Trezor", "EmployeeShares" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "PriceSource", new[] { "None", "Cnb", "Yahoo" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "ShareTaxMethod", new[] { "Business", "Employment", "Custom" });
+        NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "TaxRateKind", new[] { "Daily", "Uniform" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "TransactionKind", new[] { "Deposit", "Withdrawal", "Buy", "Sell", "CurrencyExchange", "Dividend", "CapitalReturn", "Fee", "TransferOut", "TransferIn", "Interest", "StockSplit", "Reward", "Exchange", "Vesting", "StakingReward" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "WalletNetwork", new[] { "Bitcoin", "Ethereum", "BnbSmartChain", "Solana", "Xrp" });
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -624,6 +625,23 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("Tags");
             });
 
+        modelBuilder.Entity("EvilBrains.EvilStock.Data.Entities.TaxYearRate", b =>
+            {
+                b.Property<Guid>("UserId")
+                    .IsConcurrencyToken()
+                    .HasColumnType("uuid");
+
+                b.Property<int>("Year")
+                    .HasColumnType("integer");
+
+                b.Property<TaxRateKind>("Kind")
+                    .HasColumnType("\"TaxRateKind\"");
+
+                b.HasKey("UserId", "Year");
+
+                b.ToTable("TaxYearRates");
+            });
+
         modelBuilder.Entity("EvilBrains.EvilStock.Data.Entities.Transaction", b =>
             {
                 b.Property<Guid>("Id")
@@ -988,6 +1006,15 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
             });
 
         modelBuilder.Entity("EvilBrains.EvilStock.Data.Entities.Tag", b =>
+            {
+                b.HasOne("EvilBrains.EvilStock.Data.Entities.User", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("EvilBrains.EvilStock.Data.Entities.TaxYearRate", b =>
             {
                 b.HasOne("EvilBrains.EvilStock.Data.Entities.User", null)
                     .WithMany()

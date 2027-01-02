@@ -96,6 +96,7 @@ Oblast určuje téma rozhodnutí, ne místo, kde se projeví:
 | [ES-0035](ES-0035-ochrana-v-prohlizeci-a-prisne-hlavicky.md) | API je jen pro vlastní origin, přihlášení je výchozí a hlavičky dává `SecurityHeadersMiddleware` | Bezpečnost a přihlášení | 2026-12-27 | Platí |
 | [ES-0036](ES-0036-jeden-predkompilovany-image.md) | Image staví `Dockerfile` ve třech fázích, s ReadyToRun a vypnutým `TieredPGO` | Nasazení a provoz | 2026-12-26 | Platí |
 | [ES-0037](ES-0037-bez-exportu-dat.md) | Aplikace záměrně nenabízí export dat uživatele | Data | 2026-12-28 | Platí |
+| [ES-0038](ES-0038-kurz-roku-se-pamatuje.md) | Druh kurzu se pamatuje po letech a rok přidělení určuje nabývací cenu akcií | Data | 2027-01-02 | Platí |
 
 ### Zrušená a nahrazená
 

@@ -250,6 +250,23 @@ public class TaxReportTests
         }
     }
 
+    // A sale the limit exempts takes nothing from the cost, so its rate is of no interest.
+    [TestCase(2000, false)]
+    [TestCase(6000, true)]
+    public void OnlyATaxableSaleAsksForTheRateOfTheAllocationYear(int incomeDollars, bool asks)
+    {
+        TaxDisposal[] sales = [Sale(Stock, "2026-05-01", incomeDollars, Lot("2025-03-05", 10, 4000) with { Granted = true })];
+        var lots = new TaxLotSet([.. sales], [], [], [], [], []);
+        var grantRates = new Dictionary<int, TaxGrantRate> { [2025] = new(TaxRateKind.Daily, Chosen: false) };
+        var rates = new TaxRates(Assets, FlatRates, Day("2026-12-31"));
+        var portfolios = new[] { new TaxPortfolio(Portfolio, Account, Platform.EmployeeShares) };
+        var input = new TaxReportInput(2026, lots, rates, Assets, [], portfolios, new Dictionary<Guid, decimal>()) { GrantRates = grantRates };
+
+        var report = TaxReport.Calculate(input, TaxRateKind.Daily, 0.23m);
+
+        Assert.That(report.Warnings.Exists(static warning => warning.Kind == TaxReportWarningKind.UnchosenGrantRate), Is.EqualTo(asks));
+    }
+
     [Test]
     public void ForeignDividendsCreditTheTaxWithheldUpToFifteenPercentPerCountry()
     {

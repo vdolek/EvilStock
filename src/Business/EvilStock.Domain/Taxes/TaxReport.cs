@@ -32,6 +32,7 @@ public static class TaxReport
         var shares = Shares(input, converter, warnings);
         var rewards = Rewards(input, converter, taxRate);
 
+        warnings.AddRange(GrantRateWarnings(securities));
         warnings.AddRange(LotWarnings(input));
         warnings.AddRange(StablecoinWarnings(input, crypto));
         warnings.AddRange(converter.Missing.Select(static currencyId => new TaxReportWarning(TaxReportWarningKind.MissingRate, AssetId: currencyId)));
@@ -122,6 +123,23 @@ public static class TaxReport
             taxable,
             taxable * taxRate,
             platforms.Exists(static platform => TaxForeign.SaleAbroad(platform, isin: null)));
+    }
+
+    /// <summary>
+    /// The allocation years without a chosen rate kind whose shares enter the expenses of a taxable sale, oldest first.
+    /// </summary>
+    private static IEnumerable<TaxReportWarning> GrantRateWarnings(TaxSection securities)
+    {
+        return securities.Sales
+            .Where(static sale => sale.TaxableIncome > 0)
+            .SelectMany(static sale => sale.Lots
+                // A sale the test exempts whole is taxable only above the cap, by the cost of its exempt lots.
+                .Where(lot => !lot.Exempt || sale.Status == TaxSaleStatus.ExemptTest)
+                .Where(static lot => lot.UnchosenGrantYear is not null)
+                .Select(lot => new GrantYear(lot.UnchosenGrantYear!.Value, sale.AssetId)))
+            .Distinct()
+            .OrderBy(static grant => grant.Year)
+            .Select(static grant => new TaxReportWarning(TaxReportWarningKind.UnchosenGrantRate, AssetId: grant.AssetId, Year: grant.Year));
     }
 
     /// <summary>
@@ -258,4 +276,6 @@ public static class TaxReport
     private sealed record Credited(TaxRewardKind Kind, Platform Platform, decimal Income);
 
     private sealed record Giver(TaxRewardKind Kind, Platform? Platform);
+
+    private sealed record GrantYear(int Year, Guid AssetId);
 }

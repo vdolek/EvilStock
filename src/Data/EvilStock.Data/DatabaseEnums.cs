@@ -21,6 +21,7 @@ internal static class DatabaseEnums
         typeof(Platform),
         typeof(PriceSource),
         typeof(ShareTaxMethod),
+        typeof(TaxRateKind),
         typeof(TransactionKind),
         typeof(WalletNetwork),
     ];

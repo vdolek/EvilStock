@@ -23,7 +23,7 @@ public static class TaxOutlook
 
         var lots = input.Lots.Open
             .Where(lot => !Emoney(assets[lot.AssetId]))
-            .Select(lot => Lot(lot, input.Lots.Prices, converter, assets[lot.AssetId].Kind == AssetKind.Crypto ? TaxCategory.Crypto : TaxCategory.Securities))
+            .Select(lot => Lot(lot, input, converter, assets[lot.AssetId].Kind == AssetKind.Crypto ? TaxCategory.Crypto : TaxCategory.Securities))
             .Where(lot => lot.ExemptFrom > today && lot.ExemptFrom <= ahead)
             .GroupBy(static lot => new LotKey(lot.AccountId, lot.AssetId, lot.Acquired))
             .Select(static group => Merge([.. group]))
@@ -66,10 +66,12 @@ public static class TaxOutlook
         return section.Limit is { } limit ? Math.Max(0, limit - section.LimitIncome) : null;
     }
 
-    private static TaxOutlookLot Lot(TaxLot lot, Dictionary<Guid, decimal> prices, TaxConverter converter, TaxCategory category)
+    private static TaxOutlookLot Lot(TaxLot lot, TaxReportInput input, TaxConverter converter, TaxCategory category)
     {
+        var prices = input.Lots.Prices;
+        var grant = input.GrantRate(lot);
         decimal? value = prices.TryGetValue(lot.AssetId, out var price) ? lot.Quantity * price : null;
-        var cost = lot.Cost is null ? null : converter.CzkOrNone(lot.Cost, lot.Acquired);
+        var cost = lot.Cost is null ? null : converter.CzkOrNone(lot.Cost, lot.Acquired, grant?.Kind);
 
         return new TaxOutlookLot(lot.AccountId, lot.AssetId, category, lot.Acquired, lot.Acquired.AddYears(HeldYears).AddDays(1), lot.Quantity, value, cost, value - cost);
     }
@@ -97,7 +99,7 @@ public static class TaxOutlook
                 continue;
 
             var assetId = held.Count > 0 ? held[0].AssetId : grants[0].AssetId;
-            var lots = held.ConvertAll(lot => Lot(lot, input.Lots.Prices, converter, TaxCategory.Securities));
+            var lots = held.ConvertAll(lot => Lot(lot, input, converter, TaxCategory.Securities));
             var value = lots.Sum(static lot => lot.Value ?? 0);
             var saleTax = held.Count == 0 ? 0 : SaleTax(input, report, held, value, account.First().PortfolioId, koruna, today);
 

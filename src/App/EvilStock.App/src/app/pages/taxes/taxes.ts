@@ -34,9 +34,6 @@ import { TaxTotal } from './tax-total';
 import { filingPlace, filingTexts, warningGroups } from './tax-texts';
 import { queryParam, updateQuery } from '../../investments/query-params';
 
-/** The rate kinds as the address names them. */
-const rateParams: Record<TaxRateKind, string> = { Daily: 'daily', Uniform: 'uniform' };
-
 export const taxRates = [23, 15] as const;
 
 const exportFormats: { format: TaxExportFormat; label: string; icon: IconName; suffix: string }[] = [
@@ -49,17 +46,15 @@ const exportFormats: { format: TaxExportFormat; label: string; icon: IconName; s
 /** The report the address asks for; the server chooses what it leaves out. */
 function readParams(params: ParamMap): GetTaxReportParams {
   const year = Number(params.get('year'));
-  const rate = params.get('rate');
   const taxRate = Number(params.get('taxRate'));
   return {
     ...(Number.isInteger(year) && year > 0 ? { year } : {}),
-    ...(rate === 'daily' ? { rate: TaxRateKind.Daily } : rate === 'uniform' ? { rate: TaxRateKind.Uniform } : {}),
     ...(taxRates.some((known) => known === taxRate) ? { taxRate } : {}),
   };
 }
 
 export const taxesHelp = {
-  rate: 'Jednotný kurz je průměr kurzů ČNB k poslednímu dni každého měsíce roku a platí pro celé přiznání: všechny příjmy a výdaje v cizí měně za rok. Denní kurz je kurz ČNB dne události. Výhodnější je kurz s nižším odhadem daně a pojistného celkem (§ 7, § 8 a § 10).',
+  rate: 'Jednotný kurz je průměr kurzů ČNB k poslednímu dni každého měsíce roku a platí pro celé přiznání: všechny příjmy a výdaje v cizí měně za rok. Denní kurz je kurz ČNB dne události. Výhodnější je kurz s nižším odhadem daně a pojistného celkem (§ 7, § 8 a § 10). Zvolený kurz si aplikace pro rok zapamatuje a použije ho i pro nabývací cenu akcií přidělených v tom roce.',
 };
 
 /** The tax report of a year: the sales, the foreign dividends and interest, the share grants and the rows of the return. */
@@ -157,6 +152,9 @@ export class Taxes {
     return `Podklad k přiznání za rok ${String(data.year)}${data.yearOpen ? ' · rok ještě neskončil, čísla se mohou změnit' : ''}`;
   });
 
+  protected readonly savingRate = signal(false);
+  protected readonly rateFailed = signal(false);
+
   protected readonly exportFormats = exportFormats;
   protected readonly exporting = signal<TaxExportFormat | null>(null);
   protected readonly exportFailed = signal(false);
@@ -175,8 +173,20 @@ export class Taxes {
     this.update({ year: null });
   }
 
-  protected chooseRate(rate: TaxRateKind): void {
-    this.update({ rate: rateParams[rate] });
+  /** Remembers the rate kind of the year shown, the preselected one too, and calculates the report again. */
+  protected async chooseRate(kind: TaxRateKind): Promise<void> {
+    const data = this.data();
+    if (!data || this.savingRate()) return;
+    this.savingRate.set(true);
+    this.rateFailed.set(false);
+    try {
+      await firstValueFrom(this.reports.chooseTaxRate(data.year, { kind }));
+      this.report.reload();
+    } catch {
+      this.rateFailed.set(true);
+    } finally {
+      this.savingRate.set(false);
+    }
   }
 
   protected chooseTaxRate(taxRate: string): void {

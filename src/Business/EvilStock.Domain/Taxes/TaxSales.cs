@@ -121,13 +121,7 @@ internal sealed class TaxSales(TaxReportInput input, TaxConverter converter, dec
         // A sale the test does not apply to stays outside the limit: an e-money token, or crypto before 15 February 2025.
         var tested = !emoney && (this.assets[disposal.AssetId].Kind != AssetKind.Crypto || disposal.Day >= CryptoTestFrom);
 
-        var lots = disposal.Lots.Select(lot => new TaxSaleLot(
-            lot.Acquired,
-            lot.Quantity,
-            lot.Cost is null ? null : converter.Czk(lot.Cost, lot.Acquired),
-            disposal.Day.DayNumber - lot.Acquired.DayNumber,
-            tested && disposal.Day > lot.Acquired.AddYears(HeldYears)))
-            .ToList();
+        var lots = disposal.Lots.Select(lot => this.SaleLot(lot, disposal.Day, tested)).ToList();
 
         var quantity = lots.Sum(static lot => lot.Quantity);
         var exemptQuantity = lots
@@ -147,6 +141,16 @@ internal sealed class TaxSales(TaxReportInput input, TaxConverter converter, dec
             lots
                 .Where(static lot => !lot.Exempt)
                 .Sum(static lot => lot.Cost ?? 0));
+    }
+
+    private TaxSaleLot SaleLot(TaxLot lot, DateOnly sold, bool tested)
+    {
+        var grant = input.GrantRate(lot);
+        decimal? cost = lot.Cost is null ? null : converter.CzkOrNone(lot.Cost, lot.Acquired, grant?.Kind) ?? 0;
+
+        int? unchosen = grant is { Chosen: false } ? lot.Acquired.Year : null;
+
+        return new TaxSaleLot(lot.Acquired, lot.Quantity, cost, sold.DayNumber - lot.Acquired.DayNumber, tested && sold > lot.Acquired.AddYears(HeldYears)) { UnchosenGrantYear = unchosen };
     }
 
     private TaxCategory Category(Guid assetId)

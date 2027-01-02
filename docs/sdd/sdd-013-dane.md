@@ -17,8 +17,8 @@ Hrubá částka dividendy a sražená daň patří [SDD-012](sdd-012-prijmy.md),
 ### Rozsah dat
 
 Daně počítají za celou evidenci; stránka výběr portfolií a štítků nemá. Rok je kalendářní; stránka
-nabízí roky od prvního roku s transakcí po běžný rok, výchozí je běžný rok. Rok, kurz a sazba
-daně jsou v adrese.
+nabízí roky od prvního roku s transakcí po běžný rok, výchozí je běžný rok. Rok a sazba daně jsou
+v adrese, kurz roku si aplikace pamatuje.
 
 ### Dávky
 
@@ -53,6 +53,15 @@ a navrácení kapitálu dávky nemají.
 Příjem se převádí kurzem roku prodeje, nabývací cena kurzem roku nabytí. Jednotný kurz běžného
 roku je předběžný, dokud není kurz posledního dne prosince; rok bez kurzu od ledna jednotný kurz
 nemá. Výchozí je kurz s nižším odhadem daně a pojistného celkem; stránka ho označí jako výhodnější.
+
+Volba kurzu na stránce Daně se uloží k roku a uživateli; ukládá ji i stisk předvoleného kurzu.
+Jinde se kurz nevolí. Uložený jednotný kurz roku, který ho nemá, se nepoužije.
+
+Nabývací cena přidělených akcií prodaných v pozdějším roce se převádí druhem kurzu roku přidělení,
+takže je to částka zdaněná při přidělení. Rok přidělení bere uložený kurz; bez volby výhodnější
+kurz podle odhadu daně a pojistného toho roku při sazbě daně stránky. Roky přidělení se
+vyhodnocují od nejstaršího, takže odhad roku závisí jen na dřívějších. Změna volby dřívějšího roku
+mění nabývací cenu v pozdějších letech. Prodej v roce přidělení se převádí kurzem přehledu.
 Kurzy měn se stahují od 1. ledna roku první transakce v měně.
 
 ### Cenné papíry
@@ -111,7 +120,8 @@ stránky.
 
 ### Zaměstnanecké akcie
 
-Příjem z přidělení je počet kusů krát cena akcie v den přidělení zvoleným kurzem. U účtu
+Příjem z přidělení je počet kusů krát cena akcie v den přidělení zvoleným kurzem. Karta Zdanění
+přidělení u účtu ho počítá kurzem roku přidělení (bez volby výhodnějším při sazbě 23 %). U účtu
 zaměstnaneckých akcií se pro každý rok nastaví zdanění: způsob a složky. Mezní sazba je součet
 sazby daně, sociálního pojištění krát vyměřovací základ a zdravotního pojištění krát vyměřovací
 základ; nad maximálním vyměřovacím základem se sociální pojištění nepočítá.
@@ -145,7 +155,8 @@ prodej zaměstnaneckých akcií je zahraniční, když ISIN aktiva nezačíná C
 
 Lišta: rok, kurz s označením výhodnějšího a nápovědou, sazba daně 15
 nebo 23 % (výchozí 23 %) a stažení Plný přehled (PDF), Pro úřad (PDF), XLSX a CSV. Pod ní
-upozornění: nespárovaný příchod nebo odchod kryptoaktiva (odchod se bere jako odchod bez příjmu;
+upozornění: rok přidělení bez zvoleného kurzu u zdanitelného prodeje přidělených akcií (jen když
+má ten rok oba kurzy; odkaz Zvolit kurz vede na nejstarší takový rok), nespárovaný příchod nebo odchod kryptoaktiva (odchod se bere jako odchod bez příjmu;
 šlo-li o platbu, je to prodej), chybějící cena dne, příjem bez hrubé částky, předběžný jednotný kurz.
 
 Hlavní dlaždice Daňová povinnost za rok: daň a pojistné celkem při zvoleném kurzu a sazbě, podíl
@@ -186,6 +197,8 @@ karta a exporty jsou pod jedním tlačítkem. Částky skrývá soukromý režim
   a nabytí v ceně dne.
 - Úhrn pro limit: bez prodejů po testu / se všemi prodeji. Platí se všemi.
 - Kurz: jen denní / denní a jednotný. Platí oba, výchozí výhodnější.
+- Kurz nabývací ceny přidělených akcií: roku prodeje / roku přidělení. Platí roku přidělení
+  ([ES-0038](../adr/ES-0038-kurz-roku-se-pamatuje.md)).
 - Nespárovaný odchod kryptoaktiva: prodej / odchod bez příjmu. Platí odchod bez příjmu.
 - Daň z přidělení akcií: z vkladu odečíst / ukázat zvlášť. Platí zvlášť; vklad je hrubá hodnota.
 - Jméno v PDF: uvést / neuvádět. Platí neuvádět.

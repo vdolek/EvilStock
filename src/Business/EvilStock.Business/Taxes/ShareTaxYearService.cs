@@ -1,5 +1,4 @@
 using EvilBrains.EvilStock.Api.Contract.Taxes;
-using EvilBrains.EvilStock.Business.Investments;
 using EvilBrains.EvilStock.Data;
 using EvilBrains.EvilStock.Data.Entities;
 using EvilBrains.EvilStock.Domain.Investments;
@@ -12,6 +11,9 @@ namespace EvilBrains.EvilStock.Business.Taxes;
 internal sealed class ShareTaxYearService(ApplicationDbContext dbContext, TimeProvider clock) : IShareTaxYearService
 {
     private const int FirstYear = 2000;
+
+    // The tax rate the Daně page starts with.
+    private const decimal DefaultTaxRate = 0.23m;
 
     public async Task<ShareTaxYearsResult> ListShareTaxYears(Guid accountId, CancellationToken token)
     {
@@ -153,36 +155,35 @@ internal sealed class ShareTaxYearService(ApplicationDbContext dbContext, TimePr
     }
 
     /// <summary>
-    /// The income from the account's grants by year, in CZK at the daily ČNB rate; a grant without a price or a rate is
-    /// left out and marks its year incomplete.
+    /// The income from the account's grants by year, in CZK at the rate kind of the year as the tax report takes it;
+    /// a grant without a price or a rate is left out and marks its year incomplete.
     /// </summary>
     private async Task<Dictionary<int, GrantIncome>> Incomes(Guid accountId, CancellationToken token)
     {
         var today = PragueCalendar.Today(clock);
-        var accounts = await dbContext.Portfolios.ToDictionaryAsync(static portfolio => portfolio.Id, static portfolio => portfolio.AccountId, token);
-        var inputs = await HistoryInputs.Load(dbContext, today, token);
-        var lots = TaxLots.Calculate(inputs.Assets, inputs.Prices, inputs.Transactions, accounts, today);
-        var rates = new TaxRates(inputs.Assets, inputs.Prices, today);
+        var data = await TaxData.Load(dbContext, today, token);
+        var kinds = data.Input(today.Year + 1, DefaultTaxRate).GrantRates;
 
-        return lots.Grants
+        return data.Lots.Grants
             .Where(grant => grant.AccountId == accountId)
             .GroupBy(static grant => grant.Day.Year)
-            .ToDictionary(static group => group.Key, group => YearIncome(group, rates));
+            .ToDictionary(static group => group.Key, group => YearIncome(group, data.Rates, kinds[group.Key].Kind));
     }
 
-    private static GrantIncome YearIncome(IEnumerable<TaxGrant> grants, TaxRates rates)
+    private static GrantIncome YearIncome(IEnumerable<TaxGrant> grants, TaxRates rates, TaxRateKind kind)
     {
+        var converter = new TaxConverter(rates, kind, year: 0);
         var amount = 0m;
         var incomplete = false;
 
         foreach (var grant in grants)
         {
-            var rate = grant.Value is null ? null : rates.Daily(grant.Value.CurrencyId, grant.Day);
+            var income = grant.Value is null ? null : converter.CzkOrNone(grant.Value, grant.Day);
 
-            if (rate is null)
+            if (income is null)
                 incomplete = true;
             else
-                amount += grant.Value!.Amount * rate.Value;
+                amount += income.Value;
         }
 
         return new GrantIncome(amount, incomplete);

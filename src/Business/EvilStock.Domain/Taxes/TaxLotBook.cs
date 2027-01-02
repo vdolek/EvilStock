@@ -271,7 +271,7 @@ internal sealed class TaxLotBook(InvestmentLedger ledger, IReadOnlyList<HistoryA
         {
             var value = this.ValueOrWarn(transaction, entry);
 
-            this.Add(transaction, entry.AssetId, entry.Quantity, value);
+            this.Add(transaction, entry.AssetId, entry.Quantity, value, granted: transaction.Kind == TransactionKind.Vesting);
 
             if (transaction.Kind == TransactionKind.Vesting)
                 this.Grants.Add(new TaxGrant(transaction.Id, accounts[transaction.PortfolioId], entry.AssetId, transaction.Day, entry.Quantity, value));
@@ -382,9 +382,9 @@ internal sealed class TaxLotBook(InvestmentLedger ledger, IReadOnlyList<HistoryA
         return taken;
     }
 
-    private void Add(HistoryTransaction transaction, Guid assetId, decimal quantity, TaxAmount? cost)
+    private void Add(HistoryTransaction transaction, Guid assetId, decimal quantity, TaxAmount? cost, bool granted = false)
     {
-        this.Insert(new TaxLot(accounts[transaction.PortfolioId], assetId, transaction.Day, quantity, cost));
+        this.Insert(new TaxLot(accounts[transaction.PortfolioId], assetId, transaction.Day, quantity, cost) { Granted = granted });
     }
 
     /// <summary>

@@ -1,4 +1,4 @@
-import { Component, input, model } from '@angular/core';
+import { Component, input, model, output } from '@angular/core';
 import { Icon } from '../icon/icon';
 import { IconName } from '../icon/icons';
 import { Tooltip } from '../tooltip/tooltip';
@@ -27,7 +27,7 @@ export interface SegmentedOption<T extends string> {
           [disabled]="disabled()"
           [attr.aria-label]="option.label"
           [appTooltip]="option.label"
-          (click)="value.set(option.value)"
+          (click)="choose(option.value)"
         >
           <app-icon [name]="option.icon" />
         </button>
@@ -40,7 +40,7 @@ export interface SegmentedOption<T extends string> {
           [attr.aria-label]="option.shortLabel ? option.label : null"
           [appTooltip]="option.shortLabel ? option.label : ''"
           [tooltipUnlessShown]="true"
-          (click)="value.set(option.value)"
+          (click)="choose(option.value)"
         >
           @if (option.tone) {
             <span class="dot" aria-hidden="true"></span>
@@ -72,6 +72,8 @@ export class Segmented<T extends string> {
   readonly options = input.required<readonly SegmentedOption<T>[]>();
   readonly label = input.required<string>();
   readonly value = model.required<T>();
+  /** Every press of an option, the chosen one included. */
+  readonly pressed = output<T>();
   readonly disabled = input(false);
   /** Each option shows its icon alone, its label in a tooltip. */
   readonly iconOnly = input(false);
@@ -79,4 +81,9 @@ export class Segmented<T extends string> {
   readonly shortInNarrowPage = input(false);
   /** On a phone the options stand in a list, one under another. */
   readonly listOnPhone = input(false);
+
+  protected choose(value: T): void {
+    this.value.set(value);
+    this.pressed.emit(value);
+  }
 }

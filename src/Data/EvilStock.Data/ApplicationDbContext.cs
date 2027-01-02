@@ -50,6 +50,8 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
 
     public DbSet<Tag> Tags => this.Set<Tag>();
 
+    public DbSet<TaxYearRate> TaxYearRates => this.Set<TaxYearRate>();
+
     public DbSet<Transaction> Transactions => this.Set<Transaction>();
 
     public DbSet<User> Users => this.Set<User>();

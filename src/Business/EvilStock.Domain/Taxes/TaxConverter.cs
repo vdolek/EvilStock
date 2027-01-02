@@ -3,7 +3,7 @@ namespace EvilBrains.EvilStock.Domain.Taxes;
 /// <summary>
 /// Converts amounts to korunas at the chosen rate kind; notes the currencies it converted and those without a rate.
 /// </summary>
-internal sealed class TaxConverter(TaxRates rates, TaxRateKind kind, int year)
+public sealed class TaxConverter(TaxRates rates, TaxRateKind kind, int year)
 {
     private readonly HashSet<Guid> used = [];
 
@@ -28,15 +28,25 @@ internal sealed class TaxConverter(TaxRates rates, TaxRateKind kind, int year)
     /// </summary>
     public decimal? CzkOrNone(TaxAmount amount, DateOnly day)
     {
+        return this.CzkOrNone(amount, day, rateKind: null);
+    }
+
+    /// <summary>
+    /// The amount in korunas at <paramref name="rateKind"/>, the report's without it; an earlier year decides the one
+    /// of the cost of its shares.
+    /// </summary>
+    public decimal? CzkOrNone(TaxAmount amount, DateOnly day, TaxRateKind? rateKind)
+    {
         this.used.Add(amount.CurrencyId);
 
-        var rate = kind == TaxRateKind.Uniform ? rates.Uniform(amount.CurrencyId, day.Year)?.Rate : null;
+        var chosen = rateKind ?? kind;
+        var rate = chosen == TaxRateKind.Uniform ? rates.Uniform(amount.CurrencyId, day.Year)?.Rate : null;
 
         if (rate is null)
         {
             rate = rates.Daily(amount.CurrencyId, day);
 
-            if (kind == TaxRateKind.Uniform && day.Year == year && rate is not null)
+            if (chosen == TaxRateKind.Uniform && day.Year == year && rate is not null)
                 this.Fallback = true;
         }
 

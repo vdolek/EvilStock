@@ -60,7 +60,7 @@ export interface WarningGroup {
   tone: AlertTone;
   text: string;
   items: string[];
-  link?: { label: string; path: string };
+  link?: { label: string; path: string; queryParams?: Record<string, number> };
 }
 
 const shownItems = 3;
@@ -109,6 +109,10 @@ const warningTexts: Record<TaxReportWarningKind, { tone: AlertTone; text: string
     tone: 'warning',
     text: 'Osvobozený příjem nad 5 mil. Kč oznamte do lhůty pro přiznání (§ 38v).',
   },
+  UnchosenGrantRate: {
+    tone: 'info',
+    text: 'U roku přidělení akcií není zvolený kurz. Nabývací cena se počítá výhodnějším kurzem toho roku.',
+  },
   UnknownForm: {
     tone: 'info',
     text: 'Tiskopis přiznání za tento rok není ověřený, řádky platí podle posledního známého.',
@@ -117,9 +121,18 @@ const warningTexts: Record<TaxReportWarningKind, { tone: AlertTone; text: string
 
 /** What a warning concerns: `BTC · Trezor · 4. 6. 2026`. */
 function warningItem(warning: TaxWarningItem): string {
-  return [warning.symbol, warning.accountName, warning.day ? formatDay(warning.day) : undefined]
+  const grantYear = warning.year ? `přidělení ${String(warning.year)}` : undefined;
+  return [warning.symbol, warning.accountName, grantYear, warning.day ? formatDay(warning.day) : undefined]
     .filter((part) => part)
     .join(' · ');
+}
+
+/** The way to the oldest allocation year that waits for its rate; no link for other warnings. */
+function grantYearLink(warnings: readonly TaxWarningItem[]): Pick<WarningGroup, 'link'> {
+  const years = warnings.map((warning) => warning.year).filter((year) => typeof year === 'number');
+  return years.length
+    ? { link: { label: 'Zvolit kurz', path: '/taxes', queryParams: { year: Math.min(...years) } } }
+    : {};
 }
 
 /** The warnings grouped by kind in the order they came, each with at most three items and a count of the rest. */
@@ -132,6 +145,7 @@ export function warningGroups(warnings: readonly TaxWarningItem[]): WarningGroup
     return {
       kind,
       ...warningTexts[kind],
+      ...grantYearLink(list),
       items:
         rest > 0
           ? [...items.slice(0, shownItems), `a ${String(rest)} ${plural(rest, 'další', 'další', 'dalších')}`]

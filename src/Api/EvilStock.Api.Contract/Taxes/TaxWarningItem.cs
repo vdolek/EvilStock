@@ -18,4 +18,9 @@ public sealed record TaxWarningItem
     public string? AccountName { get; init; }
 
     public string? Symbol { get; init; }
+
+    /// <summary>
+    /// The allocation year an unchosen grant rate concerns.
+    /// </summary>
+    public int? Year { get; init; }
 }

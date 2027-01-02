@@ -1,18 +1,15 @@
 using EvilBrains.EvilStock.Api.Contract.Taxes;
-using EvilBrains.EvilStock.Business.Investments;
 using EvilBrains.EvilStock.Data;
 using EvilBrains.EvilStock.Domain.Investments;
 using EvilBrains.EvilStock.Domain.Taxes;
+using EvilBrains.EvilStock.Domain.Users;
 using Microsoft.EntityFrameworkCore;
 
 namespace EvilBrains.EvilStock.Business.Taxes;
 
-internal sealed class TaxReportService(ApplicationDbContext dbContext, TimeProvider clock) : ITaxReportService
+internal sealed class TaxReportService(ApplicationDbContext dbContext, IUserContext userContext, TimeProvider clock) : ITaxReportService
 {
     private const int DefaultTaxRate = 23;
-
-    // A sale of employee shares carries its fee in a fee transaction keyed by the sale's id and this suffix.
-    private const string FeeSuffix = ":fee";
 
     private static readonly int[] TaxRates = [15, DefaultTaxRate];
 
@@ -22,37 +19,20 @@ internal sealed class TaxReportService(ApplicationDbContext dbContext, TimeProvi
             return TaxReportFailure.InvalidTaxRate;
 
         var today = PragueCalendar.Today(clock);
-        var inputs = await HistoryInputs.Load(dbContext, today, token);
-        var years = Years(inputs.Transactions, today);
+        var data = await TaxData.Load(dbContext, today, token);
+        var years = Years(data.Transactions.Count == 0 ? null : data.Transactions.Min(static transaction => transaction.Day), today);
         var reportYear = year ?? today.Year;
 
         if (!years.Contains(reportYear))
             return TaxReportFailure.InvalidYear;
 
-        var accounts = await dbContext.Accounts
-            .Select(static account => new AccountRow(account.Id, account.Name, account.Platform))
-            .ToDictionaryAsync(static account => account.Id, token);
-        var portfolios = await dbContext.Portfolios
-            .Select(static portfolio => new PortfolioRow(portfolio.Id, portfolio.AccountId))
-            .ToListAsync(token);
-        var transactions = await this.WithShareSaleFees(inputs.Transactions, token);
-        var lots = TaxLots.Calculate(inputs.Assets, inputs.Prices, transactions, portfolios.ToDictionary(static portfolio => portfolio.Id, static portfolio => portfolio.AccountId), today);
-        var shareRates = await this.ShareRates(reportYear, token);
-        var input = new TaxReportInput(
-            reportYear,
-            lots,
-            new TaxRates(inputs.Assets, inputs.Prices, today),
-            inputs.Assets,
-            transactions,
-            portfolios.Select(portfolio => new TaxPortfolio(portfolio.Id, portfolio.AccountId, accounts[portfolio.AccountId].Platform)).ToArray(),
-            shareRates);
-        var assets = inputs.Assets.ToDictionary(static asset => asset.Id);
+        var accounts = data.Accounts;
+        var assets = data.Assets.ToDictionary(static asset => asset.Id);
         var incomeTaxRate = (taxRate ?? DefaultTaxRate) / 100m;
-        var daily = TaxReport.Calculate(input, TaxRateKind.Daily, incomeTaxRate);
-        var uniform = TaxReport.Calculate(input, TaxRateKind.Uniform, incomeTaxRate);
-        var better = uniform.Fallback || daily.Estimate <= uniform.Estimate ? TaxRateKind.Daily : TaxRateKind.Uniform;
-        var kind = rate == TaxRateKind.Uniform && uniform.Fallback ? better : rate ?? better;
-        var chosen = kind == TaxRateKind.Daily ? daily : uniform;
+        var input = data.Input(reportYear, incomeTaxRate);
+        var comparison = TaxRateChoices.Compare(input, incomeTaxRate);
+        TaxRateKind? stored = data.ChosenRates.TryGetValue(reportYear, out var found) ? found : null;
+        var chosen = comparison.Kind(rate ?? stored) == TaxRateKind.Daily ? comparison.Daily : comparison.Uniform;
 
         return new TaxReportItem
         {
@@ -61,7 +41,7 @@ internal sealed class TaxReportService(ApplicationDbContext dbContext, TimeProvi
             YearOpen = reportYear == today.Year,
             Rate = chosen.Rate,
             TaxRate = taxRate ?? DefaultTaxRate,
-            RateOptions = [Option(daily, better), Option(uniform, better)],
+            RateOptions = [Option(comparison.Daily, comparison.Better), Option(comparison.Uniform, comparison.Better)],
             Securities = Section(chosen.Securities, assets, accounts),
             Crypto = Section(chosen.Crypto, assets, accounts),
             Foreign = Foreign(chosen.Foreign),
@@ -74,12 +54,34 @@ internal sealed class TaxReportService(ApplicationDbContext dbContext, TimeProvi
         };
     }
 
+    public async Task<TaxReportFailure?> ChooseRate(int year, TaxRateKind rate, CancellationToken token)
+    {
+        var days = await dbContext.Transactions
+            .Select(static transaction => (DateOnly?)transaction.Day)
+            .MinAsync(token);
+
+        if (!Years(days, PragueCalendar.Today(clock)).Contains(year))
+            return TaxReportFailure.InvalidYear;
+
+        var userId = userContext.UserId;
+
+        // One statement, so two choices at once leave the later one instead of a failure.
+        await dbContext.Database.ExecuteSqlAsync(
+            $"""
+            INSERT INTO "TaxYearRates" ("UserId", "Year", "Kind") VALUES ({userId}, {year}, {rate})
+            ON CONFLICT ("UserId", "Year") DO UPDATE SET "Kind" = excluded."Kind"
+            """,
+            token);
+
+        return null;
+    }
+
     /// <summary>
     /// The years from the first transaction's to the current one, newest first.
     /// </summary>
-    private static List<int> Years(IReadOnlyList<HistoryTransaction> transactions, DateOnly today)
+    private static List<int> Years(DateOnly? firstDay, DateOnly today)
     {
-        var first = transactions.Count == 0 ? today.Year : Math.Min(transactions.Min(static transaction => transaction.Day.Year), today.Year);
+        var first = Math.Min(firstDay?.Year ?? today.Year, today.Year);
 
         return Enumerable.Range(first, today.Year - first + 1).Reverse().ToList();
     }
@@ -96,7 +98,7 @@ internal sealed class TaxReportService(ApplicationDbContext dbContext, TimeProvi
         };
     }
 
-    private static TaxSectionItem Section(TaxSection section, Dictionary<Guid, HistoryAsset> assets, Dictionary<Guid, AccountRow> accounts)
+    private static TaxSectionItem Section(TaxSection section, Dictionary<Guid, HistoryAsset> assets, IReadOnlyDictionary<Guid, TaxAccount> accounts)
     {
         return new TaxSectionItem
         {
@@ -116,7 +118,7 @@ internal sealed class TaxReportService(ApplicationDbContext dbContext, TimeProvi
         };
     }
 
-    private static TaxSaleItem Sale(TaxSale sale, HistoryAsset asset, AccountRow account)
+    private static TaxSaleItem Sale(TaxSale sale, HistoryAsset asset, TaxAccount account)
     {
         return new TaxSaleItem
         {
@@ -161,7 +163,7 @@ internal sealed class TaxReportService(ApplicationDbContext dbContext, TimeProvi
         };
     }
 
-    private static TaxSharesItem Shares(TaxShares shares, Dictionary<Guid, HistoryAsset> assets, Dictionary<Guid, AccountRow> accounts)
+    private static TaxSharesItem Shares(TaxShares shares, Dictionary<Guid, HistoryAsset> assets, IReadOnlyDictionary<Guid, TaxAccount> accounts)
     {
         return new TaxSharesItem
         {
@@ -201,7 +203,7 @@ internal sealed class TaxReportService(ApplicationDbContext dbContext, TimeProvi
             .ToArray();
     }
 
-    private static TaxOutlookItem Outlook(TaxOutlookSet outlook, Dictionary<Guid, HistoryAsset> assets, Dictionary<Guid, AccountRow> accounts)
+    private static TaxOutlookItem Outlook(TaxOutlookSet outlook, Dictionary<Guid, HistoryAsset> assets, IReadOnlyDictionary<Guid, TaxAccount> accounts)
     {
         return new TaxOutlookItem
         {
@@ -245,7 +247,7 @@ internal sealed class TaxReportService(ApplicationDbContext dbContext, TimeProvi
         };
     }
 
-    private static TaxWarningItem Warning(TaxReportWarning warning, Dictionary<Guid, HistoryAsset> assets, Dictionary<Guid, AccountRow> accounts)
+    private static TaxWarningItem Warning(TaxReportWarning warning, Dictionary<Guid, HistoryAsset> assets, IReadOnlyDictionary<Guid, TaxAccount> accounts)
     {
         return new TaxWarningItem
         {
@@ -255,56 +257,7 @@ internal sealed class TaxReportService(ApplicationDbContext dbContext, TimeProvi
             AccountId = warning.AccountId,
             AccountName = warning.AccountId is { } accountId ? accounts.GetValueOrDefault(accountId)?.Name : null,
             Symbol = warning.AssetId is { } assetId ? assets.GetValueOrDefault(assetId)?.ShownSymbol : null,
+            Year = warning.Year,
         };
     }
-
-    /// <summary>
-    /// The transactions with each employee share sale carrying the fee of its fee transaction: the sale's cash becomes
-    /// what was received after the fee, as with the other sources.
-    /// </summary>
-    private async Task<List<HistoryTransaction>> WithShareSaleFees(IReadOnlyList<HistoryTransaction> transactions, CancellationToken token)
-    {
-        var rows = await dbContext.Transactions
-            .Where(static transaction => transaction.Kind == TransactionKind.Fee && transaction.DedupeKey != null && transaction.DedupeKey.EndsWith(FeeSuffix))
-            .Select(static transaction => new FeeRow(transaction.DedupeKey!, transaction.Entries.Sum(static entry => entry.Quantity)))
-            .ToListAsync(token);
-        var fees = new Dictionary<Guid, decimal>();
-
-        foreach (var row in rows)
-        {
-            if (Guid.TryParse(row.DedupeKey[..^FeeSuffix.Length], out var saleId))
-                fees[saleId] = -row.Quantity;
-        }
-
-        return transactions.Select(transaction => fees.TryGetValue(transaction.Id, out var fee) && transaction.Kind == TransactionKind.Sell ? WithFee(transaction, fee) : transaction).ToList();
-    }
-
-    private static HistoryTransaction WithFee(HistoryTransaction sale, decimal fee)
-    {
-        return sale with
-        {
-            Fee = fee,
-            Entries = sale.Entries.Select(entry => entry.Quantity > 0 ? entry with { Quantity = entry.Quantity - fee } : entry).ToArray(),
-        };
-    }
-
-    /// <summary>
-    /// The marginal rate of the year's grants by account, for the accounts with the year's taxation set.
-    /// </summary>
-    private async Task<Dictionary<Guid, decimal>> ShareRates(int year, CancellationToken token)
-    {
-        var stored = await dbContext.ShareTaxYears
-            .Where(setting => setting.Year == year)
-            .ToListAsync(token);
-
-        return stored.ToDictionary(
-            static setting => setting.AccountId,
-            static setting => ShareTaxRate.Marginal(new ShareTaxSetting(setting.Method, setting.IncomeTaxRate, setting.SocialRate, setting.SocialBase, setting.HealthRate, setting.HealthBase, setting.AboveSocialMaximum)));
-    }
-
-    private sealed record AccountRow(Guid Id, string Name, Platform Platform);
-
-    private sealed record PortfolioRow(Guid Id, Guid AccountId);
-
-    private sealed record FeeRow(string DedupeKey, decimal Quantity);
 }

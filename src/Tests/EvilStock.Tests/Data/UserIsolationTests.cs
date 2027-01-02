@@ -156,6 +156,7 @@ public class UserIsolationTests
         context.ShareTaxYears.Add(new ShareTaxYear { Account = account, Year = 2026, Method = ShareTaxMethod.Business });
         context.SourceKeys.Add(new SourceKey { Source = KeySource.Trading212, Secret = Ciphertext, Hint = "…01", Saved = started });
         context.UserSettings.Add(new UserSetting { Name = "privacy", Value = "\"Blur\"" });
+        context.TaxYearRates.Add(new TaxYearRate { Year = 2025, Kind = TaxRateKind.Uniform });
 
         await context.SaveChangesAsync();
 
@@ -180,6 +181,7 @@ public class UserIsolationTests
             await context.ShareTaxYears.CountAsync(),
             await context.SourceKeys.CountAsync(),
             await context.UserSettings.CountAsync(),
+            await context.TaxYearRates.CountAsync(),
         ];
 
         return counts;

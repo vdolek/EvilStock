@@ -18,10 +18,10 @@ public class TaxReportServiceTests
 
     private string connectionString = null!;
 
-    [OneTimeSetUp]
+    [SetUp]
     public async Task CreateDatabase()
     {
-        this.connectionString = await TestDatabase.CreateMigratedDatabase("tax_report");
+        this.connectionString = await TestDatabase.CreateMigratedDatabase($"tax_report_{Guid.CreateVersion7().ToString("N")[^12..]}");
     }
 
     [Test]
@@ -60,6 +60,79 @@ public class TaxReportServiceTests
     }
 
     [Test]
+    public async Task TheCostOfSharesSoldLaterIsWhatTheirAllocationYearTaxed()
+    {
+        var (accountId, shareId) = await this.CreateAccount();
+        Price[] prices =
+        [
+            new Price { AssetId = shareId, Day = new DateOnly(2024, 3, 11), Close = 100 },
+            new Price { AssetId = shareId, Day = new DateOnly(2025, 3, 10), Close = 100 },
+            // The dollar of 2024: 25 on the day of the grant, 23 at every month's end.
+            new Price { AssetId = Asset.UsdId, Day = new DateOnly(2024, 3, 11), Close = 25 },
+            .. Enumerable.Range(1, 12).Select(static month => new Price { AssetId = Asset.UsdId, Day = new DateOnly(2024, month, 28), Close = 23 }),
+            new Price { AssetId = Asset.UsdId, Day = new DateOnly(2025, 3, 10), Close = 200 },
+        ];
+        await this.AddPrices(prices);
+
+        await using (var context = TestDatabase.CreateContext(this.connectionString))
+        {
+            var shares = new ShareEntryService(context, new PostgresDistributedLock(context, TestUserContext.Default()), new PriceDownloadSignal(), this.clock);
+            await shares.AddVesting(accountId, new ShareVestingCreate { Day = new DateOnly(2024, 3, 11), Quantity = 10 }, CancellationToken.None);
+            await shares.AddSale(accountId, new ShareSaleCreate { Day = new DateOnly(2025, 3, 10), Quantity = 10, PricePerShare = 100, Fee = 0 }, CancellationToken.None);
+        }
+
+        var unchosen = await this.Item(2025);
+        var better = (await this.Item(2024)).Rate == TaxRateKind.Uniform ? 23_000m : 25_000m;
+
+        await this.Choose(2024, TaxRateKind.Daily);
+
+        var daily = await this.Item(2025);
+
+        await this.Choose(2024, TaxRateKind.Uniform);
+        await this.Choose(2025, TaxRateKind.Daily);
+
+        var uniform = await this.Item(2025);
+        var allocation = await this.Item(2024);
+
+        await using var cardContext = TestDatabase.CreateContext(this.connectionString);
+        var card = (ShareTaxYearsItem)(await new ShareTaxYearService(cardContext, this.clock).ListShareTaxYears(accountId, CancellationToken.None)).Value!;
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(unchosen.Warnings.Single(static warning => warning.Kind == TaxReportWarningKind.UnchosenGrantRate).Year, Is.EqualTo(2024));
+            Assert.That(unchosen.Securities.Sales.Single().Cost, Is.EqualTo(better), "without a choice the better rate of the allocation year");
+            Assert.That(daily.Securities.Sales.Single().Cost, Is.EqualTo(25_000m));
+            Assert.That(daily.Warnings.Select(static warning => warning.Kind), Does.Not.Contain(TaxReportWarningKind.UnchosenGrantRate));
+            Assert.That(uniform.Securities.Sales.Single().Cost, Is.EqualTo(allocation.Shares.Income), "the amount taxed at allocation");
+            Assert.That(uniform.Securities.Sales.Single().Cost, Is.EqualTo(23_000m), "the rate of the allocation year, whatever the year of the sale takes");
+            Assert.That((allocation.Rate, uniform.Rate), Is.EqualTo((TaxRateKind.Uniform, TaxRateKind.Daily)), "each year keeps its choice");
+            Assert.That(card.Years.Single(static year => year.Year == 2024).Income, Is.EqualTo(23_000m), "one amount for the income of the allocation");
+        }
+    }
+
+    [Test]
+    public async Task ARateOfAYearOutsideTheReportIsRefused()
+    {
+        await using var context = TestDatabase.CreateContext(this.connectionString);
+
+        var failure = await new TaxReportService(context, TestUserContext.Default(), this.clock).ChooseRate(2020, TaxRateKind.Daily, CancellationToken.None);
+
+        Assert.That(failure, Is.EqualTo(TaxReportFailure.InvalidYear));
+    }
+
+    private async Task Choose(int year, TaxRateKind rate)
+    {
+        await using var context = TestDatabase.CreateContext(this.connectionString);
+
+        await new TaxReportService(context, TestUserContext.Default(), this.clock).ChooseRate(year, rate, CancellationToken.None);
+    }
+
+    private async Task<TaxReportItem> Item(int year)
+    {
+        return (TaxReportItem)(await this.Report(year, rate: null, taxRate: null)).Value!;
+    }
+
+    [Test]
     public async Task AYearOutsideTheReportOrAnotherTaxRateIsRefused()
     {
         using (Assert.EnterMultipleScope())
@@ -73,7 +146,7 @@ public class TaxReportServiceTests
     {
         await using var context = TestDatabase.CreateContext(this.connectionString);
 
-        return await new TaxReportService(context, this.clock).GetTaxReport(year, rate, taxRate, CancellationToken.None);
+        return await new TaxReportService(context, TestUserContext.Default(), this.clock).GetTaxReport(year, rate, taxRate, CancellationToken.None);
     }
 
     private async Task AddPrices(params Price[] prices)
@@ -87,7 +160,7 @@ public class TaxReportServiceTests
     private async Task<CreatedAccount> CreateAccount()
     {
         await using var context = TestDatabase.CreateContext(this.connectionString);
-        var share = new Asset { Id = Guid.CreateVersion7(), Kind = AssetKind.Stock, Symbol = "SHARE", QuoteAssetId = Asset.UsdId, PriceSource = PriceSource.Yahoo, PriceSymbol = "SHARE" };
+        var share = new Asset { Id = Guid.CreateVersion7(), Kind = AssetKind.Stock, Symbol = $"SHARE-{Guid.CreateVersion7().ToString("N")[^12..]}", QuoteAssetId = Asset.UsdId, PriceSource = PriceSource.Yahoo, PriceSymbol = "SHARE" };
         var account = new Account { Platform = Platform.EmployeeShares, Name = "Acme", ShareAsset = share };
 
         context.Accounts.Add(account);

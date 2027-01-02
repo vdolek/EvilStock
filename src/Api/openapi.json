@@ -2728,7 +2728,7 @@
         "tags": [
           "TaxReport"
         ],
-        "summary": "The tax report of the year, the current one without year, at the rate kind, the one with the\nlower estimate without rate, and at the income tax rate of 15 or 23 percent, 23 without\ntaxRate. The year is one of the report's years.",
+        "summary": "The tax report of the year, the current one without year, at the rate kind, the year's chosen\none or else the one with the lower estimate without rate, and at the income tax rate of 15 or 23 percent, 23 without\ntaxRate. The year is one of the report's years.",
         "operationId": "GetTaxReport",
         "parameters": [
           {
@@ -2829,6 +2829,51 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tax-report/{year}/rate": {
+      "put": {
+        "tags": [
+          "TaxReport"
+        ],
+        "summary": "Remembers the rate kind of a year of the report.",
+        "operationId": "ChooseTaxRate",
+        "parameters": [
+          {
+            "name": "year",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TaxRateSave"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
           },
           "400": {
             "description": "Bad Request",
@@ -7616,6 +7661,18 @@
         },
         "description": "A rate kind with the estimate of the taxes and the insurance at it; the uniform rate is unavailable where a year of\nthe report has none, and provisional before the last rate of December."
       },
+      "TaxRateSave": {
+        "required": [
+          "kind"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/TaxRateKind"
+          }
+        },
+        "description": "The rate kind the user chose for a year."
+      },
       "TaxReportItem": {
         "required": [
           "years",
@@ -7727,7 +7784,8 @@
           "UnknownStablecoin",
           "MissingShareRate",
           "ExemptNotice",
-          "UnknownForm"
+          "UnknownForm",
+          "UnchosenGrantRate"
         ]
       },
       "TaxRewardItem": {
@@ -8141,6 +8199,14 @@
               "null",
               "string"
             ]
+          },
+          "year": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "The allocation year an unchosen grant rate concerns.",
+            "format": "int32"
           }
         },
         "description": "A warning of the report with the transaction, the day, the account and the asset it concerns, where it concerns one."

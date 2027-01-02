@@ -60,4 +60,9 @@ public enum TaxReportWarningKind
     /// The rows are those of the last known form.
     /// </summary>
     UnknownForm,
+
+    /// <summary>
+    /// A taxable sale of employee shares whose allocation year has no chosen rate kind.
+    /// </summary>
+    UnchosenGrantRate,
 }

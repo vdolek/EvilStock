@@ -25,7 +25,8 @@
           [options]="rateOptions()"
           [shortInNarrowPage]="true"
           [value]="data.rate"
-          (valueChange)="chooseRate($event)"
+          [disabled]="savingRate()"
+          (pressed)="chooseRate($event)"
         />
         <app-help heading="Který kurz je výhodnější" [text]="help.rate" />
       </span>
@@ -94,6 +95,10 @@
     <app-alert tone="error">Soubor se nepodařilo připravit. Zkuste to znovu.</app-alert>
   }
 
+  @if (rateFailed()) {
+    <app-alert tone="error">Kurz se nepodařilo uložit. Zkuste to znovu.</app-alert>
+  }
+
   @if (report.error()) {
     <app-alert tone="error">
       Daně se nepodařilo přepočítat.
@@ -114,7 +119,16 @@
             }
           </span>
           @if (group.link; as link) {
-            <a appButton variant="ghost" [small]="true" icon="arrow-right" [routerLink]="link.path">{{ link.label }}</a>
+            <a
+              appButton
+              variant="ghost"
+              [small]="true"
+              icon="arrow-right"
+              [routerLink]="link.path"
+              [queryParams]="link.queryParams"
+              [queryParamsHandling]="link.queryParams ? 'merge' : ''"
+              >{{ link.label }}</a
+            >
           }
         </app-alert>
       }
