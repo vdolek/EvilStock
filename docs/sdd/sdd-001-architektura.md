@@ -101,7 +101,8 @@ tagu, jiné publikované sestavení poslední release a počet commitů od něj,
 
 Image běží v libovolném počtu instancí za jednou proxy nad jednou databází. Každá instance při
 startu aplikuje chybějící migrace pod zámkem databáze; instance startující současně na sebe
-počkají. Alternativou je vypnutá migrace při startu a samostatný krok nasazení s idempotentním
+počkají. Migrace je slučitelná s předchozí verzí aplikace, aby šlo nasazovat po jedné instanci.
+Alternativou je vypnutá migrace při startu a samostatný krok nasazení s idempotentním
 SQL skriptem. `/health/live` odpovídá až po migracích, `/health/ready` ověřuje spojení
 s databází.
 

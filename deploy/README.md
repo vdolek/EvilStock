@@ -159,9 +159,10 @@ Obě odpovídají `200`, když je vše v pořádku, a jinak `503`, přes prosté
 
 ## Více instancí
 
-Host nedrží žádný vlastní stav, takže za jednou proxy může proti jedné databázi běžet libovolný počet instancí stejné verze.
+Host nedrží žádný vlastní stav, takže za jednou proxy může proti jedné databázi běžet libovolný počet instancí.
 
-- Instance předchozí verze skončí dřív, než nastartuje nová verze. Migrace a zámky práce na pozadí počítají s jednou verzí.
+- Při nasazení po jedné instanci chvíli běží nová i předchozí verze. Migrace jsou slučitelné jen s bezprostředně předchozí verzí ([ES-0038](../docs/adr/ES-0038-migrace-slucitelna-s-predchozi-verzi.md)), takže při přeskočení vydání předchozí instance skončí dřív, než nastartuje nová. Vydání do 0.4.0 včetně slučitelnost nezaručují.
+- Stránka a její skripty musí přijít ze stejné verze, proxy proto drží prohlížeč u jedné instance (sticky cookie).
 - Každá instance migruje při startu. EF Core drží při migraci zámek v databázi; instance, které startují zároveň, na sebe počkají a ty pozdější už nemají co aplikovat.
 - Druhou možností je `Database__MigrateOnStartup=false` na každé instanci a samostatný krok nasazení, který aplikuje idempotentní `database.sql`, publikovaný v CI jako artefakt (`dotnet r generate-sql-script` sestaví týž soubor lokálně).
 - Limity pokusů o přihlášení na adresu klienta (adresa IPv4 nebo IPv6 /64) počítá každá instance zvlášť, takže N instancí dovolí N-krát víc pokusů; zamčení e-mailu pro adresu klienta je společné přes databázi.

@@ -35,7 +35,8 @@ Podrobnosti nese [SDD-001](../sdd/sdd-001-architektura.md), Více instancí, a
 - Omezení počtu pokusů o přihlášení na adresu počítá každá instance zvlášť; zámek e-mailu sdílí
   databáze.
 - Všechny instance nesou stejný klíč pro podpis tokenů a stejný šifrovací klíč klíčů zdrojů.
-- Migrace při startu mění schéma dřív, než doběhnou instance starší verze.
+- Migrace při startu mění schéma dřív, než doběhnou instance starší verze. Migrace je proto
+  slučitelná s předchozí verzí ([ES-0038](ES-0038-migrace-slucitelna-s-predchozi-verzi.md)).
 
 ## Zdroje
 
