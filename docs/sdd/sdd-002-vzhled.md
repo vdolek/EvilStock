@@ -186,7 +186,10 @@ V pravém dolním rohu okna je nad obsahem každé stránky drobným tlumeným t
 aplikace, na mobilu jen vpravo na konci Přehledu. Otevře okno s logem, názvem a verzí v záhlaví,
 commitem, jeho datem a datem sestavení.
 
-Když se nenačte modul stránky nebo grafu,
+Aplikace se po návratu do okna a dál každých 15 minut zeptá serveru na verzi. Když server odpoví
+jinou, než se kterou se aplikace načetla, nabídne ji lišta „Je tu nová verze“ v pravém dolním rohu,
+na mobilu nad dolní lištou. Leží nad obsahem, takže nic neposune. „Načíst“ načte aplikaci znovu na
+téže adrese, křížek lištu schová do dalšího otevření. Když se nenačte modul stránky nebo grafu,
 protože ho nasazení nahradilo, načte se aplikace znovu sama: jen s připojením a jednou, dokud se
 modul nenačte. Bez připojení zůstane hláška na stránce.
 Obsah je vpravo od panelu, vystředěný a nejvýš 1560 px široký, na Přehledu 1760 px.

@@ -1,0 +1,49 @@
+/* Over the content, so it moves nothing. */
+.bar {
+  position: fixed;
+  right: max(var(--space-6), env(safe-area-inset-right));
+  bottom: max(var(--space-6), env(safe-area-inset-bottom));
+  z-index: var(--layer-popover);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
+  border: var(--border-width) solid var(--color-accent-line);
+  border-radius: var(--radius-card);
+  background: var(--color-surface-raised);
+  box-shadow: var(--shadow-tooltip);
+}
+
+.bar > app-icon {
+  color: var(--color-accent-text);
+  --icon-size: var(--icon-size-large);
+}
+
+.text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  font-size: var(--font-size-body);
+}
+
+strong {
+  font-weight: var(--font-weight-semibold);
+}
+
+small {
+  font-size: var(--font-size-caption);
+  color: var(--color-text-muted);
+}
+
+/* On a phone right above the tab bar. */
+@media (max-width: 40rem) {
+  .bar {
+    right: max(var(--space-2), env(safe-area-inset-right));
+    bottom: calc(var(--tab-height) + var(--space-4) + env(safe-area-inset-bottom));
+    left: max(var(--space-2), env(safe-area-inset-left));
+  }
+
+  small {
+    display: none;
+  }
+}

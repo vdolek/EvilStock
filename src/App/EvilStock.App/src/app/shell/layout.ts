@@ -22,6 +22,7 @@ import { BackTrail } from '../investments/back-trail';
 import { InvestmentLinks, pageActive } from '../investments/investment-links';
 import { SourceStatuses } from '../investments/source-statuses';
 import { AppVersion } from './app-version';
+import { NewVersion } from './new-version';
 import { analysisPages, type PageData } from './navigation';
 import { Panel } from './panel';
 import { RunningEnvironment } from './running-environment';
@@ -34,6 +35,7 @@ import { RunningEnvironment } from './running-environment';
     Badge,
     Button,
     Icon,
+    NewVersion,
     Panel,
     PrivacyChoice,
     RouterLink,
